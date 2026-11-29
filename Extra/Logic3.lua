@@ -28,14 +28,51 @@ local function LinkOf(id, link)
     return "[" .. (FT.Item(id) or ("#" .. tostring(id))) .. "]"
 end
 
--- who a gold item should go to: the first on its list who wants it
+-- who a gold item should go to: an officer's own call for it (tonight), else the gold advisor's pick (Extra/Logic4),
+-- else (advisor off) the first on its list who wants it
+local decided = {}
+Auto.decided = decided
 function Auto.Expect(id)
     Team.Sync()
     local kind = Lab.StarOf(id)
-    if kind ~= "GOLD" or not D.items[id] then return nil end
+    if kind ~= "GOLD" or not (D.items[id] or Team.ItemInfo(id)) then return nil end
+    local d = decided[id]
+    if d and time() - d.t < 3 * 3600 then return d.who end
+    if FT.Advisor and FT.Advisor.On() then return (FT.Advisor.Pick(id)) end
     local o = Lab.GoldOrder(id)
     return o[1] and o[1].who
 end
+
+-- the call for a gold item, settled once: tonight's drop expects that raider (and an officer can change it)
+local function Decide(id, who, by)
+    decided[id] = { who = who, t = time(), by = by }
+    local all = Loot.AllDrops()
+    for i = #all, math.max(1, #all - 40), -1 do
+        local d = all[i]
+        if d.itemID == id and time() - (d.time or 0) < 3 * 3600 then
+            d.expect, d.noExpect = who, nil
+            if d.winner then d.settled = nil; Loot.Changed(d) end
+            break
+        end
+    end
+end
+
+-- an officer gives a gold item to someone (the advisor's pick or anyone else): every copy in the raid hears it
+function Auto.Give(id, who, practice)
+    if not (id and who) then return end
+    if FT.Officers.IsMe() and not practice then
+        Decide(id, who, UnitName("player"))
+        Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who }, "\t"), "RAID")
+    else
+        decided[id] = { who = who, t = time() }
+    end
+end
+
+Comm.On("K", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local id, who = tonumber(f[3]), f[4]
+    if id and who and who ~= "" then Decide(id, who, FT.Roster.Short(sender)) end
+end)
 
 -- the loot call's words (nil for an item without a star)
 function Auto.CallText(id, link)
@@ -45,7 +82,7 @@ function Auto.CallText(id, link)
     if kind == "GOLD" then
         local list = D.roleName[role or ""] or L["its role"]
         local who = Auto.Expect(id)
-        if who then return string.format(L["GHC: %s is GOLD (%s list): %s needs, everyone else passes."], link, list, who) end
+        if who then return string.format(L["GHC: %s is GOLD (%s list): %s needs, everyone else passes."], link, list, who), who end
         return string.format(L["GHC: %s is GOLD (%s list), and nobody on the list wants it: main spec roll."], link, list)
     elseif kind == "SILVER" then
         return string.format(L["GHC: %s is SILVER: main spec roll."], link)
@@ -75,7 +112,10 @@ local function Call(id, link, key)
     if not id or called[key] then return end
     called[key] = time()
     if not Team.IsLead("raid") then return end
-    Auto.Say(Auto.CallText(id, link))
+    local text, who = Auto.CallText(id, link)
+    -- the pick goes to every copy in the raid, so they all expect the same raider
+    if who then Auto.Give(id, who) end
+    Auto.Say(text)
 end
 Auto.Call = Call
 
@@ -288,6 +328,10 @@ function Practice.Drop()
     local d = { practice = true, itemID = id, link = link, time = time(), boss = L["Practice"], zone = L["Practice"], rolls = rolls,
         winner = best and best.name, expect = expect }
     Auto.Say(Auto.CallText(id, link) or string.format(L["%s has no star: main spec over off spec, nothing is said in raid chat."], link), true)
+    if kind == "GOLD" and FT.Advisor and FT.Advisor.On() and FT.Officers.IsMe() then
+        local who, why = FT.Advisor.Pick(id)
+        if who then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(L["the advisor picks %s: %s"], who, why)) end
+    end
     Loot.Add(d)
     if FT.Show then FT.Show("tonight") end
     local page = FT.Pages.tonight

@@ -167,10 +167,16 @@ for _, view in ipairs({ "raider", "officer" }) do
       check(view .. " next " .. k .. " " .. f, GHCLabsFrame)
     end
   end
-  for _, v in ipairs({ "lists", "everyone", "prep", "board", "week" }) do
+  for _, v in ipairs({ "lists", "everyone", "week" }) do
     step(view .. " raiders " .. v, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, v) end)
     check(view .. " raiders " .. v, GHCLabsFrame)
   end
+  -- the gold advisor on the sample raid: made-up gear, a ranking with reasons
+  local adv = FT.Advisor.Rank(12590)
+  if #adv < 1 or not adv[1].upgrade or #adv[1].reasons < 3 then mock.err("advisor", "the sample ranking for Felstriker is thin: " .. #adv) end
+  step(view .. " advisor tonight", function() FT.Show("tonight"); FT.Pages.tonight.Select(12590) end)
+  check(view .. " advisor tonight", GHCLabsFrame)
+  if (view == "officer") ~= FT.Pages.tonight.R.adviseList:IsShown() then mock.err("advisor", view .. ": the advisor's ranking shows to the wrong view") end
   -- the star tooltip, the rules
   step(view .. " star tip", function() FT.Lab.StarTip(GHCLabsFrame, "GOLD"); FT.Lab.StarTip(GHCLabsFrame, "SILVER") end)
   step(view .. " rules", function() FT.Show("rules") end)
@@ -545,6 +551,14 @@ step("team: suggestions", function()
   if FT.Share.Star(7078) ~= "GOLD" then mock.err("suggest", "the suggested star wasn't set: " .. tostring(FT.Share.Star(7078))) end
 end)
 check("team suggestions", GHCLabsFrame)
+-- the advisor off: the list decides (Kragg is first of those who want it)
+step("team: advisor off", function() FT.Advisor.Set(false) end)
+if FT.Auto.Expect(19019) ~= "Kragg" then mock.err("advisor", "with the advisor off, the list should pick Kragg: " .. tostring(FT.Auto.Expect(19019))) end
+step("team: advisor on", function() FT.Advisor.Set(true) end)
+local advPick = FT.Advisor.Pick(19019)
+if not advPick then mock.err("advisor", "no pick for a gold item three raiders want") end
+local wrong
+for _, n in ipairs({ "Kragg", "Shivv", "Mendi" }) do if n ~= advPick then wrong = wrong or n end end
 step("team: the loot call", function()
   mock.chat = {}
   local link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
@@ -552,37 +566,48 @@ step("team: the loot call", function()
   mock.fire("START_LOOT_ROLL", 21, 60)
   mock.run(2)
   local said
-  for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find("Kragg needs") then said = true end end
-  if not said then mock.err("loot call", "no raid line for a gold item: " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
+  for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find(tostring(advPick) .. " needs") then said = true end end
+  if not said then mock.err("loot call", "no raid line naming the advisor's pick " .. tostring(advPick) .. ": " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
+  local k
+  for _, m in ipairs(mock.sent) do if m.text:find("^K\t") and m.channel == "RAID" then k = true end end
+  if not k then mock.err("loot call", "the pick wasn't sent to the raid") end
   -- the wrong raider wins it: the mistake line
-  mock.lootInfo = { [5] = { itemHyperlink = link, rollInfos = { { playerName = "Shivv", playerClass = "WARRIOR", state = 0, roll = 50, isWinner = true } }, winner = { playerName = "Shivv" } } }
+  mock.lootInfo = { [5] = { itemHyperlink = link, rollInfos = { { playerName = wrong, playerClass = "WARRIOR", state = 0, roll = 50, isWinner = true } }, winner = { playerName = wrong } } }
   mock.fire("LOOT_HISTORY_UPDATE_DROP", 3002, 5)
   mock.run(2)
   local asked
-  for _, c in ipairs(mock.chat) do if c.msg:find("please trade it to Kragg") then asked = true end end
+  for _, c in ipairs(mock.chat) do if c.msg:find("please trade it to " .. tostring(advPick)) then asked = true end end
   if not asked then mock.err("mistake", "no trade line for a gold item that went to the wrong raider") end
 end)
-local placeBefore = select(2, FT.Team.RoleOf("Kragg"))
 step("team: the trade fixes it", function()
-  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "X\t" .. mock.now .. "\t19019\tKragg", "RAID", "Shivv-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "X\t" .. mock.now .. "\t19019\t" .. tostring(advPick), "RAID", wrong .. "-Doomhowl")
   mock.run(2)
 end)
 do
   local d
   for _, x in ipairs(FT.Loot.Drops()) do if x.itemID == 19019 and x.key:find("3002") then d = x end end
-  if not (d and d.winner == "Kragg" and not d.mistake) then mock.err("trade", "the trade didn't fix the winner: " .. tostring(d and d.winner)) end
-  local role, place = FT.Team.RoleOf("Kragg")
-  if place ~= #FT.Team.LiveList(role) then mock.err("trade", "Kragg didn't drop to the bottom (" .. tostring(place) .. " of " .. #FT.Team.LiveList(role) .. ")") end
+  if not (d and d.winner == advPick and not d.mistake) then mock.err("trade", "the trade didn't fix the winner: " .. tostring(d and d.winner)) end
+  local role, place = FT.Team.RoleOf(advPick)
+  if place ~= #FT.Team.LiveList(role) then mock.err("trade", tostring(advPick) .. " didn't drop to the bottom (" .. tostring(place) .. " of " .. #FT.Team.LiveList(role) .. ")") end
 end
+-- an officer's own call wins over the advisor
+step("team: an officer overrules", function() FT.Auto.Give(19019, "Mendi") end)
+if FT.Auto.Expect(19019) ~= "Mendi" then mock.err("advisor", "an officer's call didn't stick") end
+-- gear from another copy
+step("team: gear shared", function()
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Q\t" .. mock.now .. "\t1\tfury-warrior\t12590,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0", "GUILD", "Kragg-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Q\t" .. mock.now .. "\t2\tfury-warrior\t", "GUILD", "Kragg-Doomhowl")
+end)
+if not (FT.db.gear.Kragg and FT.db.gear.Kragg.slots[1] == 12590) then mock.err("gear", "Kragg's gear wasn't kept") end
 -- the leaderboard: every raid, one boss, the tips
 for _, k in ipairs({ "bd", "hyjal", "ony" }) do
-  step("team: board " .. k, function() FT.Show("board"); pick(FT.Pages.raiders.board.raidSeg, k) end)
+  step("team: board " .. k, function() FT.Show("board"); pick(FT.Pages.board.f.raidSeg, k) end)
   check("team board " .. k, GHCLabsFrame)
 end
 do
-  local f = FT.Pages.raiders.board
+  local f = FT.Pages.board.f
   if #f.dps.list.items == 0 or #f.hps.list.items == 0 then mock.err("board", "an empty leaderboard: " .. #f.dps.list.items .. " / " .. #f.hps.list.items) end
-  step("team: board one boss", function() f.boss = D.raidInfo.ony.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.raiders.lead) end)
+  step("team: board one boss", function() f.boss = D.raidInfo.ony.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.board.lead) end)
   check("team board boss", GHCLabsFrame)
   step("team: board tips", function() for _, r in ipairs(f.dps.list.items) do f.dps.list.opts.onEnter(GHCLabsFrame, r) end end)
   local a, b = FT.Board.Rows("ony", "dps")[1], FT.Board.Rows("ony", "dps")[1]
@@ -640,7 +665,7 @@ for _, d in ipairs(FT.Loot.AllDrops()) do if d.practice then mock.err("practice"
 -- prep: the officers' resistance, your list, your status to the guild, someone else's
 step("team: prep", function()
   FT.Show("prep")
-  local f = FT.Pages.raiders.prep
+  local f = FT.Pages.prep.f
   f.school:SetValue("fire"); f.target:SetText("150")
   local before = #mock.sent
   f.save.onClick(f.save)

@@ -19,12 +19,12 @@ FT.Pages = FT.Pages or {}
 -- officer tools on (for officers)
 FT.state = { tools = true }
 
--- six tabs: Home, Who's next, Raiders, Loot (Tonight, Loot tables, History inside it), BiS, Rules
-local ORDER = { "home", "next", "raiders", "loot", "bis", "rules" }
-local LABELS = { home = L["Home"], next = L["Who's next"], raiders = L["Raiders"], loot = L["Loot"], bis = L["BiS"], rules = L["Rules"], settings = L["Settings"] }
+-- eight tabs: Home, Who's next, Raiders, Prep, Leaderboard, Loot (Tonight, Loot tables, History inside it), BiS, Rules
+local ORDER = { "home", "next", "raiders", "prep", "board", "loot", "bis", "rules" }
+local LABELS = { home = L["Home"], next = L["Who's next"], raiders = L["Raiders"], prep = L["Prep"], board = L["Leaderboard"], loot = L["Loot"], bis = L["BiS"], rules = L["Rules"], settings = L["Settings"] }
 -- the pages that live inside another one: Loot holds Tonight, the loot tables and History; Raiders holds the
 -- role lists, everyone, the raid prep and the officers' week
-local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders", prep = "raiders", week = "raiders", board = "raiders" }
+local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders", week = "raiders" }
 local W, H = 1120, 700
 
 local win, content, nav, gear, toolsCheck
@@ -178,8 +178,13 @@ function Lab.Lineup(id)
             if i > 3 then break end
             names[#names + 1] = ((o.who == D.me) and L["you"] or Lab.Who(o.who)) .. Lab.BiSTag(o.who, id)
         end
+        local advisor = FT.Advisor and FT.Advisor.On()
+        if advisor and Lab.Officer() then
+            local who, why = FT.Advisor.Pick(id)
+            if who then out[#out + 1] = string.format(L["The addon picks %s: %s"], Lab.Who(who), why) end
+        end
         if #names > 0 then
-            out[#out + 1] = L["Next in line:"] .. " " .. names[1] .. (#names > 1 and (", " .. L["then"] .. " " .. table.concat(names, ", ", 2)) or "")
+            out[#out + 1] = (advisor and L["Wanted by, in list order:"] or L["Next in line:"]) .. " " .. names[1] .. (#names > 1 and (", " .. L["then"] .. " " .. table.concat(names, ", ", 2)) or "")
         else
             out[#out + 1] = L["Nobody has marked it yet."]
         end

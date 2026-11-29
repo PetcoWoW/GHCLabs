@@ -69,6 +69,12 @@ function P.Build(p)
     P.status2:SetPoint("TOPLEFT", P.status, "BOTTOMLEFT", 0, -4)
     P.status2:SetPoint("RIGHT", -PAD, 0)
 
+    -- officers: the gold advisor decides (shared with the whole guild)
+    y = y - step
+    P.advLabel, P.advHint = Row(p, y, L["Gold advisor"], L["Officers: the addon picks who gets each gold item. Off: the list decides."])
+    P.adv = UI.Check(p, L["The addon picks who gets gold"], function(on) FT.Advisor.Set(on) end)
+    P.adv:SetPoint("TOPLEFT", 360, y)
+
     P.reload = UI.Button(p, L["Reload now"], nil, 26, "primary", function() ReloadUI() end)
     P.reload:FitText(30)
     P.reload:SetPoint("TOPLEFT", PAD, y - step)
@@ -91,6 +97,8 @@ function P.Show()
     P.call:SetShown(officer)
     P.callLabel:SetShown(officer)
     P.callHint:SetShown(officer)
+    P.adv:SetShown(officer); P.advLabel:SetShown(officer); P.advHint:SetShown(officer)
+    if P.adv.SetChecked then P.adv:SetChecked(FT.Advisor.On()) end
     if P.call.SetChecked then P.call:SetChecked(FT.S.autoCall ~= false) end
     -- the status
     local rankName

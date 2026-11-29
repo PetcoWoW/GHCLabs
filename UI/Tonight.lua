@@ -64,6 +64,9 @@ local function Winner(id)
         return d.winner, how, true
     end
     if IsGoldList(id) then
+        -- the advisor's pick (or an officer's call); the first on the list who wants it with the advisor off
+        local who = FT.Auto.Expect(id)
+        if who and FT.Advisor.On() then return who, L["the addon's pick"] end
         local order = Lab.GoldOrder(id)
         if order[1] then return order[1].who, string.format(L["#%d on the %s list"], order[1].place, D.roleName[Item(id).role] or "") end
         return nil
@@ -158,6 +161,14 @@ local ROLL_COLS = {
     { key = "roll", title = L["Roll"], width = 60, justify = "RIGHT" },
     { key = "result", title = "", width = 150, justify = "RIGHT" },
 }
+-- officers, with the gold advisor on: its ranking and why
+local ADV_COLS = {
+    { key = "num", title = "", width = 30 },
+    { key = "name", title = L["Raider"], width = 150 },
+    { key = "why", title = L["Why"], width = "fill" },
+    { key = "score", title = L["Score"], width = 56, justify = "RIGHT" },
+    { key = "result", title = "", width = 76, justify = "RIGHT" },
+}
 local GOLD_COLS = {
     { key = "place", title = L["List"], width = 44 },
     { key = "name", title = L["Raider"], width = 150 },
@@ -241,6 +252,22 @@ local function BuildRight(p)
         row.cells.result:SetText(idx == 1 and not given[selected] and FT.C("up", L["Gets it"]) or "")
     end, function(row, r) Lab.PlayerTip(row, r.who) end)
 
+    R.adviseList = MakeList(box, ADV_COLS, function(row, r, idx)
+        row.cells.num:SetText(idx == 1 and FT.C("accent", "1") or tostring(idx))
+        row.cells.name:SetText(Lab.Who(r.who) .. Lab.BiSTag(r.who, selected))
+        UI.FitBits(row.cells.why, table.concat(r.reasons, FT.C("dim", "  ·  ")))
+        row.cells.score:SetText(FT.C(idx == 1 and "accent" or "muted", tostring(r.score)))
+        local who = Winner(selected)
+        row.cells.result:SetText(r.who == who and not given[selected] and FT.C("up", L["Gets it"]) or "")
+    end, function(row, r)
+        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(Lab.Who(r.who) .. FT.C("muted", "  ·  " .. string.format(L["score %d"], r.score)))
+        for _, w in ipairs(r.reasons) do GameTooltip:AddLine(w, 1, 1, 1) end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["Officers only. The addon gives the most for a big upgrade, then attendance, then time without an item and the list; gold you already have counts against you."], 0.58, 0.55, 0.5, true)
+        GameTooltip:Show()
+    end)
+
     -- the officer's part
     R.give = UI.Button(box, "", nil, 28, "primary", function() P.Give() end)
     R.other = UI.Button(box, L["Give to someone else"], nil, 28, "default", function() P.GiveOther() end)
@@ -268,7 +295,9 @@ function P.Give()
     local link = d and d.link or ("[" .. (FT.Item(selected) or "?") .. "]")
     local text = string.format(L["GHC: %s goes to %s (%s)."], link, who, how)
     -- a real raid night: one line in raid chat; practice and the sample: only you see it
-    FT.Auto.Say(text, not (T.live and d and not d.practice))
+    local practice = not (T.live and d and not d.practice)
+    if IsGoldList(selected) then FT.Auto.Give(selected, who, practice) end
+    FT.Auto.Say(text, practice)
     P.Show()
 end
 
@@ -283,6 +312,8 @@ function P.GiveOther()
             local who, why = (typed or ""):match("^%s*([^:]+):%s*(.*)$")
             who = who and who:gsub("%s+$", "") or (typed ~= "" and typed or "?")
             given[id] = { who = who, how = L["Officer:"] .. " " .. ((why and why ~= "") and why or L["no reason given"]) }
+            -- an officer's call is final: every copy expects them now
+            if IsGoldList(id) then FT.Auto.Give(id, who, not (T.live and T.drops and T.drops[id] and not T.drops[id].practice)) end
             P.Show()
         end,
     })
@@ -315,10 +346,12 @@ local function Layout()
 
     R.lineTitle:ClearAllPoints()
     R.lineTitle:SetPoint("TOPLEFT", R.btns[keys[1]], "BOTTOMLEFT", 0, -20)
-    R.lineTitle:SetText(gold and L["WHO MARKED IT, IN LIST ORDER"] or L["ROLLS"])
+    local advise = gold and officer and FT.Advisor.On()
+    R.lineTitle:SetText(advise and L["THE ADDON'S PICK, AND WHY (OFFICERS ONLY)"] or (gold and L["WHO MARKED IT, IN LIST ORDER"] or L["ROLLS"]))
     R.rollList:SetShown(not gold)
-    R.goldList:SetShown(gold)
-    local list = gold and R.goldList or R.rollList
+    R.goldList:SetShown(gold and not advise)
+    R.adviseList:SetShown(advise and true or false)
+    local list = advise and R.adviseList or (gold and R.goldList or R.rollList)
     list:ClearAllPoints()
     list:SetPoint("TOPLEFT", R.lineTitle, "BOTTOMLEFT", 0, -6)
     list:SetPoint("RIGHT", -16, 0)
@@ -454,7 +487,10 @@ function P.Show()
         end
     end
 
-    if gold then
+    if gold and R.adviseList:IsShown() then
+        R.adviseList.list:SetEmptyText(L["Nobody on its list yet."])
+        R.adviseList.list:SetItems(FT.Advisor.Rank(id))
+    elseif gold then
         R.goldList.list:SetEmptyText(L["Nobody has marked it yet. Raiders mark the gold items they're going for."])
         R.goldList.list:SetItems(Lab.GoldOrder(id))
     else

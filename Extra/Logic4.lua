@@ -231,3 +231,325 @@ function Board.Rows(raidKey, kind, boss)
     end)
     return out
 end
+
+---------------------------------------------------------------------------
+-- The gold advisor: for a gold item, who deserves it most, and why. It weighs how big an upgrade the item is
+-- over what they wear (their spec's BiS list: from #3 to BiS beats from #2 to BiS; item level when the item isn't
+-- on their list), their attendance, how long since their last item, the gold they already have, and their place
+-- on the list. Officers only see its reasons. It decides by itself (the loot call names its pick); officers can
+-- give the item to someone else, and that's final. Officers can switch it off: then the list decides.
+-- Gear: each copy reads what its raider wears (and BiS items in their bags) and shares it with the guild.
+---------------------------------------------------------------------------
+local Comm = FT.Comm
+local Advisor = {}
+FT.Advisor = Advisor
+
+-- the BiS lists' slots and the game's inventory slots
+local INV = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest = { 5 }, wrist = { 9 }, hands = { 10 },
+    waist = { 6 }, legs = { 7 }, feet = { 8 }, ["finger 1"] = { 11, 12 }, ["finger 2"] = { 11, 12 },
+    ["trinket 1"] = { 13, 14 }, ["trinket 2"] = { 13, 14 }, weapon = { 16 }, ["off hand"] = { 17 }, ranged = { 18 } }
+local EQUIP = { INVTYPE_HEAD = "head", INVTYPE_NECK = "neck", INVTYPE_SHOULDER = "shoulder", INVTYPE_CLOAK = "back",
+    INVTYPE_CHEST = "chest", INVTYPE_ROBE = "chest", INVTYPE_WRIST = "wrist", INVTYPE_HAND = "hands", INVTYPE_WAIST = "waist",
+    INVTYPE_LEGS = "legs", INVTYPE_FEET = "feet", INVTYPE_FINGER = "finger 1", INVTYPE_TRINKET = "trinket 1",
+    INVTYPE_WEAPON = "weapon", INVTYPE_2HWEAPON = "weapon", INVTYPE_WEAPONMAINHAND = "weapon", INVTYPE_WEAPONOFFHAND = "off hand",
+    INVTYPE_SHIELD = "off hand", INVTYPE_HOLDABLE = "off hand", INVTYPE_RANGED = "ranged", INVTYPE_RANGEDRIGHT = "ranged",
+    INVTYPE_THROWN = "ranged", INVTYPE_RELIC = "ranged" }
+local SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
+
+-- each spec's lists by slot: idx[slug][slot][itemID] = place (the best over every phase)
+local slotIndex
+local function SlotIndex()
+    if slotIndex then return slotIndex end
+    slotIndex = {}
+    for slug, phases in pairs(FT.BiSData and FT.BiSData.lists or {}) do
+        local bySlot = {}
+        for _, slots in pairs(phases) do
+            for slot, g in pairs(slots) do
+                local key = slot:gsub(" 2$", " 1")
+                bySlot[key] = bySlot[key] or {}
+                for r, e in ipairs(g) do
+                    if not bySlot[key][e[1]] or r < bySlot[key][e[1]] then bySlot[key][e[1]] = r end
+                end
+            end
+        end
+        slotIndex[slug] = bySlot
+    end
+    return slotIndex
+end
+
+local function Instant(id)
+    local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not (f and id) then return nil end
+    local ok, _, _, _, equip = pcall(f, id)
+    return ok and equip or nil
+end
+
+local function ItemLevel(id)
+    if not id then return nil end
+    if C_Item and C_Item.GetDetailedItemLevelInfo then
+        local ok, lvl = pcall(C_Item.GetDetailedItemLevelInfo, id)
+        if ok and type(lvl) == "number" and lvl > 0 then return lvl end
+    end
+    local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local ok, _, _, _, lvl = pcall(f, id)
+    return ok and tonumber(lvl) or nil
+end
+
+-- which list slot an item goes in for a spec (its BiS list first, else what the game says it is)
+local function SlotFor(slug, id)
+    for slot, ids in pairs(SlotIndex()[slug or ""] or {}) do if ids[id] then return slot end end
+    return EQUIP[Instant(id) or ""]
+end
+
+---------------------------------------------------------------------------
+-- Gear: db.gear[name] = { ts, slug, slots = { [invSlot] = itemID }, bag = { itemID, ... } }
+---------------------------------------------------------------------------
+local function MyGear()
+    local slots = {}
+    for _, s in ipairs(SLOTS) do
+        local ok, id = pcall(GetInventoryItemID, "player", s)
+        if ok and type(id) == "number" then slots[s] = id end
+    end
+    -- BiS items you carry but don't wear count as yours
+    local bag, want = {}, SlotIndex()[Team.MySpec() or ""] or {}
+    if C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemID then
+        for b = 0, 4 do
+            for i = 1, (C_Container.GetContainerNumSlots(b) or 0) do
+                local id = C_Container.GetContainerItemID(b, i)
+                if id then for _, ids in pairs(want) do if ids[id] then bag[#bag + 1] = id break end end end
+            end
+        end
+    end
+    return slots, bag
+end
+
+local lastGear
+local function SendGear(force)
+    if not FT.db then return end
+    local slots, bag = MyGear()
+    local parts = {}
+    for _, s in ipairs(SLOTS) do parts[#parts + 1] = tostring(slots[s] or 0) end
+    local sig = table.concat(parts, ",") .. "|" .. table.concat(bag, ",")
+    local me = UnitName("player")
+    FT.db.gear[me] = { ts = time(), slug = Team.MySpec(), slots = slots, bag = bag }
+    if sig == lastGear and not force then return end
+    lastGear = sig
+    -- two parts: the 17 slots, then the BiS items in the bags
+    local ts = tostring(time())
+    Comm.Send(table.concat({ "Q", ts, "1", Team.MySpec() or "", table.concat(parts, ",") }, "\t"), "GUILD")
+    Comm.Send(table.concat({ "Q", ts, "2", Team.MySpec() or "", table.concat(bag, ",", 1, math.min(#bag, 25)) }, "\t"), "GUILD")
+end
+Advisor.SendGear = SendGear
+
+local pendingQ = {}
+Comm.On("Q", function(f, sender)
+    local who = FT.Roster.Short(sender)
+    local ts, part = tonumber(f[2]), f[3]
+    if not (who and ts) or who == UnitName("player") then return end
+    local cur = FT.db.gear[who]
+    if cur and cur.ts > ts then return end
+    local p = pendingQ[who]
+    if not p or p.ts ~= ts then p = { ts = ts, slug = f[4] ~= "" and f[4] or nil }; pendingQ[who] = p end
+    if part == "1" then
+        p.slots = {}
+        local i = 0
+        for n in (f[5] or ""):gmatch("%d+") do
+            i = i + 1
+            local id = tonumber(n)
+            if SLOTS[i] and id and id > 0 then p.slots[SLOTS[i]] = id end
+        end
+    else
+        p.bag = {}
+        for n in (f[5] or ""):gmatch("%d+") do p.bag[#p.bag + 1] = tonumber(n) end
+    end
+    if p.slots then
+        FT.db.gear[who] = { ts = ts, slug = p.slug, slots = p.slots, bag = p.bag or {} }
+        Team.Dirty()
+    end
+end)
+
+local gearSoon
+FT.On("PLAYER_LOGIN", function() C_Timer.After(18, function() SendGear(true) end) end)
+FT.On("PLAYER_EQUIPMENT_CHANGED", function()
+    if gearSoon then return end
+    gearSoon = true
+    C_Timer.After(15, function() gearSoon = false; SendGear() end)
+end)
+
+-- the sample raiders wear made-up gear: somewhere between their spec's #2 and #6 in each slot
+local sampleGear
+local function SampleGear(name)
+    sampleGear = sampleGear or {}
+    if sampleGear[name] then return sampleGear[name] end
+    local p = FT.Sample.players[name]
+    local lists = p and FT.BiSData and FT.BiSData.lists[p.slug or ""]
+    local ph = lists and lists[FT.BiSData.phases[1]]
+    local slots = {}
+    for slot, inv in pairs(INV) do
+        local g = ph and ph[slot]
+        if g and #g > 0 then
+            local r = math.min(#g, 2 + Hash(name .. slot) % 5)
+            for _, s in ipairs(inv) do
+                if not slots[s] then slots[s] = g[r][1] break end
+            end
+        end
+    end
+    sampleGear[name] = { slots = slots, bag = {}, sample = true }
+    return sampleGear[name]
+end
+
+function Advisor.Gear(name)
+    if not D.live then return SampleGear(name) end
+    return FT.db.gear[name]
+end
+
+---------------------------------------------------------------------------
+-- On or off: an officers' setting the whole guild shares (on unless they switch it off)
+---------------------------------------------------------------------------
+function Advisor.On()
+    local a = FT.db and FT.db.shared.advisor
+    return not (a and a.on == false)
+end
+
+function Advisor.Set(on)
+    if not FT.Officers.IsMe() then return false end
+    local cur = FT.db.shared.advisor
+    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    FT.db.shared.advisor = { ts = ts, on = on and true or false, by = UnitName("player") }
+    if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
+    Comm.Send(table.concat({ "A", tostring(ts), on and "1" or "0" }, "\t"), "GUILD")
+    FT.Fire("FT_SHARED_CHANGED", "advisor")
+    return true
+end
+
+Comm.On("A", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local ts = tonumber(f[2])
+    local cur = FT.db.shared.advisor
+    if not ts or (cur and cur.ts >= ts) then return end
+    FT.db.shared.advisor = { ts = ts, on = f[3] == "1", by = FT.Roster.Short(sender) }
+    FT.Fire("FT_SHARED_CHANGED", "advisor")
+end)
+
+local catchMore = Team.CatchUpMore
+function Team.CatchUpMore(name, theirStamp)
+    if catchMore then catchMore(name, theirStamp) end
+    local a = FT.db.shared.advisor
+    if a and a.ts > theirStamp then Comm.Send(table.concat({ "A", tostring(a.ts), a.on and "1" or "0" }, "\t"), "WHISPER", name) end
+end
+
+---------------------------------------------------------------------------
+-- The ranking
+---------------------------------------------------------------------------
+-- how big an upgrade: { steps, from, to } on the BiS list, or { ilvl } when it's not on it; nil without gear
+local function Upgrade(name, slug, id)
+    local g = Advisor.Gear(name)
+    if not g then return nil end
+    local slot = SlotFor(slug, id)
+    if not slot then return { none = true } end
+    local list = SlotIndex()[slug or ""] and SlotIndex()[slug][slot]
+    -- what they'd swap out: the worse of the two for rings and trinkets
+    local cur, curRank, curLvl
+    for _, s in ipairs(INV[slot] or {}) do
+        local have = g.slots[s]
+        local r = have and list and list[have] or 99
+        if cur == nil or r > curRank then cur, curRank = have, r end
+    end
+    -- a BiS item they already carry counts as worn
+    for _, b in ipairs(g.bag or {}) do
+        local r = list and list[b]
+        if r and r < curRank then curRank = r end
+    end
+    local newRank = list and list[id]
+    if newRank then
+        return { steps = (curRank == 99 and 6 or curRank) - newRank, from = curRank, to = newRank }
+    end
+    local a, b = ItemLevel(id), ItemLevel(cur)
+    if a and b then return { ilvl = a - b } end
+    if a and not cur then return { ilvl = a } end
+    return { none = true }
+end
+
+local function Place(name, role)
+    for i, n in ipairs(D.lists[role] or {}) do if n == name then return i, #D.lists[role] end end
+end
+
+-- every candidate for a gold item, best first: { who, score, reasons = { ... }, upgrade, place }
+function Advisor.Rank(id)
+    Team.Sync()
+    local it = D.items[id] or Team.ItemInfo(id)
+    local role = it and it.role
+    local list = D.lists[role or ""] or {}
+    local cands, anyWanted = {}, false
+    for _, who in ipairs(list) do if Team.IsWanted(who, id) then anyWanted = true end end
+    for _, who in ipairs(list) do
+        local wanted = Team.IsWanted(who, id)
+        if wanted or not anyWanted then
+            local p = D.players[who] or {}
+            local up = Upgrade(who, p.slug, id)
+            local place, n = Place(who, role)
+            local score, why = 0, {}
+            -- the upgrade (up to 40)
+            if not up then
+                score = score + 8
+                why[#why + 1] = FT.C("dim", L["gear not shared yet"])
+            elseif up.steps then
+                if up.steps > 0 then
+                    score = score + math.min(40, up.steps * 12)
+                    local from = up.from == 99 and L["off their list"] or (up.from == 1 and L["BiS"] or ("#" .. up.from .. " " .. L["BiS"]))
+                    local to = up.to == 1 and L["BiS"] or ("#" .. up.to .. " " .. L["BiS"])
+                    why[#why + 1] = FT.C("up", string.format(L["%s to %s"], from, to))
+                else
+                    why[#why + 1] = FT.C("down", L["not an upgrade"])
+                    score = score - 30
+                end
+            elseif up.ilvl then
+                if up.ilvl > 0 then
+                    score = score + math.min(30, up.ilvl * 2)
+                    why[#why + 1] = FT.C("up", string.format(L["+%d item levels"], up.ilvl))
+                else
+                    score = score - 30
+                    why[#why + 1] = FT.C("down", L["not an upgrade"])
+                end
+            else
+                why[#why + 1] = FT.C("dim", L["can't compare"])
+            end
+            -- attendance (up to 25)
+            local total = math.max(1, D.raids or 1)
+            local att = math.min(p.att or 0, total)
+            score = score + 25 * att / total
+            why[#why + 1] = string.format(L["%d of %d raids"], att, total)
+            -- how long without an item (up to 15)
+            local days = p.last and p.last[2] or 30
+            score = score + 15 * math.min(days, 21) / 21
+            why[#why + 1] = p.last and string.format(L["%d days since an item"], days) or L["no item yet"]
+            -- gold already (10 off each)
+            local golds = #(p.gold or {})
+            if golds > 0 then
+                score = score - 10 * golds
+                why[#why + 1] = FT.C("down", string.format(golds == 1 and L["%d gold item already"] or L["%d gold items already"], golds))
+            end
+            -- the list (up to 20 for the top)
+            if place then
+                score = score + (n > 1 and 20 * (n - place) / (n - 1) or 20)
+                why[#why + 1] = string.format(L["#%d on the list"], place)
+            end
+            if not wanted then why[#why + 1] = FT.C("dim", L["didn't mark it"]) end
+            cands[#cands + 1] = { who = who, score = math.floor(score + 0.5), reasons = why, upgrade = up, place = place or 99 }
+        end
+    end
+    table.sort(cands, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return a.place < b.place
+    end)
+    return cands
+end
+
+-- who the addon picks, and one line why
+function Advisor.Pick(id)
+    local r = Advisor.Rank(id)
+    if not r[1] then return nil end
+    local why = {}
+    for i = 1, math.min(3, #r[1].reasons) do why[i] = r[1].reasons[i] end
+    return r[1].who, table.concat(why, "  ·  "), r
+end

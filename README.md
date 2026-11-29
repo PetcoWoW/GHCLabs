@@ -2,7 +2,7 @@
 
 **Get Some Help**'s raid loot addon for WoW Forever, while its look is decided. Everyone in the guild installs it.
 
-Six tabs: **Home, Who's next, Raiders, Loot, BiS, Rules** (plus Settings). Built to run itself: raiders pick
+Eight tabs: **Home, Who's next, Raiders, Prep, Leaderboard, Loot, BiS, Rules** (plus Settings). Built to run itself: raiders pick
 what they want, officers oversee.
 
 - **Home:** the next raid (officers set the weekly times; everyone sees them in their own time) and your prep for
@@ -22,6 +22,11 @@ what they want, officers oversee.
 - **BiS:** wowtbc.gg's Forever lists (the BiS robot pulls them every day) on a character panel. Pick a class
   icon, then its spec; picking your own class's spec makes it yours. Search one item across every list.
 - **Rules:** how loot works, short: gold, silver and no star on three cards, the rest one line each. Hovering any star anywhere says what it means.
+- **The gold advisor:** for every gold item the addon picks who gets it: the biggest upgrade over what they wear
+  (their spec's BiS list, item level otherwise), attendance, time without an item, gold they already have and
+  their place on the list. Officers see its reasons; the loot call names its pick; an officer can give it to
+  anyone else, and that's final. Officers can switch it off in Settings (then the list decides). Each copy shares
+  its raider's gear for it.
 - **What runs by itself:** new raiders join the bottom of their spec's list; when a starred item drops, one
   officer's copy posts the loot call in raid chat; the gold winner drops to the bottom of their list; a gold
   item won by the wrong raider gets a trade request, and History fixes itself when they trade it. A star shows

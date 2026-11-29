@@ -195,6 +195,8 @@ FT.On("ADDON_LOADED", function(name)
     db.shared.prep = type(db.shared.prep) == "table" and db.shared.prep or {}
     db.wants = type(db.wants) == "table" and db.wants or {}
     db.ready = type(db.ready) == "table" and db.ready or {}
+    -- v0.8: everyone's gear as their copy shares it (the gold advisor, Extra/Logic4)
+    db.gear = type(db.gear) == "table" and db.gear or {}
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")
 end)

@@ -344,3 +344,25 @@ function Lb.Show(f, lead)
         b[1].list:SetItems(FT.Board.Rows(f.raid, b[2], f.boss))
     end
 end
+
+---------------------------------------------------------------------------
+-- Prep and Leaderboard: tabs of their own
+---------------------------------------------------------------------------
+local function TabPage(key, title, view)
+    local P = {}
+    FT.Pages[key] = P
+    function P.Build(p)
+        P.title = UI.Title(p, 20, "text")
+        P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
+        P.title:SetText(title)
+        P.lead = UI.Text(p, 13, "muted")
+        P.lead:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -8)
+        P.lead:SetPoint("RIGHT", -PAD, 0)
+        P.f = view.Build(p, P.lead)
+    end
+    function P.Show() view.Show(P.f, P.lead) end
+    return P
+end
+local prepPage = TabPage("prep", L["Raid prep"], FT.RaidersPrep)
+TabPage("board", L["Leaderboard"], FT.RaidersBoard)
+FT.On("FT_READY_CHANGED", function() if prepPage.f and prepPage.f:IsVisible() then prepPage.Show() end end)
