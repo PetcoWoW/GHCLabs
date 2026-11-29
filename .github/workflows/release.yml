@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths-ignore:
       - "**.md"
+      # the Warcraft Logs test robot and what it writes are not part of the addon
+      - "tools/wcl/**"
+      - ".github/workflows/wcl.yml"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 permissions:

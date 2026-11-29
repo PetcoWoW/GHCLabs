@@ -1,0 +1,30 @@
+# The Warcraft Logs test robot: can we reach Warcraft Logs' API, which of its sites know which raids (is Forever
+# there yet?), and what a real guild's raid night looks like with parse percentiles - from public logs of older
+# raids (Molten Core, Onyxia). Run it by hand (Actions -> Warcraft Logs test -> Run workflow).
+# Needs two repository secrets, added by Jay on GitHub (never in the code or a chat): WCL_CLIENT_ID and
+# WCL_CLIENT_SECRET, from a free Warcraft Logs API client (warcraftlogs.com/api/clients).
+name: Warcraft Logs test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+        run: python3 tools/wcl/test.py tools/wcl/sample.json
+      - name: Keep what it found
+        run: |
+          git config user.name "wcl-robot"
+          git config user.email "wcl-robot@users.noreply.github.com"
+          git add tools/wcl/sample.json
+          git diff --cached --quiet || git commit -m "Warcraft Logs test: what the API returned"
+          git push
