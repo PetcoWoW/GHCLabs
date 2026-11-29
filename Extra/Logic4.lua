@@ -55,7 +55,8 @@ function Week.AcceptAll(ids)
     local n = 0
     for _, id in ipairs(ids) do
         local kind, role = Week.Suggest(id)
-        if kind and FT.Share.SetStar(id, kind, role) then n = n + 1 end
+        local cls = kind == "GOLD" and FT.Classes and FT.Classes.Join(FT.Classes.Suggest(id, role) or {}) or nil
+        if kind and FT.Share.SetStar(id, kind, role, cls) then n = n + 1 end
     end
     return n
 end
@@ -89,7 +90,7 @@ function Week.Rows()
                     any = true
                     Row(string.format(L["%s won %s and isn't at the bottom of %s yet."], FT.Name(d.winner), FT.ItemText(d.itemID), D.roleName[role]),
                         L["No officer's copy was in the raid to move them."],
-                        { L["To the bottom"], function() Team.Place(d.winner, role, 999); d.moved = true end })
+                        { L["To the bottom"], function() (Team.Bottom or Team.Place)(d.winner, role, 999); d.moved = true end })
                 end
             end
         end
@@ -483,10 +484,13 @@ function Advisor.Rank(id)
     local role = it and it.role
     local list = D.lists[role or ""] or {}
     local cands, anyWanted = {}, false
-    for _, who in ipairs(list) do if Team.IsWanted(who, id) then anyWanted = true end end
+    -- only raiders who can be called for it: in this raid, and of a class it's for (Extra/Logic8)
+    local ok = {}
+    for _, who in ipairs(list) do ok[who] = not FT.Lab.Eligible or FT.Lab.Eligible(who, id) end
+    for _, who in ipairs(list) do if ok[who] and Team.IsWanted(who, id) then anyWanted = true end end
     for _, who in ipairs(list) do
         local wanted = Team.IsWanted(who, id)
-        if wanted or not anyWanted then
+        if ok[who] and (wanted or not anyWanted) then
             local p = D.players[who] or {}
             local up = Upgrade(who, p.slug, id)
             local place, n = Place(who, role)

@@ -282,18 +282,21 @@ FT.On("READY_CHECK", function()
     C_Timer.After(1, function()
         local e = Memory.CheckMe()
         Memory.NotePrep(Me(), e)
-        local text = table.concat({ "B", tostring(e.t), e.flask and "1" or "0", tostring(e.elixirs), e.food and "1" or "0", e.ok and "1" or "0" }, "\t")
+        local text = table.concat({ "J", tostring(e.t), e.flask and "1" or "0", tostring(e.elixirs), e.food and "1" or "0", e.ok and "1" or "0" }, "\t")
         Comm.Send(text, "RAID")
         Comm.Send(text, "GUILD")
     end)
 end)
 
-Comm.On("B", function(f, sender)
+local function OnPrep(f, sender)
     local who = FT.Roster.Short(sender)
     local t = tonumber(f[2])
     if not (who and t) or who == Me() then return end
     Memory.NotePrep(who, { t = t, flask = f[3] == "1", elixirs = tonumber(f[4]) or 0, food = f[5] == "1", ok = f[6] == "1" })
-end)
+end
+Comm.On("J", OnPrep)
+-- copies older than 1.0 sent it as "B" (which BiS picks use): theirs start with a 0 or a 1, a pick with a spec
+Comm.On("B", function(f, sender) if f[3] == "0" or f[3] == "1" then OnPrep(f, sender) end end)
 
 -- of the last ten raid nights checked, how many they came prepared to
 function Memory.PrepRecord(name)

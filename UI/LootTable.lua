@@ -40,9 +40,9 @@ local COLS = {
         return f
     end },
     { key = "slot", title = L["Slot"], width = 116 },
-    { key = "role", title = L["For"], width = 104 },
+    { key = "role", title = L["For"], width = 150 },
     { key = "seen", title = L["Seen drop"], width = 84, justify = "RIGHT" },
-    { key = "from", title = L["From, and who wants it"], width = 200 },
+    { key = "from", title = L["From, and who wants it"], width = 170 },
     { key = "want", title = "", width = 96, make = function(row)
         local b = UI.Button(row, L["I want it"], 90, 22, "default", function(self)
             if self.id then FT.Team.ToggleWant(self.id); P.list:Refresh() end
@@ -188,7 +188,7 @@ function P.Build(p)
                 c.item.text:SetText(FT.LinkText(r.link))
                 local _, _, _, _, _, _, _, sub = pcall(function() return (C_Item and C_Item.GetItemInfo or GetItemInfo)(r.itemID) end)
                 c.slot:SetText(type(sub) == "string" and sub or "")
-                c.role:SetText(kind == "GOLD" and (D.roleName[role or "phys"]) or FT.C("dim", "-"))
+                UI.FitBits(c.role, kind == "GOLD" and P.ForText(r.itemID, role) or FT.C("dim", "-"))
                 c.seen:SetText(string.format(L["%d times"], r.count))
                 UI.FitBits(c.from, L["Our raids"] .. "  ·  " .. WantText(r.itemID))
                 SetWant(c.want, r.itemID)
@@ -201,7 +201,7 @@ function P.Build(p)
             c.item.icon:SetItem(r.id)
             c.item.text:SetText(FT.ItemText(r.id))
             c.slot:SetText(it.slot or "")
-            c.role:SetText(D.roleName[it.role or ""] or "")
+            UI.FitBits(c.role, kind == "GOLD" and P.ForText(r.id, it.role) or "")
             c.seen:SetText((it.seen or 0) > 0 and string.format(L["%d times"], it.seen) or FT.C("dim", L["not yet"]))
             local from = it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom)
                 or it.from == "old" and FT.C("muted", it.oldRaid or L["old raid"])
@@ -211,6 +211,12 @@ function P.Build(p)
         end,
         onClick = function(r, button)
             if r.live and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(r.link) return end
+            -- officers: the star editor (its star, its list, the classes it's for), on any item
+            local id = r.live and r.itemID or r.id
+            if id and Lab.Officer() and FT.OpenStarEditor then
+                FT.OpenStarEditor(id, function() if P.list:IsVisible() then P.Show() end end)
+                return
+            end
             -- officers star real items: click changes the star, right-click the role list a gold item goes down
             if r.live and Lab.Officer() then
                 local kind, role = FT.Share.Star(r.itemID)
@@ -247,12 +253,12 @@ function P.Build(p)
                 GameTooltip:AddDoubleLine(L["Last time"], FT.AgoTime(r.last), 0.87, 0.75, 0.42, 1, 1, 1)
                 GameTooltip:AddLine(L["Shift-click: link it in chat."], 0.58, 0.55, 0.5)
                 if Lab.Officer() then
-                    GameTooltip:AddLine(L["Click: gold, silver or none (shared with everyone). Right-click a gold item: which role list."], 0.58, 0.55, 0.5, true)
+                    GameTooltip:AddLine(L["Click: its star, its list and the classes it's for (shared with everyone)."], 0.58, 0.55, 0.5, true)
                 end
                 GameTooltip:Show()
                 return
             end
-            if r.id then Lab.ItemTip(row, r.id, Lab.Officer() and (D.live and L["Click: gold, silver or none (shared with everyone). Right-click a gold item: which role list."] or L["Click: change its star (gold, silver, none)."]) or nil) end
+            if r.id then Lab.ItemTip(row, r.id, Lab.Officer() and (D.live and L["Click: its star, its list and the classes it's for (shared with everyone)."] or L["Click: its star, its list and the classes it's for."]) or nil) end
         end,
     })
     P.list:SetPoint("TOPLEFT", P.header, "BOTTOMLEFT", 0, -2)
@@ -269,7 +275,7 @@ function P.Show()
         local n = 0
         for _, r in ipairs(rows) do if r.live then n = n + 1 end end
         P.lead:SetText(string.format(L["Seen by us: %d different items from %d raid drops."], n, #FT.Loot.Drops()))
-        P.note:SetText(Lab.Officer() and L["Officers: click an item to star it gold or silver, right-click a gold item for its role list. Everyone gets it."]
+        P.note:SetText(Lab.Officer() and L["Officers: click an item for its star, its list and the classes it's for. Everyone gets it."]
             or L["Every raid drop lands here by itself. Mark the ones you want; the officers star them."])
         P.list:SetEmptyText(L["Nothing seen yet: every raid drop lands here by itself."])
         -- the suggestions (officers)
@@ -306,16 +312,24 @@ function P.Show()
     if info.standIn then
         P.note:SetText(string.format(L["Stand-in loot until our first kill here: %s's, boss by boss. Star it and mark wants to try everything; our own drops replace it."], info.standIn))
     elseif D.live then
-        P.note:SetText(Lab.Officer() and L["Officers: click an item to star it gold or silver, right-click a gold item for its role list. Everyone gets it."]
+        P.note:SetText(Lab.Officer() and L["Officers: click an item for its star, its list and the classes it's for. Everyone gets it."]
             or L["What we've seen drop here. Mark the ones you want; the officers star them."])
     elseif raid ~= "bd" then
         P.note:SetText(L["We haven't been here yet: this is what another guild shared. Our own kills fill in the rest."])
     elseif Lab.Officer() then
-        P.note:SetText(L["Officers: click an item to change its star. Raiders see the change as soon as it's made."])
+        P.note:SetText(L["Officers: click an item for its star, its list and the classes it's for. Raiders see it right away."])
     else
         P.note:SetText(L["Filled from our own kills, other players' exports and wowtbc.gg. Hover an item for more."])
     end
     P.list:SetItems(Rows(), true)
+end
+
+-- a gold item's list, then the classes it's for as icons ("Phys DPS" and three icons)
+function P.ForText(id, role)
+    local cls = FT.Classes.Of(id)
+    local name = D.roleName[role or "phys"] or ""
+    if not cls then return name end
+    return FT.Classes.Icons(cls, 14) .. "  ·  " .. name
 end
 
 function P.Dirty() if P.list then P.list:Refresh() end end

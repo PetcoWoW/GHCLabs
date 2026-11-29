@@ -268,17 +268,19 @@ local function Finish(e, who, how)
 end
 
 -- a starred item dropped (the lead's copy, or a practice drop on yours)
-function Calls.Open(id, link, practice)
+function Calls.Open(id, link, practice, opts)
     local kind = Lab.StarOf(id)
     if not kind then return end
     if Find(id) and not practice then return end
-    local e = { id = id, link = link, kind = kind, t = time(), practice = practice }
+    local e = { id = id, link = link, kind = kind, t = time(), practice = practice, group = opts and opts.group }
     Calls.list[#Calls.list + 1] = e
     if kind ~= "GOLD" then Finish(e, nil, "silver") return e end
     local who, why, _, sure = Advisor.Pick(id)
     e.pick, e.why, e.sure = who, why, sure
     if Auto.decided[id] and time() - Auto.decided[id].t < 3 * 3600 then sure, e.pick = true, Auto.decided[id].who end
     if not FT.Advisor.On() then e.pick, e.sure = Auto.Expect(id), true; sure = true end
+    -- the test mode's close call
+    if opts and opts.close and e.pick then sure, e.sure = false, false end
     if sure or not e.pick then
         Finish(e, e.pick, "sure")
     else
@@ -293,8 +295,13 @@ end
 
 -- an officer approves the pick or picks someone else: final
 function Calls.Approve(id, who, note)
+    if not who then return end
     local e = Find(id)
-    if not (e and who) then return end
+    -- an officer who isn't running the raid, before the lead's word arrived: their call still goes out
+    if not e then
+        e = { id = id, kind = "GOLD", t = time(), status = "called", pick = (Advisor.Pick(id)) }
+        Calls.list[#Calls.list + 1] = e
+    end
     local stats = FT.db.advStats
     if e.pick and who ~= e.pick then
         stats.changed = (stats.changed or 0) + 1
@@ -351,7 +358,14 @@ Comm.On("K", function(f, sender)
         return
     end
     if e.status == "waiting" and Team.IsLead("raid") then Finish(e, who, "officer")
-    else e.status, e.who = "called", who; Changed() end
+    else
+        -- an officer changed a call that already went out: the raid hears the new one (from the lead's copy)
+        if e.status == "called" and e.who and e.who ~= who and Team.IsLead("raid") and not e.practice then
+            Auto.Say(L["GHC: change of call."] .. " " .. (Auto.CallText(id, e.link) or ""))
+        end
+        e.status, e.who = "called", who
+        Changed()
+    end
 end)
 
 -- what the officers' scorecard says

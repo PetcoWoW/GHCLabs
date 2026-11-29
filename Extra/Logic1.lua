@@ -192,6 +192,8 @@ Comm.On("L", function(f, sender)
     pendingL[role] = nil
     Lists()[role] = { ts = ts, by = Short(sender), names = names }
     Stamp(ts)
+    -- a gold winner's move that this list didn't know about yet (another raid group's) still stands (Extra/Logic8)
+    if Team.AfterList then Team.AfterList(role, ts, Short(sender)) end
     Team.Dirty()
 end)
 
@@ -221,7 +223,11 @@ local function AutoPlace(name)
     local r = FT.db.roster[name]
     local slug = (r and r.spec) or FT.PREP.classSpec[r and r.class or ""]
     local role = Team.SpecRole(slug)
-    if role then Team.Place(name, role, 999) end
+    if role and Team.Place(name, role, 999) then
+        -- the Officer tab's Now page asks an officer to check it once
+        FT.db.placed[name] = { t = time(), role = role }
+        FT.Fire("FT_PLACED", name)
+    end
 end
 Team.AutoPlace = AutoPlace
 

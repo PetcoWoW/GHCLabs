@@ -159,30 +159,32 @@ function P.Build(p)
     P.who = UI.Text(p, 14, "muted")
     P.who:SetPoint("TOPLEFT", P.hello, "BOTTOMLEFT", 0, -6)
     -- your standing, one click to your profile; officers: what needs them
-    P.needs = UI.Button(p, "", nil, 24, "primary", function() FT.Show("calls") end)
+    P.needs = UI.Button(p, "", nil, 24, "primary", function() FT.Show("now") end)
     P.needs:SetPoint("LEFT", P.hello, "RIGHT", 18, 2)
 
-    P.raid = Card(p, L["Next raid"])
-    P.last = Card(p, L["Last raid"])
+    -- three tiles (your place, the next raid, your wishlist) and the last raid under them
     P.place = Card(p, L["Your place"])
-    P.going = Card(p, L["What you're going for"])
+    P.raid = Card(p, L["Next raid"])
+    P.going = Card(p, L["Your wishlist"])
+    P.last = Card(p, L["Last raid"])
     P.people = CreateFrame("Frame", nil, p) -- (kept for the tests: the online count lives in the foot line)
     P.foot = UI.Text(p, 12, "dim")
     P.foot:SetPoint("BOTTOMLEFT", PAD + 4, PAD)
     P.foot:SetPoint("RIGHT", -PAD, 0)
 
     UI.OnSize(p, function(_, w, h)
-        local cw = (w - PAD * 2 - GAP) / 2
+        local cw = (w - PAD * 2 - GAP * 2) / 3
         local top = PAD + UI.RowH(58)
         local bottom = PAD + UI.RowH(22)
-        local raidH = UI.RowH(150)
-        P.raid:ClearAllPoints(); P.raid:SetPoint("TOPLEFT", PAD, -top); P.raid:SetSize(cw, raidH)
-        P.last:ClearAllPoints(); P.last:SetPoint("TOPLEFT", P.raid, "BOTTOMLEFT", 0, -GAP)
-        P.last:SetSize(cw, h - top - raidH - GAP - bottom)
-        local placeH = UI.RowH(150)
-        P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD + cw + GAP, -PAD); P.place:SetSize(cw, placeH + top - PAD)
-        P.going:ClearAllPoints(); P.going:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP)
-        P.going:SetSize(cw, h - top - placeH - GAP - bottom)
+        local tileH = UI.RowH(236) + 12 * (FT.S and tonumber(FT.S.textSize) or 0)
+        for i, c in ipairs({ P.place, P.raid, P.going }) do
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", PAD + (i - 1) * (cw + GAP), -top)
+            c:SetSize(cw, tileH)
+        end
+        P.last:ClearAllPoints(); P.last:SetPoint("TOPLEFT", PAD, -(top + tileH + GAP))
+        P.last:SetSize(w - PAD * 2, h - top - tileH - GAP - bottom)
+        if P.raid.when and P.raid:IsVisible() then P.Show() end
     end)
 
     -- next raid
@@ -192,11 +194,13 @@ function P.Build(p)
     c.when:SetPoint("RIGHT", -16, 0)
     c.what = Line(c, 15, "text", c.when, -8)
     c.days = Line(c, 12, "dim", c.what, -8)
+    -- where you're rostered (Extra/Logic8)
+    c.roster = Line(c, 13, "text", c.days, -10)
     c.set = UI.Button(c, L["Set raid times"], nil, 24, "default", OpenEditor)
     c.set:FitText(28)
     c.set:SetPoint("TOPRIGHT", -14, -10)
     -- your prep for it, ticked off from your bags (Raiders, Prep)
-    c.prep = UI.Button(c, "", nil, 24, "default", function() FT.Show("prep") end)
+    c.prep = UI.Button(c, "", nil, 24, "default", function() FT.Show("profile") end)
     c.prep:SetPoint("BOTTOMLEFT", 16, 14)
     -- your standing, one click to your profile (in Your place)
     P.me = UI.Button(P.place, "", nil, 24, "default", function() FT.Show("profile") end)
@@ -207,7 +211,7 @@ function P.Build(p)
     c.when = Line(c, 12, "muted", c.title, -6)
     c.rows = {}
     local prev = c.when
-    for i = 1, 5 do
+    for i = 1, 8 do
         local r = CreateFrame("Button", nil, c)
         r:SetHeight(UI.RowH(24))
         r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -10 or -4)
@@ -218,7 +222,7 @@ function P.Build(p)
         r.icon:SetPoint("LEFT", 24, 0)
         r.who = UI.Text(r, 14, "text", "RIGHT")
         r.who:SetPoint("RIGHT")
-        r.who:SetWidth(120)
+        r.who:SetWidth(UI.Size(14) * 12)
         r.item = UI.Text(r, 14, "text")
         r.item:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
         r.item:SetPoint("RIGHT", r.who, "LEFT", -8, 0)
@@ -286,7 +290,7 @@ function P.Build(p)
     if c.none.SetWordWrap then c.none:SetWordWrap(true) end
     c.none:SetJustifyV("TOP")
     c.none:SetHeight(UI.RowH(60))
-    c.more = UI.Button(c, L["Who's next for every star item"], nil, 24, "default", function() FT.Show("next") end)
+    c.more = UI.Button(c, L["Who's next for every item"], nil, 24, "default", function() FT.Show("next") end)
     c.more:FitText(28)
     c.more:SetPoint("BOTTOMLEFT", 16, 14)
 end
@@ -297,18 +301,22 @@ local function ShowRaid()
     if t then
         local d = date("*t", t)
         c.when:SetText(DAYS[d.wday] .. ", " .. Clock(d.hour, d.min))
-        c.what:SetText((raid or L["Raid"]) .. (size and ("  ·  " .. size .. " " .. L["players"]) or "") .. "  ·  " .. FT.C("accent", Until(t)))
+        UI.FitBits(c.what, (raid or L["Raid"]) .. "  ·  " .. FT.C("accent", Until(t)) .. (size and ("  ·  " .. size .. " " .. L["players"]) or ""))
         local parts = {}
         for _, slot in ipairs(FT.Share.Schedule().slots) do
             local wd, h, m = FT.Share.ToLocal(slot)
             parts[#parts + 1] = SHORT_DAYS[wd] .. " " .. Clock(h, m)
         end
-        c.days:SetText(L["Every week:"] .. " " .. table.concat(parts, ",  ") .. "  ·  " .. L["in your time"])
+        UI.FitBits(c.days, L["Every week:"] .. " " .. table.concat(parts, "  ·  ") .. "  ·  " .. L["in your time"])
     else
         c.when:SetText(FT.C("dim", L["No raid time yet"]))
-        c.what:SetText(Lab.Officer() and L["Set it once: everyone with GHCLabs gets it, in their own time."] or L["An officer sets it, and it shows up here."])
+        c.what.fitText = nil
+        UI.Wrap(c.what, Lab.Officer() and L["Set it once: everyone with GHCLabs gets it, in their own time."] or L["An officer sets it, and it shows up here."], math.max(100, (c:GetWidth() or 300) - 32))
+        c.days.fitText = nil
         c.days:SetText("")
     end
+    local line = FT.RaidRoster.MyLine()
+    UI.FitBits(c.roster, line and (FT.C("accent", L["You:"]) .. " " .. line) or "")
     c.set:SetShown(Lab.Officer())
     local m = FT.Prep and FT.Prep.Mine()
     if m and t then
@@ -355,28 +363,29 @@ local function ShowTop()
     if n > 0 then
         P.needs:SetLabel(string.format(n == 1 and L["%d thing needs you"] or L["%d things need you"], n))
         P.needs:FitText(28)
-        P.needs.onClick = function() FT.Show(waiting > 0 and "calls" or "week") end
+        P.needs.onClick = function() FT.Show("now") end
     end
 end
 
 local function ShowPlace()
     local c = P.place
+    local function Why(t) UI.Wrap(c.why, t, math.max(100, (c:GetWidth() or 300) - 32)) end
     local pl = D.players[D.me] or {}
     local list = D.lists[pl.role or ""] or {}
     local place, n = Lab.Place(D.me), #list
     if place == 0 then
         c.big:SetText("-")
         c.of:SetText(string.format(L["not on the %s list yet"], D.roleName[pl.role or ""] or L["role"]))
-        c.why:SetText(L["An officer's copy adds you by itself, at the bottom of your spec's list. Pick your own spec under My gear, BiS."])
+        Why(L["An officer's copy adds you by itself, at the bottom of your spec's list. Pick your own spec under My gear, BiS."])
         return
     end
     c.big:SetText("#" .. place)
     c.of:SetText(string.format(L["of %d on the %s list"], n, D.roleName[pl.role]))
     local bottom = list[n]
     if place == n then
-        c.why:SetText(L["You're at the bottom: you're the newest, or you took a gold item last. Everyone above you goes first."])
+        Why(L["You're at the bottom: you're the newest, or you took a gold item last. Everyone above you goes first."])
     else
-        c.why:SetText(string.format(L["%d ahead of you. Taking a gold item sends you to the bottom, after %s."], place - 1, bottom))
+        Why(string.format(L["%d ahead of you. Taking a gold item sends you to the bottom, after %s."], place - 1, bottom))
     end
 end
 
@@ -395,7 +404,10 @@ local function ShowGoing()
         end
         mine[#mine + 1] = { id = id, spot = spot, boss = boss, kind = kind }
     end
-    c.none:SetText(#mine == 0 and L["You haven't picked anything yet. Mark the items you're going for with I want it under Loot: everyone sees it, officers decide."] or "")
+    UI.Wrap(c.none, #mine == 0 and L["Nothing marked yet. Mark what you're going for with I want it under Loot: everyone sees it, officers decide."] or "", math.max(100, (c:GetWidth() or 300) - 32))
+    local tn, dropped = FT.Team.Tonight(), 0
+    for _, m in ipairs(mine) do if tn and tn.live and tn.drops and tn.drops[m.id] then dropped = dropped + 1 end end
+    c.title:SetText(string.upper(L["Your wishlist"] .. (dropped > 0 and ("  ·  " .. string.format(L["%d dropped tonight"], dropped)) or (#mine > 0 and ("  ·  " .. string.format(L["%d items"], #mine)) or ""))))
     for i, r in ipairs(c.rows) do
         local m = mine[i]
         r.id = m and m.id
@@ -433,10 +445,13 @@ local function ShowLast()
         c.title:SetText(string.upper(L["Last raid"]))
         c.when:SetText(FT.C("dim", L["Your first raid with GHCLabs shows here."]))
     end
-    local n = #c.rows
+    -- as many rows as the card has room for
+    local n = math.max(1, math.min(#c.rows, math.floor(((c:GetHeight() or 200) - UI.RowH(44) - UI.RowH(48)) / (UI.RowH(24) + 4))))
     for i, r in ipairs(c.rows) do
         local d = rows[i]
-        if d and i == n and #rows > n then
+        if i > n then
+            r:Hide()
+        elseif d and i == n and #rows > n then
             r:Show(); r.icon:Hide(); r.star:Hide(); r.link = nil
             r.item:SetText(FT.C("dim", string.format(L["and %d more"], #rows - n + 1)))
             r.who:SetText("")

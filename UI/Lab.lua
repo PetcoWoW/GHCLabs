@@ -19,16 +19,21 @@ FT.Pages = FT.Pages or {}
 -- officer tools on (for officers)
 FT.state = { tools = true }
 
--- four tabs for everyone (Home; Loot: items, tonight, past nights, how it works; Raiders: lists, everyone,
--- leaderboard; My gear: profile, BiS, prep) and Officer for officers (calls, lists, loot table, advisor, raiders, week)
+-- four tabs for everyone (Home; Loot: tonight, past nights, how it works; Raiders: lists, roster, leaderboard;
+-- My gear: profile, BiS) and Officer for officers (now, raiders, loot table, bank)
 local ORDER = { "home", "loot", "raiders", "gear", "officer" }
 local LABELS = { home = L["Home"], loot = L["Loot"], raiders = L["Raiders"], gear = L["My gear"], officer = L["Officer"], settings = L["Settings"] }
--- the pages that live inside another one: Loot holds Tonight, the loot tables and History; Raiders holds the
--- role lists, everyone, the raid prep and the officers' week
+-- the pages that live inside another one
 local INSIDE = { next = "loot", tonight = "loot", history = "loot", rules = "loot",
-    lists = "raiders", everyone = "raiders", board = "raiders",
-    profile = "gear", bis = "gear", prep = "gear",
-    calls = "officer", olists = "officer", table = "officer", advisor = "officer", oraiders = "officer", week = "officer" }
+    lists = "raiders", roster = "raiders", everyone = "raiders", board = "raiders",
+    profile = "gear", bis = "gear",
+    now = "officer", oraiders = "officer", table = "officer", bank = "officer" }
+-- older names for pages that moved (the officers' Calls and Week are on Now, their Lists on Raiders)
+local MOVED = { calls = "now", week = "now", olists = "oraiders" }
+-- pages of their own, and the tab that stays lit for them
+local PARENT = { prep = "gear", advisor = "settings" }
+local OFFICER_ONLY = { advisor = true }
+Lab.INSIDE = INSIDE
 local W, H = 1120, 700
 
 local win, content, nav, gear, toolsCheck
@@ -322,8 +327,10 @@ function Lab.GoldOrder(id)
     local it = D.items[id]
     local out = {}
     for i, who in ipairs(it and D.lists[it.role or ""] or {}) do
-        for _, w in ipairs(D.wants[who] or {}) do
-            if w == id then out[#out + 1] = { who = who, place = i } end
+        if not Lab.Eligible or Lab.Eligible(who, id) then
+            for _, w in ipairs(D.wants[who] or {}) do
+                if w == id then out[#out + 1] = { who = who, place = i } end
+            end
         end
     end
     return out
@@ -410,14 +417,16 @@ local function Page(key)
 end
 
 function FT.SelectPage(key)
+    key = MOVED[key] or key
     if key and INSIDE[key] then return FT.Show(key) end
     -- the Officer tab is for officers with their tools on
-    if key == "officer" and not Lab.Officer() then key = "home" end
+    if (key == "officer" or OFFICER_ONLY[key]) and not Lab.Officer() then key = "home" end
     if not FT.Pages[key] then key = "home" end
     current = key
-    if key ~= "settings" then lastPage = key end
-    nav:SetValue(key ~= "settings" and key or nil)
-    gear:SetActive(key == "settings")
+    local lit = PARENT[key] or key
+    if lit ~= "settings" then lastPage = key end
+    nav:SetValue(lit ~= "settings" and lit or nil)
+    gear:SetActive(lit == "settings")
     local p = Page(key)
     for k, pg in pairs(pages) do pg:SetShown(k == key) end
     local mod = FT.Pages[key]
@@ -502,9 +511,15 @@ local function Build()
     end)
     gear:FitText(22)
     gear:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    -- the test mode (Extra/Logic10.lua): made-up raiders everywhere, nothing reaches anyone
+    local testBtn = UI.Button(header, L["Test"], nil, 22, "default", function() if FT.TestPanel then FT.TestPanel.Show() end end)
+    testBtn:FitText(22)
+    testBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0)
+    testBtn:SetTip(L["Test mode"], L["Every screen fills with a made-up raid, and buttons play loot drops, a ready check, a boss kill and more. Nothing reaches the guild or the raid."])
+    Lab.testBtn = testBtn
     -- officers only: their tools, on by default; off shows what raiders see
     toolsCheck = UI.Check(header, L["Officer tools"], function(on) FT.SetView(on and "officer" or "raider") end)
-    toolsCheck:SetPoint("RIGHT", gear, "LEFT", -14, 0)
+    toolsCheck:SetPoint("RIGHT", testBtn, "LEFT", -14, 0)
     if toolsCheck.SetChecked then toolsCheck:SetChecked(FT.state.tools) end
     ShowTools()
 
@@ -519,10 +534,16 @@ local function Build()
     local left = UI.Text(status, 11, "dim")
     left:SetPoint("LEFT", 12, 0)
     left:SetText(L["Get Some Help's loot addon. Screens marked SAMPLE show the star system's look with made-up data."])
-    FT.On("FT_VIEW_CHANGED", function()
+    local function Status()
+        if FT.Test and FT.Test.on then
+            left:SetText(FT.C("orange", L["TEST MODE"]) .. "  ·  " .. L["Made-up raiders; nothing reaches anyone. End it on the Test panel."])
+            return
+        end
         left:SetText(D.live and L["Get Some Help's loot addon. Hover any star for what it means; the Rules tab has everything."]
             or L["Get Some Help's loot addon. Screens marked SAMPLE show the star system's look with made-up data."])
-    end)
+    end
+    FT.On("FT_VIEW_CHANGED", Status)
+    FT.On("FT_TEST_CHANGED", Status)
     local right = UI.Text(status, 11, "dim", "RIGHT")
     right:SetPoint("RIGHT", -12, 0)
     right:SetText("/ghc  ·  " .. tostring(FT.VERSION))
@@ -539,12 +560,13 @@ function FT.Show(key)
     win:Show()
     win:Raise()
     ShowTools()
+    key = key and MOVED[key] or key
     local host = key and INSIDE[key]
     if host == "officer" and not Lab.Officer() then FT.SelectPage("home") return end
     if host then
         FT.SelectPage(host)
         local mod = FT.Pages[host]
-        if mod and mod.Pick then mod.Pick(key == "lists" and "everyone" or key) end
+        if mod and mod.Pick then mod.Pick(key) end
         return
     end
     FT.SelectPage(key or current or "home")

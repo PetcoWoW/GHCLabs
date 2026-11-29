@@ -132,7 +132,7 @@ for _, view in ipairs({ "raider", "officer" }) do
   step("view " .. view, function() role(view) end)
   if FT.Lab.Officer() ~= (view == "officer") then mock.err("officer", view .. ": officer tools are " .. tostring(FT.Lab.Officer())) end
   for _, key in ipairs({ "home", "loot", "next", "tonight", "history", "rules", "raiders", "everyone", "board", "gear", "profile", "bis", "prep",
-      "officer", "calls", "olists", "table", "advisor", "oraiders", "week", "settings" }) do
+      "officer", "now", "calls", "olists", "table", "bank", "advisor", "oraiders", "week", "settings", "roster" }) do
     step(view .. " page " .. key, function() FT.Show(key) end)
     check(view .. " " .. key, GHCLabsFrame)
   end
@@ -171,7 +171,7 @@ for _, view in ipairs({ "raider", "officer" }) do
   -- the Officer tab: only officers
   local otab
   for _, b in ipairs(GHCLabsFrame and FT.Pages and {} or {}) do end
-  for _, v in ipairs({ "lists", "everyone", "board" }) do
+  for _, v in ipairs({ "lists", "roster", "board" }) do
     step(view .. " raiders " .. v, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, v) end)
     check(view .. " raiders " .. v, GHCLabsFrame)
   end
@@ -246,24 +246,35 @@ check("give other popup", GHCLabsConfirm)
 step("give other ok", function() GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok) end)
 check("given other", GHCLabsFrame)
 step("raiders move", function()
-  FT.Show("olists")
+  FT.Show("oraiders")
   local role = D.roles[2].key
   local who = D.lists[role][2]
-  FT.Pages.olists.selected = who
-  FT.Pages.olists.Show()
-  FT.Pages.olists.moveBtns[1].onClick(FT.Pages.olists.moveBtns[1])
+  FT.Pages.oraiders.selected = who
+  FT.Pages.oraiders.Show()
+  FT.Pages.oraiders.moves[1].onClick(FT.Pages.oraiders.moves[1])
   if D.lists[role][1] ~= who then mock.err("move", who .. " didn't move up") end
 end)
+check("officer raiders", GHCLabsFrame)
 step("whos next order", function()
   FT.Show("next"); pick(FT.Pages.next.raid, "bd"); pick(FT.Pages.next.filter, "gold")
   local items = FT.Pages.next.items
   if #items == 0 or D.items[items[1].id].star ~= "GOLD" then mock.err("next", "the gold filter shows " .. #items .. " items") end
 end)
-step("star cycle", function()
+step("star editor", function()
   FT.Show("table"); pick(FT.Pages.table.seg, "bd")
   local before = D.items[12590].star
   FT.Pages.table.list.opts.onClick({ id = 12590 })
-  if D.items[12590].star == before then mock.err("star", "an officer's click didn't change the star") end
+  if not (GHCLabsStar and GHCLabsStar:IsShown()) then mock.err("star", "an officer's click didn't open the star editor") return end
+end)
+check("star editor", GHCLabsStar)
+step("star editor save", function()
+  pick(GHCLabsStar.kind, "SILVER")
+  GHCLabsStar.save.onClick(GHCLabsStar.save)
+  if D.items[12590].star ~= "SILVER" then mock.err("star", "the star editor didn't change the star: " .. tostring(D.items[12590].star)) end
+  FT.Pages.table.list.opts.onClick({ id = 12590 })
+  pick(GHCLabsStar.kind, "GOLD")
+  GHCLabsStar.cls[1].onClick(GHCLabsStar.cls[1])
+  GHCLabsStar.save.onClick(GHCLabsStar.save)
 end)
 step("export", function() FT.Pages.table.export.onClick(FT.Pages.table.export) end)
 check("export box", GHCLabsCopy)
@@ -340,7 +351,7 @@ step("live: others say hello", function()
   if FT.Roster.Count() ~= 4 then mock.err("roster", "expected 4 raiders, got " .. FT.Roster.Count()) end
   if FT.db.roster["Nope"] then mock.err("roster", "another addon's message was taken as a hello") end
 end)
-step("live: everyone page", function() FT.Show("lists") end)
+step("live: everyone page", function() FT.Show("everyone") end)
 check("everyone", GHCLabsFrame)
 if #FT.Pages.raiders.every.list.items ~= 4 then mock.err("everyone", "the list shows " .. #FT.Pages.raiders.every.list.items) end
 step("live: a fight holds messages", function()
@@ -464,10 +475,13 @@ step("shared: star a real item", function()
   for _, r in ipairs(FT.Pages.table.list.items) do if r.live and r.itemID == 18832 then row = r end end
   if not row then mock.err("star", "Brutality Blade not in Seen by us") return end
   FT.Pages.table.list.opts.onClick(row, "LeftButton")
+  GHCLabsStar.save.onClick(GHCLabsStar.save)
   if FT.Share.Star(18832) ~= "GOLD" then mock.err("star", "an officer's click didn't star it") end
-  FT.Pages.table.list.opts.onClick(row, "RightButton")
+  FT.Pages.table.list.opts.onClick(row, "LeftButton")
+  pick(GHCLabsStar.role, "caster")
+  GHCLabsStar.save.onClick(GHCLabsStar.save)
   local _, r2 = FT.Share.Star(18832)
-  if r2 ~= "caster" then mock.err("star", "right-click didn't move it to the next role list: " .. tostring(r2)) end
+  if r2 ~= "caster" then mock.err("star", "the editor didn't move it to Caster DPS: " .. tostring(r2)) end
 end)
 check("starred", GHCLabsFrame)
 step("tooltip line", function()
@@ -492,7 +506,7 @@ if not FT.Team.RoleOf("Jay") then mock.err("team", "you weren't put on a list") 
 if FT.Team.RoleOf("Kragg") ~= "phys" then mock.err("team", "Kragg (warrior) isn't on Physical DPS: " .. tostring(FT.Team.RoleOf("Kragg"))) end
 if FT.Team.RoleOf("Newbie") then mock.err("team", "someone outside the guild was put on a list") end
 for _, key in ipairs({ "home", "next", "raiders", "lists", "board", "loot", "tonight", "history", "rules", "gear", "profile", "prep", "bis",
-    "officer", "calls", "olists", "table", "advisor", "oraiders", "week", "settings" }) do
+    "officer", "now", "calls", "olists", "table", "bank", "advisor", "oraiders", "week", "settings", "roster" }) do
   step("live team page " .. key, function() FT.Show(key) end)
   check("live team " .. key, GHCLabsFrame)
 end
@@ -505,8 +519,8 @@ step("team: star a stand-in item", function()
   for _, r in ipairs(FT.Pages.table.list.items) do if r.id == 18813 then row = r end end
   if not row then mock.err("stand-in", "Ring of Binding isn't in Onyxia's table") return end
   FT.Pages.table.list.opts.onClick(row, "LeftButton")
+  GHCLabsStar.save.onClick(GHCLabsStar.save)
   if FT.Share.Star(18813) ~= "GOLD" then mock.err("stand-in", "an officer couldn't star a stand-in item") end
-  FT.Pages.table.list.opts.onClick(row, "RightButton")
 end)
 check("team stand-in table", GHCLabsFrame)
 for _, k in ipairs({ "hyjal", "ony" }) do
@@ -781,21 +795,23 @@ step("team: the wait", function()
 end)
 -- lists: click a raider, click a list
 step("team: officer lists", function()
-  FT.Show("olists")
-  FT.Pages.olists.selected = "Mendi"
-  FT.Pages.olists.Show()
-  FT.Pages.olists.roleBtns[4].onClick(FT.Pages.olists.roleBtns[4])
+  FT.Show("oraiders")
+  FT.Pages.oraiders.selected = "Mendi"
+  FT.Pages.oraiders.Show()
+  FT.Pages.oraiders.PickList("healer")
 end)
 check("team officer lists", GHCLabsFrame)
 if FT.Team.RoleOf("Mendi") ~= "healer" then mock.err("officer lists", "Mendi didn't move to Healer: " .. tostring(FT.Team.RoleOf("Mendi"))) end
 -- the advisor's weights
 step("team: weights", function()
   FT.Show("advisor")
-  local before = FT.Advisor.Weights().perf
+  local w0 = FT.Advisor.Weights()
+  local before = w0.perf + w0.prep
   local row
-  for _, r in ipairs(FT.Pages.advisor.rows) do if r.key == "perf" then row = r end end
+  for _, r in ipairs(FT.Pages.advisor.rows) do if r.key == "pp" then row = r end end
   row.plus.onClick(row.plus)
-  if FT.Advisor.Weights().perf ~= before + 5 then mock.err("weights", "the slider didn't move") end
+  local w1 = FT.Advisor.Weights()
+  if w1.perf + w1.prep ~= before + 5 then mock.err("weights", "the slider didn't move") end
   local sent0 = #mock.sent
   mock.run(3)
   local v
@@ -813,12 +829,190 @@ step("team: officer tab hidden for raiders", function() role("raider") end)
 for _, b in ipairs(GHCLabsFrame and {} or {}) do end
 step("team: officer page as a raider", function() FT.Show("calls") end)
 do
-  local f, shown = FT.Pages.calls.list, true
+  local f, shown = FT.Pages.now.list, true
   while f do if not f:IsShown() then shown = false end f = f:GetParent() end
   if shown then mock.err("officer tab", "a raider reached Calls") end
 end
 step("team: settings", function() role("officer"); FT.Show("settings") end)
 check("team settings", GHCLabsFrame)
+
+-- v1.0: the loot window, Now, the roster, raid mats, the bank, classes, gold moves as single steps, the test mode
+step("v1: officer", function() role("officer"); mock.run(2) end)
+-- classes: pre-ticked from the BiS lists, and only those classes are candidates
+do
+  local any
+  for id in pairs(D.items) do if FT.Classes.Suggest(id, "phys") then any = true break end end
+  if not any then mock.err("classes", "no item got suggested classes") end
+  local id = 18832
+  FT.Share.SetStar(id, "GOLD", "phys", "WARRIOR")
+  FT.Team.Dirty(); FT.Team.Sync(true)
+  for _, r in ipairs(FT.Advisor.Rank(id)) do
+    local p = D.players[r.who]
+    if p and p.class and p.class ~= "WARRIOR" then mock.err("classes", r.who .. " (" .. p.class .. ") is a candidate for a warriors-only item") end
+  end
+  local sent0 = #mock.sent
+  mock.run(3)
+  local t
+  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^T\t") and mock.sent[i].text:find("WARRIOR") then t = true end end
+  if not t then mock.err("classes", "the classes didn't go out with the star") end
+end
+-- who's here: in a raid, only its raiders
+step("v1: in the raid", function()
+  mock.inRaid = true
+  FT.Team.Dirty(); FT.Team.Sync(true)
+  local id = 18832
+  FT.Share.SetStar(id, "GOLD", "phys", "")
+  for _, r in ipairs(FT.Advisor.Rank(id)) do
+    local here = false
+    for _, n in ipairs(mock.raid) do if n == r.who then here = true end end
+    if not here then mock.err("here", r.who .. " isn't in the raid but is a candidate") end
+  end
+  mock.inRaid = false
+end)
+-- a gold move as one step: another group's whole list doesn't undo it
+step("v1: gold move", function()
+  local list = FT.Team.LiveList("phys")
+  local who = list[1]
+  if not who or #list < 2 then return end
+  FT.Team.Bottom(who, "phys")
+  local l = FT.Team.LiveList("phys")
+  if l[#l] ~= who then mock.err("ops", who .. " didn't go to the bottom") end
+  -- another officer's list from just before, without the move
+  local old = {}
+  for i, n in ipairs(list) do old[i] = n end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", table.concat({ "L", tostring(mock.now + 5), "phys", "1", "1", table.concat(old, ",") }, "\t"), "GUILD", "Sarge-Doomhowl")
+  local l2 = FT.Team.LiveList("phys")
+  if l2[#l2] ~= who then mock.err("ops", "another officer's list undid " .. who .. "'s gold move") end
+end)
+-- the loot window: officer view, approve, a raider's view
+step("v1: loot window", function()
+  FT.LootWin.Clear()
+  FT.Calls.Open(18832, nil, true, { close = true })
+  FT.LootWin.Add(18832, nil, { practice = true, ends = mock.now + 60 })
+end)
+check("loot window officer", GHCLabsLoot)
+if not (GHCLabsLoot and GHCLabsLoot:IsShown()) then mock.err("loot window", "it didn't show for a starred drop") end
+step("v1: loot window approve", function()
+  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Approve" then b.onClick(b) end end
+  local e = FT.Calls.Find(18832)
+  if e and e.status ~= "called" then mock.err("loot window", "Approve didn't make the call") end
+end)
+check("loot window called", GHCLabsLoot)
+step("v1: loot window stack", function()
+  FT.LootWin.Add(19019, nil, { practice = true, ends = mock.now + 60 })
+  FT.LootWin.Add(18813, nil, { practice = true, ends = mock.now + 60 })
+  FT.LootWin.Step(-1)
+end)
+check("loot window stacked", GHCLabsLoot)
+step("v1: loot window raider", function() role("raider"); FT.LootWindow.Draw() end)
+check("loot window raider", GHCLabsLoot)
+step("v1: loot window goes", function() mock.run(70) end)
+if GHCLabsLoot:IsShown() then mock.err("loot window", "it didn't go when the roll ended") end
+step("v1: officer again", function() role("officer") end)
+-- Now
+step("v1: now", function()
+  FT.db.placed.Kragg = { t = mock.now, role = "phys" }
+  FT.Fire("FT_PLACED", "Kragg")
+  FT.Show("now")
+end)
+check("now", GHCLabsFrame)
+do
+  local found
+  for _, r in ipairs(FT.Pages.now.list.items) do if r.text and r.text:find("New raider") and r.text:find("Kragg") and r.btns then found = r end end
+  if not found then mock.err("now", "a new raider isn't on Now") else
+    step("v1: now ok", function() found.btns[1][2]() end)
+    if not FT.db.placed.Kragg.ok then mock.err("now", "OK didn't clear the new raider") end
+  end
+end
+-- the roster: suggest, move someone, everyone sees it
+step("v1: roster", function() FT.Show("oraiders"); pick(FT.Pages.oraiders.seg, "roster") end)
+check("roster empty", GHCLabsFrame)
+step("v1: roster suggest", function() FT.Pages.oraiders.roster.suggest.onClick(FT.Pages.oraiders.roster.suggest) end)
+check("roster suggested", GHCLabsFrame)
+do
+  local r = FT.RaidRoster.Get()
+  local n = 0
+  for _ in pairs(r and r.g or {}) do n = n + 1 end
+  if n == 0 then mock.err("roster", "Suggest groups put nobody anywhere") end
+  local sent0 = #mock.sent
+  mock.run(3)
+  local g
+  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^G\t") then g = true end end
+  if not g then mock.err("roster", "the roster wasn't shared") end
+end
+step("v1: roster move", function()
+  local f = FT.Pages.oraiders.roster
+  f.selected = "Kragg"
+  FT.RosterView.Show(f)
+  f.moves[3].onClick(f.moves[3])
+  if FT.RaidRoster.Where("Kragg") ~= 0 then mock.err("roster", "Kragg didn't go to the bench") end
+end)
+step("v1: roster raider", function() role("raider"); FT.Show("raiders"); pick(FT.Pages.raiders.seg, "roster") end)
+check("roster raider", GHCLabsFrame)
+step("v1: home with a roster", function() FT.Show("home") end)
+check("home roster", GHCLabsFrame)
+step("v1: officer 3", function() role("officer") end)
+-- raid mats: a loot line, where it goes, a trade
+step("v1: mats", function()
+  mock.inRaid = true
+  mock.fire("CHAT_MSG_LOOT", "Kragg receives loot: |cff1eff00|Hitem:17011::::::::60:::::|h[Lava Core]|h|r.")
+  mock.inRaid = false
+  local held = FT.Mats.Rows("Kragg")
+  if #held == 0 then mock.err("mats", "a raid mat wasn't written down") end
+  FT.Mats.SetTo(17011, "Sarge")
+  FT.Auto.Traded("Kragg", 17011, "Sarge")
+  for _, r in ipairs(FT.Mats.Rows("Kragg")) do if r.id == 17011 and r.owed > 0 then mock.err("mats", "the trade didn't mark it given") end end
+end)
+for _, v in ipairs({ "mats", "bank" }) do
+  step("v1: bank " .. v, function() FT.Show("bank"); pick(FT.Pages.bank.seg, v) end)
+  check("bank " .. v, GHCLabsFrame)
+end
+-- the test mode: sealed, every scene, a whole night, everything back
+local fakeItem = FT.Item
+FT.Item = function(id) local n, q = fakeItem(id); if FT.OLDLOOT.names[id] then q = 4 end return n, q end
+local starsBefore, listsBefore = 0, table.concat(FT.Team.LiveList("phys"), ",")
+for _ in pairs(FT.db.shared.stars) do starsBefore = starsBefore + 1 end
+step("v1: test panel", function() FT.TestPanel.Show() end)
+check("test panel", GHCLabsTest)
+if not FT.Test.on then mock.err("test", "the test panel didn't start test mode") end
+if D.live then mock.err("test", "test mode isn't on the made-up raid") end
+local sentTest = #mock.sent
+for _, sc in ipairs({ "gold", "close", "new", "three", "silver", "ready", "boss", "newraider", "split", "mats" }) do
+  step("v1: test " .. sc, function() FT.Test.Play(sc); mock.run(1) end)
+  if sc ~= "ready" and sc ~= "boss" and sc ~= "newraider" and sc ~= "mats" then check("test window " .. sc, GHCLabsLoot) end
+end
+step("v1: test star a new item", function()
+  FT.Test.Play("new")
+  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Gold" then b.onClick(b) break end end
+end)
+check("test new starred", GHCLabsLoot)
+for _, key in ipairs({ "home", "tonight", "now", "oraiders", "table", "bank", "profile", "prep", "raiders", "board", "history" }) do
+  step("v1: test page " .. key, function() FT.Show(key) end)
+  check("test " .. key, GHCLabsFrame)
+end
+step("v1: test as raider", function() FT.Test.SetView("raider") end)
+check("test panel raider", GHCLabsTest)
+step("v1: test as officer", function() FT.Test.SetView("officer") end)
+step("v1: test night", function() FT.Test.Night(); mock.run(140) end)
+check("test night", GHCLabsFrame)
+if #mock.sent ~= sentTest then mock.err("test", (#mock.sent - sentTest) .. " messages went out during the test") end
+step("v1: test end", function() FT.TestPanel.Frame().stop.onClick(FT.TestPanel.Frame().stop) end)
+FT.Item = fakeItem
+do
+  local n = 0
+  for _ in pairs(FT.db.shared.stars) do n = n + 1 end
+  if FT.Test.on then mock.err("test", "End test didn't end it") end
+  if n ~= starsBefore then mock.err("test", "the stars changed: " .. starsBefore .. " before, " .. n .. " after") end
+  if table.concat(FT.Team.LiveList("phys"), ",") ~= listsBefore then mock.err("test", "the lists changed") end
+  if FT.db.testSnap then mock.err("test", "the saved copy wasn't cleared") end
+  if FT.db.placed.Mossbeard then mock.err("test", "the test's new raider stayed") end
+end
+step("v1: /ghc test", function() SlashCmdList["GHCLABS"]("test"); SlashCmdList["GHCLABS"]("test off") end)
+if FT.Test.on then mock.err("test", "/ghc test off didn't end it") end
+step("v1: settings", function() FT.Show("settings") end)
+check("v1 settings", GHCLabsFrame)
+step("v1: advisor page", function() FT.Show("advisor") end)
+check("v1 advisor", GHCLabsFrame)
 
 -- The millisecond test (as Wolf's): what each click costs once its page is built, the middle of five runs.
 -- A click answers within 50 ms (it feels instant); picking an item or switching a list within 25.
@@ -836,7 +1030,7 @@ step("ms test", function()
     if not ok then slow = slow + 1; print("MS OVER " .. name .. " failed: " .. tostring(ms)); return end
     if ms > budget then slow = slow + 1; print(string.format("MS OVER %s %.1f ms > %d", name, ms, budget)) end
   end
-  for _, key in ipairs({ "home", "loot", "raiders", "gear", "officer", "calls", "advisor", "oraiders", "settings" }) do
+  for _, key in ipairs({ "home", "loot", "raiders", "gear", "officer", "now", "advisor", "oraiders", "bank", "settings" }) do
     Check("open page: " .. key, 50, function() FT.Show(key) end)
   end
   Check("pick an item tonight", 25, function() FT.Show("tonight"); FT.Pages.tonight.Select(272438) end)

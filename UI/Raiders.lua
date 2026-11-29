@@ -189,7 +189,7 @@ end
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-local VIEWS = { lists = true, everyone = true, board = true }
+local VIEWS = { lists = true, roster = true, everyone = true, board = true }
 function P.Pick(v)
     view = VIEWS[v] and v or "lists"
     P.Show()
@@ -200,7 +200,7 @@ function P.Build(p)
     P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
     P.sample = Lab.SampleTag(p)
     P.sample:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
-    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "everyone", L["Everyone"] }, { "board", L["Leaderboard"] } }, function(v) P.Pick(v) end, 24)
+    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "roster", L["Roster"] }, { "board", L["Leaderboard"] } }, function(v) P.Pick(v) end, 24)
     P.seg:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -8)
@@ -228,6 +228,8 @@ function P.Build(p)
     P.every:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     -- the leaderboard (Extra/UI2.lua)
     P.board = FT.RaidersBoard.Build(p, P.lead)
+    -- the roster, to read (Extra/UI6.lua; officers set it on the Officer tab)
+    P.roster = FT.RosterView.Build(p, P.lead, false)
 end
 
 -- this week's best, on one line: the fun part
@@ -248,8 +250,13 @@ function P.Show()
     P.key:SetShown(lists)
     P.every:SetShown(view == "everyone")
     P.board:SetShown(view == "board")
-    P.sample:SetShown(lists)
-    if view == "board" then
+    P.roster:SetShown(view == "roster")
+    P.sample:SetShown(lists or view == "roster")
+    if view == "roster" then
+        P.title:SetText(L["Roster"])
+        P.lead:SetText(L["Who's in which group for the next raid. The officers set it; you're highlighted."])
+        FT.RosterView.Show(P.roster)
+    elseif view == "board" then
         P.title:SetText(L["Leaderboard"])
         FT.RaidersBoard.Show(P.board, P.lead)
     elseif lists then
@@ -276,5 +283,8 @@ function P.Dirty() if P.every then P.every.list:Refresh() end end
 
 FT.On("FT_ROSTER_CHANGED", function()
     if P.every and P.every:IsVisible() then P.Show() end
+end)
+FT.On("FT_ROSTER_SET", function()
+    if P.roster and P.roster:IsVisible() then FT.RosterView.Show(P.roster) end
 end)
 

@@ -86,7 +86,8 @@ function Profile.New(parent)
     c.word:SetPoint("LEFT", c.score, "RIGHT", 12, 6)
     c.wordSub = UI.Text(c.left, 12, "muted")
     c.wordSub:SetPoint("TOPLEFT", c.word, "BOTTOMLEFT", 0, -4)
-    c.wordSub:SetText(L["Standing, out of 100: it helps decide gold"])
+    c.wordSub:SetPoint("RIGHT", c.left, "RIGHT", 0, 0)
+    UI.FitBits(c.wordSub, L["Standing, out of 100"] .. "  ·  " .. L["it helps decide gold"])
     c.bars = {}
     local prev = c.score
     for i = 1, 4 do
@@ -114,9 +115,30 @@ function Profile.New(parent)
     c.parses = UI.Text(c.right, 13, "text")
     c.parses:SetPoint("TOPLEFT", c.parseTitle, "BOTTOMLEFT", 0, -6)
     c.parses:SetPoint("RIGHT", c.right, "RIGHT")
+    -- raid mats they hold for the guild (Extra/Logic9)
+    c.mats = UI.Text(c.right, 13, "text")
+    c.mats:SetPoint("TOPLEFT", c.parses, "BOTTOMLEFT", 0, -12)
+    c.mats:SetPoint("RIGHT", c.right, "RIGHT")
+    -- your own card: your raid prep (Extra/Logic2)
+    c.prepTitle = UI.Title(c.right, 14, "accent")
+    c.prepTitle:SetPoint("TOPLEFT", c.mats, "BOTTOMLEFT", 0, -16)
+    c.prepTitle:SetText(L["Your raid prep"])
+    c.prepNote = UI.Text(c.right, 12, "muted")
+    c.prepNote:SetPoint("LEFT", c.prepTitle, "RIGHT", 10, 0)
+    c.prepAll = UI.Button(c.right, L["The full list"], nil, 22, "default", function() FT.Show("prep") end)
+    c.prepAll:FitText(24)
+    c.prepAll:SetPoint("LEFT", c.prepNote, "RIGHT", 10, 0)
+    c.prep = {}
+    for i = 1, 12 do
+        local b = ItemButton(c.right, 30)
+        b:SetPoint("TOPLEFT", c.prepTitle, "BOTTOMLEFT", ((i - 1) % 6) * 52, -8 - math.floor((i - 1) / 6) * 46)
+        b.count = UI.Text(c.right, 11, "text", "LEFT")
+        b.count:SetPoint("LEFT", b, "RIGHT", 3, 0)
+        c.prep[i] = b
+    end
     -- officers only
     c.gearTitle = UI.Title(c.right, 14, "accent")
-    c.gearTitle:SetPoint("TOPLEFT", c.parses, "BOTTOMLEFT", 0, -16)
+    c.gearTitle:SetPoint("TOPLEFT", c.mats, "BOTTOMLEFT", 0, -16)
     c.gearTitle:SetText(L["Gear"])
     c.gearNote = UI.Text(c.right, 12, "dim")
     c.gearNote:SetPoint("LEFT", c.gearTitle, "RIGHT", 10, 0)
@@ -177,16 +199,35 @@ function Profile.Fill(c, who, extras)
     local t = {}
     for _, r in ipairs(recent) do t[#t + 1] = FT.Board.Text(r.parse) .. FT.C("dim", " " .. (r.boss or "")) end
     UI.FitBits(c.parses, #t > 0 and table.concat(t, "  ·  ") or FT.C("dim", L["No boss kills yet."]))
+    -- raid mats they hold
+    local held = {}
+    for _, r in ipairs(FT.Mats.Rows(who)) do
+        if r.owed > 0 then held[#held + 1] = r.owed .. " " .. FT.ItemText(r.id) .. FT.C("muted", " -> " .. FT.Mats.ToText(r.to)) end
+    end
+    UI.FitBits(c.mats, #held > 0 and (FT.C("accent", L["Holding for the guild:"]) .. " " .. table.concat(held, "  ·  ")) or FT.C("dim", L["No raid mats to hand over."]))
+    -- your raid prep (your own card)
+    local own = who == Me() and not extras
+    for _, x in ipairs({ c.prepTitle, c.prepNote, c.prepAll }) do x:SetShown(own) end
+    local m = own and FT.Prep.Mine()
+    for i, b in ipairs(c.prep) do
+        local it = m and m.items[i]
+        b:SetItem(it and it.id or nil)
+        b.count:SetShown(it ~= nil)
+        if it then b.count:SetText(FT.C(it.have >= it.need and "up" or "down", math.min(it.have, 99) .. "/" .. it.need)) end
+    end
+    if own then
+        c.prepNote:SetText(m and m.key and (m.done >= m.total and FT.C("up", L["ready"]) or string.format(L["%d of %d ready"], m.done, m.total)) or FT.C("dim", L["no raid time set yet"]))
+    end
     -- gear and bags (officers)
     for _, x in ipairs({ c.gearTitle, c.gearNote, c.bagTitle, c.ask, c.bagNote }) do x:SetShown(extras and true or false) end
     local g = extras and FT.Advisor.Gear(who)
     for i, b in ipairs(c.gear) do b:SetItem(extras and g and g.slots[SLOTS[i]] or nil) end
     if extras then c.gearNote:SetText(g and (g.sample and L["made-up gear (the sample raid)"] or L["shared by their copy"]) or L["not shared yet"]) end
-    local bags = extras and FT.db.bags[who]
+    local bags = extras and (D.live and FT.db.bags[who] or (not D.live and FT.Bags.Sample and FT.Bags.Sample(who)))
     for i, b in ipairs(c.bags) do b:SetItem(bags and bags.ids[i] or nil) end
     if extras then
         c.ask:SetShown(D.live and who ~= Me())
-        UI.FitBits(c.bagNote, bags and string.format(L["%d items  ·  %s"], #bags.ids, FT.AgoTime(bags.ts)) or (D.live and L["Not asked yet."] or L["Not in the sample."]))
+        UI.FitBits(c.bagNote, bags and (string.format(L["%d items  ·  %s"], #bags.ids, FT.AgoTime(bags.ts)) .. (bags.sample and FT.C("dim", "  ·  " .. L["made up"]) or "")) or L["Not asked yet."])
     end
 end
 
@@ -198,17 +239,16 @@ function PP.Build(p)
     PP.card:SetPoint("TOPLEFT", PAD, -PAD)
     PP.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 end
-function PP.Show() Profile.Fill(PP.card, Me(), Lab.Officer()) end
-FT.On("FT_MEMORY_CHANGED", function() if PP.card and PP.card:IsVisible() then PP.Show() end end)
+function PP.Show() Profile.Fill(PP.card, Me(), false) end
+for _, ev in ipairs({ "FT_MEMORY_CHANGED", "FT_MATS_CHANGED", "BAG_UPDATE_DELAYED" }) do
+    FT.On(ev, function() if PP.card and PP.card:IsVisible() then PP.Show() end end)
+end
 
 -- your name: your profile; officers: anyone's
 function FT.OpenProfile(who)
     if not who then return end
     if who == Me() then FT.Show("profile") return end
-    if Lab.Officer() then
-        FT.Pages.oraiders.selected = who
-        FT.Show("oraiders")
-    end
+    if Lab.Officer() then FT.OpenRaider(who) end
 end
 
 ---------------------------------------------------------------------------
@@ -482,25 +522,44 @@ end
 ---------------------------------------------------------------------------
 local AD = {}
 FT.Pages.advisor = AD
+local Value, Step
 
+-- four, in plain words ("Performance and prep" is the two together; the list place and gold owned keep their
+-- defaults)
 local ROWS = {
     { "upgrade", L["Upgrade"], L["How big an upgrade it is over what they wear"] },
-    { "att", L["Attendance"], L["Coming to raids"] },
-    { "perf", L["Performance"], L["Their guild parses"] },
-    { "prep", L["Came prepared"], L["Flask, elixirs and food at the ready check"] },
+    { "att", L["Showing up"], L["Coming to raids. Under half of them: no gold."] },
+    { "pp", L["Performance and prep"], L["Their guild parses, and flask, elixirs and food at the ready check"] },
     { "wait", L["Waiting for loot"], L["How long since their last item"] },
-    { "list", L["Place on the list"], L["Higher on the list counts more"] },
-    { "gold", L["Gold already owned"], L["Taken off for each gold item they have"] },
-    { "minAtt", L["Attendance minimum"], L["Below this (in %), they can't win gold"] },
 }
+function Value(w, key) if key == "pp" then return (w.perf or 0) + (w.prep or 0) end return w[key] or 0 end
+function Step(key, d)
+    local w = FT.Advisor.Weights()
+    if key == "pp" then
+        -- the lower one goes up first, the higher one comes down first
+        if d > 0 then
+            local k = (w.perf <= w.prep) and "perf" or "prep"
+            FT.Advisor.SetWeight(k, w[k] + 5)
+        else
+            local k = (w.perf >= w.prep) and "perf" or "prep"
+            FT.Advisor.SetWeight(k, w[k] - 5)
+        end
+        return
+    end
+    FT.Advisor.SetWeight(key, w[key] + d)
+end
+AD.Value, AD.Step = Value, Step
 
 function AD.Build(p)
     AD.title, AD.lead = Head(p, L["Advisor"])
     AD.reset = UI.Button(p, L["Back to the defaults"], nil, 26, "default", function() FT.Advisor.ResetWeights(); AD.Show() end)
     AD.reset:FitText(30)
     AD.reset:SetPoint("TOPRIGHT", -PAD, -PAD)
+    AD.back = UI.Button(p, L["Back to Settings"], nil, 26, "default", function() FT.SelectPage("settings") end)
+    AD.back:FitText(30)
+    AD.back:SetPoint("RIGHT", AD.reset, "LEFT", -8, 0)
     AD.on = UI.Check(p, L["The advisor picks who gets gold"], function(on) FT.Advisor.Set(on); AD.Show() end)
-    AD.on:SetPoint("RIGHT", AD.reset, "LEFT", -220, 0)
+    AD.on:SetPoint("RIGHT", AD.back, "LEFT", -220, 0)
     AD.box = UI.Panel(p, "bg1", "line")
     AD.box:SetPoint("TOPLEFT", AD.lead, "BOTTOMLEFT", -2, -14)
     AD.box:SetPoint("BOTTOMLEFT", PAD, PAD)
@@ -517,9 +576,9 @@ function AD.Build(p)
         f.hint = UI.Text(f, 12, "muted")
         f.hint:SetPoint("BOTTOMLEFT", 0, 3)
         f.hint:SetText(r[3])
-        f.plus = UI.Button(f, "+", 34, 30, "default", function() FT.Advisor.SetWeight(r[1], FT.Advisor.Weights()[r[1]] + 5); AD.Show() end)
+        f.plus = UI.Button(f, "+", 34, 30, "default", function() Step(r[1], 5); AD.Show() end)
         f.plus:SetPoint("RIGHT", 0, 0)
-        f.minus = UI.Button(f, "-", 34, 30, "default", function() FT.Advisor.SetWeight(r[1], FT.Advisor.Weights()[r[1]] - 5); AD.Show() end)
+        f.minus = UI.Button(f, "-", 34, 30, "default", function() Step(r[1], -5); AD.Show() end)
         f.minus:SetPoint("RIGHT", f.plus, "LEFT", -6, 0)
         f.value = UI.Title(f, 16, "accent", "RIGHT")
         f.value:SetPoint("RIGHT", f.minus, "LEFT", -10, 0)
@@ -555,8 +614,8 @@ function AD.Show()
     if AD.on.SetChecked then AD.on:SetChecked(FT.Advisor.On()) end
     local w = FT.Advisor.Weights()
     for _, f in ipairs(AD.rows) do
-        local v = w[f.key] or 0
-        local max = f.key == "minAtt" and 100 or 60
+        local v = Value(w, f.key)
+        local max = 60
         f.value:SetText(tostring(v))
         f.fill:SetWidth(math.max(2, 160 * v / max))
         f.minus:SetUsable(v > 0)

@@ -80,10 +80,12 @@ function Auto.CallText(id, link)
     local kind, role = Lab.StarOf(id)
     link = LinkOf(id, link)
     if kind == "GOLD" then
-        local list = D.roleName[role or ""] or L["its role"]
+        local list = string.format(L["%s list"], D.roleName[role or ""] or L["its role"])
+        local cls = FT.Classes and FT.Classes.Of(id)
+        if cls then list = list .. ", " .. string.format(L["for %s"], FT.Classes.Words(cls)) end
         local who = Auto.Expect(id)
-        if who then return string.format(L["GHC: %s is GOLD (%s list): %s needs, everyone else passes."], link, list, who), who end
-        return string.format(L["GHC: %s is GOLD (%s list), and nobody on the list wants it: main spec roll."], link, list)
+        if who then return string.format(L["GHC: %s is GOLD (%s): %s needs, everyone else passes."], link, list, who), who end
+        return string.format(L["GHC: %s is GOLD (%s), and nobody on the list wants it: main spec roll."], link, list)
     elseif kind == "SILVER" then
         return string.format(L["GHC: %s is SILVER: main spec roll."], link)
     end
@@ -171,7 +173,7 @@ local function Settle(d)
         return
     end
     if role and Team.RoleOf(d.winner) and (Team.IsLead("raid") or (not IsInRaid() and Team.IsLead("guild"))) then
-        if Team.Place(d.winner, role, 999) then d.moved = true end
+        if (Team.Bottom or Team.Place)(d.winner, role, 999) then d.moved = true end
     end
 end
 Auto.Settle = Settle

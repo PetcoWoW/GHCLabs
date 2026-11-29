@@ -1,3 +1,407 @@
--- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
--- new code goes here and arrives with a /reload instead of a full restart.
+-- GHCLabs: the test mode. One button (or /ghc test) and every screen fills with the made-up raid: names, parses,
+-- gear, bags, consumables, the roster, raid mats and the bank. Then play a scene - a gold drop, a close call, a
+-- new item, three drops at once, a ready check, a boss kill, a new raider, a 10-man split - or a whole raid night
+-- in about two minutes. Officers can switch between what officers and raiders see.
+-- Sealed: nothing goes to the guild or the raid (raid chat lines print only for you), and End test puts every bit
+-- of your real data back as it was (even after a /reload in the middle of one).
 local ADDON, FT = ...
+local Comm, L, D = FT.Comm, FT.L, FT.Data
+local Team, Lab, Loot = FT.Team, FT.Lab, FT.Loot
+local Calls, Auto, LW, Star = FT.Calls, FT.Auto, FT.LootWin, FT.StarIt
+
+local Test = { on = false }
+FT.Test = Test
+
+local function Copy(t, seen)
+    if type(t) ~= "table" then return t end
+    seen = seen or {}
+    if seen[t] then return seen[t] end
+    local o = {}
+    seen[t] = o
+    for k, v in pairs(t) do o[Copy(k, seen)] = Copy(v, seen) end
+    return o
+end
+
+-- what stays as it is (your settings, window places) and what the test may change and gets back
+local KEEP = { settings = true, frame = true, lootPos = true, testSnap = true, told = true }
+
+local function Snapshot()
+    local s = {}
+    for k, v in pairs(FT.db) do if not KEEP[k] then s[k] = Copy(v) end end
+    return s
+end
+
+local function Restore(s)
+    for k in pairs(FT.db) do if not KEEP[k] then FT.db[k] = nil end end
+    for k, v in pairs(s) do FT.db[k] = v end
+    FT.db.testSnap = nil
+end
+
+---------------------------------------------------------------------------
+-- Sealed: no messages, no raid chat, the sample view
+---------------------------------------------------------------------------
+local send = Comm.Send
+function Comm.Send(...)
+    if Test.on then return end
+    return send(...)
+end
+local say = Auto.Say
+function Auto.Say(text, practice)
+    if Test.on then
+        if text then FT.Print(FT.C("orange", L["Test:"]) .. " " .. FT.C("muted", L["raid chat would say"]) .. " " .. text) end
+        return
+    end
+    return say(text, practice)
+end
+local live = Team.Live
+function Team.Live(...)
+    if Test.on then return false end
+    return live(...)
+end
+
+-- the sample book as it was (scenes add a raider, officers star items)
+local book
+local function SaveBook()
+    local S = FT.Sample
+    book = { lists = {}, players = {}, items = {}, wants = {} }
+    for k, v in pairs(S.lists) do book.lists[k] = Copy(v) end
+    for k, v in pairs(S.players) do book.players[k] = v end
+    for id, it in pairs(S.items) do book.items[id] = { star = it.star, role = it.role, classes = it.classes } end
+    for k, v in pairs(S.wants) do book.wants[k] = Copy(v) end
+end
+local function RestoreBook()
+    if not book then return end
+    local S = FT.Sample
+    for k in pairs(S.lists) do S.lists[k] = nil end
+    for k, v in pairs(book.lists) do S.lists[k] = v end
+    for k in pairs(S.players) do if not book.players[k] then S.players[k] = nil end end
+    for id, it in pairs(S.items) do
+        local b = book.items[id]
+        if b then it.star, it.role, it.classes = b.star, b.role, b.classes end
+    end
+    for k in pairs(S.wants) do S.wants[k] = nil end
+    for k, v in pairs(book.wants) do S.wants[k] = v end
+    book = nil
+end
+
+local token = 0
+local function After(sec, fn)
+    local my = token
+    C_Timer.After(sec, function() if Test.on and token == my then fn() end end)
+end
+
+local function Refresh()
+    Loot.dirty = true
+    Team.Dirty()
+    Team.Sync(true)
+    if FT.RefreshAll then FT.RefreshAll() end
+    FT.Fire("FT_TEST_CHANGED")
+end
+
+function Test.CanStart()
+    if InCombatLockdown and InCombatLockdown() then return false, L["Not during a fight."] end
+    local _, kind = GetInstanceInfo and GetInstanceInfo()
+    if kind == "raid" then return false, L["Not inside a raid: the real loot calls need the addon."] end
+    return true
+end
+
+function Test.Start()
+    if Test.on then return true end
+    local ok, why = Test.CanStart()
+    if not ok then FT.Print(why) return false end
+    Test.snap = Snapshot()
+    FT.db.testSnap = Test.snap
+    Test.calls, Test.decided = Calls.list, Auto.decided
+    Calls.list = {}
+    Test.view = FT.state.tools
+    SaveBook()
+    Test.on = true
+    token = token + 1
+    LW.Clear()
+    Refresh()
+    FT.Print(FT.C("orange", L["Test mode on."]) .. " " .. L["Made-up raiders on every screen. Nothing you do reaches anyone; End test puts everything back."])
+    return true
+end
+
+function Test.Stop()
+    if not Test.on then return end
+    Test.on = false
+    token = token + 1
+    FT.Here.test = nil
+    Restore(Test.snap)
+    Test.snap = nil
+    Calls.list = Test.calls or {}
+    for k in pairs(Auto.decided) do Auto.decided[k] = nil end
+    for k, v in pairs(Test.decided or {}) do Auto.decided[k] = v end
+    RestoreBook()
+    FT.RaidRoster.ResetSample()
+    LW.Clear()
+    if FT.Officers.IsMe() and FT.SetView then FT.state.tools = Test.view ~= false end
+    Refresh()
+    FT.Print(L["Test mode off: everything is back as it was."])
+end
+
+function Test.Toggle() if Test.on then Test.Stop() else Test.Start() end end
+
+-- a /reload in the middle of a test: the real data comes back first thing
+FT.OnFirst("FT_DB_READY", function()
+    if type(FT.db.testSnap) == "table" then Restore(FT.db.testSnap) end
+end)
+
+-- officers: what officers see, or what raiders see
+function Test.SetView(v)
+    if not FT.Officers.IsMe() then return end
+    FT.SetView(v)
+    FT.Fire("FT_TEST_CHANGED")
+    FT.Fire("FT_LOOTWIN")
+end
+
+---------------------------------------------------------------------------
+-- Made-up data for the squares the sample book doesn't fill
+---------------------------------------------------------------------------
+local function Hash(s)
+    local h = 5381
+    for i = 1, #s do h = (h * 33 + s:byte(i)) % 2147483647 end
+    return h
+end
+
+-- everyone's prep for the next raid (officers' board)
+local board = FT.Prep.Board
+function FT.Prep.Board(...)
+    if D.live then return board(...) end
+    local out = {}
+    for name, p in pairs(D.players) do
+        local items = FT.PREP.ForSpec(p.slug or "")
+        local total = #items + 1
+        local h = Hash(name .. "prep")
+        local done = math.max(0, total - (h % 4 == 0 and 2 or (h % 3 == 0 and 1 or 0)))
+        local missing = {}
+        for i = done + 1, total do
+            local it = items[i - 1] or items[1]
+            if it then missing[#missing + 1] = { it.id, it.need or 1 } end
+        end
+        out[#out + 1] = { name = name, r = { ts = time() - 3600, key = "sample", done = done, total = total, missing = missing } }
+    end
+    table.sort(out, function(a, b)
+        local ra, rb = a.r.done / a.r.total, b.r.done / b.r.total
+        if ra ~= rb then return ra < rb end
+        return a.name < b.name
+    end)
+    return out, "sample"
+end
+
+-- bags (an officer asked): their gear's next-best pieces and a few consumables
+function FT.Bags.Sample(who)
+    local g = FT.Advisor.Gear(who)
+    local ids = {}
+    for _, id in pairs(g and g.slots or {}) do if #ids < 8 then ids[#ids + 1] = id end end
+    local p = D.players[who]
+    for _, c in ipairs(FT.PREP.ForSpec(p and p.slug or "")) do if #ids < 14 then ids[#ids + 1] = c.id end end
+    table.sort(ids)
+    return { ts = time() - 1800, ids = ids, sample = true }
+end
+
+-- Now: a couple of made-up flags
+FT.Now.Extra = function(Row)
+    if D.live then return end
+    local item = 19019
+    Row({ act = true, text = string.format(L["%s won %s and isn't at the bottom of %s yet."], FT.Name("Bladewyn"), FT.ItemText(item), D.roleName.phys),
+        sub = L["No officer's copy was in the raid to move them."],
+        btns = { { L["To the bottom"], function() FT.Pages.olists.Move("Bladewyn", "phys", 999); FT.Print(L["Test: Bladewyn moved to the bottom."]); FT.Fire("FT_NOW_CHANGED") end } } })
+end
+
+---------------------------------------------------------------------------
+-- The scenes
+---------------------------------------------------------------------------
+local function Say(text) FT.Print(FT.C("orange", L["Test:"]) .. " " .. text) end
+
+local function Link(id)
+    local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local ok, _, lk = pcall(GetInfo, id)
+    if ok and lk then return lk end
+    return "[" .. (FT.Item(id) or ("#" .. id)) .. "]"
+end
+
+-- the sample book's items of a kind, sorted (gold: sure = the advisor is clear on it)
+local function Items(kind, sure)
+    local out = {}
+    for id, it in pairs(FT.Sample.items) do
+        if it.star == kind then
+            if sure == nil then out[#out + 1] = id
+            else
+                local who, _, _, s = FT.Advisor.Pick(id)
+                if who and (s and true or false) == sure then out[#out + 1] = id end
+            end
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+local used = {}
+local function Fresh(list)
+    for _, id in ipairs(list) do if not used[id] then used[id] = true return id end end
+    for k in pairs(used) do used[k] = nil end
+    return list[1]
+end
+
+-- an item nobody has starred: a stand-in raid's (Data/Extra2.lua)
+local function NewItem()
+    local ids = {}
+    for _, r in pairs(FT.OLDLOOT or {}) do
+        if type(r) == "table" and r.bosses then
+            for _, b in ipairs(r.bosses) do for _, id in ipairs(b[3] or {}) do
+                if Star.Undecided(id) and not FT.Sample.items[id] then ids[#ids + 1] = id end
+            end end
+        end
+    end
+    table.sort(ids)
+    return Fresh(ids)
+end
+
+-- one drop: the record, the call (officers' advisor), the loot window
+local function Drop(id, opts)
+    if not id then return end
+    opts = opts or {}
+    local link = Link(id)
+    local d = { practice = true, test = true, itemID = id, link = link, time = time(), boss = opts.boss or L["Test boss"],
+        zone = L["Test"], rolls = {} }
+    Loot.Add(d)
+    if Lab.StarOf(id) then Calls.Open(id, link, true, { close = opts.close, group = opts.group }) end
+    LW.Add(id, link, { test = true, ends = time() + (opts.secs or 60), group = opts.group })
+    return d
+end
+
+local SCENES = {}
+Test.SCENES = SCENES
+
+function SCENES.gold()
+    local id = Fresh(Items("GOLD", true))
+    if not id then id = Fresh(Items("GOLD")) end
+    Say(L["a gold item drops. The advisor is sure, so its pick goes out by itself."])
+    Drop(id)
+end
+
+function SCENES.close()
+    local id = Fresh(Items("GOLD"))
+    Say(L["a gold item drops and it's a close call: 30 seconds for an officer to approve or change it, then it goes out anyway."])
+    Drop(id, { close = true })
+end
+
+function SCENES.new()
+    local id = NewItem()
+    if not id then Say(L["no unstarred item to drop."]) return end
+    Say(L["an item nobody has starred drops. Officers: Gold, Silver or None right on the loot window (or on Now)."])
+    Drop(id)
+end
+
+function SCENES.silver()
+    local id = Fresh(Items("SILVER"))
+    Say(L["a silver item drops: main spec roll."])
+    Drop(id)
+end
+
+function SCENES.three()
+    Say(L["three items drop off one boss: the loot window stacks them (1 of 3)."])
+    Drop(Fresh(Items("GOLD", true)) or Fresh(Items("GOLD")))
+    Drop(Fresh(Items("SILVER")))
+    Drop(NewItem())
+end
+
+function SCENES.ready()
+    local rows = FT.Prep.Board()
+    local ready, short = 0, {}
+    for _, b in ipairs(rows) do
+        if b.r.done >= b.r.total then ready = ready + 1
+        else short[#short + 1] = FT.Name(b.name, D.players[b.name] and D.players[b.name].class) .. FT.C("dim", string.format(" (%d of %d)", b.r.done, b.r.total)) end
+    end
+    Say(string.format(L["ready check. %d of %d came prepared."], ready, #rows) .. (#short > 0 and (" " .. L["Short:"] .. " " .. table.concat(short, ", ", 1, math.min(#short, 6))) or ""))
+    FT.Fire("FT_READY_CHANGED")
+end
+
+function SCENES.boss()
+    local info = FT.Sample.raidInfo.bd
+    local boss = info.bosses[1 + Hash(tostring(time())) % #info.bosses][1]
+    local function Top(kind)
+        local rows = FT.Board.Rows("bd", kind, boss)
+        local t = {}
+        for i = 1, math.min(3, #rows) do t[i] = FT.Name(rows[i].name) .. " " .. FT.Board.Text(rows[i].parse) end
+        return table.concat(t, ", ")
+    end
+    Say(string.format(L["%s is down. Best damage: %s. Best healing: %s. The Leaderboard has it all."], boss, Top("dps"), Top("hps")))
+end
+
+function SCENES.newraider()
+    local S = FT.Sample
+    local name = "Mossbeard"
+    if not S.players[name] then
+        S.players[name] = { class = "DRUID", spec = "Restoration", slug = "restoration-druid", role = "healer", att = 1 }
+        local l = S.lists.healer
+        l[#l + 1] = name
+    end
+    FT.db.placed[name] = { t = time(), role = "healer" }
+    FT.Fire("FT_PLACED", name)
+    Team.Dirty()
+    Say(string.format(L["%s logs in with GHCLabs for the first time. The addon puts them at the bottom of %s; Now asks an officer to check."], name, D.roleName.healer))
+end
+
+-- two 10-man groups: each calls its own loot, only for who's in it
+function SCENES.split()
+    local R = FT.RaidRoster
+    local function Set(k)
+        local set = {}
+        for _, n in ipairs(R.Members(k)) do set[n] = true end
+        return set, R.Leads(k)
+    end
+    local g1, l1 = Set(1)
+    Say(string.format(L["two 10-man groups. Group 1 (with %s) gets a drop: only its raiders are in line."], table.concat(l1, ", ")))
+    FT.Here.test = g1
+    Drop(Fresh(Items("GOLD", true)) or Fresh(Items("GOLD")), { group = 1 })
+    After(8, function()
+        local g2, l2 = Set(2)
+        Say(string.format(L["Group 2 (with %s) gets one too: its own officer calls it, from its own raiders. Gold won in either group sends you to the bottom of the shared list."], table.concat(l2, ", ")))
+        FT.Here.test = g2
+        Drop(Fresh(Items("GOLD")), { group = 2 })
+        After(10, function() FT.Here.test = nil end)
+    end)
+end
+
+function SCENES.mats()
+    local list = FT.Mats.List()
+    local ids = { 17010, 17011 }
+    local who = { "Kragg", "Totemz" }
+    for i = 1, 2 do list[#list + 1] = { t = time(), week = Loot.Week(), who = who[i], id = ids[i], n = i, zone = L["Test"] } end
+    FT.Fire("FT_MATS_CHANGED")
+    Say(L["two raiders loot crafting mats. They show on Bank, Raid mats, and on each raider's own profile until they hand them over."])
+end
+
+-- a whole raid night, about two minutes
+function Test.Night()
+    if not Test.on and not Test.Start() then return end
+    token = token + 1
+    Say(L["a whole raid night, about two minutes. Watch the loot window and chat."])
+    local steps = {
+        { 1, "ready" }, { 8, "boss" }, { 12, "gold" }, { 26, "close" }, { 62, "new" }, { 76, "silver" },
+        { 86, "three" }, { 100, "newraider" }, { 106, "mats" }, { 112, "split" },
+    }
+    for _, s in ipairs(steps) do After(s[1], function() SCENES[s[2]]() end) end
+    After(136, function() Say(L["that's the night. Officer, Now has what's left for you; Past nights has every drop."]) end)
+end
+
+function Test.Play(scene)
+    if not Test.on and not Test.Start() then return end
+    if SCENES[scene] then SCENES[scene]() end
+end
+
+-- /ghc test
+local slash = SlashCmdList["GHCLABS"]
+SlashCmdList["GHCLABS"] = function(msg)
+    local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if m == "test" then
+        if FT.Show then FT.Show() end
+        if FT.TestPanel then FT.TestPanel.Show() end
+        return
+    end
+    if m == "test off" or m == "test end" then Test.Stop() return end
+    return slash(msg)
+end

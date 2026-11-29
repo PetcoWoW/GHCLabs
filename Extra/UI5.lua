@@ -1,3 +1,350 @@
--- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
--- new code goes here and arrives with a /reload instead of a full restart.
+-- GHCLabs: the loot window and the star editor.
+--   The loot window: small, above the game's roll window, movable (it remembers where), no sound. A starred item
+--   drops: officers see the advisor's pick big, why, who's next, and Approve / Change; raiders see the rule in
+--   plain words and their own place. An item nobody has starred yet (officers): Gold / Silver / None right on it.
+--   Several drops stack ("1 of 3"). It goes when the roll ends. Settings can switch it off.
+--   The star editor: one item's star, its list and the classes it's for (pre-ticked), on one small panel.
 local ADDON, FT = ...
+local UI, L, D = FT.UI, FT.L, FT.Data
+local Lab, LW, Classes, Star = FT.Lab, FT.LootWin, FT.Classes, FT.StarIt
+
+local W = 360
+
+local win
+
+local function SavePos()
+    local point, _, rel, x, y = win:GetPoint(1)
+    FT.db.lootPos = { point = point, rel = rel, x = x, y = y }
+end
+
+local function Place()
+    win:ClearAllPoints()
+    local p = FT.db and FT.db.lootPos
+    if p and p.point then
+        win:SetPoint(p.point, UIParent, p.rel or p.point, p.x or 0, p.y or 0)
+    else
+        -- above the game's roll window
+        win:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 340)
+    end
+end
+function FT.ResetLootWindow() if win then FT.db.lootPos = nil; Place() end end
+
+local function Build()
+    win = CreateFrame("Frame", "GHCLabsLoot", UIParent, UI.EdgeTemplate())
+    win:SetFrameStrata("HIGH")
+    win:SetSize(W, 200)
+    win:SetMovable(true)
+    win:SetClampedToScreen(true)
+    win:EnableMouse(true)
+    win:RegisterForDrag("LeftButton")
+    win:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    win:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); SavePos() end)
+    win:SetScale(FT.S.scale or 1)
+    UI.Skin(win, "popup", "bg1")
+    Place()
+
+    win.x = UI.CloseButton(win, function() local e = LW.Shown(); if e then LW.Remove(e) end end, 24)
+    win.x:SetPoint("TOPRIGHT", -4, -4)
+    win.prev = UI.Button(win, "<", 24, 22, "default", function() LW.Step(-1) end)
+    win.prev:SetPoint("TOPLEFT", 12, -10)
+    win.next = UI.Button(win, ">", 24, 22, "default", function() LW.Step(1) end)
+    win.page = UI.Text(win, 12, "muted")
+    win.page:SetPoint("LEFT", win.prev, "RIGHT", 6, 0)
+    win.next:SetPoint("LEFT", win.page, "RIGHT", 6, 0)
+    win.tag = UI.Text(win, 11, "orange", "RIGHT")
+    win.tag:SetPoint("RIGHT", win.x, "LEFT", -6, 0)
+
+    win.icon = UI.Icon(win, 40)
+    win.star = Lab.Star(win, 20)
+    win.star:SetPoint("CENTER", win.icon, "TOPRIGHT", -2, -2)
+    win.name = UI.Text(win, 15, "text")
+    win.sub = UI.Text(win, 12, "muted")
+    win.iconBtn = CreateFrame("Button", nil, win)
+    win.iconBtn:SetAllPoints(win.icon)
+    win.iconBtn:SetScript("OnEnter", function(self)
+        local e = LW.Shown()
+        if not e then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if e.link and GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, e.link) else pcall(GameTooltip.SetItemByID, GameTooltip, e.id) end
+        GameTooltip:Show()
+    end)
+    win.iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    win.box = UI.Panel(win, "bg2", "line")
+    win.label = UI.Text(win.box, 12, "muted")
+    win.big = UI.Title(win.box, 18, "text")
+    win.why = UI.Text(win.box, 12, "muted")
+
+    win.nextLine = UI.Text(win, 12, "muted")
+    win.btns = {}
+    for i = 1, 3 do
+        win.btns[i] = UI.Button(win, "", 100, 30, i == 1 and "primary" or "default")
+    end
+    win.mine = UI.Text(win, 13, "text")
+    win.foot = UI.Text(win, 11, "dim")
+    win:Hide()
+end
+
+-- a text stacked under the last thing, wrapped to the window's width; returns its height
+local function Stack(fs, text, y, x, w)
+    fs:ClearAllPoints()
+    if not text or text == "" then fs:SetText(""); fs:Hide() return 0 end
+    fs:Show()
+    fs:SetPoint("TOPLEFT", x or 16, -y)
+    return UI.Wrap(fs, text, w or (W - 32)) or fs:GetHeight()
+end
+
+local function Buttons(list, y)
+    local n = 0
+    for i, b in ipairs(win.btns) do
+        local spec = list and list[i]
+        b:SetShown(spec ~= nil)
+        if spec then
+            n = n + 1
+            b:SetLabel(spec[1])
+            b.onClick = spec[2]
+        end
+    end
+    if n == 0 then return 0 end
+    local gap = 8
+    local bw = math.floor((W - 32 - gap * (n - 1)) / n)
+    for i = 1, n do
+        local b = win.btns[i]
+        b:SetWidth(bw)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 16 + (i - 1) * (bw + gap), -y)
+    end
+    return win.btns[1]:GetHeight()
+end
+
+local function Draw()
+    local e, i, n = LW.Shown()
+    if not e then if win then win:Hide() end return end
+    if not win then Build() end
+    local officer = Lab.Officer()
+    win.prev:SetShown(n > 1)
+    win.next:SetShown(n > 1)
+    win.page:SetShown(n > 1)
+    win.page:SetText(string.format(L["%d of %d"], i, n))
+    win.prev:SetUsable(i > 1)
+    win.next:SetUsable(i < n)
+    win.tag:SetText(e.test and L["TEST  ·  only you see this"] or (e.practice and L["PRACTICE"] or ""))
+
+    local y = 40
+    win.icon:ClearAllPoints()
+    win.icon:SetPoint("TOPLEFT", 16, -y)
+    win.icon:SetItem(e.id)
+    local kind, role = Lab.StarOf(e.id)
+    win.star:SetStar(kind)
+    Lab.Glow(win.icon, kind)
+    local textX, textW = 66, W - 66 - 16
+    win.name:ClearAllPoints()
+    win.name:SetPoint("TOPLEFT", textX, -y)
+    win.name:SetWidth(textW)
+    UI.FitBits(win.name, e.link and FT.LinkText(e.link) or FT.ItemText(e.id))
+    local cls = Classes.Of(e.id)
+    local sub
+    if kind == "GOLD" then
+        sub = FT.C("gold", L["Gold"]) .. "  ·  " .. (cls and Classes.Words(cls) or string.format(L["%s list"], D.roleName[role or ""] or "?"))
+    elseif kind == "SILVER" then
+        sub = FT.C("silver", L["Silver"]) .. "  ·  " .. L["main spec roll"]
+    else
+        sub = L["No star"] .. "  ·  " .. L["main spec over off spec"]
+    end
+    if e.group then sub = sub .. "  ·  " .. string.format(L["Group %d"], e.group) end
+    local sh = Stack(win.sub, sub, y + UI.Size(15) + 6, textX, textW)
+    y = y + math.max(40, UI.Size(15) + 6 + sh) + 12
+
+    -- the box: who it goes to
+    local label, big, why, tint, nextLine, btns, mine
+    if officer then
+        local v = LW.OfficerView(e)
+        if kind == "GOLD" then
+            local who = v.who or v.pick
+            if v.who then label, tint = L["Called"], "up"
+            elseif v.waiting then
+                label, tint = v.held and L["Held for you"] or string.format(L["Close call  ·  %d s left"], v.left or 0), "gold"
+            else label, tint = v.sure and L["The advisor picks  ·  sure"] or L["The advisor picks"], "up" end
+            big = who and Lab.Who(who) or FT.C("muted", L["Nobody it's an upgrade for"])
+            why = v.why
+            local t = {}
+            for _, r in ipairs(v.next or {}) do t[#t + 1] = FT.Name(r.who) .. FT.C("dim", " (" .. r.score .. ")") end
+            nextLine = #t > 0 and (L["Next:"] .. " " .. table.concat(t, "  ·  ")) or nil
+            btns = {}
+            if v.waiting and v.pick then btns[#btns + 1] = { L["Approve"], function() FT.Calls.Approve(e.id, v.pick); Draw() end } end
+            btns[#btns + 1] = { L["Change"], function(self)
+                -- practice and test drops have their own call; a real one is the lead officer's (or made on Approve)
+                if (e.practice or e.test) and not FT.Calls.Find(e.id) then FT.Calls.Open(e.id, e.link, true) end
+                FT.Pages.calls.PickMenu(self, e.id)
+            end }
+        elseif kind == "SILVER" then
+            label, big, why, tint = L["Silver"], L["Main spec roll"], L["Everyone who wants it rolls, main spec first."], "silver"
+        elseif Star.Undecided(e.id) then
+            local sk = FT.Week.Suggest(e.id)
+            label, big, tint = L["Not starred yet"], L["Set it now"], "gold"
+            why = (sk and (L["The addon suggests"] .. " " .. Lab.StarWord(sk) .. ". ") or "") .. L["Gold picks its list and classes for you; change them any time on the Loot table."]
+            local practice = e.practice or e.test
+            btns = {
+                { L["Gold"], function() Star.AndCall(e.id, "GOLD", e.link, practice); Draw() end },
+                { L["Silver"], function() Star.AndCall(e.id, "SILVER", e.link, practice); Draw() end },
+                { L["None"], function() Star.AndCall(e.id, "NONE", e.link, practice); Draw() end },
+            }
+        else
+            label, big, why = L["No star"], L["Main spec over off spec"], nil
+        end
+    else
+        local v = LW.RaiderView(e)
+        if kind == "GOLD" then
+            if v.state == "going" then label, big, tint = L["Going to"], Lab.Who(v.who), "up"
+            elseif v.state == "deciding" then label, big, tint = L["The officers are deciding"], FT.C("muted", L["One moment"]), "gold"
+            else label, big = L["Gold"], L["Main spec roll"] end
+        elseif kind == "SILVER" then
+            label, big, tint = L["Silver"], L["Main spec roll"], "silver"
+        else
+            label, big = L["No star"], L["Main spec over off spec"]
+        end
+        why, mine = v.line, v.mine
+    end
+    win.box:ClearAllPoints()
+    win.box:SetPoint("TOPLEFT", 12, -y)
+    win.box:SetPoint("RIGHT", win, "RIGHT", -12, 0)
+    UI.SetTexColor(win.box.bg, tint or "bg2", tint and 0.14 or 1)
+    local by = 10
+    local w = W - 24 - 24
+    by = by + Stack(win.label, label, by, 12, w) + 2
+    by = by + Stack(win.big, big, by, 12, w) + 2
+    UI.SetTextColor(win.label, tint == "gold" and "gold" or (tint == "up" and "up" or "muted"))
+    by = by + Stack(win.why, why, by, 12, w) + 10
+    win.box:SetHeight(by)
+    y = y + by + 10
+
+    local h = Stack(win.nextLine, nextLine, y)
+    if h > 0 then y = y + h + 8 end
+    h = Buttons(btns, y)
+    if h > 0 then y = y + h + 10 end
+    h = Stack(win.mine, mine, y)
+    if h > 0 then y = y + h + 8 end
+    local foot = officer and (kind and L["Called in raid chat by the officer running the raid. Goes when the roll ends."] or L["Goes when the roll ends."])
+        or L["Goes when the roll ends. Hover any star for what it means."]
+    y = y + Stack(win.foot, foot, y) + 14
+    win:SetHeight(y)
+    win:Show()
+end
+FT.LootWindow = { Draw = Draw, Frame = function() return win end }
+
+FT.On("FT_LOOTWIN", function() Draw() end)
+FT.On("FT_VIEW_CHANGED", function() if win and win:IsShown() then Draw() end end)
+-- the clock on a close call
+C_Timer.NewTicker(1, function()
+    if not (win and win:IsShown()) then return end
+    local e = LW.Shown()
+    local c = e and FT.Calls.Find(e.id)
+    if c and c.status == "waiting" then Draw() end
+end)
+
+---------------------------------------------------------------------------
+-- The star editor
+---------------------------------------------------------------------------
+local ed
+
+local function BuildEditor()
+    ed = CreateFrame("Frame", "GHCLabsStar", UIParent, UI.EdgeTemplate())
+    ed:SetFrameStrata("DIALOG")
+    ed:SetSize(420, 330)
+    ed:SetPoint("CENTER", 0, 60)
+    ed:EnableMouse(true)
+    UI.Skin(ed, "popup", "bg1")
+    table.insert(UISpecialFrames, "GHCLabsStar")
+    ed.x = UI.CloseButton(ed, function() ed:Hide() end, 26)
+    ed.x:SetPoint("TOPRIGHT", -4, -4)
+    ed.icon = UI.Icon(ed, 32)
+    ed.icon:SetPoint("TOPLEFT", 16, -14)
+    ed.name = UI.Text(ed, 14, "text")
+    ed.name:SetPoint("LEFT", ed.icon, "RIGHT", 10, 0)
+    ed.name:SetPoint("RIGHT", -36, 0)
+
+    ed.starLabel = UI.Text(ed, 12, "muted")
+    ed.starLabel:SetPoint("TOPLEFT", ed.icon, "BOTTOMLEFT", 0, -14)
+    ed.starLabel:SetText(L["Star"])
+    ed.kind = UI.Segmented(ed, { { "GOLD", L["Gold"] }, { "SILVER", L["Silver"] }, { "NONE", L["None"] } }, function(v) ed.state.kind = v; ed.Draw() end, 28)
+    ed.kind:SetPoint("TOPLEFT", ed.starLabel, "BOTTOMLEFT", 0, -6)
+
+    ed.roleLabel = UI.Text(ed, 12, "muted")
+    ed.roleLabel:SetPoint("TOPLEFT", ed.kind, "BOTTOMLEFT", 0, -14)
+    ed.roleLabel:SetText(L["Its list"])
+    local opts = {}
+    for _, r in ipairs(D.roles) do opts[#opts + 1] = { r.key, D.roleName[r.key] } end
+    ed.role = UI.Segmented(ed, opts, function(v)
+        ed.state.role = v
+        ed.state.classes = {}
+        for _, c in ipairs(Classes.Suggest(ed.state.id, v) or {}) do ed.state.classes[c] = true end
+        ed.Draw()
+    end, 26)
+    ed.role:SetPoint("TOPLEFT", ed.roleLabel, "BOTTOMLEFT", 0, -6)
+
+    ed.clsLabel = UI.Text(ed, 12, "muted")
+    ed.clsLabel:SetPoint("TOPLEFT", ed.role, "BOTTOMLEFT", 0, -14)
+    ed.clsLabel:SetText(L["For these classes (pre-ticked from the BiS lists)"])
+    ed.cls = {}
+    for i, c in ipairs(Classes.ALL) do
+        local b = UI.Button(ed, Lab.ClassIcon(c, 14) .. Classes.Name(c), 122, 26, "default", function()
+            ed.state.classes[c] = not ed.state.classes[c] or nil
+            ed.Draw()
+        end)
+        b:SetPoint("TOPLEFT", ed.clsLabel, "BOTTOMLEFT", ((i - 1) % 3) * 128, -6 - math.floor((i - 1) / 3) * 30)
+        b.class = c
+        ed.cls[i] = b
+    end
+    ed.save = UI.Button(ed, L["Save and share"], nil, 28, "primary", function()
+        local s = ed.state
+        local list = {}
+        for c in pairs(s.classes or {}) do list[#list + 1] = c end
+        Star.Set(s.id, s.kind, s.kind == "GOLD" and s.role or nil, s.kind == "GOLD" and (#list > 0 and list or "") or nil)
+        ed:Hide()
+        if ed.onDone then ed.onDone() end
+    end)
+    ed.save:FitText(30)
+    ed.save:SetPoint("BOTTOMRIGHT", -16, 14)
+    ed.cancel = UI.Button(ed, L["Cancel"], nil, 28, "default", function() ed:Hide() end)
+    ed.cancel:FitText(30)
+    ed.cancel:SetPoint("RIGHT", ed.save, "LEFT", -8, 0)
+    ed.hint = UI.Text(ed, 11, "dim")
+    ed.hint:SetPoint("BOTTOMLEFT", 16, 20)
+    ed.hint:SetPoint("RIGHT", ed.cancel, "LEFT", -8, 0)
+
+    function ed.Draw()
+        local s = ed.state
+        ed.kind:SetValue(s.kind)
+        ed.role:SetValue(s.role)
+        local gold = s.kind == "GOLD"
+        for _, x in ipairs({ ed.roleLabel, ed.role, ed.clsLabel }) do x:SetShown(gold) end
+        for _, b in ipairs(ed.cls) do
+            b:SetShown(gold)
+            b:SetActive(s.classes[b.class] == true)
+        end
+        local n = 0
+        for _ in pairs(s.classes) do n = n + 1 end
+        UI.FitBits(ed.hint, gold and (n == 0 and L["No class ticked: anyone on the list."] or string.format(L["%d classes"], n))
+            or (s.kind == "SILVER" and L["A roll, main spec first."] or L["Main spec over off spec."]))
+        ed:SetHeight(gold and UI.RowH(350) + 8 * (tonumber(FT.S.textSize) or 0) or UI.RowH(190))
+    end
+end
+
+-- open it for an item (officers); onDone after Save
+function FT.OpenStarEditor(id, onDone)
+    if not (id and FT.Officers.IsMe()) then return end
+    if not ed then BuildEditor() end
+    FT.Team.Sync()
+    local kind, role = Lab.StarOf(id)
+    kind = kind or "GOLD"
+    role = role or Classes.SuggestRole(id)
+    local classes = {}
+    for _, c in ipairs(Classes.Of(id) or Classes.Suggest(id, role) or {}) do classes[c] = true end
+    ed.state = { id = id, kind = kind, role = role, classes = classes }
+    ed.onDone = onDone
+    ed.icon:SetItem(id)
+    ed.name:SetText(FT.ItemText(id))
+    ed.Draw()
+    ed:Show()
+    ed:Raise()
+end

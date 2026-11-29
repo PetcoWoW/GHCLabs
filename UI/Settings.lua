@@ -22,7 +22,7 @@ function P.Build(p)
     title:SetPoint("TOPLEFT", PAD, -PAD)
     title:SetText(L["Settings"])
 
-    local step = UI.RowH(62)
+    local step = UI.RowH(56)
     local y = -PAD - 40
     Row(p, y, L["Look"], L["Cozy: warm leather. Classic: the game's own frames. Dark: darker and flatter. Takes a reload."])
     P.look = UI.Segmented(p, { { "cozy", L["Cozy"] }, { "classic", L["Classic"] }, { "dark", L["Dark"] } }, function(v)
@@ -45,13 +45,28 @@ function P.Build(p)
     reset:FitText(26)
     reset:SetPoint("TOPLEFT", 360, y)
 
+    -- the small loot window when items drop (Extra/UI5.lua)
     y = y - step
-    Row(p, y, L["Sample raid"], L["Show the made-up raid instead of ours, to see how the star system looks."])
+    Row(p, y, L["Loot window"], L["A small window when a starred item drops in a raid: who it goes to, and your place. No sound."])
+    P.lootWin = UI.Check(p, L["Show the loot window"], function(on)
+        FT.S.lootWin = on and true or false
+        if not on then FT.LootWin.Clear() end
+    end)
+    P.lootWin:SetPoint("TOPLEFT", 360, y)
+    local lwReset = UI.Button(p, L["Put it back"], nil, 22, "default", function() if FT.ResetLootWindow then FT.ResetLootWindow() else FT.db.lootPos = nil end end)
+    lwReset:FitText(26)
+    lwReset:SetPoint("TOPLEFT", 640, y)
+
+    y = y - step
+    Row(p, y, L["Try it out"], L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."])
+    P.testBtn = UI.Button(p, L["Open test mode"], nil, 22, "primary", function() FT.TestPanel.Show() end)
+    P.testBtn:FitText(26)
+    P.testBtn:SetPoint("TOPLEFT", 360, y)
     P.sample = UI.Check(p, L["Show the sample raid"], function(on)
         FT.S.sample = on or nil
         FT.Team.Dirty()
     end)
-    P.sample:SetPoint("TOPLEFT", 360, y)
+    P.sample:SetPoint("LEFT", P.testBtn, "RIGHT", 24, 0)
 
     -- officers: the loot call in raid chat
     y = y - step
@@ -74,10 +89,13 @@ function P.Build(p)
     P.advLabel, P.advHint = Row(p, y, L["Gold advisor"], L["Officers: the addon picks who gets each gold item. Off: the list decides."])
     P.adv = UI.Check(p, L["The addon picks who gets gold"], function(on) FT.Advisor.Set(on) end)
     P.adv:SetPoint("TOPLEFT", 360, y)
+    P.advBtn = UI.Button(p, L["How the advisor decides"], nil, 22, "default", function() FT.Show("advisor") end)
+    P.advBtn:FitText(26)
+    P.advBtn:SetPoint("TOPLEFT", 640, y)
 
     P.reload = UI.Button(p, L["Reload now"], nil, 26, "primary", function() ReloadUI() end)
     P.reload:FitText(30)
-    P.reload:SetPoint("TOPLEFT", PAD, y - step)
+    P.reload:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.reload:Hide()
 
     local about = UI.Text(p, 13, "muted")
@@ -85,8 +103,8 @@ function P.Build(p)
     about:SetPoint("RIGHT", -PAD, 0)
     about:SetJustifyV("BOTTOM")
     if about.SetWordWrap then about:SetWordWrap(true) end
-    about:SetHeight(UI.RowH(60))
-    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never during a fight), and only takes raid times, stars, lists, prep and BiS picks from the top two guild ranks. The only chat lines are the loot calls on a raid night. The Rules tab explains it all."])
+    about:SetHeight(UI.RowH(50))
+    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never during a fight), and only takes raid times, stars, lists, the roster, prep and BiS picks from the top two guild ranks. The only chat lines are the loot calls on a raid night. The Rules tab explains it all."])
 end
 
 function P.Show()
@@ -97,7 +115,8 @@ function P.Show()
     P.call:SetShown(officer)
     P.callLabel:SetShown(officer)
     P.callHint:SetShown(officer)
-    P.adv:SetShown(officer); P.advLabel:SetShown(officer); P.advHint:SetShown(officer)
+    P.adv:SetShown(officer); P.advLabel:SetShown(officer); P.advHint:SetShown(officer); P.advBtn:SetShown(officer)
+    if P.lootWin.SetChecked then P.lootWin:SetChecked(FT.S.lootWin ~= false) end
     if P.adv.SetChecked then P.adv:SetChecked(FT.Advisor.On()) end
     if P.call.SetChecked then P.call:SetChecked(FT.S.autoCall ~= false) end
     -- the status

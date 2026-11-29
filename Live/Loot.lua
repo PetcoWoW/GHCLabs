@@ -269,6 +269,7 @@ local function GroupNames()
     end
     return names
 end
+Loot.GroupNames = GroupNames
 
 FT.On("ENCOUNTER_END", function(encounterID, name, _, groupSize, success)
     if success ~= 1 and success ~= true then return end

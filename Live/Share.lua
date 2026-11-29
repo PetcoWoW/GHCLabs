@@ -113,13 +113,28 @@ end
 local function SendStar(itemID, channel, target)
     local t = DB().stars[itemID]
     if not t then return end
-    Comm.Send(table.concat({ "T", tostring(t.ts), tostring(itemID), t.star, t.role or "" }, "\t"), channel, target)
+    Comm.Send(table.concat({ "T", tostring(t.ts), tostring(itemID), t.star, t.role or "", t.classes or "" }, "\t"), channel, target)
 end
 
-function Share.SetStar(itemID, star, role)
+-- the classes a gold item is for ("WARRIOR,PALADIN"), nil = anyone on its list (Extra/Logic8.lua)
+function Share.Classes(itemID)
+    local s = DB()
+    local t = s and itemID and s.stars[itemID]
+    return t and t.classes ~= "" and t.classes or nil
+end
+
+-- is there an officers' decision on this item at all (none counts)
+function Share.Decided(itemID)
+    local s = DB()
+    return (s and itemID and s.stars[itemID]) ~= nil
+end
+
+function Share.SetStar(itemID, star, role, classes)
     if not (itemID and FT.Officers.IsMe()) then return false end
-    local ts = time()
-    DB().stars[itemID] = { star = star, role = role, ts = ts, by = UnitName("player") }
+    local cur = DB().stars[itemID]
+    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    if classes == nil and cur and star == "GOLD" then classes = cur.classes end
+    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, ts = ts, by = UnitName("player") }
     Bump(ts)
     SendStar(itemID, "GUILD")
     FT.Fire("FT_SHARED_CHANGED", "stars", itemID)
@@ -132,7 +147,7 @@ Comm.On("T", function(f, sender)
     if not (ts and id) then return end
     local cur = DB().stars[id]
     if cur and cur.ts >= ts then return end
-    DB().stars[id] = { star = f[4], role = f[5] ~= "" and f[5] or nil, ts = ts, by = FT.Roster.Short(sender) }
+    DB().stars[id] = { star = f[4], role = f[5] ~= "" and f[5] or nil, classes = (f[6] and f[6] ~= "") and f[6] or nil, ts = ts, by = FT.Roster.Short(sender) }
     Bump(ts)
     FT.Fire("FT_SHARED_CHANGED", "stars", id)
 end)
@@ -171,6 +186,8 @@ Comm.On("B", function(f, sender)
     if not FT.Officers.Is(sender) then return end
     local ts, id = tonumber(f[2]), tonumber(f[6])
     if not ts or not f[5] then return end
+    -- an older copy's ready-check prep used this kind too: a pick names a real spec
+    if not (FT.PREP and FT.PREP.specs[f[3] or ""]) then return end
     local key = PickKey(f[3], f[4], f[5])
     local cur = DB().picks[key]
     if cur and cur.ts >= ts then return end
