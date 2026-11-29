@@ -24,7 +24,7 @@ local ORDER = { "home", "next", "raiders", "loot", "bis", "rules" }
 local LABELS = { home = L["Home"], next = L["Who's next"], raiders = L["Raiders"], loot = L["Loot"], bis = L["BiS"], rules = L["Rules"], settings = L["Settings"] }
 -- the pages that live inside another one: Loot holds Tonight, the loot tables and History; Raiders holds the
 -- role lists, everyone, the raid prep and the officers' week
-local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders", prep = "raiders", week = "raiders" }
+local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders", prep = "raiders", week = "raiders", board = "raiders" }
 local W, H = 1120, 700
 
 local win, content, nav, gear, toolsCheck

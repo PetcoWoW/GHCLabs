@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cfff0b90bGHC|r Labs
 ## Notes: Get Some Help's raid loot addon: raid times, everyone running it, every loot roll and who won it, attendance, stars on items, and wowtbc.gg's BiS lists on your character. Type /ghc.
-## Version: 0.6
+## Version: 0.7
 ## Author: PetcoWoW
 ## X-Website: https://github.com/PetcoWoW/GHCLabs
 ## X-License: Apache-2.0

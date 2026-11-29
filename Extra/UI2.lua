@@ -242,3 +242,105 @@ function Wk.Show(f, lead)
     lead:SetText(L["This raid week on one page: what needs you, who came, who's ready, and who needs to update."])
     f.list:SetItems(FT.Week.Rows())
 end
+
+---------------------------------------------------------------------------
+-- Leaderboard (a mock with made-up parses for now): the best damage and healing parses, per raid, overall or
+-- for one boss
+---------------------------------------------------------------------------
+local Lb = {}
+FT.RaidersBoard = Lb
+
+local function Board(parent, title)
+    local f = UI.Panel(parent, "bg1", "line")
+    f.title = UI.Title(f, 15, "text")
+    f.title:SetPoint("TOPLEFT", 14, -12)
+    f.title:SetText(title)
+    f.cols = UI.Text(f, 11, "dim", "RIGHT")
+    f.cols:SetPoint("TOPRIGHT", -16, -16)
+    f.list = UI.List(f, {
+        rowHeight = UI.RowH(40) + 2 * (tonumber(FT.S and FT.S.textSize) or 0),
+        setup = function(row)
+            row.num = UI.Text(row, 14, "muted")
+            row.num:SetPoint("LEFT", 8, 0)
+            row.num:SetWidth(24)
+            row.amount = UI.Text(row, 12, "muted", "RIGHT")
+            row.amount:SetPoint("RIGHT", -8, 0)
+            row.amount:SetWidth(UI.Size(12) * 6)
+            row.avg = UI.Text(row, 14, "text", "RIGHT")
+            row.avg:SetPoint("RIGHT", row.amount, "LEFT", -6, 0)
+            row.avg:SetWidth(UI.Size(14) * 3)
+            row.parse = UI.Title(row, 20, "text", "RIGHT")
+            row.parse:SetPoint("RIGHT", row.avg, "LEFT", -6, 0)
+            row.parse:SetWidth(UI.Size(20) * 2.4)
+            row.name = UI.Text(row, 14, "text")
+            row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 36, -2)
+            row.name:SetPoint("RIGHT", row.parse, "LEFT", -8, 0)
+            row.sub = UI.Text(row, 12, "muted")
+            row.sub:SetPoint("BOTTOMLEFT", 36, 3)
+            row.sub:SetPoint("RIGHT", row.parse, "LEFT", -8, 0)
+        end,
+        update = function(row, r, idx)
+            row.num:SetText(idx <= 3 and FT.C("accent", tostring(idx)) or tostring(idx))
+            row.name:SetText(Lab.Who(r.name) .. (r.name == D.me and FT.C("dim", " " .. L["(you)"]) or ""))
+            UI.FitBits(row.sub, (r.spec ~= "" and r.spec or "") .. (r.boss and ("  ·  " .. string.format(L["best on %s"], r.boss)) or ""))
+            row.parse:SetText(FT.Board.Text(r.parse))
+            row.avg:SetText(FT.Board.Text(r.avg))
+            row.amount:SetText(FT.C("muted", tostring(r.amount)))
+        end,
+        onEnter = function(row, r)
+            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(Lab.Who(r.name))
+            GameTooltip:AddLine(L["Made-up parses: how the leaderboard will look."], 0.75, 0.78, 0.82, true)
+            GameTooltip:AddLine(" ")
+            for _, x in ipairs(r.parses) do
+                GameTooltip:AddDoubleLine(x.boss, FT.Board.Text(x.parse) .. FT.C("dim", "  " .. x.amount), 0.87, 0.75, 0.42, 1, 1, 1)
+            end
+            GameTooltip:Show()
+        end,
+    })
+    f.list:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", -6, -10)
+    f.list:SetPoint("BOTTOMRIGHT", -8, 8)
+    return f
+end
+
+function Lb.Build(p, lead)
+    local f = CreateFrame("Frame", nil, p)
+    f:SetPoint("TOPLEFT", lead, "BOTTOMLEFT", -2, -14)
+    f:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    f.raid = "bd"
+    local opts = {}
+    for _, key in ipairs(D.raidOrder) do opts[#opts + 1] = { key, FT.Sample.raidInfo[key].name } end
+    f.raidSeg = UI.Segmented(f, opts, function(v) f.raid = v; f.boss = nil; Lb.Show(f, lead) end, 24)
+    f.raidSeg:SetPoint("TOPLEFT")
+    f.bossDD = UI.Dropdown(f, 240, {}, function(v) f.boss = (v ~= "all") and v or nil; Lb.Show(f, lead) end)
+    f.bossDD:SetPoint("LEFT", f.raidSeg, "RIGHT", 12, 0)
+    f.sample = Lab.SampleTag(f)
+    f.sample:SetPoint("TOPRIGHT", 0, -2)
+    f.sample:SetScript("OnEnter", function(self) UI.TipText(self, L["Made-up parses"], L["How the leaderboard will look. The real parses come from Warcraft Logs once it ranks Forever's raids."]) end)
+    f.dps = Board(f, L["Damage"])
+    f.hps = Board(f, L["Healing"])
+    UI.OnSize(f, function(_, w, h)
+        local cw = math.floor((w - GAP) / 2)
+        local top = UI.RowH(24) + 12
+        f.dps:ClearAllPoints(); f.dps:SetPoint("TOPLEFT", 0, -top); f.dps:SetSize(cw, h - top)
+        f.hps:ClearAllPoints(); f.hps:SetPoint("TOPLEFT", cw + GAP, -top); f.hps:SetSize(w - cw - GAP, h - top)
+    end)
+    return f
+end
+
+function Lb.Show(f, lead)
+    lead:SetText(L["The best parses, Warcraft Logs style: big number the best, then the average, then DPS or HPS. Made-up for now."])
+    f.raidSeg:SetValue(f.raid)
+    local info = D.raidInfo[f.raid]
+    local bopts = { { "all", L["Every boss"] } }
+    for _, b in ipairs(info and info.bosses or {}) do bopts[#bopts + 1] = { b[1], b[1] } end
+    f.bossDD:SetOptions(bopts)
+    f.bossDD:SetValue(f.boss or "all")
+    -- the mock always says so, live team or not
+    f.sample:SetShown(true)
+    for _, b in ipairs({ { f.dps, "dps", L["best  ·  avg  ·  dps"] }, { f.hps, "hps", L["best  ·  avg  ·  hps"] } }) do
+        b[1].cols:SetText(b[3])
+        b[1].list:SetEmptyText(L["Nobody to rank yet."])
+        b[1].list:SetItems(FT.Board.Rows(f.raid, b[2], f.boss))
+    end
+end

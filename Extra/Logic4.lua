@@ -166,3 +166,68 @@ function Week.Rows()
     end
     return rows
 end
+
+---------------------------------------------------------------------------
+-- The parse leaderboard (a mock for now): made-up parses for every raider and boss, the way Warcraft Logs shows
+-- them (a percentile against everyone of the same spec). The real ones come from Warcraft Logs once it ranks
+-- Forever's raids (tools/wcl), or from the game's own meter.
+---------------------------------------------------------------------------
+local Board = {}
+FT.Board = Board
+
+-- Warcraft Logs' colours: 100 gold, 99 pink, 95+ orange, 75+ purple, 50+ blue, 25+ green, the rest grey
+function Board.Color(p)
+    if p >= 100 then return "e5cc80" end
+    if p >= 99 then return "e268a8" end
+    if p >= 95 then return "ff8000" end
+    if p >= 75 then return "a335ee" end
+    if p >= 50 then return "0070ff" end
+    if p >= 25 then return "1eff00" end
+    return "9d9d9d"
+end
+function Board.Text(p) return "|cff" .. Board.Color(p) .. tostring(p) .. "|r" end
+
+-- the same made-up number for the same raider and boss, every time
+local function Hash(s)
+    local h = 5381
+    for i = 1, #s do h = (h * 33 + s:byte(i)) % 2147483647 end
+    return h
+end
+
+local BASE = { dps = { phys = 820, caster = 780 }, hps = { healer = 640 } }
+
+-- rows for one raid: kind "dps" or "hps"; boss nil = the raider's best over every boss
+function Board.Rows(raidKey, kind, boss)
+    local info = D.raidInfo[raidKey]
+    local bosses = {}
+    for _, b in ipairs(info and info.bosses or {}) do bosses[#bosses + 1] = b[1] end
+    local out = {}
+    for name, p in pairs(D.players) do
+        local base = BASE[kind][p.role or ""]
+        if base then
+            local skill = 25 + Hash(name) % 60
+            local parses, best, bestBoss, sum = {}, -1, nil, 0
+            for _, b in ipairs(bosses) do
+                local v = math.max(3, math.min(100, skill + (Hash(name .. b) % 41) - 18))
+                parses[#parses + 1] = { boss = b, parse = v, amount = math.floor(base * (0.55 + v / 180)) }
+                sum = sum + v
+                if v > best then best, bestBoss = v, b end
+            end
+            if #parses > 0 then
+                local row = { name = name, spec = p.spec, parses = parses, avg = math.floor(sum / #parses + 0.5) }
+                if boss then
+                    for _, x in ipairs(parses) do if x.boss == boss then row.parse, row.amount = x.parse, x.amount end end
+                else
+                    row.parse, row.boss = best, bestBoss
+                    for _, x in ipairs(parses) do if x.boss == bestBoss then row.amount = x.amount end end
+                end
+                if row.parse then out[#out + 1] = row end
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.parse ~= b.parse then return a.parse > b.parse end
+        return a.name < b.name
+    end)
+    return out
+end

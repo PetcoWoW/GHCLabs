@@ -167,7 +167,7 @@ for _, view in ipairs({ "raider", "officer" }) do
       check(view .. " next " .. k .. " " .. f, GHCLabsFrame)
     end
   end
-  for _, v in ipairs({ "lists", "everyone", "prep", "week" }) do
+  for _, v in ipairs({ "lists", "everyone", "prep", "board", "week" }) do
     step(view .. " raiders " .. v, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, v) end)
     check(view .. " raiders " .. v, GHCLabsFrame)
   end
@@ -484,7 +484,7 @@ if not D.live then mock.err("team", "the live team didn't take over") end
 if not FT.Team.RoleOf("Jay") then mock.err("team", "you weren't put on a list") end
 if FT.Team.RoleOf("Kragg") ~= "phys" then mock.err("team", "Kragg (warrior) isn't on Physical DPS: " .. tostring(FT.Team.RoleOf("Kragg"))) end
 if FT.Team.RoleOf("Newbie") then mock.err("team", "someone outside the guild was put on a list") end
-for _, key in ipairs({ "home", "next", "raiders", "lists", "prep", "week", "loot", "tonight", "table", "history", "bis", "rules" }) do
+for _, key in ipairs({ "home", "next", "raiders", "lists", "prep", "board", "week", "loot", "tonight", "table", "history", "bis", "rules", "settings" }) do
   step("live team page " .. key, function() FT.Show(key) end)
   check("live team " .. key, GHCLabsFrame)
 end
@@ -573,6 +573,20 @@ do
   if not (d and d.winner == "Kragg" and not d.mistake) then mock.err("trade", "the trade didn't fix the winner: " .. tostring(d and d.winner)) end
   local role, place = FT.Team.RoleOf("Kragg")
   if place ~= #FT.Team.LiveList(role) then mock.err("trade", "Kragg didn't drop to the bottom (" .. tostring(place) .. " of " .. #FT.Team.LiveList(role) .. ")") end
+end
+-- the leaderboard: every raid, one boss, the tips
+for _, k in ipairs({ "bd", "hyjal", "ony" }) do
+  step("team: board " .. k, function() FT.Show("board"); pick(FT.Pages.raiders.board.raidSeg, k) end)
+  check("team board " .. k, GHCLabsFrame)
+end
+do
+  local f = FT.Pages.raiders.board
+  if #f.dps.list.items == 0 or #f.hps.list.items == 0 then mock.err("board", "an empty leaderboard: " .. #f.dps.list.items .. " / " .. #f.hps.list.items) end
+  step("team: board one boss", function() f.boss = D.raidInfo.ony.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.raiders.lead) end)
+  check("team board boss", GHCLabsFrame)
+  step("team: board tips", function() for _, r in ipairs(f.dps.list.items) do f.dps.list.opts.onEnter(GHCLabsFrame, r) end end)
+  local a, b = FT.Board.Rows("ony", "dps")[1], FT.Board.Rows("ony", "dps")[1]
+  if not (a and b and a.parse == b.parse) then mock.err("board", "the made-up parses change between looks") end
 end
 step("team: the week", function() FT.Show("week") end)
 check("team week", GHCLabsFrame)
@@ -678,6 +692,7 @@ step("ms test", function()
   Check("open page: rules", 50, function() FT.Show("rules") end)
   Check("open prep", 50, function() FT.Show("prep") end)
   Check("open the week", 50, function() FT.Show("week") end)
+  Check("open the leaderboard", 50, function() FT.Show("board") end)
   Check("switch Who's next to gold", 25, function() FT.Show("next"); pick(FT.Pages.next.filter, "gold"); pick(FT.Pages.next.filter, "all") end)
   Check("switch a raid", 25, function() FT.Show("table"); pick(FT.Pages.table.seg, "hyjal") end)
   Check("officer tools off and on", 50, function() FT.SetView("raider"); FT.SetView("officer") end)

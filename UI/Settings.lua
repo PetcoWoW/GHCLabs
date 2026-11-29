@@ -59,6 +59,16 @@ function P.Build(p)
     P.call = UI.Check(p, L["Post the loot call in raid chat"], function(on) FT.S.autoCall = on and true or false end)
     P.call:SetPoint("TOPLEFT", 360, y)
 
+    -- what the addon sees: are you an officer, is the team live (a quick check that guild ranks are read)
+    y = y - step
+    Row(p, y, L["Status"], L["What GHCLabs sees right now."])
+    P.status = UI.Text(p, 13, "text")
+    P.status:SetPoint("TOPLEFT", 360, y + 2)
+    P.status:SetPoint("RIGHT", -PAD, 0)
+    P.status2 = UI.Text(p, 13, "muted")
+    P.status2:SetPoint("TOPLEFT", P.status, "BOTTOMLEFT", 0, -4)
+    P.status2:SetPoint("RIGHT", -PAD, 0)
+
     P.reload = UI.Button(p, L["Reload now"], nil, 26, "primary", function() ReloadUI() end)
     P.reload:FitText(30)
     P.reload:SetPoint("TOPLEFT", PAD, y - step)
@@ -82,4 +92,22 @@ function P.Show()
     P.callLabel:SetShown(officer)
     P.callHint:SetShown(officer)
     if P.call.SetChecked then P.call:SetChecked(FT.S.autoCall ~= false) end
+    -- the status
+    local rankName
+    if GetGuildInfo then
+        local ok, guild, rn = pcall(GetGuildInfo, "player")
+        if ok and guild then rankName = rn end
+    end
+    if officer then
+        P.status:SetText(FT.C("up", L["You're an officer"]) .. FT.C("muted", rankName and ("  ·  " .. rankName) or ""))
+    elseif rankName then
+        P.status:SetText(L["You're a raider"] .. FT.C("muted", "  ·  " .. rankName))
+    else
+        P.status:SetText(FT.C("down", L["No guild rank read yet"]) .. FT.C("muted", "  ·  " .. L["officer tools need it"]))
+    end
+    local team
+    if FT.S.sample then team = L["Showing the sample raid (your choice above)."]
+    elseif FT.Data.live then team = L["The team is live: real lists, stars and wishlists."]
+    else team = L["The sample raid, until an officer's copy starts the real lists or stars an item."] end
+    P.status2:SetText(team .. "  " .. string.format(L["%d raiders with GHCLabs."], FT.Roster.Count()))
 end

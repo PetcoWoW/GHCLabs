@@ -1,5 +1,5 @@
--- GHCLabs: Rules. How loot works in Get Some Help, on one plain page: the stars, the lists, your wishlist, loot
--- night, the officers, and what the addon sends. (Hovering any star anywhere says what it means, too.)
+-- GHCLabs: Rules. How loot works in Get Some Help, short: the three kinds of item on three cards, then the rest
+-- one line each. (Hovering any star anywhere says what it means, too.)
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local Lab = FT.Lab
@@ -7,66 +7,91 @@ local Lab = FT.Lab
 local P = {}
 FT.Pages.rules = P
 
-local PAD = 14
-local STAR = "|T" .. FT.STAR_TEX .. ":18|t "
+local PAD, GAP = 14, 12
 
--- { heading, text }: written the way you'd explain it in voice
-local SECTIONS = {
-    { STAR .. L["Gold items"], L["The highest raider on that role's list who wants it gets it. Then they drop to the bottom of their list. A gold item you won anywhere else, a pug or a soft-res, counts too."] },
-    { L["Silver items"], L["A roll among everyone who wants it, main spec first. Officers may give it to whoever has gone longest without an item instead."] },
-    { L["Everything else"], L["No star: main spec over off spec, then the highest roll. That's also how every item works before the officers have starred anything."] },
-    { L["The lists"], L["Four lists: Tank, Physical DPS, Caster DPS and Healer. Hybrids sit where they play (Enhancement and Survival on Physical DPS). A new raider starts at the bottom of their spec's list. Your place only changes when you win a gold item, or when an officer moves you."] },
-    { L["Your wishlist"], L["Mark the items you're going for with I want it on Who's next. Everyone can see who wants what. The officers have the final say: a wishlist is your voice, not a rule."] },
-    { L["On a raid night"], L["When a starred item drops, the addon says in raid chat who it goes to. Roll on the game's own window as always. Won a gold item that was meant for someone else? The addon asks you to trade it to them: the game gives you two hours."] },
-    { L["Raid prep"], L["Before each raid, Raiders, Prep lists what to bring for your spec, and any resistance the raid needs. It ticks itself off from your bags, and the officers can see who's ready."] },
-    { L["The officers"], L["The top two guild ranks. They set the raid times, the stars and the prep, and they can overrule anything. Their call is final."] },
-    { L["What the addon sends"], L["Hidden messages to the guild and the raid, never during a boss fight: your hello (name, class, level, spec, version), your wishlist, and how ready you are for the next raid. Officers' copies also send the raid times, the stars and the lists. Nothing is ever posted in chat except the loot calls on a raid night."] },
+local CARDS = {
+    { "GOLD", L["Gold"], L["The top raider on its role's list who wants it gets it, then drops to the bottom."] },
+    { "SILVER", L["Silver"], L["A roll, main spec first. Officers may give it to whoever has waited longest."] },
+    { nil, L["No star"], L["Main spec over off spec, then the highest roll."] },
+}
+
+local LINES = {
+    { L["The lists"], L["Tank, Physical DPS, Caster DPS, Healer. New raiders start at the bottom."] },
+    { L["Your wishlist"], L["Mark I want it on Who's next. Everyone sees it; officers decide."] },
+    { L["Loot night"], L["The addon says in raid chat who gets a starred item. Won someone else's gold? Trade it to them (two hours)."] },
+    { L["Gold you own"], L["A gold item from anywhere (a pug, a soft-res) counts."] },
+    { L["Prep"], L["Raiders, Prep: what to bring. It ticks itself off from your bags."] },
+    { L["Officers"], L["The top two guild ranks. Their call is final."] },
+    { L["What it sends"], L["Hidden messages only: your hello, wishlist and prep. Nothing during a boss fight."] },
 }
 
 function P.Build(p)
     P.title = UI.Title(p, 20, "text")
     P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
-    P.title:SetText(L["How loot works"])
+    P.title:SetText(L["Rules"])
     P.lead = UI.Text(p, 13, "muted")
-    P.lead:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -8)
+    P.lead:SetPoint("LEFT", P.title, "RIGHT", 14, -1)
     P.lead:SetPoint("RIGHT", -PAD, 0)
-    P.lead:SetText(L["Get Some Help's rules, in plain words. Hover any star in the addon for the short version."])
-    local scroll, content = UI.ScrollArea(p)
-    scroll:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", -2, -14)
-    scroll:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    P.scroll, P.content = scroll, content
-    P.blocks = {}
-    for i, s in ipairs(SECTIONS) do
-        local b = UI.Panel(content, "bg1", "line")
-        b.head = UI.Title(b, 15, i == 1 and "gold" or (i == 2 and "silver" or "text"))
-        b.head:SetPoint("TOPLEFT", 14, -12)
-        b.head:SetPoint("RIGHT", -14, 0)
-        b.head:SetText(s[1])
+    P.lead:SetText(L["Hover any star in the addon for the short version."])
+
+    -- the three kinds of item
+    P.cards = {}
+    for i, c in ipairs(CARDS) do
+        local b = UI.Panel(p, "bg1", "line")
+        b.star = Lab.Star(b, 30)
+        b.star:SetPoint("TOPLEFT", 14, -14)
+        b.star:SetStar(c[1])
+        b.head = UI.Title(b, 18, c[1] == "GOLD" and "gold" or (c[1] == "SILVER" and "silver" or "text"))
+        b.head:SetPoint("LEFT", b.star, "RIGHT", 10, 0)
+        if not c[1] then b.head:ClearAllPoints(); b.head:SetPoint("TOPLEFT", 16, -20) end
+        b.head:SetText(c[2])
         b.body = UI.Text(b, 14, "text")
-        b.body:SetPoint("TOPLEFT", b.head, "BOTTOMLEFT", 0, -8)
-        b.text = s[2]
-        P.blocks[i] = b
+        b.body:SetPoint("TOPLEFT", 16, -56)
+        b.text = c[3]
+        P.cards[i] = b
     end
-    UI.OnSize(scroll, function() if P.shown then P.Layout() end end)
+
+    -- the rest, one line each
+    P.box = UI.Panel(p, "bg1", "line")
+    P.rows = {}
+    for i, l in ipairs(LINES) do
+        local label = UI.Title(P.box, 14, "accent")
+        label:SetText(l[1])
+        local text = UI.Text(P.box, 14, "text")
+        P.rows[i] = { label = label, text = text, words = l[2] }
+    end
+    UI.OnSize(p, function() if P.shown then P.Layout() end end)
 end
 
--- two columns of cards, each as tall as its words
 function P.Layout()
-    local w = P.scroll:GetWidth() or 800
-    P.content:SetWidth(w)
-    local gap = 12
-    local cw = math.floor((w - gap) / 2)
-    local colY = { 0, 0 }
-    for i, b in ipairs(P.blocks) do
-        local col = colY[1] <= colY[2] and 1 or 2
-        local h = UI.Wrap(b.body, b.text, cw - 28)
-        local bh = h + UI.RowH(48)
+    local p = P.box:GetParent()
+    local w = (p:GetWidth() or 1000) - PAD * 2
+    local top = PAD + UI.RowH(40)
+    -- cards: three across, as tall as the tallest
+    local cw = math.floor((w - GAP * 2) / 3)
+    local ch = 0
+    for _, b in ipairs(P.cards) do ch = math.max(ch, UI.Wrap(b.body, b.text, cw - 32)) end
+    ch = ch + UI.RowH(72)
+    for i, b in ipairs(P.cards) do
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", P.content, "TOPLEFT", (col - 1) * (cw + gap), -colY[col])
-        b:SetSize(cw, bh)
-        colY[col] = colY[col] + bh + gap
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + (i - 1) * (cw + GAP), -top)
+        b:SetSize(cw, ch)
     end
-    P.content:SetHeight(math.max(colY[1], colY[2], 10))
+    -- the lines: a label column, then the words
+    local lw = UI.Size(14) * 9
+    local y = -16
+    for _, r in ipairs(P.rows) do
+        r.label:ClearAllPoints()
+        r.label:SetPoint("TOPLEFT", P.box, "TOPLEFT", 18, y)
+        r.label:SetWidth(lw)
+        r.text:ClearAllPoints()
+        r.text:SetPoint("TOPLEFT", P.box, "TOPLEFT", 18 + lw + 12, y)
+        local h = UI.Wrap(r.text, r.words, w - lw - 54)
+        y = y - math.max(h, UI.Size(14) + 3) - 12
+    end
+    P.box:ClearAllPoints()
+    P.box:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -(top + ch + GAP))
+    P.box:SetSize(w, -y + 4)
 end
 
 function P.Show()

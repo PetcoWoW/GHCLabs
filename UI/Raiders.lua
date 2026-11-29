@@ -188,7 +188,7 @@ end
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-local VIEWS = { lists = true, everyone = true, prep = true, week = true }
+local VIEWS = { lists = true, everyone = true, prep = true, board = true, week = true }
 function P.Pick(v)
     view = VIEWS[v] and v or "lists"
     if view == "week" and not Lab.Officer() then view = "lists" end
@@ -200,7 +200,7 @@ function P.Build(p)
     P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
     P.sample = Lab.SampleTag(p)
     P.sample:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
-    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "everyone", L["Everyone"] }, { "prep", L["Prep"] }, { "week", L["This week"] } }, function(v) P.Pick(v) end, 24)
+    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "everyone", L["Everyone"] }, { "prep", L["Prep"] }, { "board", L["Leaderboard"] }, { "week", L["This week"] } }, function(v) P.Pick(v) end, 24)
     P.seg:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -8)
@@ -229,6 +229,7 @@ function P.Build(p)
     -- the prep and the week (Extra/UI2.lua)
     P.prep = FT.RaidersPrep.Build(p, P.lead)
     P.week = FT.RaidersWeek.Build(p, P.lead)
+    P.board = FT.RaidersBoard.Build(p, P.lead)
 end
 
 function P.Show()
@@ -248,10 +249,14 @@ function P.Show()
     P.every:SetShown(view == "everyone")
     P.prep:SetShown(view == "prep")
     P.week:SetShown(view == "week")
+    P.board:SetShown(view == "board")
     P.sample:SetShown(lists)
     if view == "prep" then
         P.title:SetText(L["Raid prep"])
         FT.RaidersPrep.Show(P.prep, P.lead)
+    elseif view == "board" then
+        P.title:SetText(L["Leaderboard"])
+        FT.RaidersBoard.Show(P.board, P.lead)
     elseif view == "week" then
         P.title:SetText(L["This week"])
         FT.RaidersWeek.Show(P.week, P.lead)

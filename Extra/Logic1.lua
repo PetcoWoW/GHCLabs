@@ -232,7 +232,7 @@ local function PlaceEveryone()
     end
 end
 FT.On("FT_NEWCOMER", function(name) C_Timer.After(4, function() AutoPlace(name) end) end)
-FT.On("PLAYER_LOGIN", function() C_Timer.After(25, PlaceEveryone) end)
+FT.On("PLAYER_LOGIN", function() C_Timer.After(10, PlaceEveryone) end)
 FT.On("FT_RANKS_CHANGED", function() C_Timer.After(1, PlaceEveryone) end)
 
 ---------------------------------------------------------------------------

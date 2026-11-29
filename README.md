@@ -11,7 +11,9 @@ what they want, officers oversee.
   each raider's class and a BiS tag when it's on their spec's list), who already has a gold item, who's rolling
   for silver, and who's gone longest without an item. "I want it" on every card: your wishlist.
 - **Raiders:** the four role lists side by side, Everyone with GHCLabs, Prep (your list for the next raid,
-  ticked off from your bags; officers see everyone's and set the raid's resistance) and, for officers, This
+  ticked off from your bags; officers see everyone's and set the raid's resistance), Leaderboard (the best
+  damage and healing parses per raid or boss, Warcraft Logs colours; made-up parses until the real ones come in)
+  and, for officers, This
   week (attendance, who's ready, who needs to update, and anything that needs an officer).
 - **Loot:** Tonight (live drops as they happen; Practice drop shows a real item with made-up rolls on your
   screen only; practice mode records non-raid drops, marked practice), Loot tables (Seen by us: every raid
@@ -19,7 +21,7 @@ what they want, officers oversee.
   attendance at every boss kill).
 - **BiS:** wowtbc.gg's Forever lists (the BiS robot pulls them every day) on a character panel. Pick a class
   icon, then its spec; picking your own class's spec makes it yours. Search one item across every list.
-- **Rules:** how loot works, in plain words. Hovering any star anywhere says what it means.
+- **Rules:** how loot works, short: gold, silver and no star on three cards, the rest one line each. Hovering any star anywhere says what it means.
 - **What runs by itself:** new raiders join the bottom of their spec's list; when a starred item drops, one
   officer's copy posts the loot call in raid chat; the gold winner drops to the bottom of their list; a gold
   item won by the wrong raider gets a trade request, and History fixes itself when they trade it. A star shows
