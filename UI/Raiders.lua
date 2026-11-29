@@ -100,7 +100,8 @@ local function ColRow(col, i)
     r.who:SetPoint("RIGHT", r.star, "LEFT", -4, 0)
     r:SetScript("OnEnter", function(self) Lab.PlayerTip(self, self.name) end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    r:SetScript("OnClick", function(self) if Lab.Officer() then MoveMenu(self, col.role, self.name) end end)
+    -- your own name: your profile; officers: anyone's (Officer tab, Raiders); list moves live on the Officer tab
+    r:SetScript("OnClick", function(self) FT.OpenProfile(self.name) end)
     col.rows[i] = r
     return r
 end
@@ -188,10 +189,9 @@ end
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-local VIEWS = { lists = true, everyone = true, week = true }
+local VIEWS = { lists = true, everyone = true, board = true }
 function P.Pick(v)
     view = VIEWS[v] and v or "lists"
-    if view == "week" and not Lab.Officer() then view = "lists" end
     P.Show()
 end
 
@@ -200,7 +200,7 @@ function P.Build(p)
     P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
     P.sample = Lab.SampleTag(p)
     P.sample:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
-    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "everyone", L["Everyone"] }, { "week", L["This week"] } }, function(v) P.Pick(v) end, 24)
+    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "everyone", L["Everyone"] }, { "board", L["Leaderboard"] } }, function(v) P.Pick(v) end, 24)
     P.seg:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -8)
@@ -226,36 +226,37 @@ function P.Build(p)
     P.every = MakeEveryone(p)
     P.every:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", -2, -14)
     P.every:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    -- the officers' week (Extra/UI2.lua)
-    P.week = FT.RaidersWeek.Build(p, P.lead)
+    -- the leaderboard (Extra/UI2.lua)
+    P.board = FT.RaidersBoard.Build(p, P.lead)
+end
+
+-- this week's best, on one line: the fun part
+local function Strip()
+    local function Top(kind)
+        local rows = FT.Memory.HasPerf() and FT.Memory.BoardRows(nil, kind, nil, true) or {}
+        local t = {}
+        for i = 1, math.min(3, #rows) do t[i] = Lab.Who(rows[i].name) .. " " .. FT.Board.Text(rows[i].parse) end
+        return #t > 0 and table.concat(t, ", ") or FT.C("dim", L["no kills yet"])
+    end
+    return FT.C("accent", L["This week's best"]) .. "  ·  " .. L["Damage:"] .. " " .. Top("dps") .. "  ·  " .. L["Healing:"] .. " " .. Top("hps")
 end
 
 function P.Show()
-    if view == "week" and not Lab.Officer() then view = "lists" end
-    -- This week is for officers: without it the row is that much shorter
-    P.segFull = P.segFull or P.seg:GetWidth()
-    for _, b in ipairs(P.seg.buttons or {}) do
-        if b.value == "week" then
-            b:SetShown(Lab.Officer())
-            P.seg:SetWidth(Lab.Officer() and P.segFull or (P.segFull - b:GetWidth() - 2))
-        end
-    end
     P.seg:SetValue(view)
     local lists = view == "lists"
     P.cols:SetShown(lists)
     P.key:SetShown(lists)
     P.every:SetShown(view == "everyone")
-    P.week:SetShown(view == "week")
+    P.board:SetShown(view == "board")
     P.sample:SetShown(lists)
-    if view == "week" then
-        P.title:SetText(L["This week"])
-        FT.RaidersWeek.Show(P.week, P.lead)
+    if view == "board" then
+        P.title:SetText(L["Leaderboard"])
+        FT.RaidersBoard.Show(P.board, P.lead)
     elseif lists then
         P.title:SetText(L["The lists"])
-        P.lead:SetText(D.live and L["The order gold goes in, top first. New raiders join at the bottom of their spec's list, and a gold winner drops to the bottom: by themselves."]
-            or L["The order gold goes in, top first. Take a gold item and you go to the bottom of yours."])
-        UI.FitBits(P.key, "|T" .. FT.STAR_TEX .. ":12|t " .. L["already has a gold item (from anywhere)"] .. "  ·  "
-            .. L["on the right: days since their last item"] .. (Lab.Officer() and ("  ·  " .. L["officers: click a name to move it"]) or ""))
+        UI.FitBits(P.lead, Strip())
+        UI.FitBits(P.key, "|T" .. FT.STAR_TEX .. ":12|t " .. L["already has a gold item"] .. "  ·  "
+            .. L["right: days since their last item"] .. "  ·  " .. L["click your name for your profile"])
         for _, c in ipairs(P.columns) do FillColumn(c) end
     else
         P.title:SetText(L["Everyone"])

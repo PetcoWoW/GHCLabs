@@ -19,12 +19,16 @@ FT.Pages = FT.Pages or {}
 -- officer tools on (for officers)
 FT.state = { tools = true }
 
--- eight tabs: Home, Who's next, Raiders, Prep, Leaderboard, Loot (Tonight, Loot tables, History inside it), BiS, Rules
-local ORDER = { "home", "next", "raiders", "prep", "board", "loot", "bis", "rules" }
-local LABELS = { home = L["Home"], next = L["Who's next"], raiders = L["Raiders"], prep = L["Prep"], board = L["Leaderboard"], loot = L["Loot"], bis = L["BiS"], rules = L["Rules"], settings = L["Settings"] }
+-- four tabs for everyone (Home; Loot: items, tonight, past nights, how it works; Raiders: lists, everyone,
+-- leaderboard; My gear: profile, BiS, prep) and Officer for officers (calls, lists, loot table, advisor, raiders, week)
+local ORDER = { "home", "loot", "raiders", "gear", "officer" }
+local LABELS = { home = L["Home"], loot = L["Loot"], raiders = L["Raiders"], gear = L["My gear"], officer = L["Officer"], settings = L["Settings"] }
 -- the pages that live inside another one: Loot holds Tonight, the loot tables and History; Raiders holds the
 -- role lists, everyone, the raid prep and the officers' week
-local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders", week = "raiders" }
+local INSIDE = { next = "loot", tonight = "loot", history = "loot", rules = "loot",
+    lists = "raiders", everyone = "raiders", board = "raiders",
+    profile = "gear", bis = "gear", prep = "gear",
+    calls = "officer", olists = "officer", table = "officer", advisor = "officer", oraiders = "officer", week = "officer" }
 local W, H = 1120, 700
 
 local win, content, nav, gear, toolsCheck
@@ -407,6 +411,8 @@ end
 
 function FT.SelectPage(key)
     if key and INSIDE[key] then return FT.Show(key) end
+    -- the Officer tab is for officers with their tools on
+    if key == "officer" and not Lab.Officer() then key = "home" end
     if not FT.Pages[key] then key = "home" end
     current = key
     if key ~= "settings" then lastPage = key end
@@ -434,12 +440,19 @@ end
 function FT.SetView(v)
     FT.state.tools = (v == "officer")
     if toolsCheck and toolsCheck.SetChecked then toolsCheck:SetChecked(FT.state.tools) end
+    if Lab.ShowTools then Lab.ShowTools() end
     FT.RefreshAll()
 end
 
 local function ShowTools()
     if toolsCheck then toolsCheck:SetShown(FT.Officers.IsMe()) end
+    -- the Officer tab: officers with their tools on (it's the last tab, so nothing moves)
+    for _, b in ipairs(nav and nav.tabs or {}) do
+        if b.key == "officer" then b:SetShown(Lab.Officer()) end
+    end
+    if current == "officer" and not Lab.Officer() then FT.SelectPage("home") end
 end
+Lab.ShowTools = ShowTools
 
 local function Build()
     win = CreateFrame("Frame", "GHCLabsFrame", UIParent, UI.EdgeTemplate())
@@ -527,6 +540,7 @@ function FT.Show(key)
     win:Raise()
     ShowTools()
     local host = key and INSIDE[key]
+    if host == "officer" and not Lab.Officer() then FT.SelectPage("home") return end
     if host then
         FT.SelectPage(host)
         local mod = FT.Pages[host]

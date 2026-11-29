@@ -171,7 +171,7 @@ function Prep.Show(f, lead)
     f.mineTitle:SetText(string.format(L["Your list: %d of %d ready"], m.done, m.total))
     f.list:SetItems(rows)
     local spec = FT.Team.SpecName(FT.Team.MySpec()) or "?"
-    f.foot:SetText(string.format(L["For %s (pick your own spec on BiS to change it). Consumables from Wolf's pre-raid study; officers set the raid's resistance."], spec))
+    f.foot:SetText(string.format(L["For %s (pick your own spec under BiS to change it). Consumables from Wolf's pre-raid study; officers set the raid's resistance."], spec))
     -- officers
     local officer = Lab.Officer()
     f.all:SetShown(officer)
@@ -290,7 +290,7 @@ local function Board(parent, title)
         onEnter = function(row, r)
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
             GameTooltip:AddLine(Lab.Who(r.name))
-            GameTooltip:AddLine(L["Made-up parses: how the leaderboard will look."], 0.75, 0.78, 0.82, true)
+            GameTooltip:AddLine(r.real and L["Guild parses: against the guild's best on each boss."] or L["Made-up parses: how the leaderboard will look."], 0.75, 0.78, 0.82, true)
             GameTooltip:AddLine(" ")
             for _, x in ipairs(r.parses) do
                 GameTooltip:AddDoubleLine(x.boss, FT.Board.Text(x.parse) .. FT.C("dim", "  " .. x.amount), 0.87, 0.75, 0.42, 1, 1, 1)
@@ -329,15 +329,16 @@ function Lb.Build(p, lead)
 end
 
 function Lb.Show(f, lead)
-    lead:SetText(L["The best parses, Warcraft Logs style: big number the best, then the average, then DPS or HPS. Made-up for now."])
+    local real = FT.Memory.HasPerf(f.raid)
+    lead:SetText(real and L["Guild parses from our boss kills: 100 is the best the guild has done on that boss. The big number is the best, then the average, then DPS or HPS."]
+        or L["No kills here yet, so these parses are made up: how the board will look."])
     f.raidSeg:SetValue(f.raid)
     local info = D.raidInfo[f.raid]
     local bopts = { { "all", L["Every boss"] } }
     for _, b in ipairs(info and info.bosses or {}) do bopts[#bopts + 1] = { b[1], b[1] } end
     f.bossDD:SetOptions(bopts)
     f.bossDD:SetValue(f.boss or "all")
-    -- the mock always says so, live team or not
-    f.sample:SetShown(true)
+    f.sample:SetShown(not real)
     for _, b in ipairs({ { f.dps, "dps", L["best  ·  avg  ·  dps"] }, { f.hps, "hps", L["best  ·  avg  ·  hps"] } }) do
         b[1].cols:SetText(b[3])
         b[1].list:SetEmptyText(L["Nobody to rank yet."])

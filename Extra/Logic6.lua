@@ -1,3 +1,362 @@
--- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
--- new code goes here and arrives with a /reload instead of a full restart.
+-- GHCLabs: the gold advisor, second version, and the officers' calls.
+--   Upgrades from stats: every item's stats (the game's GetItemStats) scored with weights for the raider's spec,
+--   so a brand-new raid item still gets "a 9% upgrade for Kragg, 2% for Shivv". The BiS list place and item
+--   level back it up when stats can't be read.
+--   Hard rules first: never someone it isn't an upgrade for, never someone under the attendance minimum.
+--   Then the score: upgrade, attendance, performance, prep, time waiting for loot and place on the list, each
+--   with a weight officers set with sliders (shared with the guild); gold already owned counts against.
+--   Confidence: a clear winner is called by itself; a close call waits about 30 seconds for an officer to approve
+--   or change it on the Officer tab (Calls), then goes out anyway. Whichever officer clicks first decides.
+--   The scorecard: how often officers kept the advisor's pick, so its weights can be tuned.
 local ADDON, FT = ...
+local Comm, L, D = FT.Comm, FT.L, FT.Data
+local Team, Lab, Loot, Auto = FT.Team, FT.Lab, FT.Loot, FT.Auto
+local Advisor, Memory = FT.Advisor, FT.Memory
+
+local function Me() return UnitName("player") end
+
+---------------------------------------------------------------------------
+-- Weights (officers' sliders): shared.weights = { ts, w = { upgrade, att, perf, prep, wait, list, gold, minAtt } }
+---------------------------------------------------------------------------
+Advisor.KEYS = { "upgrade", "att", "perf", "prep", "wait", "list", "gold", "minAtt" }
+Advisor.DEFAULT = { upgrade = 40, att = 20, perf = 15, prep = 15, wait = 10, list = 15, gold = 10, minAtt = 50 }
+
+function Advisor.Weights()
+    local s = FT.db and FT.db.shared.weights
+    local w = {}
+    for _, k in ipairs(Advisor.KEYS) do w[k] = (s and s.w and s.w[k]) or Advisor.DEFAULT[k] end
+    return w
+end
+
+local function SendWeights(channel, target)
+    local s = FT.db.shared.weights
+    if not s then return end
+    local v = {}
+    for i, k in ipairs(Advisor.KEYS) do v[i] = tostring(s.w[k] or Advisor.DEFAULT[k]) end
+    Comm.Send(table.concat({ "V", tostring(s.ts), table.concat(v, ",") }, "\t"), channel, target)
+end
+
+function Advisor.SetWeight(key, value)
+    if not FT.Officers.IsMe() then return false end
+    local cur = FT.db.shared.weights
+    local w = Advisor.Weights()
+    w[key] = math.max(0, math.min(key == "minAtt" and 100 or 60, math.floor(value + 0.5)))
+    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    FT.db.shared.weights = { ts = ts, w = w, by = Me() }
+    if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
+    -- many slider clicks go out as one message
+    if not Advisor.sendSoon then
+        Advisor.sendSoon = true
+        C_Timer.After(2, function() Advisor.sendSoon = false; SendWeights("GUILD") end)
+    end
+    FT.Fire("FT_SHARED_CHANGED", "weights")
+    return true
+end
+
+function Advisor.ResetWeights()
+    for _, k in ipairs(Advisor.KEYS) do Advisor.SetWeight(k, Advisor.DEFAULT[k]) end
+end
+
+Comm.On("V", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local ts = tonumber(f[2])
+    local cur = FT.db.shared.weights
+    if not ts or (cur and cur.ts >= ts) then return end
+    local w, i = {}, 0
+    for n in (f[3] or ""):gmatch("%d+") do i = i + 1; if Advisor.KEYS[i] then w[Advisor.KEYS[i]] = tonumber(n) end end
+    FT.db.shared.weights = { ts = ts, w = w, by = FT.Roster.Short(sender) }
+    FT.Fire("FT_SHARED_CHANGED", "weights")
+end)
+
+local catchMore = Team.CatchUpMore
+function Team.CatchUpMore(name, theirStamp)
+    if catchMore then catchMore(name, theirStamp) end
+    local s = FT.db.shared.weights
+    if s and s.ts > theirStamp then SendWeights("WHISPER", name) end
+end
+
+---------------------------------------------------------------------------
+-- Stat weights per kind of spec (roughly what guides use; spell power and healing read the same in Forever)
+---------------------------------------------------------------------------
+local W = {
+    strength = { ITEM_MOD_STRENGTH_SHORT = 1, ITEM_MOD_AGILITY_SHORT = 0.6, ITEM_MOD_ATTACK_POWER_SHORT = 0.45, ITEM_MOD_CRIT_RATING_SHORT = 1.1, ITEM_MOD_HIT_RATING_SHORT = 1.3, ITEM_MOD_STAMINA_SHORT = 0.1 },
+    agility = { ITEM_MOD_AGILITY_SHORT = 1, ITEM_MOD_STRENGTH_SHORT = 0.5, ITEM_MOD_ATTACK_POWER_SHORT = 0.45, ITEM_MOD_CRIT_RATING_SHORT = 1.1, ITEM_MOD_HIT_RATING_SHORT = 1.3, ITEM_MOD_STAMINA_SHORT = 0.1 },
+    hunters = { ITEM_MOD_AGILITY_SHORT = 1, ITEM_MOD_ATTACK_POWER_SHORT = 0.45, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = 0.4, ITEM_MOD_CRIT_RATING_SHORT = 1, ITEM_MOD_HIT_RATING_SHORT = 1.3, ITEM_MOD_INTELLECT_SHORT = 0.3, ITEM_MOD_STAMINA_SHORT = 0.1 },
+    casters = { ITEM_MOD_SPELL_POWER_SHORT = 1, ITEM_MOD_INTELLECT_SHORT = 0.4, ITEM_MOD_CRIT_RATING_SHORT = 0.9, ITEM_MOD_HIT_RATING_SHORT = 1.2, ITEM_MOD_HASTE_RATING_SHORT = 0.8, ITEM_MOD_SPIRIT_SHORT = 0.1, ITEM_MOD_STAMINA_SHORT = 0.1 },
+    healers = { ITEM_MOD_SPELL_POWER_SHORT = 1, ITEM_MOD_SPELL_HEALING_DONE_SHORT = 1, ITEM_MOD_INTELLECT_SHORT = 0.6, ITEM_MOD_MANA_REGENERATION_SHORT = 1.2, ITEM_MOD_SPIRIT_SHORT = 0.5, ITEM_MOD_CRIT_RATING_SHORT = 0.5, ITEM_MOD_HASTE_RATING_SHORT = 0.5, ITEM_MOD_STAMINA_SHORT = 0.1 },
+    tanks = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 1.2, ITEM_MOD_DODGE_RATING_SHORT = 1, ITEM_MOD_PARRY_RATING_SHORT = 0.9, ITEM_MOD_BLOCK_RATING_SHORT = 0.5, ITEM_MOD_AGILITY_SHORT = 0.6, ITEM_MOD_STRENGTH_SHORT = 0.4, RESISTANCE0_NAME = 0.04, ITEM_MOD_HIT_RATING_SHORT = 0.4 },
+}
+
+local function Template(slug)
+    local s = FT.PREP.specs[slug or ""]
+    local tags = {}
+    for _, t in ipairs(s and s[1] or {}) do tags[t] = true end
+    if tags.tanks then return W.tanks end
+    if tags.healers then return W.healers end
+    if tags.casters then return W.casters end
+    if tags.hunters then return W.hunters end
+    if tags.agility then return W.agility end
+    return W.strength
+end
+
+local statCache = {}
+local function StatScore(id, slug)
+    if not id then return nil end
+    local key = id .. "|" .. (slug or "")
+    if statCache[key] ~= nil then return statCache[key] or nil end
+    local f = (C_Item and C_Item.GetItemStats) or GetItemStats
+    if not f then statCache[key] = false return nil end
+    local ok, stats = pcall(f, "item:" .. id)
+    if not ok or type(stats) ~= "table" then return nil end
+    local w, score, any = Template(slug), 0, false
+    for k, v in pairs(stats) do
+        if w[k] and type(v) == "number" then score, any = score + w[k] * v, true end
+    end
+    statCache[key] = any and score or false
+    return any and score or nil
+end
+Advisor.StatScore = StatScore
+
+---------------------------------------------------------------------------
+-- The ranking, second version
+---------------------------------------------------------------------------
+local baseRank = Advisor.Rank
+local function Clamp(x) return math.max(0, math.min(1, x)) end
+
+-- how big an upgrade, 0-1, and its words (nil = can't tell; false = not an upgrade)
+local function Upgrade(who, slug, id, old)
+    -- stats: the new item against the worst of what it would replace
+    local g = Advisor.Gear(who)
+    local newScore = StatScore(id, slug)
+    if g and newScore then
+        local slot = old and old.slot
+        local cur
+        for _, s in ipairs(old and old.inv or {}) do
+            local have = g.slots[s]
+            local sc = have and StatScore(have, slug) or 0
+            if cur == nil or sc < cur then cur = sc end
+        end
+        if cur ~= nil then
+            local pct = cur > 0 and math.floor(100 * (newScore - cur) / cur + 0.5) or 100
+            if pct <= 0 then return false, FT.C("down", L["not an upgrade"]) end
+            return Clamp(pct / 15), FT.C("up", string.format(L["%d%% upgrade"], math.min(pct, 999)))
+        end
+    end
+    -- the BiS list, then item level (the first version's measure)
+    local up = old and old.up
+    if up and up.steps then
+        if up.steps <= 0 then return false, FT.C("down", L["not an upgrade"]) end
+        local from = up.from == 99 and L["off their list"] or (up.from == 1 and L["BiS"] or ("#" .. up.from .. " " .. L["BiS"]))
+        local to = up.to == 1 and L["BiS"] or ("#" .. up.to .. " " .. L["BiS"])
+        return Clamp(up.steps / 3), FT.C("up", string.format(L["%s to %s"], from, to))
+    elseif up and up.ilvl then
+        if up.ilvl <= 0 then return false, FT.C("down", L["not an upgrade"]) end
+        return Clamp(up.ilvl / 15), FT.C("up", string.format(L["+%d item levels"], up.ilvl))
+    end
+    if not g then return nil, FT.C("dim", L["gear not shared yet"]) end
+    return nil, FT.C("dim", L["can't compare"])
+end
+
+local INV = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest = { 5 }, wrist = { 9 }, hands = { 10 },
+    waist = { 6 }, legs = { 7 }, feet = { 8 }, ["finger 1"] = { 11, 12 }, ["trinket 1"] = { 13, 14 }, weapon = { 16 },
+    ["off hand"] = { 17 }, ranged = { 18 } }
+local EQUIP = { INVTYPE_HEAD = "head", INVTYPE_NECK = "neck", INVTYPE_SHOULDER = "shoulder", INVTYPE_CLOAK = "back",
+    INVTYPE_CHEST = "chest", INVTYPE_ROBE = "chest", INVTYPE_WRIST = "wrist", INVTYPE_HAND = "hands", INVTYPE_WAIST = "waist",
+    INVTYPE_LEGS = "legs", INVTYPE_FEET = "feet", INVTYPE_FINGER = "finger 1", INVTYPE_TRINKET = "trinket 1",
+    INVTYPE_WEAPON = "weapon", INVTYPE_2HWEAPON = "weapon", INVTYPE_WEAPONMAINHAND = "weapon", INVTYPE_WEAPONOFFHAND = "off hand",
+    INVTYPE_SHIELD = "off hand", INVTYPE_HOLDABLE = "off hand", INVTYPE_RANGED = "ranged", INVTYPE_RANGEDRIGHT = "ranged",
+    INVTYPE_THROWN = "ranged", INVTYPE_RELIC = "ranged" }
+local function InvFor(id)
+    local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local ok, _, _, _, equip = pcall(f or function() end, id)
+    local slot = ok and EQUIP[equip or ""]
+    return slot, slot and INV[slot]
+end
+
+-- every candidate, best first: { who, score, reasons, place, excluded = reason or nil }
+function Advisor.Rank(id)
+    local first = baseRank(id)
+    local w = Advisor.Weights()
+    local total = math.max(1, D.raids or 1)
+    local slotName, inv = InvFor(id)
+    local out, out2 = {}, {}
+    for _, c in ipairs(first) do
+        local who = c.who
+        local p = D.players[who] or {}
+        local up, upWords = Upgrade(who, p.slug, id, { up = c.upgrade, slot = slotName, inv = inv or {} })
+        local why, score = { upWords }, 0
+        local st = Memory.Standing(who)
+        local att = math.min(p.att or 0, total) / total
+        -- the hard rules
+        local excluded
+        if up == false then excluded = L["not an upgrade"] end
+        if total >= 2 and att * 100 < (w.minAtt or 0) then excluded = excluded or string.format(L["under %d%% attendance"], w.minAtt) end
+        score = score + w.upgrade * (up or 0.25)
+        score = score + w.att * att
+        why[#why + 1] = string.format(L["%d of %d raids"], math.min(p.att or 0, total), total)
+        score = score + w.perf * st.perf
+        if st.perfN > 0 then why[#why + 1] = string.format(L["parse %d"], math.floor(st.perf * 100 + 0.5)) end
+        score = score + w.prep * st.prep
+        if st.prepN > 0 then why[#why + 1] = st.prep >= 0.8 and L["comes prepared"] or FT.C("down", L["misses prep"]) end
+        local days = p.last and p.last[2] or 21
+        score = score + w.wait * math.min(days, 21) / 21
+        why[#why + 1] = p.last and string.format(L["%d days since an item"], days) or L["no item yet"]
+        local golds = #(p.gold or {})
+        if golds > 0 then
+            score = score - w.gold * golds
+            why[#why + 1] = FT.C("down", string.format(golds == 1 and L["%d gold item already"] or L["%d gold items already"], golds))
+        end
+        local list = D.lists[(D.items[id] or Team.ItemInfo(id) or {}).role or ""] or {}
+        local n = #list
+        if c.place and c.place < 99 then
+            score = score + w.list * (n > 1 and (n - c.place) / (n - 1) or 1)
+            why[#why + 1] = string.format(L["#%d on the list"], c.place)
+        end
+        local row = { who = who, score = math.floor(score + 0.5), reasons = why, place = c.place, upgrade = c.upgrade, excluded = excluded }
+        if excluded then
+            row.reasons = { FT.C("down", excluded), why[2] }
+            out2[#out2 + 1] = row
+        else
+            out[#out + 1] = row
+        end
+    end
+    table.sort(out, function(a, b) if a.score ~= b.score then return a.score > b.score end return (a.place or 99) < (b.place or 99) end)
+    table.sort(out2, function(a, b) return a.score > b.score end)
+    for _, r in ipairs(out2) do out[#out + 1] = r end
+    return out
+end
+
+-- who the addon picks, one line why, the ranking, and whether it's sure (a clear lead and their gear known)
+function Advisor.Pick(id)
+    local r = Advisor.Rank(id)
+    local top = r[1]
+    if not top or top.excluded then return nil, L["nobody it's an upgrade for"], r, false end
+    local second = r[2] and not r[2].excluded and r[2] or nil
+    local sure = (not second or top.score - second.score >= 12) and not tostring(top.reasons[1] or ""):find(L["gear not shared yet"], 1, true)
+    local why = {}
+    for i = 1, math.min(3, #top.reasons) do why[i] = top.reasons[i] end
+    return top.who, table.concat(why, "  ·  "), r, sure
+end
+
+---------------------------------------------------------------------------
+-- The calls: every starred drop tonight, with the advisor's pick and where it stands
+---------------------------------------------------------------------------
+local Calls = { list = {} }
+FT.Calls = Calls
+Calls.WAIT = 30
+
+-- the newest call for an item tonight
+local function Find(id)
+    for i = #Calls.list, 1, -1 do
+        local e = Calls.list[i]
+        if e.id == id and time() - e.t < 3 * 3600 then return e end
+    end
+end
+Calls.Find = Find
+
+local function Changed() FT.Fire("FT_CALLS_CHANGED") end
+
+-- the call goes out (the raid line names who), on the lead officer's copy (or only on your screen in practice)
+local function Finish(e, who, how)
+    e.status, e.who, e.how = "called", who, how
+    if who then Auto.Give(e.id, who, e.practice) end
+    if e.practice or Team.IsLead("raid") then
+        local text = Auto.CallText(e.id, e.link)
+        Auto.Say(text, e.practice)
+    end
+    Changed()
+end
+
+-- a starred item dropped (the lead's copy, or a practice drop on yours)
+function Calls.Open(id, link, practice)
+    local kind = Lab.StarOf(id)
+    if not kind then return end
+    if Find(id) and not practice then return end
+    local e = { id = id, link = link, kind = kind, t = time(), practice = practice }
+    Calls.list[#Calls.list + 1] = e
+    if kind ~= "GOLD" then Finish(e, nil, "silver") return e end
+    local who, why, _, sure = Advisor.Pick(id)
+    e.pick, e.why, e.sure = who, why, sure
+    if Auto.decided[id] and time() - Auto.decided[id].t < 3 * 3600 then sure, e.pick = true, Auto.decided[id].who end
+    if not FT.Advisor.On() then e.pick, e.sure = Auto.Expect(id), true; sure = true end
+    if sure or not e.pick then
+        Finish(e, e.pick, "sure")
+    else
+        e.status, e.deadline = "waiting", time() + Calls.WAIT
+        if not practice then
+            Comm.Send(table.concat({ "C", tostring(e.t), tostring(id), e.pick or "", tostring(e.deadline) }, "\t"), "RAID")
+        end
+        Changed()
+    end
+    return e
+end
+
+-- an officer approves the pick or picks someone else: final
+function Calls.Approve(id, who, note)
+    local e = Find(id)
+    if not (e and who) then return end
+    local stats = FT.db.advStats
+    if e.pick and who ~= e.pick then
+        stats.changed = (stats.changed or 0) + 1
+        stats.notes = stats.notes or {}
+        table.insert(stats.notes, { t = time(), id = id, pick = e.pick, who = who, note = note })
+        while #stats.notes > 30 do table.remove(stats.notes, 1) end
+    else
+        stats.agree = (stats.agree or 0) + 1
+    end
+    if e.practice then Finish(e, who, "officer") return end
+    if e.status == "waiting" and Team.IsLead("raid") then
+        Finish(e, who, "officer")
+    else
+        -- an officer who isn't the lead: the lead's copy hears it and calls it
+        Auto.Give(id, who)
+        e.status, e.who, e.how = "called", who, "officer"
+        Changed()
+    end
+end
+
+-- hold: the call waits for an officer, no clock
+function Calls.Hold(id)
+    local e = Find(id)
+    if e and e.status == "waiting" then e.deadline = nil; e.held = true; Changed() end
+end
+
+-- the clock on close calls
+C_Timer.NewTicker(1, function()
+    for _, e in ipairs(Calls.list) do
+        if e.status == "waiting" and e.deadline and time() >= e.deadline then
+            if e.practice or Team.IsLead("raid") then Finish(e, e.pick, "auto") else e.status = "called"; e.who = e.pick; Changed() end
+        end
+    end
+end)
+
+-- other officers' copies: a close call waiting, and the decision when it comes
+Comm.On("C", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local id = tonumber(f[3])
+    if not id or Find(id) then return end
+    Calls.list[#Calls.list + 1] = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = f[4] ~= "" and f[4] or nil,
+        status = "waiting", deadline = tonumber(f[5]), why = select(2, Advisor.Pick(id)) }
+    Changed()
+end)
+Comm.On("K", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local id, who = tonumber(f[3]), f[4]
+    if not id then return end
+    local e = Find(id)
+    -- a call the lead made by itself: every officer's Calls shows it too
+    if not e then
+        Calls.list[#Calls.list + 1] = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = who, who = who, status = "called", how = "sure" }
+        Changed()
+        return
+    end
+    if e.status == "waiting" and Team.IsLead("raid") then Finish(e, who, "officer")
+    else e.status, e.who = "called", who; Changed() end
+end)
+
+-- what the officers' scorecard says
+function Calls.Scorecard()
+    local s = FT.db.advStats
+    local agree, changed = s.agree or 0, s.changed or 0
+    return agree, agree + changed, s.notes or {}
+end

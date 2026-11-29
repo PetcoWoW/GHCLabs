@@ -112,6 +112,8 @@ local function Call(id, link, key)
     if not id or called[key] then return end
     called[key] = time()
     if not Team.IsLead("raid") then return end
+    -- the calls (Extra/Logic6): a sure pick goes out now, a close one waits for an officer
+    if FT.Calls then FT.Calls.Open(id, link) return end
     local text, who = Auto.CallText(id, link)
     -- the pick goes to every copy in the raid, so they all expect the same raider
     if who then Auto.Give(id, who) end
@@ -327,10 +329,14 @@ function Practice.Drop()
     local link = LinkOf(id)
     local d = { practice = true, itemID = id, link = link, time = time(), boss = L["Practice"], zone = L["Practice"], rolls = rolls,
         winner = best and best.name, expect = expect }
-    Auto.Say(Auto.CallText(id, link) or string.format(L["%s has no star: main spec over off spec, nothing is said in raid chat."], link), true)
-    if kind == "GOLD" and FT.Advisor and FT.Advisor.On() and FT.Officers.IsMe() then
-        local who, why = FT.Advisor.Pick(id)
-        if who then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(L["the advisor picks %s: %s"], who, why)) end
+    if kind and FT.Calls and FT.Officers.IsMe() then
+        -- officers: the drop lands on the Officer tab's Calls, as on a raid night
+        local e = FT.Calls.Open(id, link, true)
+        if e and e.status == "waiting" then
+            FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(L["a close call: the advisor leans %s. Approve or change it on the Officer tab, Calls (it decides by itself in %d seconds)."], e.pick or "?", FT.Calls.WAIT))
+        end
+    else
+        Auto.Say(Auto.CallText(id, link) or string.format(L["%s has no star: main spec over off spec, nothing is said in raid chat."], link), true)
     end
     Loot.Add(d)
     if FT.Show then FT.Show("tonight") end

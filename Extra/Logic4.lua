@@ -198,6 +198,8 @@ local BASE = { dps = { phys = 820, caster = 780 }, hps = { healer = 640 } }
 
 -- rows for one raid: kind "dps" or "hps"; boss nil = the raider's best over every boss
 function Board.Rows(raidKey, kind, boss)
+    -- real kills (or the sample raid's made-up memory) when there are any (Extra/Logic5)
+    if FT.Memory and FT.Memory.HasPerf(raidKey) then return FT.Memory.BoardRows(raidKey, kind, boss), true end
     local info = D.raidInfo[raidKey]
     local bosses = {}
     for _, b in ipairs(info and info.bosses or {}) do bosses[#bosses + 1] = b[1] end

@@ -197,6 +197,11 @@ FT.On("ADDON_LOADED", function(name)
     db.ready = type(db.ready) == "table" and db.ready or {}
     -- v0.8: everyone's gear as their copy shares it (the gold advisor, Extra/Logic4)
     db.gear = type(db.gear) == "table" and db.gear or {}
+    -- v0.9: the raid's memory (Extra/Logic5): boss-kill numbers, ready-check prep, bags an officer asked for
+    db.perf = type(db.perf) == "table" and db.perf or {}
+    db.prepLog = type(db.prepLog) == "table" and db.prepLog or {}
+    db.bags = type(db.bags) == "table" and db.bags or {}
+    db.advStats = type(db.advStats) == "table" and db.advStats or { agree = 0, changed = 0, notes = {} }
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")
 end)

@@ -158,6 +158,9 @@ function P.Build(p)
     P.hello:SetPoint("TOPLEFT", PAD + 4, -PAD - 4)
     P.who = UI.Text(p, 14, "muted")
     P.who:SetPoint("TOPLEFT", P.hello, "BOTTOMLEFT", 0, -6)
+    -- your standing, one click to your profile; officers: what needs them
+    P.needs = UI.Button(p, "", nil, 24, "primary", function() FT.Show("calls") end)
+    P.needs:SetPoint("LEFT", P.hello, "RIGHT", 18, 2)
 
     P.raid = Card(p, L["Next raid"])
     P.last = Card(p, L["Last raid"])
@@ -195,6 +198,9 @@ function P.Build(p)
     -- your prep for it, ticked off from your bags (Raiders, Prep)
     c.prep = UI.Button(c, "", nil, 24, "default", function() FT.Show("prep") end)
     c.prep:SetPoint("BOTTOMLEFT", 16, 14)
+    -- your standing, one click to your profile (in Your place)
+    P.me = UI.Button(P.place, "", nil, 24, "default", function() FT.Show("profile") end)
+    P.me:SetPoint("BOTTOMLEFT", 16, 14)
 
     -- last raid
     c = P.last
@@ -330,6 +336,29 @@ local function ShowHello()
     P.foot:SetText(string.format(L["%d raiders have GHCLabs  ·  %d online now"], #names, online))
 end
 
+local function ShowTop()
+    local st = FT.Memory.Standing(D.me)
+    P.me:SetLabel(string.format(L["Your standing: %d  ·  %s"], st.score, st.word))
+    P.me:FitText(28)
+    -- officers: close calls waiting, and the week's flags
+    local waiting = 0
+    for _, e in ipairs(FT.Calls.list) do if e.status == "waiting" then waiting = waiting + 1 end end
+    local flags = 0
+    if Lab.Officer() and D.live then
+        local inNeeds = false
+        for _, r in ipairs(FT.Week.Rows()) do
+            if r.head then inNeeds = r.head == L["Needs an officer"] elseif inNeeds and r.fix then flags = flags + 1 end
+        end
+    end
+    local n = waiting + flags
+    P.needs:SetShown(Lab.Officer() and n > 0)
+    if n > 0 then
+        P.needs:SetLabel(string.format(n == 1 and L["%d thing needs you"] or L["%d things need you"], n))
+        P.needs:FitText(28)
+        P.needs.onClick = function() FT.Show(waiting > 0 and "calls" or "week") end
+    end
+end
+
 local function ShowPlace()
     local c = P.place
     local pl = D.players[D.me] or {}
@@ -338,7 +367,7 @@ local function ShowPlace()
     if place == 0 then
         c.big:SetText("-")
         c.of:SetText(string.format(L["not on the %s list yet"], D.roleName[pl.role or ""] or L["role"]))
-        c.why:SetText(L["An officer's copy adds you by itself, at the bottom of your spec's list. Pick your own spec on BiS."])
+        c.why:SetText(L["An officer's copy adds you by itself, at the bottom of your spec's list. Pick your own spec under My gear, BiS."])
         return
     end
     c.big:SetText("#" .. place)
@@ -366,7 +395,7 @@ local function ShowGoing()
         end
         mine[#mine + 1] = { id = id, spot = spot, boss = boss, kind = kind }
     end
-    c.none:SetText(#mine == 0 and L["You haven't picked anything yet. Mark the items you're going for with I want it on Who's next: everyone sees it, officers decide."] or "")
+    c.none:SetText(#mine == 0 and L["You haven't picked anything yet. Mark the items you're going for with I want it under Loot: everyone sees it, officers decide."] or "")
     for i, r in ipairs(c.rows) do
         local m = mine[i]
         r.id = m and m.id
@@ -428,6 +457,7 @@ end
 
 function P.Show()
     ShowHello()
+    ShowTop()
     ShowRaid()
     ShowPlace()
     ShowGoing()

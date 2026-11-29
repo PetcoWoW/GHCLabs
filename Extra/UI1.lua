@@ -8,21 +8,23 @@ local P = {}
 FT.Pages.rules = P
 
 local PAD, GAP = 14, 12
+-- inside Loot (How it works): the title sits under the tab's row of buttons
 
 local CARDS = {
-    { "GOLD", L["Gold"], L["The top raider on its role's list who wants it gets it, then drops to the bottom."] },
+    { "GOLD", L["Gold"], L["The addon picks from its role's list: the biggest upgrade, your standing and your place. The winner drops to the bottom."] },
     { "SILVER", L["Silver"], L["A roll, main spec first. Officers may give it to whoever has waited longest."] },
     { nil, L["No star"], L["Main spec over off spec, then the highest roll."] },
 }
 
 local LINES = {
+    { L["Your standing"], L["Attendance, coming prepared, performance and time waiting for loot, out of 100 (My gear, Profile). It counts for gold."] },
     { L["The lists"], L["Tank, Physical DPS, Caster DPS, Healer. New raiders start at the bottom."] },
-    { L["Your wishlist"], L["Mark I want it on Who's next. Everyone sees it; officers decide."] },
+    { L["Your wishlist"], L["Mark I want it under Loot. Everyone sees it; officers decide."] },
     { L["Loot night"], L["The addon says in raid chat who gets a starred item. Won someone else's gold? Trade it to them (two hours)."] },
     { L["Gold you own"], L["A gold item from anywhere (a pug, a soft-res) counts."] },
-    { L["Prep"], L["Raiders, Prep: what to bring. It ticks itself off from your bags."] },
-    { L["Officers"], L["The top two guild ranks. Their call is final."] },
-    { L["What it sends"], L["Hidden messages only: your hello, wishlist and prep. Nothing during a boss fight."] },
+    { L["Prep"], L["My gear, Raid prep: what to bring. It ticks itself off from your bags."] },
+    { L["Officers"], L["The top two guild ranks. They can change any call, and their call is final."] },
+    { L["What it sends"], L["Hidden messages only: your hello, wishlist, prep, gear and boss-kill numbers. Officers can see your gear and bags, to sort out loot and trades."] },
 }
 
 function P.Build(p)

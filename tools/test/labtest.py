@@ -131,7 +131,8 @@ local D = FT.Data
 for _, view in ipairs({ "raider", "officer" }) do
   step("view " .. view, function() role(view) end)
   if FT.Lab.Officer() ~= (view == "officer") then mock.err("officer", view .. ": officer tools are " .. tostring(FT.Lab.Officer())) end
-  for _, key in ipairs({ "home", "next", "raiders", "loot", "tonight", "table", "history", "bis", "rules", "prep", "week", "settings" }) do
+  for _, key in ipairs({ "home", "loot", "next", "tonight", "history", "rules", "raiders", "everyone", "board", "gear", "profile", "bis", "prep",
+      "officer", "calls", "olists", "table", "advisor", "oraiders", "week", "settings" }) do
     step(view .. " page " .. key, function() FT.Show(key) end)
     check(view .. " " .. key, GHCLabsFrame)
   end
@@ -167,7 +168,10 @@ for _, view in ipairs({ "raider", "officer" }) do
       check(view .. " next " .. k .. " " .. f, GHCLabsFrame)
     end
   end
-  for _, v in ipairs({ "lists", "everyone", "week" }) do
+  -- the Officer tab: only officers
+  local otab
+  for _, b in ipairs(GHCLabsFrame and FT.Pages and {} or {}) do end
+  for _, v in ipairs({ "lists", "everyone", "board" }) do
     step(view .. " raiders " .. v, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, v) end)
     check(view .. " raiders " .. v, GHCLabsFrame)
   end
@@ -188,7 +192,7 @@ for _, view in ipairs({ "raider", "officer" }) do
   end
   -- Loot table: every raid
   for _, k in ipairs(D.raidOrder) do
-    step(view .. " raid " .. k, function() FT.Show("table"); pick(FT.Pages.table.seg, k) end)
+    step(view .. " raid " .. k, function() if view == "officer" then FT.Show("table"); pick(FT.Pages.table.seg, k) end end)
     check(view .. " raid " .. k, GHCLabsFrame)
   end
   -- BiS: every slot of the panel
@@ -242,16 +246,13 @@ check("give other popup", GHCLabsConfirm)
 step("give other ok", function() GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok) end)
 check("given other", GHCLabsFrame)
 step("raiders move", function()
-  FT.Show("raiders"); pick(FT.Pages.raiders.seg, "lists")
-  local col = FT.Pages.raiders.columns[2]
-  local row = col.rows[2]
-  row:GetScript("OnClick")(row)
-  if not GHCLabsMove:IsShown() then mock.err("move", "an officer's click didn't open the move menu") end
-  check("move menu", GHCLabsMove)
-  local who = row.name
-  GHCLabsMove.btns.up.onClick(GHCLabsMove.btns.up)
-  if D.lists[col.role][1] ~= who then mock.err("move", who .. " didn't move up") end
-  GHCLabsMove.btns.up.onClick = nil
+  FT.Show("olists")
+  local role = D.roles[2].key
+  local who = D.lists[role][2]
+  FT.Pages.olists.selected = who
+  FT.Pages.olists.Show()
+  FT.Pages.olists.moveBtns[1].onClick(FT.Pages.olists.moveBtns[1])
+  if D.lists[role][1] ~= who then mock.err("move", who .. " didn't move up") end
 end)
 step("whos next order", function()
   FT.Show("next"); pick(FT.Pages.next.raid, "bd"); pick(FT.Pages.next.filter, "gold")
@@ -490,7 +491,8 @@ if not D.live then mock.err("team", "the live team didn't take over") end
 if not FT.Team.RoleOf("Jay") then mock.err("team", "you weren't put on a list") end
 if FT.Team.RoleOf("Kragg") ~= "phys" then mock.err("team", "Kragg (warrior) isn't on Physical DPS: " .. tostring(FT.Team.RoleOf("Kragg"))) end
 if FT.Team.RoleOf("Newbie") then mock.err("team", "someone outside the guild was put on a list") end
-for _, key in ipairs({ "home", "next", "raiders", "lists", "prep", "board", "week", "loot", "tonight", "table", "history", "bis", "rules", "settings" }) do
+for _, key in ipairs({ "home", "next", "raiders", "lists", "board", "loot", "tonight", "history", "rules", "gear", "profile", "prep", "bis",
+    "officer", "calls", "olists", "table", "advisor", "oraiders", "week", "settings" }) do
   step("live team page " .. key, function() FT.Show(key) end)
   check("live team " .. key, GHCLabsFrame)
 end
@@ -565,6 +567,9 @@ step("team: the loot call", function()
   mock.rolls[21] = { link = link }
   mock.fire("START_LOOT_ROLL", 21, 60)
   mock.run(2)
+  -- a close call waits for an officer: approve the advisor's pick
+  local e = FT.Calls.Find(19019)
+  if e and e.status == "waiting" then FT.Calls.Approve(19019, advPick); mock.run(2) end
   local said
   for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find(tostring(advPick) .. " needs") then said = true end end
   if not said then mock.err("loot call", "no raid line naming the advisor's pick " .. tostring(advPick) .. ": " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
@@ -601,13 +606,13 @@ end)
 if not (FT.db.gear.Kragg and FT.db.gear.Kragg.slots[1] == 12590) then mock.err("gear", "Kragg's gear wasn't kept") end
 -- the leaderboard: every raid, one boss, the tips
 for _, k in ipairs({ "bd", "hyjal", "ony" }) do
-  step("team: board " .. k, function() FT.Show("board"); pick(FT.Pages.board.f.raidSeg, k) end)
+  step("team: board " .. k, function() FT.Show("board"); pick(FT.Pages.raiders.board.raidSeg, k) end)
   check("team board " .. k, GHCLabsFrame)
 end
 do
-  local f = FT.Pages.board.f
+  local f = FT.Pages.raiders.board
   if #f.dps.list.items == 0 or #f.hps.list.items == 0 then mock.err("board", "an empty leaderboard: " .. #f.dps.list.items .. " / " .. #f.hps.list.items) end
-  step("team: board one boss", function() f.boss = D.raidInfo.ony.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.board.lead) end)
+  step("team: board one boss", function() f.boss = D.raidInfo.ony.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.raiders.lead) end)
   check("team board boss", GHCLabsFrame)
   step("team: board tips", function() for _, r in ipairs(f.dps.list.items) do f.dps.list.opts.onEnter(GHCLabsFrame, r) end end)
   local a, b = FT.Board.Rows("ony", "dps")[1], FT.Board.Rows("ony", "dps")[1]
@@ -691,6 +696,127 @@ for _, v in ipairs({ "raider", "officer" }) do
     check("team " .. v .. " " .. key, GHCLabsFrame)
   end
 end
+-- the raid's memory: your numbers from the game's meter after a kill, someone else's, a ready check
+Enum.DamageMeterSessionType = { Overall = 0, Current = 1, Expired = 2 }
+Enum.DamageMeterType = { DamageDone = 0, Dps = 1, HealingDone = 2, Hps = 3 }
+C_DamageMeter = { GetCombatSessionFromType = function(st, kind)
+  return { durationSeconds = 120, combatSources = { { isLocalPlayer = true, amountPerSecond = (kind == 1) and 812 or 40 } } }
+end }
+step("team: memory", function()
+  role("officer")
+  mock.inRaid = true
+  local before = #mock.sent
+  mock.fire("ENCOUNTER_END", 3010, "Deepscar Matriarch", 14, 10, 1)
+  mock.run(4)
+  local sent
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^M\t") then sent = true end end
+  if not sent then mock.err("memory", "your boss-kill numbers weren't sent") end
+  if not (FT.db.perf.Jay and FT.db.perf.Jay[1] and FT.db.perf.Jay[1].dps == 812) then mock.err("memory", "your numbers weren't kept") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "M\t" .. mock.now .. "\tBarrow Deeps\tDeepscar Matriarch\t990\t30\t120\tfury-warrior", "RAID", "Kragg-Doomhowl")
+  if not FT.db.perf.Kragg then mock.err("memory", "Kragg's numbers weren't kept") end
+  if FT.Memory.Parse("Kragg", FT.db.perf.Kragg[1]) ~= 100 then mock.err("memory", "the guild's best should parse 100") end
+  mock.fire("READY_CHECK", "Jay", 30)
+  mock.run(2)
+  if not FT.db.prepLog.Jay then mock.err("memory", "the ready check wasn't noted") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "B\t" .. mock.now .. "\t1\t2\t1\t1", "RAID", "Kragg-Doomhowl")
+  if not (FT.db.prepLog.Kragg and FT.db.prepLog.Kragg[1].ok) then mock.err("memory", "Kragg's prep wasn't kept") end
+  local st = FT.Memory.Standing("Kragg")
+  if not (st.score > 0 and #st.parts == 4) then mock.err("memory", "no standing for Kragg") end
+end)
+step("team: board real", function() FT.Show("board"); pick(FT.Pages.raiders.board.raidSeg, "bd") end)
+check("team board real", GHCLabsFrame)
+if not (FT.Pages.raiders.board.dps.list.items[1] and FT.Pages.raiders.board.dps.list.items[1].real) then mock.err("board", "the board isn't reading real kills") end
+-- the profile: yours, and an officer's look at Kragg with gear and bags
+step("team: profile", function() FT.OpenProfile("Jay") end)
+check("team profile", GHCLabsFrame)
+step("team: someone's profile", function() FT.OpenProfile("Kragg") end)
+check("team their profile", GHCLabsFrame)
+if FT.Pages.oraiders.selected ~= "Kragg" then mock.err("profile", "an officer couldn't open Kragg's profile") end
+step("team: ask for bags", function()
+  local before = #mock.sent
+  FT.Pages.oraiders.card.ask.onClick(FT.Pages.oraiders.card.ask)
+  mock.run(2)
+  local asked
+  for i = before + 1, #mock.sent do if mock.sent[i].text == "Y\treq" and mock.sent[i].channel == "WHISPER" then asked = true end end
+  if not asked then mock.err("bags", "no request for the bags") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Y\t" .. mock.now .. "\t1\t1\t12590,19019,7078", "WHISPER", "Kragg-Doomhowl")
+end)
+if not (FT.db.bags.Kragg and #FT.db.bags.Kragg.ids == 3) then mock.err("bags", "Kragg's bags weren't kept") end
+check("team bags", GHCLabsFrame)
+step("team: answer an officer's request", function()
+  local before = #mock.sent
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Y\treq", "WHISPER", "Kragg-Doomhowl")
+  mock.run(2)
+  local ans
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^Y\t%d") then ans = true end end
+  if not ans then mock.err("bags", "didn't answer an officer's request") end
+  before = #mock.sent
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Y\treq", "WHISPER", "Newbie-Doomhowl")
+  mock.run(2)
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^Y\t%d") then mock.err("bags", "answered someone who isn't an officer") end end
+end)
+-- the calls: a gold practice drop lands on Calls; approve, change, the scorecard
+step("team: calls", function()
+  FT.Show("calls")
+  local e = FT.Calls.Open(19019, nil, true)
+  if not e then mock.err("calls", "no call for a gold item") return end
+  FT.Show("calls")
+  local agree0, total0 = FT.Calls.Scorecard()
+  e.status, e.deadline = "waiting", mock.now + 30
+  FT.Calls.Approve(19019, "Newbie", "testing")
+  local agree1, total1 = FT.Calls.Scorecard()
+  if total1 ~= total0 + 1 or agree1 ~= agree0 then mock.err("calls", "a change didn't land on the scorecard") end
+  if e.status ~= "called" or e.who ~= "Newbie" then mock.err("calls", "the officer's change didn't make the call") end
+end)
+check("team calls", GHCLabsFrame)
+step("team: pick menu", function() FT.Pages.calls.PickMenu(GHCLabsFrame, 19019) end)
+check("team pick menu", GHCLabsPick)
+step("team: close menu", function() GHCLabsPick:Hide() end)
+-- a close call waits, then goes out by itself
+step("team: the wait", function()
+  local e = FT.Calls.Open(18832, nil, true)
+  if e then e.status, e.deadline, e.pick = "waiting", mock.now + 2, e.pick or "Jay" end
+  mock.run(4)
+  if e and e.status ~= "called" then mock.err("calls", "a close call didn't go out after the wait") end
+end)
+-- lists: click a raider, click a list
+step("team: officer lists", function()
+  FT.Show("olists")
+  FT.Pages.olists.selected = "Mendi"
+  FT.Pages.olists.Show()
+  FT.Pages.olists.roleBtns[4].onClick(FT.Pages.olists.roleBtns[4])
+end)
+check("team officer lists", GHCLabsFrame)
+if FT.Team.RoleOf("Mendi") ~= "healer" then mock.err("officer lists", "Mendi didn't move to Healer: " .. tostring(FT.Team.RoleOf("Mendi"))) end
+-- the advisor's weights
+step("team: weights", function()
+  FT.Show("advisor")
+  local before = FT.Advisor.Weights().perf
+  local row
+  for _, r in ipairs(FT.Pages.advisor.rows) do if r.key == "perf" then row = r end end
+  row.plus.onClick(row.plus)
+  if FT.Advisor.Weights().perf ~= before + 5 then mock.err("weights", "the slider didn't move") end
+  local sent0 = #mock.sent
+  mock.run(3)
+  local v
+  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^V\t") then v = true end end
+  if not v then mock.err("weights", "the weights weren't shared") end
+end)
+check("team advisor", GHCLabsFrame)
+-- stats from the game: the advisor reads them when it can
+function GetItemStats(link)
+  local id = tonumber(tostring(link):match("item:(%d+)")) or 0
+  return { ITEM_MOD_STRENGTH_SHORT = id % 13 + 5, ITEM_MOD_STAMINA_SHORT = 8 }
+end
+step("team: stats", function() FT.Advisor.Rank(19019) end)
+step("team: officer tab hidden for raiders", function() role("raider") end)
+for _, b in ipairs(GHCLabsFrame and {} or {}) do end
+step("team: officer page as a raider", function() FT.Show("calls") end)
+do
+  local f, shown = FT.Pages.calls.list, true
+  while f do if not f:IsShown() then shown = false end f = f:GetParent() end
+  if shown then mock.err("officer tab", "a raider reached Calls") end
+end
 step("team: settings", function() role("officer"); FT.Show("settings") end)
 check("team settings", GHCLabsFrame)
 
@@ -710,7 +836,7 @@ step("ms test", function()
     if not ok then slow = slow + 1; print("MS OVER " .. name .. " failed: " .. tostring(ms)); return end
     if ms > budget then slow = slow + 1; print(string.format("MS OVER %s %.1f ms > %d", name, ms, budget)) end
   end
-  for _, key in ipairs({ "home", "next", "raiders", "loot", "bis", "rules", "settings" }) do
+  for _, key in ipairs({ "home", "loot", "raiders", "gear", "officer", "calls", "advisor", "oraiders", "settings" }) do
     Check("open page: " .. key, 50, function() FT.Show(key) end)
   end
   Check("pick an item tonight", 25, function() FT.Show("tonight"); FT.Pages.tonight.Select(272438) end)
@@ -718,6 +844,7 @@ step("ms test", function()
   Check("open prep", 50, function() FT.Show("prep") end)
   Check("open the week", 50, function() FT.Show("week") end)
   Check("open the leaderboard", 50, function() FT.Show("board") end)
+  Check("open your profile", 50, function() FT.Show("profile") end)
   Check("switch Who's next to gold", 25, function() FT.Show("next"); pick(FT.Pages.next.filter, "gold"); pick(FT.Pages.next.filter, "all") end)
   Check("switch a raid", 25, function() FT.Show("table"); pick(FT.Pages.table.seg, "hyjal") end)
   Check("officer tools off and on", 50, function() FT.SetView("raider"); FT.SetView("officer") end)

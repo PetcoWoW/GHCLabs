@@ -2,31 +2,25 @@
 
 **Get Some Help**'s raid loot addon for WoW Forever, while its look is decided. Everyone in the guild installs it.
 
-Eight tabs: **Home, Who's next, Raiders, Prep, Leaderboard, Loot, BiS, Rules** (plus Settings). Built to run itself: raiders pick
-what they want, officers oversee.
+Built around one thing: Get Some Help's star system, run by itself. Four tabs for everyone, and one more for
+officers.
 
-- **Home:** the next raid (officers set the weekly times; everyone sees them in their own time) and your prep for
-  it, the last raid's loot, your place on your role's list, and what you're going for.
-- **Who's next:** every gold and silver item of a raid as a card: who's in line for gold (in list order, with
-  each raider's class and a BiS tag when it's on their spec's list), who already has a gold item, who's rolling
-  for silver, and who's gone longest without an item. "I want it" on every card: your wishlist.
-- **Raiders:** the four role lists side by side, Everyone with GHCLabs, Prep (your list for the next raid,
-  ticked off from your bags; officers see everyone's and set the raid's resistance), Leaderboard (the best
-  damage and healing parses per raid or boss, Warcraft Logs colours; made-up parses until the real ones come in)
-  and, for officers, This
-  week (attendance, who's ready, who needs to update, and anything that needs an officer).
-- **Loot:** Tonight (live drops as they happen; Practice drop shows a real item with made-up rolls on your
-  screen only; practice mode records non-raid drops, marked practice), Loot tables (Seen by us: every raid
-  drop, who wants it, and suggested stars officers accept in one click) and History (raid drops by raid week,
-  attendance at every boss kill).
-- **BiS:** wowtbc.gg's Forever lists (the BiS robot pulls them every day) on a character panel. Pick a class
-  icon, then its spec; picking your own class's spec makes it yours. Search one item across every list.
-- **Rules:** how loot works, short: gold, silver and no star on three cards, the rest one line each. Hovering any star anywhere says what it means.
-- **The gold advisor:** for every gold item the addon picks who gets it: the biggest upgrade over what they wear
-  (their spec's BiS list, item level otherwise), attendance, time without an item, gold they already have and
-  their place on the list. Officers see its reasons; the loot call names its pick; an officer can give it to
-  anyone else, and that's final. Officers can switch it off in Settings (then the list decides). Each copy shares
-  its raider's gear for it.
+- **Home:** the next raid and your prep for it, the last raid's loot, your place on your list and your standing
+  (one click to your profile), what you're going for. Officers see what needs them.
+- **Loot:** Who's next (every gold and silver item and who it goes to; "I want it" on each), Tonight (live drops,
+  practice drops), Past nights (by raid week, and attendance), How it works (the rules, short).
+- **Raiders:** this week's best along the top, the four role lists, everyone with GHCLabs, the leaderboard.
+- **My gear:** your profile (standing out of 100: attendance, coming prepared, performance, time waiting for
+  loot), your BiS panel, your raid prep list.
+- **Officer** (officers only): Calls (every starred drop with the advisor's pick: Approve, Change, Hold), Lists
+  (click a raider, click their list), Loot table (stars), Advisor (how much each thing counts, and the scorecard),
+  Raiders (everyone's card, gear, and their bags on request), Week.
+- **The gold advisor:** picks who gets each gold item from how big an upgrade it is (item stats weighed for the
+  spec; BiS list place and item level as backup), attendance, performance, prep, time waiting for loot and the
+  list, minus gold already owned. Never someone it isn't an upgrade for or someone under the attendance minimum.
+  A clear winner is called by itself; a close call waits 30 seconds for an officer.
+- **The raid's memory:** after every boss kill each copy reads its own DPS/HPS from the game's meter (guild
+  parses: 100 = the guild's best on that boss); every ready check notes whether you came prepared.
 - **What runs by itself:** new raiders join the bottom of their spec's list; when a starred item drops, one
   officer's copy posts the loot call in raid chat; the gold winner drops to the bottom of their list; a gold
   item won by the wrong raider gets a trade request, and History fixes itself when they trade it. A star shows

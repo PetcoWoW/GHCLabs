@@ -53,7 +53,11 @@ function Comm.Send(text, channel, target)
 end
 
 -- what a message starts with ("H" for hello) -> fn(fields, sender, channel)
-function Comm.On(kind, fn) handlers[kind] = fn end
+-- more than one handler for a kind runs each in turn (newer features listen to older messages too)
+function Comm.On(kind, fn)
+    local old = handlers[kind]
+    if old then handlers[kind] = function(...) old(...); fn(...) end else handlers[kind] = fn end
+end
 
 function Comm.Queued() return #queue end
 

@@ -1,3 +1,629 @@
--- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
--- new code goes here and arrives with a /reload instead of a full restart.
+-- GHCLabs: the profile card and the Officer tab.
+--   Profile: a raider's card - standing out of 100 and what it's made of, their place on the list, what they've
+--   won, their recent guild parses. Raiders see their own (My gear, Profile); officers see anyone's, with their
+--   gear and, on request, their bags (the Rules page says officers can).
+--   Officer tab, one job per screen, big buttons:
+--     Calls: tonight's starred drops, the advisor's pick and how sure it is: Approve, Change, Hold.
+--     Lists: click a raider, click their role list, move them.
+--     Loot table: star items gold, silver or none (UI/LootTable.lua).
+--     Advisor: how much each thing counts, and the scorecard.
+--     Raiders: everyone's profile, gear and bags.
+--     Week: the raid week on one page (Extra/UI2.lua).
 local ADDON, FT = ...
+local UI, L, D = FT.UI, FT.L, FT.Data
+local Lab, Team = FT.Lab, FT.Team
+
+local PAD, GAP = 14, 12
+local SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
+
+local function Me() return D.me end
+
+-- a small item icon with its tooltip and shift-click link
+local function ItemButton(parent, size)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(size, size)
+    b.icon = UI.Icon(b, size)
+    b.icon:SetAllPoints()
+    b:SetScript("OnEnter", function(self)
+        if not self.id then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        pcall(GameTooltip.SetItemByID, GameTooltip, self.id)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnClick", function(self)
+        if not self.id then return end
+        local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+        local ok, _, link = pcall(GetInfo, self.id)
+        if ok and link and HandleModifiedItemClick then HandleModifiedItemClick(link) end
+    end)
+    function b:SetItem(id) self.id = id; self.icon:SetItem(id); self:SetShown(id ~= nil) end
+    return b
+end
+
+---------------------------------------------------------------------------
+-- The profile card
+---------------------------------------------------------------------------
+local Profile = {}
+FT.Profile = Profile
+
+local function Bar(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetHeight(UI.RowH(40))
+    f.label = UI.Text(f, 13, "text")
+    f.label:SetPoint("TOPLEFT", 0, 0)
+    f.value = UI.Text(f, 12, "muted", "RIGHT")
+    f.value:SetPoint("TOPRIGHT", 0, 0)
+    f.value:SetPoint("LEFT", f.label, "RIGHT", 8, 0)
+    f.track = UI.RoundTex(f, "BACKGROUND", "bg3", 3)
+    f.track:SetPoint("BOTTOMLEFT", 0, 4)
+    f.track:SetPoint("BOTTOMRIGHT", 0, 4)
+    f.track:SetHeight(8)
+    f.fill = UI.RoundTex(f, "ARTWORK", "accent", 3)
+    f.fill:SetPoint("BOTTOMLEFT", 0, 4)
+    f.fill:SetHeight(8)
+    function f:Set(label, frac, text)
+        self.label:SetText(label)
+        UI.FitBits(self.value, text or "")
+        local w = (self:GetWidth() or 200) * math.max(0.02, math.min(1, frac or 0))
+        self.fill:SetWidth(math.max(2, w))
+    end
+    return f
+end
+
+function Profile.New(parent)
+    local c = UI.Panel(parent, "bg1", "line")
+    c.name = UI.Title(c, 20, "text")
+    c.name:SetPoint("TOPLEFT", 18, -16)
+    c.sub = UI.Text(c, 13, "muted")
+    c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -6)
+    c.left = CreateFrame("Frame", nil, c)
+    c.right = CreateFrame("Frame", nil, c)
+    -- standing
+    c.score = UI.Title(c.left, 40, "accent")
+    c.score:SetPoint("TOPLEFT", 0, 0)
+    c.word = UI.Title(c.left, 16, "text")
+    c.word:SetPoint("LEFT", c.score, "RIGHT", 12, 6)
+    c.wordSub = UI.Text(c.left, 12, "muted")
+    c.wordSub:SetPoint("TOPLEFT", c.word, "BOTTOMLEFT", 0, -4)
+    c.wordSub:SetText(L["Standing, out of 100: it helps decide gold"])
+    c.bars = {}
+    local prev = c.score
+    for i = 1, 4 do
+        local b = Bar(c.left)
+        b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -18 or -10)
+        b:SetPoint("RIGHT", c.left, "RIGHT", 0, 0)
+        c.bars[i] = b
+        prev = b
+    end
+    -- the right: loot, parses, (officers) gear and bags
+    c.lootTitle = UI.Title(c.right, 14, "accent")
+    c.lootTitle:SetPoint("TOPLEFT", 0, 0)
+    c.lootTitle:SetText(L["Loot"])
+    c.loot = UI.Text(c.right, 13, "text")
+    c.loot:SetPoint("TOPLEFT", c.lootTitle, "BOTTOMLEFT", 0, -6)
+    c.loot:SetPoint("RIGHT", c.right, "RIGHT")
+    c.won = {}
+    for i = 1, 8 do
+        c.won[i] = ItemButton(c.right, 26)
+        c.won[i]:SetPoint("TOPLEFT", c.loot, "BOTTOMLEFT", (i - 1) * 30, -6)
+    end
+    c.parseTitle = UI.Title(c.right, 14, "accent")
+    c.parseTitle:SetPoint("TOPLEFT", c.loot, "BOTTOMLEFT", 0, -44)
+    c.parseTitle:SetText(L["Recent guild parses"])
+    c.parses = UI.Text(c.right, 13, "text")
+    c.parses:SetPoint("TOPLEFT", c.parseTitle, "BOTTOMLEFT", 0, -6)
+    c.parses:SetPoint("RIGHT", c.right, "RIGHT")
+    -- officers only
+    c.gearTitle = UI.Title(c.right, 14, "accent")
+    c.gearTitle:SetPoint("TOPLEFT", c.parses, "BOTTOMLEFT", 0, -16)
+    c.gearTitle:SetText(L["Gear"])
+    c.gearNote = UI.Text(c.right, 12, "dim")
+    c.gearNote:SetPoint("LEFT", c.gearTitle, "RIGHT", 10, 0)
+    c.gear = {}
+    for i = 1, #SLOTS do
+        c.gear[i] = ItemButton(c.right, 24)
+        c.gear[i]:SetPoint("TOPLEFT", c.gearTitle, "BOTTOMLEFT", ((i - 1) % 9) * 27, -6 - math.floor((i - 1) / 9) * 27)
+    end
+    c.bagTitle = UI.Title(c.right, 14, "accent")
+    c.bagTitle:SetPoint("TOPLEFT", c.gearTitle, "BOTTOMLEFT", 0, -68)
+    c.bagTitle:SetText(L["Bags"])
+    c.ask = UI.Button(c.right, L["Ask for their bags"], nil, 22, "default", function()
+        if c.who then FT.Bags.Ask(c.who) end
+    end)
+    c.ask:FitText(24)
+    c.ask:SetPoint("LEFT", c.bagTitle, "RIGHT", 10, 0)
+    c.bagNote = UI.Text(c.right, 12, "dim")
+    c.bagNote:SetPoint("LEFT", c.ask, "RIGHT", 10, 0)
+    c.bagNote:SetPoint("RIGHT", c.right, "RIGHT")
+    c.bags = {}
+    for i = 1, 36 do
+        c.bags[i] = ItemButton(c.right, 22)
+        c.bags[i]:SetPoint("TOPLEFT", c.bagTitle, "BOTTOMLEFT", ((i - 1) % 12) * 25, -8 - math.floor((i - 1) / 12) * 25)
+    end
+    UI.OnSize(c, function(_, w, h)
+        local top = UI.RowH(70)
+        local lw = math.floor((w - 54) * 0.46)
+        c.left:ClearAllPoints(); c.left:SetPoint("TOPLEFT", 18, -top); c.left:SetSize(lw, h - top - 16)
+        c.right:ClearAllPoints(); c.right:SetPoint("TOPLEFT", 18 + lw + 18, -top); c.right:SetSize(w - lw - 54, h - top - 16)
+    end)
+    return c
+end
+
+-- fill a card for a raider; extras = gear and bags (officers)
+function Profile.Fill(c, who, extras)
+    c.who = who
+    local p = D.players[who] or {}
+    c.name:SetText(Lab.Who(who) .. (who == Me() and FT.C("dim", "  " .. L["(you)"]) or ""))
+    local place = Lab.Place(who)
+    local list = D.lists[p.role or ""] or {}
+    UI.FitBits(c.sub, (p.spec ~= nil and p.spec ~= "" and (p.spec .. "  ·  ") or "") .. (D.roleName[p.role or ""] or "")
+        .. "  ·  " .. (place > 0 and string.format(L["#%d of %d on the list"], place, #list) or L["not on a list yet"]))
+    local st = FT.Memory.Standing(who)
+    c.score:SetText(tostring(st.score))
+    c.word:SetText(st.word)
+    for i, part in ipairs(st.parts) do c.bars[i]:Set(part[1], part[2], part[3]) end
+    -- loot
+    local won, golds = {}, #(p.gold or {})
+    for _, d in ipairs(FT.Loot.Drops()) do if d.winner == who then table.insert(won, 1, d.itemID) end end
+    if not D.live then
+        -- the sample raid: their last item and their gold
+        if p.last then won[#won + 1] = p.last[1] end
+        for _, g in ipairs(p.gold or {}) do won[#won + 1] = g[1] end
+    end
+    c.loot:SetText(string.format(L["%d items won  ·  %d gold"], #won, golds) .. (p.last and FT.C("muted", "  ·  " .. string.format(L["last one %d days ago"], p.last[2])) or ""))
+    for i, b in ipairs(c.won) do b:SetItem(won[i]) end
+    local recent = FT.Memory.Recent(who, 6)
+    local t = {}
+    for _, r in ipairs(recent) do t[#t + 1] = FT.Board.Text(r.parse) .. FT.C("dim", " " .. (r.boss or "")) end
+    UI.FitBits(c.parses, #t > 0 and table.concat(t, "  ·  ") or FT.C("dim", L["No boss kills yet."]))
+    -- gear and bags (officers)
+    for _, x in ipairs({ c.gearTitle, c.gearNote, c.bagTitle, c.ask, c.bagNote }) do x:SetShown(extras and true or false) end
+    local g = extras and FT.Advisor.Gear(who)
+    for i, b in ipairs(c.gear) do b:SetItem(extras and g and g.slots[SLOTS[i]] or nil) end
+    if extras then c.gearNote:SetText(g and (g.sample and L["made-up gear (the sample raid)"] or L["shared by their copy"]) or L["not shared yet"]) end
+    local bags = extras and FT.db.bags[who]
+    for i, b in ipairs(c.bags) do b:SetItem(bags and bags.ids[i] or nil) end
+    if extras then
+        c.ask:SetShown(D.live and who ~= Me())
+        UI.FitBits(c.bagNote, bags and string.format(L["%d items  ·  %s"], #bags.ids, FT.AgoTime(bags.ts)) or (D.live and L["Not asked yet."] or L["Not in the sample."]))
+    end
+end
+
+-- My gear, Profile: your own card
+local PP = {}
+FT.Pages.profile = PP
+function PP.Build(p)
+    PP.card = Profile.New(p)
+    PP.card:SetPoint("TOPLEFT", PAD, -PAD)
+    PP.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+end
+function PP.Show() Profile.Fill(PP.card, Me(), Lab.Officer()) end
+FT.On("FT_MEMORY_CHANGED", function() if PP.card and PP.card:IsVisible() then PP.Show() end end)
+
+-- your name: your profile; officers: anyone's
+function FT.OpenProfile(who)
+    if not who then return end
+    if who == Me() then FT.Show("profile") return end
+    if Lab.Officer() then
+        FT.Pages.oraiders.selected = who
+        FT.Show("oraiders")
+    end
+end
+
+---------------------------------------------------------------------------
+-- A page with a title and a line under it (for the Officer tab's screens)
+---------------------------------------------------------------------------
+local function Head(p, title)
+    local t = UI.Title(p, 20, "text")
+    t:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
+    t:SetText(title)
+    local lead = UI.Text(p, 13, "muted")
+    lead:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
+    lead:SetPoint("RIGHT", -PAD, 0)
+    return t, lead
+end
+
+---------------------------------------------------------------------------
+-- Calls
+---------------------------------------------------------------------------
+local C = {}
+FT.Pages.calls = C
+
+local pickMenu
+local function PickMenu(anchor, id)
+    if not pickMenu then
+        pickMenu = CreateFrame("Frame", "GHCLabsPick", UIParent, UI.EdgeTemplate())
+        pickMenu:SetFrameStrata("DIALOG")
+        pickMenu:SetSize(240, 190)
+        pickMenu:EnableMouse(true)
+        UI.Skin(pickMenu, "popup", "bg2")
+        pickMenu.title = UI.Text(pickMenu, 12, "muted")
+        pickMenu.title:SetPoint("TOPLEFT", 10, -8)
+        pickMenu.title:SetText(L["Give it to"])
+        pickMenu.btns = {}
+        for i = 1, 4 do
+            local b = UI.Button(pickMenu, "", 220, 30, "default")
+            b:SetPoint("TOPLEFT", 10, -26 - (i - 1) * 36)
+            pickMenu.btns[i] = b
+        end
+        table.insert(UISpecialFrames, "GHCLabsPick")
+    end
+    local _, _, rank = FT.Advisor.Pick(id)
+    for i = 1, 3 do
+        local b, r = pickMenu.btns[i], rank and rank[i]
+        b:SetShown(r ~= nil)
+        if r then
+            b:SetLabel(r.who .. "  ·  " .. string.format(L["score %d"], r.score))
+            b.onClick = function() pickMenu:Hide(); FT.Calls.Approve(id, r.who) ; C.Show() end
+        end
+    end
+    local other = pickMenu.btns[4]
+    other:SetLabel(L["Someone else..."])
+    other.onClick = function()
+        pickMenu:Hide()
+        UI.Confirm({
+            title = L["Give it to someone else"],
+            text = L["Their name, then a word why (it goes on the scorecard)."],
+            input = "",
+            ok = L["Give it"],
+            onOK = function(text)
+                local who, note = (text or ""):match("^%s*(%S+)%s*(.-)%s*$")
+                if who and who ~= "" then FT.Calls.Approve(id, who, note); C.Show() end
+            end,
+        })
+    end
+    pickMenu:ClearAllPoints()
+    pickMenu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4)
+    pickMenu:Show()
+end
+C.PickMenu = PickMenu
+
+local function StatusText(e)
+    if e.status == "waiting" then
+        if e.held then return FT.C("gold", L["Held for you"]) end
+        return FT.C("gold", string.format(L["Waiting for you: %d s"], math.max(0, (e.deadline or time()) - time())))
+    end
+    local how = e.how == "officer" and L["by an officer"] or e.how == "auto" and L["by the advisor, after the wait"] or L["by the advisor"]
+    if not e.who then return FT.C("muted", e.kind == "SILVER" and L["Silver: main spec roll"] or L["Nobody it's an upgrade for: main spec roll"]) end
+    return FT.C("up", string.format(L["Called: %s"], e.who)) .. FT.C("dim", "  " .. how)
+end
+
+function C.Build(p)
+    C.title, C.lead = Head(p, L["Calls"])
+    C.practice = UI.Button(p, L["Practice drop"], nil, 26, "default", function() FT.Practice.Drop(); FT.Show("calls") end)
+    C.practice:FitText(30)
+    C.practice:SetPoint("TOPRIGHT", -PAD, -PAD)
+    C.list = UI.List(p, {
+        rowHeight = UI.RowH(70) + 2 * (tonumber(FT.S and FT.S.textSize) or 0),
+        setup = function(row)
+            row.icon = UI.Icon(row, 36)
+            row.icon:SetPoint("LEFT", 10, 0)
+            row.star = Lab.Star(row, 22)
+            row.star:SetPoint("CENTER", row.icon, "TOPRIGHT", -2, -2)
+            row.approve = UI.Button(row, L["Approve"], 96, 30, "primary", function() local e = row.e; if e then FT.Calls.Approve(e.id, e.pick); C.Show() end end)
+            row.change = UI.Button(row, L["Change"], 90, 30, "default", function(self) if row.e then PickMenu(self, row.e.id) end end)
+            row.hold = UI.Button(row, L["Hold"], 76, 30, "default", function() if row.e then FT.Calls.Hold(row.e.id); C.Show() end end)
+            row.hold:SetPoint("RIGHT", -10, 0)
+            row.change:SetPoint("RIGHT", row.hold, "LEFT", -8, 0)
+            row.approve:SetPoint("RIGHT", row.change, "LEFT", -8, 0)
+            row.name = UI.Text(row, 15, "text")
+            row.name:SetPoint("TOPLEFT", 58, -6)
+            row.name:SetPoint("RIGHT", row.approve, "LEFT", -12, 0)
+            row.pick = UI.Text(row, 13, "text")
+            row.pick:SetPoint("LEFT", 58, 0)
+            row.pick:SetPoint("RIGHT", row.approve, "LEFT", -12, 0)
+            row.status = UI.Text(row, 12, "muted")
+            row.status:SetPoint("BOTTOMLEFT", 58, 6)
+            row.status:SetPoint("RIGHT", row.approve, "LEFT", -12, 0)
+        end,
+        update = function(row, e)
+            row.e = e
+            row.icon:SetItem(e.id)
+            row.star:SetStar(e.kind)
+            row.name:SetText(FT.ItemText(e.id) .. (e.practice and FT.C("dim", "  " .. L["practice"]) or ""))
+            if e.kind == "GOLD" and e.pick then
+                UI.FitBits(row.pick, string.format(L["The advisor picks %s"], Lab.Who(e.pick)) .. FT.C("dim", (e.sure and ("  ·  " .. L["sure"]) or ("  ·  " .. L["close call"])) .. "  ·  ") .. (e.why or ""))
+            else
+                row.pick.fitText = nil
+                row.pick:SetText(FT.C("muted", e.kind == "SILVER" and L["Silver: everyone who wants it rolls"] or L["No pick"]))
+            end
+            row.status:SetText(StatusText(e))
+            local gold = e.kind == "GOLD"
+            row.approve:SetShown(gold and e.status == "waiting" and e.pick ~= nil)
+            row.hold:SetShown(gold and e.status == "waiting" and not e.held)
+            row.change:SetShown(gold)
+        end,
+        onEnter = function(row, e) Lab.ItemTip(row, e.id) end,
+    })
+    C.list:SetPoint("TOPLEFT", C.lead, "BOTTOMLEFT", -2, -14)
+    C.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    C.list:SetEmptyText(L["No calls yet. When a starred item drops in a raid, it lands here with the advisor's pick. Practice drop shows how it looks."])
+end
+
+function C.Show()
+    local on = FT.Advisor.On()
+    C.lead:SetText(on and L["The advisor calls every gold item. A clear winner goes out by itself; a close call waits 30 seconds for you. Change anything, any time."]
+        or L["The advisor is off: the list decides every gold item. Switch it on under Advisor."])
+    local rows = {}
+    for i = #FT.Calls.list, 1, -1 do
+        local e = FT.Calls.list[i]
+        if time() - e.t < 12 * 3600 then rows[#rows + 1] = e end
+    end
+    C.list:SetItems(rows)
+end
+FT.On("FT_CALLS_CHANGED", function() if C.list and C.list:IsVisible() then C.Show() end end)
+-- the clock on a waiting call
+C_Timer.NewTicker(1, function()
+    if not (C.list and C.list:IsVisible()) then return end
+    for _, e in ipairs(FT.Calls.list) do if e.status == "waiting" then C.list:Refresh() return end end
+end)
+
+---------------------------------------------------------------------------
+-- Lists: click a raider, click a list
+---------------------------------------------------------------------------
+local OL = {}
+FT.Pages.olists = OL
+
+local function Move(name, role, pos)
+    if D.live then
+        if role == "off" then return FT.Team.TakeOff(name) end
+        return FT.Team.Place(name, role, pos)
+    end
+    -- the sample raid: only here
+    for _, r in ipairs(D.roles) do
+        local l = D.lists[r.key]
+        for i = #l, 1, -1 do if l[i] == name then table.remove(l, i) end end
+    end
+    if role == "off" then return true end
+    local l = D.lists[role]
+    table.insert(l, math.max(1, math.min(#l + 1, pos or 999)), name)
+    D.players[name] = D.players[name] or {}
+    D.players[name].role = role
+    return true
+end
+OL.Move = Move
+
+function OL.Build(p)
+    OL.title, OL.lead = Head(p, L["Lists"])
+    OL.list = UI.List(p, {
+        rowHeight = UI.RowH(30),
+        setup = function(row)
+            row.text = UI.Text(row, 14, "text")
+            row.text:SetPoint("LEFT", 12, 0)
+            row.text:SetPoint("RIGHT", -12, 0)
+        end,
+        update = function(row, r)
+            if r.head then
+                row.text:SetText(FT.C("accent", string.upper(r.head)))
+            else
+                row.text:SetText((r.place and FT.C("muted", r.place .. ".  ") or "") .. Lab.Who(r.name))
+            end
+        end,
+        onClick = function(r) if r.name then OL.selected = r.name; OL.Show() end end,
+        isSelected = function(r) return r.name and r.name == OL.selected end,
+    })
+    OL.list:SetPoint("TOPLEFT", OL.lead, "BOTTOMLEFT", -2, -14)
+    OL.list:SetPoint("BOTTOMLEFT", PAD, PAD)
+    OL.list:SetWidth(300)
+    OL.box = UI.Panel(p, "bg1", "line")
+    OL.box:SetPoint("TOPLEFT", OL.list, "TOPRIGHT", GAP, 0)
+    OL.box:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    OL.who = UI.Title(OL.box, 20, "text")
+    OL.who:SetPoint("TOPLEFT", 20, -18)
+    OL.where = UI.Text(OL.box, 14, "muted")
+    OL.where:SetPoint("TOPLEFT", OL.who, "BOTTOMLEFT", 0, -8)
+    local h1 = UI.Text(OL.box, 13, "text")
+    h1:SetPoint("TOPLEFT", OL.where, "BOTTOMLEFT", 0, -22)
+    h1:SetText(L["Their list:"])
+    OL.roleBtns = {}
+    local prev
+    for i, r in ipairs(D.roles) do
+        local b = UI.Button(OL.box, D.roleName[r.key], 150, 40, "default", function()
+            if OL.selected then Move(OL.selected, r.key, 999); OL.Show() end
+        end)
+        b:SetPoint("TOPLEFT", h1, "BOTTOMLEFT", ((i - 1) % 2) * 160, -10 - math.floor((i - 1) / 2) * 48)
+        b.role = r.key
+        OL.roleBtns[i] = b
+        prev = b
+    end
+    local h2 = UI.Text(OL.box, 13, "text")
+    h2:SetPoint("TOPLEFT", OL.roleBtns[3], "BOTTOMLEFT", 0, -22)
+    h2:SetText(L["Move them:"])
+    OL.moveBtns = {}
+    local moves = { { "up", L["Up one"] }, { "down", L["Down one"] }, { "bottom", L["To the bottom"] }, { "off", L["Off the lists"] } }
+    for i, m in ipairs(moves) do
+        local b = UI.Button(OL.box, m[2], 150, 40, "default", function()
+            local name = OL.selected
+            if not name then return end
+            local role, place = Team.RoleOf(name)
+            if not D.live then
+                for _, rr in ipairs(D.roles) do for j, n in ipairs(D.lists[rr.key]) do if n == name then role, place = rr.key, j end end end
+            end
+            if m[1] == "off" then Move(name, "off")
+            elseif role then Move(name, role, m[1] == "up" and place - 1 or m[1] == "down" and place + 1 or 999) end
+            OL.Show()
+        end)
+        b:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", ((i - 1) % 2) * 160, -10 - math.floor((i - 1) / 2) * 48)
+        OL.moveBtns[i] = b
+    end
+    OL.note = UI.Text(OL.box, 12, "dim")
+    OL.note:SetPoint("BOTTOMLEFT", 20, 16)
+    OL.note:SetPoint("RIGHT", -20, 0)
+end
+
+function OL.Show()
+    OL.lead:SetText(L["Click a raider on the left, then click their list. Every change goes to the whole guild."])
+    local rows, placed = {}, {}
+    for _, r in ipairs(D.roles) do
+        rows[#rows + 1] = { head = D.roleName[r.key] }
+        for i, n in ipairs(D.lists[r.key] or {}) do rows[#rows + 1] = { name = n, place = i, role = r.key }; placed[n] = true end
+    end
+    local loose = {}
+    for name in pairs(D.players) do if not placed[name] then loose[#loose + 1] = name end end
+    table.sort(loose)
+    if #loose > 0 then
+        rows[#rows + 1] = { head = L["Not on a list"] }
+        for _, n in ipairs(loose) do rows[#rows + 1] = { name = n } end
+    end
+    OL.list:SetItems(rows)
+    local name = OL.selected
+    local role, place
+    for _, r in ipairs(rows) do if r.name == name then role, place = r.role, r.place end end
+    OL.who:SetText(name and Lab.Who(name) or FT.C("dim", L["Pick a raider"]))
+    OL.where:SetText(name and (role and string.format(L["#%d of %d on %s"], place, #D.lists[role], D.roleName[role]) or L["not on a list"]) or "")
+    for _, b in ipairs(OL.roleBtns) do b:SetUsable(name ~= nil); b:SetActive(b.role == role) end
+    for i, b in ipairs(OL.moveBtns) do b:SetUsable(name ~= nil and (role ~= nil or i == 4)) end
+    OL.note:SetText(D.live and L["Hybrids (Enhancement, Survival...) go where you put them; the addon remembers."] or L["The sample raid: changes stay on this screen."])
+end
+
+---------------------------------------------------------------------------
+-- Advisor: how much each thing counts, and the scorecard
+---------------------------------------------------------------------------
+local AD = {}
+FT.Pages.advisor = AD
+
+local ROWS = {
+    { "upgrade", L["Upgrade"], L["How big an upgrade it is over what they wear"] },
+    { "att", L["Attendance"], L["Coming to raids"] },
+    { "perf", L["Performance"], L["Their guild parses"] },
+    { "prep", L["Came prepared"], L["Flask, elixirs and food at the ready check"] },
+    { "wait", L["Waiting for loot"], L["How long since their last item"] },
+    { "list", L["Place on the list"], L["Higher on the list counts more"] },
+    { "gold", L["Gold already owned"], L["Taken off for each gold item they have"] },
+    { "minAtt", L["Attendance minimum"], L["Below this (in %), they can't win gold"] },
+}
+
+function AD.Build(p)
+    AD.title, AD.lead = Head(p, L["Advisor"])
+    AD.reset = UI.Button(p, L["Back to the defaults"], nil, 26, "default", function() FT.Advisor.ResetWeights(); AD.Show() end)
+    AD.reset:FitText(30)
+    AD.reset:SetPoint("TOPRIGHT", -PAD, -PAD)
+    AD.on = UI.Check(p, L["The advisor picks who gets gold"], function(on) FT.Advisor.Set(on); AD.Show() end)
+    AD.on:SetPoint("RIGHT", AD.reset, "LEFT", -220, 0)
+    AD.box = UI.Panel(p, "bg1", "line")
+    AD.box:SetPoint("TOPLEFT", AD.lead, "BOTTOMLEFT", -2, -14)
+    AD.box:SetPoint("BOTTOMLEFT", PAD, PAD)
+    AD.box:SetWidth(620)
+    AD.rows = {}
+    for i, r in ipairs(ROWS) do
+        local f = CreateFrame("Frame", nil, AD.box)
+        f:SetHeight(UI.RowH(44))
+        f:SetPoint("TOPLEFT", 16, -12 - (i - 1) * (UI.RowH(44) + 4))
+        f:SetPoint("RIGHT", AD.box, "RIGHT", -16, 0)
+        f.label = UI.Text(f, 14, "text")
+        f.label:SetPoint("TOPLEFT", 0, -2)
+        f.label:SetText(r[2])
+        f.hint = UI.Text(f, 12, "muted")
+        f.hint:SetPoint("BOTTOMLEFT", 0, 3)
+        f.hint:SetText(r[3])
+        f.plus = UI.Button(f, "+", 34, 30, "default", function() FT.Advisor.SetWeight(r[1], FT.Advisor.Weights()[r[1]] + 5); AD.Show() end)
+        f.plus:SetPoint("RIGHT", 0, 0)
+        f.minus = UI.Button(f, "-", 34, 30, "default", function() FT.Advisor.SetWeight(r[1], FT.Advisor.Weights()[r[1]] - 5); AD.Show() end)
+        f.minus:SetPoint("RIGHT", f.plus, "LEFT", -6, 0)
+        f.value = UI.Title(f, 16, "accent", "RIGHT")
+        f.value:SetPoint("RIGHT", f.minus, "LEFT", -10, 0)
+        f.value:SetWidth(44)
+        f.track = UI.RoundTex(f, "BACKGROUND", "bg3", 3)
+        f.track:SetPoint("RIGHT", f.value, "LEFT", -10, 0)
+        f.track:SetSize(160, 8)
+        f.fill = UI.RoundTex(f, "ARTWORK", "accent", 3)
+        f.fill:SetPoint("LEFT", f.track, "LEFT")
+        f.fill:SetHeight(8)
+        f.key = r[1]
+        AD.rows[i] = f
+    end
+    -- the scorecard
+    AD.card = UI.Panel(p, "bg1", "line")
+    AD.card:SetPoint("TOPLEFT", AD.box, "TOPRIGHT", GAP, 0)
+    AD.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    AD.cardTitle = UI.Title(AD.card, 15, "text")
+    AD.cardTitle:SetPoint("TOPLEFT", 16, -14)
+    AD.cardTitle:SetText(L["Scorecard"])
+    AD.big = UI.Title(AD.card, 36, "accent")
+    AD.big:SetPoint("TOPLEFT", AD.cardTitle, "BOTTOMLEFT", 0, -12)
+    AD.bigSub = UI.Text(AD.card, 13, "muted")
+    AD.bigSub:SetPoint("TOPLEFT", AD.big, "BOTTOMLEFT", 0, -6)
+    AD.bigSub:SetPoint("RIGHT", -16, 0)
+    AD.notes = UI.Text(AD.card, 12, "text")
+    AD.notes:SetPoint("TOPLEFT", AD.bigSub, "BOTTOMLEFT", 0, -16)
+    AD.notes:SetPoint("RIGHT", -16, 0)
+end
+
+function AD.Show()
+    AD.lead:SetText(L["How much each thing counts when the advisor picks who gets gold. Changes go to the whole guild."])
+    if AD.on.SetChecked then AD.on:SetChecked(FT.Advisor.On()) end
+    local w = FT.Advisor.Weights()
+    for _, f in ipairs(AD.rows) do
+        local v = w[f.key] or 0
+        local max = f.key == "minAtt" and 100 or 60
+        f.value:SetText(tostring(v))
+        f.fill:SetWidth(math.max(2, 160 * v / max))
+        f.minus:SetUsable(v > 0)
+        f.plus:SetUsable(v < max)
+    end
+    local agree, total, notes = FT.Calls.Scorecard()
+    AD.big:SetText(total > 0 and (math.floor(100 * agree / total + 0.5) .. "%") or "-")
+    UI.Wrap(AD.bigSub, total > 0 and string.format(L["You kept the advisor's pick %d of %d times."], agree, total) or L["Nothing to score yet: every approve and change you make on Calls counts here."], math.max(100, (AD.card:GetWidth() or 300) - 32))
+    local t = {}
+    for i = #notes, math.max(1, #notes - 4), -1 do
+        local n = notes[i]
+        t[#t + 1] = string.format(L["%s: it picked %s, you gave it to %s"], FT.ItemText(n.id), n.pick or "?", n.who or "?") .. (n.note and n.note ~= "" and FT.C("dim", "  (" .. n.note .. ")") or "")
+    end
+    AD.notes:SetText(#t > 0 and (FT.C("muted", L["Your last changes:"]) .. "\n" .. table.concat(t, "\n")) or "")
+end
+
+---------------------------------------------------------------------------
+-- Raiders: everyone's profile, gear and bags
+---------------------------------------------------------------------------
+local OR = {}
+FT.Pages.oraiders = OR
+
+function OR.Build(p)
+    OR.title, OR.lead = Head(p, L["Raiders"])
+    OR.list = UI.List(p, {
+        rowHeight = UI.RowH(34),
+        setup = function(row)
+            row.score = UI.Title(row, 15, "accent", "RIGHT")
+            row.score:SetPoint("RIGHT", -10, 0)
+            row.score:SetWidth(36)
+            row.text = UI.Text(row, 14, "text")
+            row.text:SetPoint("LEFT", 10, 0)
+            row.text:SetPoint("RIGHT", row.score, "LEFT", -8, 0)
+        end,
+        update = function(row, r)
+            row.text:SetText(Lab.Who(r.name))
+            row.score:SetText(tostring(r.score))
+        end,
+        onClick = function(r) OR.selected = r.name; OR.Show() end,
+        isSelected = function(r) return r.name == OR.selected end,
+    })
+    OR.list:SetPoint("TOPLEFT", OR.lead, "BOTTOMLEFT", -2, -14)
+    OR.list:SetPoint("BOTTOMLEFT", PAD, PAD)
+    OR.list:SetWidth(260)
+    OR.card = Profile.New(p)
+    OR.card:SetPoint("TOPLEFT", OR.list, "TOPRIGHT", GAP, 0)
+    OR.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+end
+
+function OR.Show()
+    OR.lead:SetText(L["Everyone's card, by standing. Click one for their gear and, on request, their bags."])
+    local rows = {}
+    for name in pairs(D.players) do rows[#rows + 1] = { name = name, score = FT.Memory.Standing(name).score } end
+    table.sort(rows, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.name < b.name end)
+    OR.list:SetItems(rows)
+    if not OR.selected or not D.players[OR.selected] then OR.selected = rows[1] and rows[1].name end
+    if OR.selected then Profile.Fill(OR.card, OR.selected, true) end
+end
+FT.On("FT_BAGS_CHANGED", function() if OR.card and OR.card:IsVisible() then OR.Show() end end)
+
+---------------------------------------------------------------------------
+-- Week (Extra/UI2.lua's view, on a page of its own)
+---------------------------------------------------------------------------
+local WK = {}
+FT.Pages.week = WK
+function WK.Build(p)
+    WK.title, WK.lead = Head(p, L["This week"])
+    WK.f = FT.RaidersWeek.Build(p, WK.lead)
+end
+function WK.Show() FT.RaidersWeek.Show(WK.f, WK.lead) end

@@ -287,7 +287,7 @@ function P.Show()
         or string.format(L["%s  ·  every gold and silver item, and who it goes to if it drops"], info.name))
     P.items = Items()
     local none = filter == "mine" and L["Nothing you're in line for here yet. Mark the items you want."]
-        or (D.live and string.format(L["No starred items from %s yet. Officers star them under Loot, Loot tables."], info.name))
+        or (D.live and string.format(L["No starred items from %s yet. Officers star them on the Officer tab, Loot table."], info.name))
         or L["No star items here yet."]
     P.empty:SetText(#P.items == 0 and none or "")
     P.scroll:SetVerticalScroll(0)
