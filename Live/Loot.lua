@@ -27,6 +27,30 @@ local function Where()
     return name, kind, maxPlayers
 end
 
+-- raid drops only; a practice run (Extra/Logic3.lua) lets the rest through, marked as practice
+function Loot.Recording()
+    local _, kind = Where()
+    return kind == "raid" or (FT.Practice and FT.Practice.on) or false
+end
+
+-- the raid week a time falls in: weeks start at the game's weekly reset (Tuesday 15:00 UTC in the US when the
+-- game doesn't say)
+local WEEK_S = 7 * 86400
+function Loot.Week(t)
+    t = t or time()
+    local anchor = FT.db and FT.db.resetAt
+    if C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset then
+        local ok, secs = pcall(C_DateAndTime.GetSecondsUntilWeeklyReset)
+        if ok and type(secs) == "number" and secs > 0 and not Secret(secs) then
+            anchor = time() + math.floor(secs)
+            if FT.db then FT.db.resetAt = anchor end
+        end
+    end
+    -- a Tuesday 15:00 UTC
+    anchor = anchor or (5 * 86400 + 15 * 3600)
+    return anchor - WEEK_S * math.ceil((anchor - t) / WEEK_S)
+end
+
 local function ClassOf(name)
     if not name then return nil end
     local short = FT.Roster.Short(name)
@@ -68,6 +92,9 @@ local function NewDrop(key, link)
     local boss
     if lastBoss and lastBossAt and time() - lastBossAt < 600 then boss = lastBoss end
     local d = { key = key, link = link, itemID = ItemID(link), time = time(), rolls = {}, zone = zone, kind = kind, size = size, boss = boss }
+    d.week = Loot.Week(d.time)
+    if kind ~= "raid" then d.practice = true end
+    Loot.dirty = true
     local h = FT.db.drops
     h[#h + 1] = d
     while #h > MAX_DROPS do
@@ -104,10 +131,12 @@ local function SetRoll(d, name, class, state, roll, winner)
     if winner then r.winner = true end
 end
 
-local function Changed(d) FT.Fire("FT_LOOT_CHANGED", d) end
+local function Changed(d) Loot.dirty = true; FT.Fire("FT_LOOT_CHANGED", d) end
+Loot.Changed = Changed
 
 -- way 1: the game's loot history
 local function ReadDrop(encounterID, lootListID)
+    if not Loot.Recording() then return end
     if not (C_LootHistory and C_LootHistory.GetSortedInfoForDrop) then return end
     local ok, info = pcall(C_LootHistory.GetSortedInfoForDrop, encounterID, lootListID)
     if not ok or not info or not info.itemHyperlink or Secret(info.itemHyperlink) then return end
@@ -197,7 +226,7 @@ local function DropForChat(itemID, link)
 end
 
 local function OnChat(msg)
-    if type(msg) ~= "string" or Secret(msg) then return end
+    if type(msg) ~= "string" or Secret(msg) or not Loot.Recording() then return end
     for _, def in ipairs(patterns) do
         local caps = { msg:match(def.c.pat) }
         if #caps > 0 then
@@ -262,6 +291,7 @@ FT.On("PLAYER_LOGIN", function()
 end)
 
 FT.On("START_LOOT_ROLL", function(rollID)
+    if not Loot.Recording() then return end
     local ok, link = pcall(GetLootRollItemLink, rollID)
     if not ok or Secret(link) then link = nil end
     local a = { link = link, itemID = ItemID(link), start = GetTime() }
@@ -279,12 +309,99 @@ end)
 
 FT.On("LOOT_HISTORY_UPDATE_DROP", function(...) if UseAPI() then ReadDrop(...) end end)
 FT.On("LOOT_HISTORY_UPDATE_ENCOUNTER", function(...) if UseAPI() then ReadEncounter(...) end end)
-FT.On("CHAT_MSG_LOOT", function(msg) if not UseAPI() then OnChat(msg) end end)
+---------------------------------------------------------------------------
+-- Master loot (if Forever has it): no rolls, the master looter hands each item out, and the game says
+-- "Kragg receives loot: [item]." Only rare and better items, in a raid.
+---------------------------------------------------------------------------
+local function MasterLoot()
+    local method
+    if C_PartyInfo and C_PartyInfo.GetLootMethod then
+        local ok, m = pcall(C_PartyInfo.GetLootMethod)
+        if ok then method = m end
+    elseif GetLootMethod then
+        local ok, m = pcall(GetLootMethod)
+        if ok then method = m end
+    end
+    if method == "master" then return true end
+    local E = Enum and Enum.LootMethod
+    return E ~= nil and E.Masterlooter ~= nil and method == E.Masterlooter
+end
+Loot.MasterLoot = MasterLoot
+
+local given
+local function OnGiven(msg)
+    if type(msg) ~= "string" or Secret(msg) or not Loot.Recording() then return end
+    if not given then
+        given = {}
+        for _, g in ipairs({ "LOOT_ITEM", "LOOT_ITEM_MULTIPLE" }) do
+            if type(_G[g]) == "string" then given[#given + 1] = { c = Compile(_G[g]) } end
+        end
+        for _, g in ipairs({ "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE" }) do
+            if type(_G[g]) == "string" then given[#given + 1] = { c = Compile(_G[g]), me = true } end
+        end
+    end
+    for _, def in ipairs(given) do
+        local caps = { msg:match(def.c.pat) }
+        if #caps > 0 then
+            local a = {}
+            for k, argIndex in ipairs(def.c.order) do a[argIndex] = caps[k] end
+            local who = def.me and UnitName("player") or a[1]
+            local link = def.me and a[1] or a[2]
+            local itemID = ItemID(link)
+            if not (itemID and who) then return end
+            -- rare and better: by the link's colour, else the game's own word on it
+            local QHEX = { ["9d9d9d"] = 0, ffffff = 1, ["1eff00"] = 2, ["0070dd"] = 3, a335ee = 4, ff8000 = 5 }
+            local q = QHEX[(tostring(link):match("|c%x%x(%x%x%x%x%x%x)") or ""):lower()]
+            if not q then q = select(2, FT.Item(itemID)) end
+            if (q or 0) < 3 then return end
+            local d = NewDrop("ml:" .. itemID .. ":" .. time() .. ":" .. math.random(100000), link)
+            d.winner, d.how = FT.Roster.Short(who), "master"
+            Changed(d)
+            return
+        end
+    end
+end
+Loot.OnGiven = OnGiven
+
+FT.On("CHAT_MSG_LOOT", function(msg)
+    if MasterLoot() then return OnGiven(msg) end
+    if not UseAPI() then OnChat(msg) end
+end)
 
 ---------------------------------------------------------------------------
 -- For the pages
 ---------------------------------------------------------------------------
-function Loot.Drops() return FT.db and FT.db.drops or {} end
+-- the real drops (practice ones left out); AllDrops has them too
+local real = {}
+function Loot.Drops()
+    if Loot.dirty or not Loot.realFor or Loot.realFor ~= (FT.db and FT.db.drops) then
+        real = {}
+        for _, d in ipairs(FT.db and FT.db.drops or {}) do if not d.practice and d.kind == "raid" then real[#real + 1] = d end end
+        Loot.realFor, Loot.dirty = FT.db and FT.db.drops, false
+    end
+    return real
+end
+function Loot.AllDrops() return FT.db and FT.db.drops or {} end
+
+-- add a drop by hand (a practice drop): the same shape the game's drops get
+function Loot.Add(d)
+    local h = FT.db.drops
+    d.key = d.key or ("practice:" .. time() .. ":" .. math.random(100000))
+    d.week = d.week or Loot.Week(d.time)
+    h[#h + 1] = d
+    index[d.key] = d
+    Changed(d)
+    return d
+end
+
+-- take every practice drop away
+function Loot.ClearPractice()
+    local h = FT.db.drops
+    for i = #h, 1, -1 do
+        if h[i].practice then index[h[i].key] = nil; table.remove(h, i) end
+    end
+    Changed()
+end
 function Loot.Kills() return FT.db and FT.db.kills or {} end
 function Loot.Has() return #Loot.Drops() > 0 end
 

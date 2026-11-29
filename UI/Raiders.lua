@@ -1,8 +1,10 @@
--- GHCLabs: Raiders. Two views:
+-- GHCLabs: Raiders. Four views:
 --   Role lists: the four lists side by side, top first - the order gold goes in. A star marks someone who already
 --   has a gold item (from anywhere); the right side says how long since their last item. Officers click a name to
---   move them. (Sample until the star system starts.)
+--   move them. The lists keep themselves (Extra/Logic1, Logic3); sample until the first real list or star.
 --   Everyone: every raider who has logged in with GHCLabs (real), with raid nights, items won, last seen, version.
+--   Prep: what you bring to the next raid, ticked off from your bags; officers see everyone's (Extra/UI2).
+--   This week (officers): the week on one page (Extra/UI2).
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local D, Lab = FT.Data, FT.Lab
@@ -17,6 +19,11 @@ local view = "lists"
 -- Role lists
 ---------------------------------------------------------------------------
 local function Move(role, who, to)
+    if D.live then
+        if to == "off" then FT.Team.TakeOff(who) else FT.Team.Place(who, role, to) end
+        return
+    end
+    if to == "off" then return end
     local list = D.lists[role]
     local from
     for i, n in ipairs(list) do if n == who then from = i end end
@@ -33,14 +40,14 @@ local function MoveMenu(anchor, role, who)
     if not menu then
         menu = CreateFrame("Frame", "GHCLabsMove", UIParent, UI.EdgeTemplate())
         menu:SetFrameStrata("DIALOG")
-        menu:SetSize(150, 112)
+        menu:SetSize(150, 140)
         menu:EnableMouse(true)
         UI.Skin(menu, "popup", "bg2")
         menu.title = UI.Text(menu, 12, "muted")
         menu.title:SetPoint("TOPLEFT", 10, -8)
         menu.btns = {}
         local y = -26
-        for _, b in ipairs({ { "up", L["Move up"] }, { "down", L["Move down"] }, { "bottom", L["To the bottom"] } }) do
+        for _, b in ipairs({ { "up", L["Move up"] }, { "down", L["Move down"] }, { "bottom", L["To the bottom"] }, { "off", L["Off the lists"] } }) do
             local btn = UI.Button(menu, b[2], 130, 24, "default")
             btn:SetPoint("TOPLEFT", 10, y)
             y = y - 28
@@ -49,11 +56,14 @@ local function MoveMenu(anchor, role, who)
         table.insert(UISpecialFrames, "GHCLabsMove")
     end
     local place = 0
-    for i, n in ipairs(D.lists[role]) do if n == who then place = i end end
+    for i, n in ipairs(D.lists[role] or {}) do if n == who then place = i end end
     menu.title:SetText(who)
     menu.btns.up.onClick = function() menu:Hide(); Move(role, who, place - 1) end
     menu.btns.down.onClick = function() menu:Hide(); Move(role, who, place + 1) end
     menu.btns.bottom.onClick = function() menu:Hide(); Move(role, who, 999) end
+    menu.btns.off.onClick = function() menu:Hide(); Move(role, who, "off") end
+    menu.btns.off:SetShown(D.live and true or false)
+    menu:SetHeight(D.live and 140 or 112)
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
     menu:Show()
@@ -96,16 +106,21 @@ local function ColRow(col, i)
 end
 
 local function FillColumn(col)
-    local list = D.lists[col.role]
+    local list = D.lists[col.role] or {}
+    col.empty = col.empty or UI.Text(col, 12, "dim")
+    col.empty:SetPoint("TOPLEFT", 14, -44)
+    col.empty:SetPoint("RIGHT", -14, 0)
+    if col.empty.SetWordWrap then col.empty:SetWordWrap(true) end
+    col.empty:SetText(#list == 0 and L["Nobody yet."] or "")
     for i, who in ipairs(list) do
-        local pl = D.players[who]
+        local pl = D.players[who] or {}
         local r = ColRow(col, i)
         r.name = who
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", 8, -40 - (i - 1) * (UI.RowH(26) + 4))
         r:SetPoint("RIGHT", -8, 0)
         r.num:SetText(i == 1 and FT.C("accent", "1") or tostring(i))
-        r.who:SetText(FT.Name(who) .. (who == D.me and FT.C("dim", " " .. L["(you)"]) or ""))
+        r.who:SetText(Lab.Who(who) .. (who == D.me and FT.C("dim", " " .. L["(you)"]) or ""))
         local gold = pl.gold and pl.gold[1]
         r.star:SetStar(gold and "GOLD" or nil)
         if gold then
@@ -152,7 +167,7 @@ local function MakeEveryone(parent)
         update = function(row, name)
             local r = FT.db.roster[name] or {}
             local c = row.cells
-            c.name:SetText(FT.Name(name, r.class) .. (r.how == "me" and FT.C("dim", " " .. L["(you)"]) or ""))
+            c.name:SetText(Lab.ClassIcon(r.class) .. FT.Name(name, r.class) .. (r.how == "me" and FT.C("dim", " " .. L["(you)"]) or ""))
             c.level:SetText(r.level and tostring(r.level) or "")
             local n = nightsCache and nightsCache[name]
             c.nights:SetText(n and tostring(n) or FT.C("dim", "0"))
@@ -173,14 +188,19 @@ end
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-function P.Pick(v) view = (v == "everyone") and "everyone" or "lists"; P.Show() end
+local VIEWS = { lists = true, everyone = true, prep = true, week = true }
+function P.Pick(v)
+    view = VIEWS[v] and v or "lists"
+    if view == "week" and not Lab.Officer() then view = "lists" end
+    P.Show()
+end
 
 function P.Build(p)
     P.title = UI.Title(p, 20, "text")
     P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
     P.sample = Lab.SampleTag(p)
     P.sample:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
-    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "everyone", L["Everyone"] } }, function(v) P.Pick(v) end, 24)
+    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "everyone", L["Everyone"] }, { "prep", L["Prep"] }, { "week", L["This week"] } }, function(v) P.Pick(v) end, 24)
     P.seg:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -8)
@@ -206,18 +226,39 @@ function P.Build(p)
     P.every = MakeEveryone(p)
     P.every:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", -2, -14)
     P.every:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    -- the prep and the week (Extra/UI2.lua)
+    P.prep = FT.RaidersPrep.Build(p, P.lead)
+    P.week = FT.RaidersWeek.Build(p, P.lead)
 end
 
 function P.Show()
+    if view == "week" and not Lab.Officer() then view = "lists" end
+    -- This week is for officers: without it the row is that much shorter
+    P.segFull = P.segFull or P.seg:GetWidth()
+    for _, b in ipairs(P.seg.buttons or {}) do
+        if b.value == "week" then
+            b:SetShown(Lab.Officer())
+            P.seg:SetWidth(Lab.Officer() and P.segFull or (P.segFull - b:GetWidth() - 2))
+        end
+    end
     P.seg:SetValue(view)
     local lists = view == "lists"
     P.cols:SetShown(lists)
     P.key:SetShown(lists)
-    P.every:SetShown(not lists)
+    P.every:SetShown(view == "everyone")
+    P.prep:SetShown(view == "prep")
+    P.week:SetShown(view == "week")
     P.sample:SetShown(lists)
-    if lists then
+    if view == "prep" then
+        P.title:SetText(L["Raid prep"])
+        FT.RaidersPrep.Show(P.prep, P.lead)
+    elseif view == "week" then
+        P.title:SetText(L["This week"])
+        FT.RaidersWeek.Show(P.week, P.lead)
+    elseif lists then
         P.title:SetText(L["The lists"])
-        P.lead:SetText(L["The order gold goes in, top first. Take a gold item and you go to the bottom of yours."])
+        P.lead:SetText(D.live and L["The order gold goes in, top first. New raiders join at the bottom of their spec's list, and a gold winner drops to the bottom: by themselves."]
+            or L["The order gold goes in, top first. Take a gold item and you go to the bottom of yours."])
         UI.FitBits(P.key, "|T" .. FT.STAR_TEX .. ":12|t " .. L["already has a gold item (from anywhere)"] .. "  ·  "
             .. L["on the right: days since their last item"] .. (Lab.Officer() and ("  ·  " .. L["officers: click a name to move it"]) or ""))
         for _, c in ipairs(P.columns) do FillColumn(c) end
@@ -239,4 +280,7 @@ function P.Dirty() if P.every then P.every.list:Refresh() end end
 
 FT.On("FT_ROSTER_CHANGED", function()
     if P.every and P.every:IsVisible() then P.Show() end
+end)
+FT.On("FT_READY_CHANGED", function()
+    if P.prep and P.prep:IsVisible() then P.Show() end
 end)

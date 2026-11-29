@@ -1,5 +1,5 @@
 -- GHCLabs: the window. Wolf's classic frame (the game's dialog edge, round portrait, red X, the game's tabs on the
--- header line), six pages (Home, Tonight, Lists, Loot table, BiS, History) and Settings. Everyone is a raider; the
+-- header line), six tabs (Home, Who's next, Raiders, Loot, BiS, Rules) and Settings. Everyone is a raider; the
 -- top two guild ranks are officers (Live/Officers.lua) and get "Officer tools" in the header, which they can switch
 -- off to see what raiders see.
 local ADDON, FT = ...
@@ -16,14 +16,15 @@ for _, look in pairs(UI.LOOKS) do look.orange = { 1, 0.604, 0.180 } end
 local Lab = {}
 FT.Lab = Lab
 FT.Pages = FT.Pages or {}
--- officer tools on (for officers); Tonight's rules: week 1 or the star system
-FT.state = { tools = true, mode = "stars" }
+-- officer tools on (for officers)
+FT.state = { tools = true }
 
--- five tabs: Home, Who's next, Raiders, Loot (Tonight, Loot tables, History inside it), BiS
-local ORDER = { "home", "next", "raiders", "loot", "bis" }
-local LABELS = { home = L["Home"], next = L["Who's next"], raiders = L["Raiders"], loot = L["Loot"], bis = L["BiS"], settings = L["Settings"] }
--- the pages that live inside another one: Loot holds Tonight, the loot tables and History
-local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders" }
+-- six tabs: Home, Who's next, Raiders, Loot (Tonight, Loot tables, History inside it), BiS, Rules
+local ORDER = { "home", "next", "raiders", "loot", "bis", "rules" }
+local LABELS = { home = L["Home"], next = L["Who's next"], raiders = L["Raiders"], loot = L["Loot"], bis = L["BiS"], rules = L["Rules"], settings = L["Settings"] }
+-- the pages that live inside another one: Loot holds Tonight, the loot tables and History; Raiders holds the
+-- role lists, everyone, the raid prep and the officers' week
+local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders", prep = "raiders", week = "raiders" }
 local W, H = 1120, 700
 
 local win, content, nav, gear, toolsCheck
@@ -51,19 +52,96 @@ function Lab.StarOf(id)
     return FT.Share.Star(id)
 end
 
+-- what a star means, for its tooltip (hover any star)
+function Lab.StarTip(owner, kind)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    if kind == "GOLD" then
+        GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["Gold item"]))
+        GameTooltip:AddLine(L["The highest raider on its role's list who wants it gets it, then drops to the bottom of their list."], 1, 1, 1, true)
+        GameTooltip:AddLine(L["A gold item you got anywhere else (a pug, a soft-res) counts too."], 0.75, 0.78, 0.82, true)
+    else
+        GameTooltip:AddLine(FT.C("silver", L["Silver item"]))
+        GameTooltip:AddLine(L["Everyone who wants it rolls, main spec first. Officers may give it to whoever has gone longest without an item."], 1, 1, 1, true)
+    end
+    GameTooltip:AddLine(L["Everything without a star: main spec over off spec. The Rules tab has all of it."], 0.58, 0.55, 0.5, true)
+    GameTooltip:Show()
+end
+
 function Lab.Star(parent, size)
-    local t = parent:CreateTexture(nil, "OVERLAY")
-    t:SetSize(size or 20, size or 20)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(size or 20, size or 20)
+    local t = f:CreateTexture(nil, "OVERLAY")
+    t:SetAllPoints()
     t:SetTexture(STAR_TEX)
-    function t:SetStar(kind)
-        if kind ~= "GOLD" and kind ~= "SILVER" then self:Hide() return end
-        if self.SetDesaturated then self:SetDesaturated(kind == "SILVER") end
+    f.tex = t
+    f:EnableMouse(true)
+    -- clicks still reach the row underneath
+    if f.SetPropagateMouseClicks then pcall(f.SetPropagateMouseClicks, f, true) end
+    f:SetScript("OnEnter", function(self) if self.kind then Lab.StarTip(self, self.kind) end end)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    function f:SetStar(kind)
+        if kind ~= "GOLD" and kind ~= "SILVER" then self.kind = nil; self:Hide() return end
+        self.kind = kind
+        if t.SetDesaturated then t:SetDesaturated(kind == "SILVER") end
         local c = STAR_RGB[kind]
-        self:SetVertexColor(c[1], c[2], c[3])
+        t:SetVertexColor(c[1], c[2], c[3])
         self:Show()
     end
-    t:Hide()
-    return t
+    f:Hide()
+    return f
+end
+
+-- a raider's class icon and name in their class colour
+local CLASS_ICON = "Interface\\Icons\\ClassIcon_"
+function Lab.ClassIcon(class, size)
+    if not class or class == "" then return "" end
+    return "|T" .. CLASS_ICON .. class:sub(1, 1) .. class:sub(2):lower() .. ":" .. (size or 14) .. ":" .. (size or 14) .. "|t "
+end
+function Lab.Who(who)
+    local p = D.players[who]
+    return Lab.ClassIcon(p and p.class) .. FT.Name(who, p and p.class)
+end
+
+-- where an item stands on a spec's BiS lists (best place over every phase; an officer's pick counts as the best)
+local bisIndex, picksDone
+local function BiSIndex()
+    if not bisIndex then
+        bisIndex = {}
+        for slug, phases in pairs(FT.BiSData and FT.BiSData.lists or {}) do
+            local idx = {}
+            for _, slots in pairs(phases) do
+                for _, g in pairs(slots) do
+                    for r, e in ipairs(g) do
+                        if not idx[e[1]] or r < idx[e[1]] then idx[e[1]] = r end
+                    end
+                end
+            end
+            bisIndex[slug] = idx
+        end
+    end
+    if not picksDone then
+        picksDone = true
+        for key, p in pairs(FT.db and FT.db.shared.picks or {}) do
+            local slug = key:match("^(.-)|")
+            if slug and p.id and bisIndex[slug] then bisIndex[slug][p.id] = 1 end
+        end
+    end
+    return bisIndex
+end
+FT.On("FT_SHARED_CHANGED", function(kind) if kind == "picks" then bisIndex, picksDone = nil, nil end end)
+
+function Lab.BiSRank(slug, id)
+    local idx = BiSIndex()[slug or ""]
+    return idx and idx[id]
+end
+
+-- " BiS" or " #2 BiS" after a raider's name: the item is on their spec's list
+function Lab.BiSTag(who, id)
+    local p = D.players[who]
+    local r = p and Lab.BiSRank(p.slug, id)
+    if not r or r > 3 then return "" end
+    if r == 1 then return "  " .. FT.C("up", L["BiS"]) end
+    return "  " .. FT.C("muted", string.format(L["#%d BiS"], r))
 end
 
 -- a gold or silver glow around an item's icon (UI.Icon)
@@ -98,7 +176,7 @@ function Lab.Lineup(id)
         local names = {}
         for i, o in ipairs(Lab.GoldOrder(id)) do
             if i > 3 then break end
-            names[#names + 1] = (o.who == D.me) and L["you"] or FT.Name(o.who)
+            names[#names + 1] = ((o.who == D.me) and L["you"] or Lab.Who(o.who)) .. Lab.BiSTag(o.who, id)
         end
         if #names > 0 then
             out[#out + 1] = L["Next in line:"] .. " " .. names[1] .. (#names > 1 and (", " .. L["then"] .. " " .. table.concat(names, ", ", 2)) or "")
@@ -107,13 +185,13 @@ function Lab.Lineup(id)
         end
         local me = D.players[D.me]
         if me and me.role == role then
-            local place, n = Lab.Place(D.me), #D.lists[role]
-            if place < n then out[#out + 1] = string.format(L["If you take it: #%d to #%d on %s"], place, n, D.roleName[role]) end
+            local place, n = Lab.Place(D.me), #(D.lists[role] or {})
+            if place > 0 and place < n then out[#out + 1] = string.format(L["If you take it: #%d to #%d on %s"], place, n, D.roleName[role]) end
         end
     elseif kind == "SILVER" then
         local ms = {}
         for _, r in ipairs(Lab.SortRolls((D.tonight.rolls or {})[id])) do
-            if r[2] == "MS" then ms[#ms + 1] = (r[1] == D.me) and L["you"] or FT.Name(r[1]) end
+            if r[2] == "MS" then ms[#ms + 1] = ((r[1] == D.me) and L["you"] or Lab.Who(r[1])) .. Lab.BiSTag(r[1], id) end
         end
         if #ms > 0 then out[#out + 1] = L["Rolling main spec:"] .. " " .. table.concat(ms, ", ") end
     end
@@ -123,6 +201,7 @@ end
 -- the line in the game's item tooltip: hover a starred item anywhere (the roll window, bags, chat) to see it
 local function TipLine(tt, id)
     if not id then return end
+    if FT.Team then FT.Team.Sync() end
     local kind, role = Lab.StarOf(id)
     if not kind then return end
     if kind == "GOLD" then
@@ -146,6 +225,7 @@ FT.On("PLAYER_LOGIN", function()
 end)
 
 -- a small "SAMPLE" tag for screens that still show made-up data
+local samples = {}
 function Lab.SampleTag(parent)
     local b = UI.Badge(parent, 70, 20)
     b:Set("NONE", L["SAMPLE"])
@@ -154,8 +234,15 @@ function Lab.SampleTag(parent)
     b:EnableMouse(true)
     b:SetScript("OnEnter", function(self) UI.TipText(self, L["Sample data"], L["Made-up raiders and items: how the star system will look. Real data replaces it once the star system starts."]) end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- the live team hides every sample tag
+    local setShown = b.SetShown
+    function b:SetShown(v) self.want = v and true or false; setShown(self, self.want and not D.live) end
+    b.want = true
+    b:SetShown(true)
+    samples[#samples + 1] = b
     return b
 end
+FT.On("FT_VIEW_CHANGED", function() for _, b in ipairs(samples) do b:SetShown(b.want) end end)
 
 -- a star badge: GOLD, SILVER or ROLL (no star), or a raider's answer (MAIN SPEC, OFF SPEC, PASS)
 function Lab.Badge(parent, w, h)
@@ -168,19 +255,25 @@ function Lab.ItemTip(owner, id, extra)
     if not it then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:AddLine(FT.ItemText(id))
-    GameTooltip:AddLine(it.slot, 1, 1, 1)
+    GameTooltip:AddLine(it.slot or "", 1, 1, 1)
     GameTooltip:AddLine(" ")
     local star = it.star == "GOLD" and FT.C("gold", L["Gold item"]) or (it.star == "SILVER" and FT.C("silver", L["Silver item"]) or L["No star: main spec over off spec roll"])
     GameTooltip:AddLine(star, 1, 1, 1)
     if it.star == "GOLD" then
-        GameTooltip:AddLine(string.format(L["Goes down the %s list. Whoever takes it drops to the bottom."], D.roleName[it.role]), 0.75, 0.78, 0.82, true)
+        GameTooltip:AddLine(string.format(L["Goes down the %s list. Whoever takes it drops to the bottom."], D.roleName[it.role or ""] or L["its role"]), 0.75, 0.78, 0.82, true)
     elseif it.star == "SILVER" then
         GameTooltip:AddLine(L["A roll, unless the officers give it to someone."], 0.75, 0.78, 0.82, true)
     end
     for _, line in ipairs(Lab.Lineup(id)) do GameTooltip:AddLine(line, 0.92, 0.9, 0.85, true) end
     GameTooltip:AddDoubleLine(L["Seen drop"], it.seen > 0 and string.format(L["%d times"], it.seen) or L["not yet"], 0.87, 0.75, 0.42, 1, 1, 1)
     if extra then GameTooltip:AddLine(extra, 0.75, 0.78, 0.82, true) end
-    GameTooltip:AddLine(L["Sample item: the real ones fill in as they drop."], 0.58, 0.55, 0.5, true)
+    local wanters = FT.Week and FT.Week.Wanters(id) or {}
+    if #wanters > 0 then
+        local w = {}
+        for i, n in ipairs(wanters) do if i <= 6 then w[#w + 1] = Lab.Who(n) end end
+        GameTooltip:AddLine(L["Wanted by:"] .. " " .. table.concat(w, ", ") .. (#wanters > 6 and (" +" .. (#wanters - 6)) or ""), 0.92, 0.9, 0.85, true)
+    end
+    if not D.live then GameTooltip:AddLine(L["Sample raid: the real one fills in as it drops."], 0.58, 0.55, 0.5, true) end
     GameTooltip:Show()
 end
 
@@ -189,10 +282,11 @@ function Lab.PlayerTip(owner, who)
     local p = D.players[who]
     if not p then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(FT.Name(who))
-    GameTooltip:AddLine(p.spec .. "  ·  " .. D.roleName[p.role], 1, 1, 1)
+    GameTooltip:AddLine(Lab.Who(who))
+    GameTooltip:AddLine((p.spec ~= "" and (p.spec .. "  ·  ") or "") .. (D.roleName[p.role] or ""), 1, 1, 1)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddDoubleLine(L["Place on the list"], "#" .. Lab.Place(who) .. " " .. L["of"] .. " " .. #D.lists[p.role], 0.87, 0.75, 0.42, 1, 1, 1)
+    local place = Lab.Place(who)
+    GameTooltip:AddDoubleLine(L["Place on the list"], place > 0 and ("#" .. place .. " " .. L["of"] .. " " .. #(D.lists[p.role] or {})) or L["not on a list yet"], 0.87, 0.75, 0.42, 1, 1, 1)
     local gold = p.gold or {}
     if #gold == 0 then
         GameTooltip:AddDoubleLine(L["Gold items"], L["none yet"], 0.87, 0.75, 0.42, 1, 1, 1)
@@ -210,7 +304,7 @@ end
 -- where a raider stands on their role list
 function Lab.Place(who)
     local p = D.players[who]
-    for i, n in ipairs(D.lists[p.role]) do if n == who then return i end end
+    for i, n in ipairs(p and D.lists[p.role] or {}) do if n == who then return i end end
     return 0
 end
 
@@ -218,7 +312,7 @@ end
 function Lab.GoldOrder(id)
     local it = D.items[id]
     local out = {}
-    for i, who in ipairs(D.lists[it.role] or {}) do
+    for i, who in ipairs(it and D.lists[it.role or ""] or {}) do
         for _, w in ipairs(D.wants[who] or {}) do
             if w == id then out[#out + 1] = { who = who, place = i } end
         end
@@ -407,6 +501,10 @@ local function Build()
     local left = UI.Text(status, 11, "dim")
     left:SetPoint("LEFT", 12, 0)
     left:SetText(L["Get Some Help's loot addon. Screens marked SAMPLE show the star system's look with made-up data."])
+    FT.On("FT_VIEW_CHANGED", function()
+        left:SetText(D.live and L["Get Some Help's loot addon. Hover any star for what it means; the Rules tab has everything."]
+            or L["Get Some Help's loot addon. Screens marked SAMPLE show the star system's look with made-up data."])
+    end)
     local right = UI.Text(status, 11, "dim", "RIGHT")
     right:SetPoint("RIGHT", -12, 0)
     right:SetText("/ghc  ·  " .. tostring(FT.VERSION))

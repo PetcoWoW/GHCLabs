@@ -192,6 +192,9 @@ function P.Build(p)
     c.set = UI.Button(c, L["Set raid times"], nil, 24, "default", OpenEditor)
     c.set:FitText(28)
     c.set:SetPoint("TOPRIGHT", -14, -10)
+    -- your prep for it, ticked off from your bags (Raiders, Prep)
+    c.prep = UI.Button(c, "", nil, 24, "default", function() FT.Show("prep") end)
+    c.prep:SetPoint("BOTTOMLEFT", 16, 14)
 
     -- last raid
     c = P.last
@@ -271,6 +274,12 @@ function P.Build(p)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         c.rows[i] = r
     end
+    c.none = UI.Text(c, 14, "muted")
+    c.none:SetPoint("TOPLEFT", 16, -44)
+    c.none:SetPoint("RIGHT", -16, 0)
+    if c.none.SetWordWrap then c.none:SetWordWrap(true) end
+    c.none:SetJustifyV("TOP")
+    c.none:SetHeight(UI.RowH(60))
     c.more = UI.Button(c, L["Who's next for every star item"], nil, 24, "default", function() FT.Show("next") end)
     c.more:FitText(28)
     c.more:SetPoint("BOTTOMLEFT", 16, 14)
@@ -295,6 +304,14 @@ local function ShowRaid()
         c.days:SetText("")
     end
     c.set:SetShown(Lab.Officer())
+    local m = FT.Prep and FT.Prep.Mine()
+    if m and t then
+        c.prep:SetLabel((m.done >= m.total and FT.C("up", L["Your prep: ready"]) or string.format(L["Your prep: %d of %d ready"], m.done, m.total)))
+        c.prep:FitText(28)
+        c.prep:Show()
+    else
+        c.prep:Hide()
+    end
 end
 
 local function ShowHello()
@@ -315,12 +332,23 @@ end
 
 local function ShowPlace()
     local c = P.place
-    local pl = D.players[D.me]
-    local place, n = Lab.Place(D.me), #D.lists[pl.role]
+    local pl = D.players[D.me] or {}
+    local list = D.lists[pl.role or ""] or {}
+    local place, n = Lab.Place(D.me), #list
+    if place == 0 then
+        c.big:SetText("-")
+        c.of:SetText(string.format(L["not on the %s list yet"], D.roleName[pl.role or ""] or L["role"]))
+        c.why:SetText(L["An officer's copy adds you by itself, at the bottom of your spec's list. Pick your own spec on BiS."])
+        return
+    end
     c.big:SetText("#" .. place)
     c.of:SetText(string.format(L["of %d on the %s list"], n, D.roleName[pl.role]))
-    local bottom = D.lists[pl.role][n]
-    c.why:SetText(string.format(L["%d ahead of you. Taking a gold item sends you to the bottom, after %s."], place - 1, bottom))
+    local bottom = list[n]
+    if place == n then
+        c.why:SetText(L["You're at the bottom: you're the newest, or you took a gold item last. Everyone above you goes first."])
+    else
+        c.why:SetText(string.format(L["%d ahead of you. Taking a gold item sends you to the bottom, after %s."], place - 1, bottom))
+    end
 end
 
 local function ShowGoing()
@@ -328,6 +356,7 @@ local function ShowGoing()
     local mine = {}
     for _, id in ipairs(D.wants[D.me] or {}) do
         local spot
+        local kind = Lab.StarOf(id)
         for i, o in ipairs(Lab.GoldOrder(id)) do if o.who == D.me then spot = i end end
         local boss = ""
         for _, key in ipairs(D.raidOrder) do
@@ -335,16 +364,17 @@ local function ShowGoing()
                 for _, x in ipairs(b[2]) do if x == id then boss = b[1] end end
             end
         end
-        mine[#mine + 1] = { id = id, spot = spot, boss = boss }
+        mine[#mine + 1] = { id = id, spot = spot, boss = boss, kind = kind }
     end
+    c.none:SetText(#mine == 0 and L["You haven't picked anything yet. Mark the items you're going for with I want it on Who's next: everyone sees it, officers decide."] or "")
     for i, r in ipairs(c.rows) do
         local m = mine[i]
         r.id = m and m.id
         r:SetShown(m ~= nil)
         if m then
-            r.star:SetStar("GOLD")
+            r.star:SetStar(m.kind)
             r.name:SetText(FT.ItemText(m.id))
-            r.boss:SetText(m.boss)
+            r.boss:SetText(m.boss ~= "" and m.boss or (m.kind and L["not seen dropping yet"] or L["no star yet: main spec roll"]))
             r.pill:Set("NONE", m.spot and string.format(L["%s in line"], FT.Pages.next.Ord(m.spot)) or "")
             UI.SetTexColor(r.pill.bg, "bg3", 1)
             UI.SetTextColor(r.pill.text, m.spot == 1 and "accent" or "text")

@@ -14,7 +14,7 @@ local function Row(p, y, label, hint)
     local h = UI.Text(p, 12, "dim")
     h:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -4)
     h:SetText(hint or "")
-    return t
+    return t, h
 end
 
 function P.Build(p)
@@ -45,6 +45,20 @@ function P.Build(p)
     reset:FitText(26)
     reset:SetPoint("TOPLEFT", 360, y)
 
+    y = y - step
+    Row(p, y, L["Sample raid"], L["Show the made-up raid instead of ours, to see how the star system looks."])
+    P.sample = UI.Check(p, L["Show the sample raid"], function(on)
+        FT.S.sample = on or nil
+        FT.Team.Dirty()
+    end)
+    P.sample:SetPoint("TOPLEFT", 360, y)
+
+    -- officers: the loot call in raid chat
+    y = y - step
+    P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Officers: when a starred item drops, one officer's copy says in raid chat who it goes to."])
+    P.call = UI.Check(p, L["Post the loot call in raid chat"], function(on) FT.S.autoCall = on and true or false end)
+    P.call:SetPoint("TOPLEFT", 360, y)
+
     P.reload = UI.Button(p, L["Reload now"], nil, 26, "primary", function() ReloadUI() end)
     P.reload:FitText(30)
     P.reload:SetPoint("TOPLEFT", PAD, y - step)
@@ -56,10 +70,16 @@ function P.Build(p)
     about:SetJustifyV("BOTTOM")
     if about.SetWordWrap then about:SetWordWrap(true) end
     about:SetHeight(UI.RowH(60))
-    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never in chat, never during a fight), and only takes raid times, stars and BiS picks from the top two guild ranks. Screens marked SAMPLE show the star system with made-up data."])
+    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never during a fight), and only takes raid times, stars, lists, prep and BiS picks from the top two guild ranks. The only chat lines are the loot calls on a raid night. The Rules tab explains it all."])
 end
 
 function P.Show()
     P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic") and FT.S.look or "cozy")
     P.size:SetValue(tonumber(FT.S.textSize) or 0)
+    if P.sample.SetChecked then P.sample:SetChecked(FT.S.sample and true or false) end
+    local officer = FT.Officers.IsMe()
+    P.call:SetShown(officer)
+    P.callLabel:SetShown(officer)
+    P.callHint:SetShown(officer)
+    if P.call.SetChecked then P.call:SetChecked(FT.S.autoCall ~= false) end
 end

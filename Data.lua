@@ -1,6 +1,6 @@
--- GHCLabs: the sample book. Every raider, item, roll and list here is made up, so the screens have something
--- real-looking to show. Forever's raid loot is hidden until it drops, so the items have invented names; the
--- Barrow Deeps bosses are the announced ones.
+-- GHCLabs: the sample book. Every raider, roll and list here is made up, so the screens have something
+-- real-looking to show. Forever's raid loot is hidden until it drops, so real pre-raid BiS items stand in for it
+-- (their BiS tags show); the Barrow Deeps bosses are the announced ones.
 local ADDON, FT = ...
 local L = FT.L
 
@@ -25,33 +25,33 @@ for _, r in ipairs(D.roles) do D.roleName[r.key] = r.name end
 -- each raider's own gear and bags). last = their last item and how many days ago. att = raids attended of the 4 so far.
 ---------------------------------------------------------------------------
 D.players = {
-    Brakk = { class = "WARRIOR", spec = "Protection", role = "tank", att = 4, last = { 900302, 14 } },
-    Barkhide = { class = "DRUID", spec = "Feral (tank)", role = "tank", att = 3 },
+    Brakk = { class = "WARRIOR", spec = "Protection", slug = "protection-warrior", role = "tank", att = 4, last = { 19325, 14 } },
+    Barkhide = { class = "DRUID", spec = "Feral (tank)", slug = "feral-tank-druid", role = "tank", att = 3 },
 
-    Kragg = { class = "WARRIOR", spec = "Fury", role = "phys", att = 4 },
-    Shivv = { class = "ROGUE", spec = "Assassination", role = "phys", att = 4, last = { 900102, 14 } },
-    Bladewyn = { class = "WARRIOR", spec = "Arms", role = "phys", att = 3, last = { 900402, 12 } },
-    Vexx = { class = "ROGUE", spec = "Combat", role = "phys", att = 4, last = { 900401, 12 } },
-    Arrowyn = { class = "HUNTER", spec = "Marksmanship", role = "phys", att = 3, last = { 900202, 7 } },
-    Stormfist = { class = "SHAMAN", spec = "Enhancement", role = "phys", att = 4,
-        gold = { { 900101, L["Soft-res in a pug"] } } },
-    Gutsnare = { class = "HUNTER", spec = "Survival", role = "phys", att = 4, last = { 900801, 7 },
-        gold = { { 900801, L["Barrow Deeps, week 2"] } } },
+    Kragg = { class = "WARRIOR", spec = "Fury", slug = "fury-warrior", role = "phys", att = 4 },
+    Shivv = { class = "ROGUE", spec = "Assassination", slug = "assassination-rogue", role = "phys", att = 4, last = { 15063, 14 } },
+    Bladewyn = { class = "WARRIOR", spec = "Arms", slug = "arms-warrior", role = "phys", att = 3, last = { 226829, 12 } },
+    Vexx = { class = "ROGUE", spec = "Combat", slug = "combat-rogue", role = "phys", att = 4, last = { 226830, 12 } },
+    Arrowyn = { class = "HUNTER", spec = "Marksmanship", slug = "marksmanship-hunter", role = "phys", att = 3, last = { 13340, 7 } },
+    Stormfist = { class = "SHAMAN", spec = "Enhancement", slug = "enhancement-shaman", role = "phys", att = 4,
+        gold = { { 12590, L["Soft-res in a pug"] } } },
+    Gutsnare = { class = "HUNTER", spec = "Survival", slug = "survival-hunter", role = "phys", att = 4, last = { 6622, 7 },
+        gold = { { 6622, L["Barrow Deeps, week 2"] } } },
 
-    Hexxa = { class = "WARLOCK", spec = "Affliction", role = "caster", att = 4, last = { 900403, 12 } },
-    Frostbyte = { class = "MAGE", spec = "Frost", role = "caster", att = 4, last = { 900102, 7 } },
-    Moonfyre = { class = "DRUID", spec = "Balance", role = "caster", att = 3, last = { 900103, 7 } },
-    Cinder = { class = "MAGE", spec = "Fire", role = "caster", att = 2, last = { 900803, 12 } },
-    Umbra = { class = "PRIEST", spec = "Shadow", role = "caster", att = 4, last = { 900802, 7 } },
-    Gloomz = { class = "WARLOCK", spec = "Destruction", role = "caster", att = 4, last = { 900203, 7 },
-        gold = { { 900203, L["Barrow Deeps, week 2"] } } },
+    Hexxa = { class = "WARLOCK", spec = "Affliction", slug = "affliction-warlock", role = "caster", att = 4, last = { 19108, 12 } },
+    Frostbyte = { class = "MAGE", spec = "Frost", slug = "frost-mage", role = "caster", att = 4, last = { 15063, 7 } },
+    Moonfyre = { class = "DRUID", spec = "Balance", slug = "balance-druid", role = "caster", att = 3, last = { 22403, 7 } },
+    Cinder = { class = "MAGE", spec = "Fire", slug = "fire-mage", role = "caster", att = 2, last = { 226936, 12 } },
+    Umbra = { class = "PRIEST", spec = "Shadow", slug = "shadow-priest", role = "caster", att = 4, last = { 22339, 7 } },
+    Gloomz = { class = "WARLOCK", spec = "Destruction", slug = "destruction-warlock", role = "caster", att = 4, last = { 272438, 7 },
+        gold = { { 272438, L["Barrow Deeps, week 2"] } } },
 
-    Mendi = { class = "PRIEST", spec = "Holy", role = "healer", att = 4, last = { 900602, 14 } },
-    Totemz = { class = "SHAMAN", spec = "Restoration", role = "healer", att = 3, last = { 900502, 7 } },
-    Lightwell = { class = "PALADIN", spec = "Holy", role = "healer", att = 4, last = { 900201, 14 } },
-    Bloomz = { class = "DRUID", spec = "Restoration", role = "healer", att = 4, last = { 900501, 7 },
-        gold = { { 900501, L["Barrow Deeps, week 2"] } } },
-    Dawnmend = { class = "PALADIN", spec = "Holy", role = "healer", att = 2 },
+    Mendi = { class = "PRIEST", spec = "Holy", slug = "holy-priest", role = "healer", att = 4, last = { 226946, 14 } },
+    Totemz = { class = "SHAMAN", spec = "Restoration", slug = "restoration-shaman", role = "healer", att = 3, last = { 226952, 7 } },
+    Lightwell = { class = "PALADIN", spec = "Holy", slug = "holy-paladin", role = "healer", att = 4, last = { 226945, 14 } },
+    Bloomz = { class = "DRUID", spec = "Restoration", slug = "restoration-druid", role = "healer", att = 4, last = { 13360, 7 },
+        gold = { { 13360, L["Barrow Deeps, week 2"] } } },
+    Dawnmend = { class = "PALADIN", spec = "Holy", slug = "holy-paladin", role = "healer", att = 2 },
 }
 D.raids = 4
 D.tonightLabel = L["Week 3, Tuesday"]
@@ -66,9 +66,9 @@ D.lists = {
 
 -- what each raider marked as the gold items they're going for
 D.wants = {
-    Shivv = { 900101 }, Vexx = { 900101, 900801 }, Kragg = { 900801 }, Bladewyn = { 900801 },
-    Arrowyn = { 900701 }, Brakk = { 900301 }, Hexxa = { 900203 }, Frostbyte = { 900203 }, Umbra = { 900203 },
-    Mendi = { 900601, 900501 }, Totemz = { 900601 }, Lightwell = { 900601 },
+    Shivv = { 12590 }, Vexx = { 12590, 6622 }, Kragg = { 6622 }, Bladewyn = { 6622 },
+    Arrowyn = { 13023 }, Brakk = { 19321 }, Hexxa = { 272438 }, Frostbyte = { 272438 }, Umbra = { 272438 },
+    Mendi = { 18371, 13360 }, Totemz = { 18371 }, Lightwell = { 18371 },
 }
 
 ---------------------------------------------------------------------------
@@ -77,63 +77,62 @@ D.wants = {
 ---------------------------------------------------------------------------
 local I = "Interface\\Icons\\"
 D.items = {
-    [900101] = { name = "Matriarch's Venom Fang", slot = L["Dagger"], icon = I .. "INV_Weapon_ShortBlade_25", star = "GOLD", role = "phys", seen = 2 },
-    [900102] = { name = "Chitin-Laced Gloves", slot = L["Mail hands"], icon = I .. "INV_Gauntlets_19", star = "NONE", role = "phys", seen = 2 },
-    [900103] = { name = "Deepscar Pendant", slot = L["Neck"], icon = I .. "INV_Jewelry_Necklace_07", star = "SILVER", role = "caster", seen = 2 },
+    [12590] = { name = "Felstriker", slot = L["Weapon"], icon = I .. "inv_weapon_shortblade_25", q = 4, star = "GOLD", role = "phys", seen = 2 },
+    [15063] = { name = "Devilsaur Gauntlets", slot = L["Hands"], icon = I .. "inv_gauntlets_26", q = 3, star = "NONE", role = "phys", seen = 2 },
+    [22403] = { name = "Nacreous Shell Necklace", slot = L["Neck"], icon = I .. "inv_jewelry_necklace_10", q = 3, star = "SILVER", role = "caster", seen = 2 },
 
-    [900201] = { name = "Dreadspinner's Silk Robe", slot = L["Cloth chest"], icon = I .. "INV_Chest_Cloth_05", star = "SILVER", role = "healer", seen = 2 },
-    [900202] = { name = "Webwoven Cloak", slot = L["Back"], icon = I .. "INV_Misc_Cape_18", star = "NONE", role = "phys", seen = 2 },
-    [900203] = { name = "Khalith's Eye", slot = L["Trinket"], icon = I .. "INV_Misc_Gem_Pearl_04", star = "GOLD", role = "caster", seen = 1 },
+    [226945] = { name = "Virtuous Robe", slot = L["Chest"], icon = I .. "inv_chest_cloth_11", q = 4, star = "SILVER", role = "healer", seen = 2 },
+    [13340] = { name = "Cape of the Black Baron", slot = L["Back"], icon = I .. "inv_misc_cape_20", q = 3, star = "NONE", role = "phys", seen = 2 },
+    [272438] = { name = "Weakness Analyzer", slot = L["Trinket"], icon = I .. "inv_misc_blizzcon09_graphicscard", q = 3, star = "GOLD", role = "caster", seen = 1 },
 
-    [900301] = { name = "Amethyst Bulwark", slot = L["Shield"], icon = I .. "INV_Shield_10", star = "GOLD", role = "tank", seen = 1 },
-    [900302] = { name = "Crystal-Shard Band", slot = L["Ring"], icon = I .. "INV_Jewelry_Ring_15", star = "SILVER", role = "phys", seen = 2 },
-    [900303] = { name = "Gem-Studded Girdle", slot = L["Plate waist"], icon = I .. "INV_Belt_13", star = "NONE", role = "tank", seen = 1 },
+    [19321] = { name = "The Immovable Object", slot = L["Off hand"], icon = I .. "spell_frost_chillingarmor", q = 4, star = "GOLD", role = "tank", seen = 1 },
+    [19325] = { name = "Don Julio's Band", slot = L["Ring"], icon = I .. "inv_jewelry_ring_35", q = 4, star = "SILVER", role = "phys", seen = 2 },
+    [13142] = { name = "Brigam Girdle", slot = L["Waist"], icon = I .. "inv_belt_33", q = 3, star = "NONE", role = "tank", seen = 1 },
 
-    [900401] = { name = "Twinbound Bracers", slot = L["Leather wrist"], icon = I .. "INV_Bracer_07", star = "NONE", role = "phys", seen = 2 },
-    [900402] = { name = "Ravus's Warhelm", slot = L["Plate head"], icon = I .. "INV_Helmet_08", star = "NONE", role = "phys", seen = 1 },
-    [900403] = { name = "Darlissa's Lament", slot = L["Wand"], icon = I .. "INV_Wand_07", star = "SILVER", role = "caster", seen = 1 },
+    [226830] = { name = "Darkmantle Bracers", slot = L["Wrist"], icon = I .. "inv_bracer_07", q = 3, star = "NONE", role = "phys", seen = 2 },
+    [226829] = { name = "Darkmantle Cap", slot = L["Head"], icon = I .. "inv_helmet_41", q = 4, star = "NONE", role = "phys", seen = 1 },
+    [19108] = { name = "Wand of Biting Cold", slot = L["Ranged"], icon = I .. "inv_wand_01", q = 3, star = "SILVER", role = "caster", seen = 1 },
 
-    [900501] = { name = "Tangleclaw Greatstaff", slot = L["Staff"], icon = I .. "INV_Staff_13", star = "GOLD", role = "healer", seen = 1 },
-    [900502] = { name = "Rootbound Boots", slot = L["Leather feet"], icon = I .. "INV_Boots_05", star = "NONE", role = "healer", seen = 2 },
+    [13360] = { name = "Gift of the Elven Magi", slot = L["Weapon"], icon = I .. "inv_weapon_shortblade_15", q = 3, star = "GOLD", role = "healer", seen = 1 },
+    [226952] = { name = "Virtuous Sandals", slot = L["Feet"], icon = I .. "inv_boots_05", q = 4, star = "NONE", role = "healer", seen = 2 },
 
-    [900601] = { name = "Tear of the Warden", slot = L["Trinket"], icon = I .. "INV_Misc_Gem_Sapphire_02", star = "GOLD", role = "healer", seen = 0 },
-    [900602] = { name = "Sorrowmend Leggings", slot = L["Cloth legs"], icon = I .. "INV_Pants_Cloth_05", star = "SILVER", role = "healer", seen = 1 },
+    [18371] = { name = "Mindtap Talisman", slot = L["Trinket"], icon = I .. "inv_battery_02", q = 3, star = "GOLD", role = "healer", seen = 0 },
+    [226946] = { name = "Virtuous Skirt", slot = L["Legs"], icon = I .. "inv_pants_08", q = 3, star = "SILVER", role = "healer", seen = 1 },
 
-    [900701] = { name = "Songwood Longbow", slot = L["Bow"], icon = I .. "INV_Weapon_Bow_08", star = "GOLD", role = "phys", seen = 1, from = "import" },
-    [900702] = { name = "Songwood Shoulderguards", slot = L["Mail shoulder"], icon = I .. "INV_Shoulder_25", star = "NONE", role = "phys", seen = 1 },
+    [13023] = { name = "Eaglehorn Long Bow", slot = L["Ranged"], icon = I .. "inv_weapon_bow_11", q = 3, star = "GOLD", role = "phys", seen = 1, from = "import" },
+    [226826] = { name = "Darkmantle Spaulders", slot = L["Shoulder"], icon = I .. "inv_shoulder_07", q = 3, star = "NONE", role = "phys", seen = 1 },
 
-    [900801] = { name = "Blade of the Warden's Prison", slot = L["One-hand sword"], icon = I .. "INV_Sword_39", star = "GOLD", role = "phys", seen = 1 },
-    [900802] = { name = "Darkhallow Signet", slot = L["Ring"], icon = I .. "INV_Jewelry_Ring_36", star = "SILVER", role = "caster", seen = 1 },
-    [900803] = { name = "Darkhallow Mantle", slot = L["Cloth shoulder"], icon = I .. "INV_Shoulder_02", star = "NONE", role = "caster", seen = 2 },
+    [6622] = { name = "Sword of Zeal", slot = L["Weapon"], icon = I .. "inv_sword_39", q = 3, star = "GOLD", role = "phys", seen = 1 },
+    [22339] = { name = "Rune Band of Wizardry", slot = L["Ring"], icon = I .. "inv_jewelry_ring_35", q = 3, star = "SILVER", role = "caster", seen = 1 },
+    [226936] = { name = "Sorcerer's Mantle", slot = L["Shoulder"], icon = I .. "inv_shoulder_23", q = 3, star = "NONE", role = "caster", seen = 2 },
 
     -- Hyjal Summit and Onyxia: only what another guild shared so far (an import)
-    [910101] = { name = "Bough of the World Tree", slot = L["Staff"], icon = I .. "INV_Staff_20", star = "GOLD", role = "healer", seen = 1, from = "import" },
-    [910102] = { name = "Ancient Sentinel's Greaves", slot = L["Plate legs"], icon = I .. "INV_Pants_Plate_17", star = "NONE", role = "tank", seen = 1, from = "import" },
-    [910103] = { name = "Moonwell Circlet", slot = L["Cloth head"], icon = I .. "INV_Helmet_29", star = "SILVER", role = "caster", seen = 1, from = "import" },
-    [920101] = { name = "Scale of the Brood Mother", slot = L["Back"], icon = I .. "INV_Misc_Cape_20", star = "GOLD", role = "phys", seen = 1, from = "import" },
-    [920102] = { name = "Broodmother's Talon", slot = L["Fist weapon"], icon = I .. "INV_Gauntlets_04", star = "SILVER", role = "phys", seen = 1, from = "import" },
+    [272681] = { name = "Premier High Warlord's Battle Mace", slot = L["Weapon"], icon = I .. "inv_hammer_02", q = 4, star = "GOLD", role = "healer", seen = 1, from = "import" },
+    [226868] = { name = "Legguards of Heroism", slot = L["Legs"], icon = I .. "inv_pants_04", q = 3, star = "NONE", role = "tank", seen = 1, from = "import" },
+    [226935] = { name = "Sorcerer's Crown", slot = L["Head"], icon = I .. "inv_crown_02", q = 4, star = "SILVER", role = "caster", seen = 1, from = "import" },
+    [20068] = { name = "Deathguard's Cloak", slot = L["Back"], icon = I .. "inv_misc_cape_02", q = 4, star = "GOLD", role = "phys", seen = 1, from = "import" },
+    [272839] = { name = "Premier Grand Marshal's Handaxe", slot = L["Weapon"], icon = I .. "inv_axe_24", q = 4, star = "SILVER", role = "phys", seen = 1, from = "import" },
 }
-for _, it in pairs(D.items) do it.q = it.q or 4 end
 
 -- the loot table, raid by raid: bosses and their items
 D.raidOrder = { "bd", "hyjal", "ony" }
 D.raidInfo = {
     bd = { name = L["Barrow Deeps"], size = 10, bosses = {
-        { L["Deepscar Matriarch"], { 900101, 900102, 900103 } },
-        { L["Khalith the Dreadspinner"], { 900201, 900202, 900203 } },
-        { L["Amethrax"], { 900301, 900302, 900303 } },
-        { L["Ravus and Darlissa"], { 900401, 900402, 900403 } },
-        { L["Elder Tangleclaw"], { 900501, 900502 } },
-        { L["Well of Sorrow"], { 900601, 900602 } },
-        { L["Del'lynar Songwood"], { 900701, 900702 } },
-        { L["Sonya Darkhallow"], { 900801, 900802, 900803 } },
+        { L["Deepscar Matriarch"], { 12590, 15063, 22403 } },
+        { L["Khalith the Dreadspinner"], { 226945, 13340, 272438 } },
+        { L["Amethrax"], { 19321, 19325, 13142 } },
+        { L["Ravus and Darlissa"], { 226830, 226829, 19108 } },
+        { L["Elder Tangleclaw"], { 13360, 226952 } },
+        { L["Well of Sorrow"], { 18371, 226946 } },
+        { L["Del'lynar Songwood"], { 13023, 226826 } },
+        { L["Sonya Darkhallow"], { 6622, 22339, 226936 } },
     } },
     hyjal = { name = L["Hyjal Summit"], size = 20, bosses = {
-        { L["First boss (name from the import)"], { 910101, 910102 } },
-        { L["Second boss (name from the import)"], { 910103 } },
+        { L["First boss (name from the import)"], { 272681, 226868 } },
+        { L["Second boss (name from the import)"], { 226935 } },
     } },
     ony = { name = L["Onyxia's Lair"], size = 40, bosses = {
-        { L["Onyxia"], { 920101, 920102 } },
+        { L["Onyxia"], { 20068, 272839 } },
     } },
 }
 D.importedFrom = "<Nightfall>"
@@ -145,22 +144,22 @@ D.importedFrom = "<Nightfall>"
 D.tonight = {
     raid = "bd",
     bosses = {
-        { L["Deepscar Matriarch"], { 900101, 900102 } },
-        { L["Khalith the Dreadspinner"], { 900203, 900201, 900202 } },
-        { L["Amethrax"], { 900301, 900302, 900303 } },
+        { L["Deepscar Matriarch"], { 12590, 15063 } },
+        { L["Khalith the Dreadspinner"], { 272438, 226945, 13340 } },
+        { L["Amethrax"], { 19321, 19325, 13142 } },
     },
     rolls = {
-        [900101] = { { "Shivv", "MS", 64 }, { "Vexx", "MS", 41 }, { "Kragg", "OS", 97 } },
-        [900102] = { { "Arrowyn", "MS", 77 }, { "Stormfist", "MS", 83 }, { "Gutsnare", "OS", 12 } },
-        [900203] = { { "Frostbyte", "MS", 22 }, { "Hexxa", "MS", 58 }, { "Umbra", "MS", 90 } },
-        [900201] = { { "Mendi", "MS", 55 }, { "Cinder", "MS", 31 }, { "Umbra", "OS", 99 } },
-        [900202] = { { "Vexx", "MS", 12 }, { "Arrowyn", "MS", 67 }, { "Kragg", "OS", 80 } },
-        [900301] = { { "Brakk", "MS", 46 } },
-        [900302] = { { "Vexx", "MS", 72 }, { "Kragg", "MS", 88 }, { "Arrowyn", "OS", 95 } },
-        [900303] = { { "Brakk", "MS", 40 }, { "Bladewyn", "OS", 91 } },
+        [12590] = { { "Shivv", "MS", 64 }, { "Vexx", "MS", 41 }, { "Kragg", "OS", 97 } },
+        [15063] = { { "Arrowyn", "MS", 77 }, { "Stormfist", "MS", 83 }, { "Gutsnare", "OS", 12 } },
+        [272438] = { { "Frostbyte", "MS", 22 }, { "Hexxa", "MS", 58 }, { "Umbra", "MS", 90 } },
+        [226945] = { { "Mendi", "MS", 55 }, { "Cinder", "MS", 31 }, { "Umbra", "OS", 99 } },
+        [13340] = { { "Vexx", "MS", 12 }, { "Arrowyn", "MS", 67 }, { "Kragg", "OS", 80 } },
+        [19321] = { { "Brakk", "MS", 46 } },
+        [19325] = { { "Vexx", "MS", 72 }, { "Kragg", "MS", 88 }, { "Arrowyn", "OS", 95 } },
+        [13142] = { { "Brakk", "MS", 40 }, { "Bladewyn", "OS", 91 } },
     },
     -- what "you" (Vexx) already picked
-    mine = { [900101] = "MS", [900202] = "MS", [900302] = "MS" },
+    mine = { [12590] = "MS", [13340] = "MS", [19325] = "MS" },
 }
 
 ---------------------------------------------------------------------------
@@ -168,20 +167,20 @@ D.tonight = {
 ---------------------------------------------------------------------------
 local function H(when, raid, boss, id, who, how) return { when = when, raid = raid, boss = boss, id = id, who = who, how = how } end
 D.history = {
-    H(L["Wk 2 · Tue"], "bd", L["Sonya Darkhallow"], 900801, "Gutsnare", L["Gold list: #1 of those who wanted it"]),
-    H(L["Wk 2 · Tue"], "bd", L["Sonya Darkhallow"], 900802, "Umbra", L["Silver: roll 88"]),
-    H(L["Wk 2 · Tue"], "bd", L["Elder Tangleclaw"], 900501, "Bloomz", L["Gold list: #1 of those who wanted it"]),
-    H(L["Wk 2 · Tue"], "bd", L["Elder Tangleclaw"], 900502, "Totemz", L["Main spec roll 71"]),
-    H(L["Wk 2 · Tue"], "bd", L["Khalith the Dreadspinner"], 900203, "Gloomz", L["Officer: Hexxa passed it to him"]),
-    H(L["Wk 2 · Tue"], "bd", L["Khalith the Dreadspinner"], 900202, "Arrowyn", L["Main spec roll 67"]),
-    H(L["Wk 2 · Tue"], "bd", L["Deepscar Matriarch"], 900103, "Moonfyre", L["Silver: roll 64"]),
-    H(L["Wk 2 · Tue"], "bd", L["Deepscar Matriarch"], 900102, "Frostbyte", L["Off spec roll 40, nobody needed it"]),
-    H(L["Wk 1 · Thu"], "bd", L["Sonya Darkhallow"], 900803, "Cinder", L["Main spec roll 93"]),
-    H(L["Wk 1 · Thu"], "bd", L["Ravus and Darlissa"], 900402, "Bladewyn", L["Main spec roll 55"]),
-    H(L["Wk 1 · Thu"], "bd", L["Ravus and Darlissa"], 900401, "Vexx", L["Main spec roll 81"]),
-    H(L["Wk 1 · Thu"], "bd", L["Ravus and Darlissa"], 900403, "Hexxa", L["Main spec roll 76"]),
-    H(L["Wk 1 · Tue"], "bd", L["Well of Sorrow"], 900602, "Mendi", L["Main spec roll 62"]),
-    H(L["Wk 1 · Tue"], "bd", L["Amethrax"], 900302, "Brakk", L["Main spec roll 98"]),
-    H(L["Wk 1 · Tue"], "bd", L["Khalith the Dreadspinner"], 900201, "Lightwell", L["Main spec roll 84"]),
-    H(L["Wk 1 · Tue"], "bd", L["Deepscar Matriarch"], 900102, "Shivv", L["Main spec roll 49"]),
+    H(L["Wk 2 · Tue"], "bd", L["Sonya Darkhallow"], 6622, "Gutsnare", L["Gold list: #1 of those who wanted it"]),
+    H(L["Wk 2 · Tue"], "bd", L["Sonya Darkhallow"], 22339, "Umbra", L["Silver: roll 88"]),
+    H(L["Wk 2 · Tue"], "bd", L["Elder Tangleclaw"], 13360, "Bloomz", L["Gold list: #1 of those who wanted it"]),
+    H(L["Wk 2 · Tue"], "bd", L["Elder Tangleclaw"], 226952, "Totemz", L["Main spec roll 71"]),
+    H(L["Wk 2 · Tue"], "bd", L["Khalith the Dreadspinner"], 272438, "Gloomz", L["Officer: Hexxa passed it to him"]),
+    H(L["Wk 2 · Tue"], "bd", L["Khalith the Dreadspinner"], 13340, "Arrowyn", L["Main spec roll 67"]),
+    H(L["Wk 2 · Tue"], "bd", L["Deepscar Matriarch"], 22403, "Moonfyre", L["Silver: roll 64"]),
+    H(L["Wk 2 · Tue"], "bd", L["Deepscar Matriarch"], 15063, "Frostbyte", L["Off spec roll 40, nobody needed it"]),
+    H(L["Wk 1 · Thu"], "bd", L["Sonya Darkhallow"], 226936, "Cinder", L["Main spec roll 93"]),
+    H(L["Wk 1 · Thu"], "bd", L["Ravus and Darlissa"], 226829, "Bladewyn", L["Main spec roll 55"]),
+    H(L["Wk 1 · Thu"], "bd", L["Ravus and Darlissa"], 226830, "Vexx", L["Main spec roll 81"]),
+    H(L["Wk 1 · Thu"], "bd", L["Ravus and Darlissa"], 19108, "Hexxa", L["Main spec roll 76"]),
+    H(L["Wk 1 · Tue"], "bd", L["Well of Sorrow"], 226946, "Mendi", L["Main spec roll 62"]),
+    H(L["Wk 1 · Tue"], "bd", L["Amethrax"], 19325, "Brakk", L["Main spec roll 98"]),
+    H(L["Wk 1 · Tue"], "bd", L["Khalith the Dreadspinner"], 226945, "Lightwell", L["Main spec roll 84"]),
+    H(L["Wk 1 · Tue"], "bd", L["Deepscar Matriarch"], 15063, "Shivv", L["Main spec roll 49"]),
 }

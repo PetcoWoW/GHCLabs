@@ -23,7 +23,9 @@ Roster.Short = Short
 local function MyHello()
     local _, class = UnitClass("player")
     -- the last field: how fresh our copy of the officers' settings is (Live/Share.lua), so an officer can catch us up
-    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0) }, "\t")
+    -- v0.5: your spec (the one you picked on BiS, or your class's usual one), so officers' copies place you
+    local spec = FT.Team and FT.Team.MySpec() or ""
+    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0), spec or "" }, "\t")
 end
 
 -- say hello on a channel, at most once a minute there
@@ -35,7 +37,10 @@ function Roster.Hello(channel, force)
 end
 
 -- write someone down (or update them)
-function Roster.Note(name, class, level, ver, how)
+-- heard from this session (their copy is running right now)
+function Roster.Heard(name) return seenThisSession[Short(name)] or Short(name) == UnitName("player") end
+
+function Roster.Note(name, class, level, ver, how, spec)
     if not (FT.db and name) then return end
     local short = Short(name)
     local r = FT.db.roster[short] or { first = time() }
@@ -44,6 +49,7 @@ function Roster.Note(name, class, level, ver, how)
     r.ver = ver or r.ver
     r.seen = time()
     r.how = how or r.how
+    if spec and spec ~= "" then r.spec = spec end
     FT.db.roster[short] = r
     FT.Fire("FT_ROSTER_CHANGED", short)
     return r
@@ -84,7 +90,7 @@ Roster.Newer = Newer
 Comm.On("H", function(f, sender, channel)
     local short = Short(sender)
     if not short or short == UnitName("player") then return end
-    Roster.Note(short, f[3], f[4], f[2], "addon")
+    Roster.Note(short, f[3], f[4], f[2], "addon", f[6])
     -- an older copy of the officers' settings: an officer online whispers what's newer (a little later, after the
     -- hello's own answer)
     if FT.Share and FT.Officers.IsMe() and (tonumber(f[5]) or 0) < FT.Share.Stamp() then
@@ -93,6 +99,7 @@ Comm.On("H", function(f, sender, channel)
     -- a newcomer: answer with our own hello, so they get us too
     if not seenThisSession[short] then
         seenThisSession[short] = true
+        FT.Fire("FT_NEWCOMER", short, channel)
         if channel == "GUILD" or channel == "RAID" then
             C_Timer.After(2 + math.random() * 6, function() Roster.Hello(channel) end)
         end
@@ -106,7 +113,7 @@ end)
 FT.On("PLAYER_LOGIN", function()
     -- yourself first
     local _, class = UnitClass("player")
-    Roster.Note(UnitName("player"), class, UnitLevel("player"), FT.VERSION, "me")
+    Roster.Note(UnitName("player"), class, UnitLevel("player"), FT.VERSION, "me", FT.Team and FT.Team.MySpec())
     C_Timer.After(8, function() Roster.Hello("GUILD", true) end)
 end)
 

@@ -62,9 +62,18 @@ LOOT_ROLL_WON = "%s won: %s"
 LOOT_ROLL_ALL_PASSED = "Everyone passed on: %s"
 LOOT_ROLL_NEED = "%s has selected Need for: %s"
 LOOT_ROLL_PASSED = "%s passed on: %s"
+LOOT_ITEM = "%s receives loot: %s."
+LOOT_ITEM_SELF = "You receive loot: %s."
+ERR_TRADE_COMPLETE = "Trade complete."
+mock.chat = {}
+function SendChatMessage(msg, channel) mock.chat[#mock.chat + 1] = { msg = msg, channel = channel } end
+mock.lootMethod = "group"
+C_PartyInfo = { GetLootMethod = function() return mock.lootMethod end }
+function UnitResistance(u, i) return 30, 120, 0, 0 end
 ''')
 look, text = os.environ.get('GHC_LOOK', 'classic'), os.environ.get('GHC_TEXT', '0')
-lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true } }' % (look, text))
+# the sample raid first (the live team takes over in the live part, below)
+lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true, sample = true } }' % (look, text))
 ns = lua.eval('{}')
 for f in toc:
     loader(open(os.path.join(root, f), encoding='utf-8').read(), f, ns)
@@ -122,19 +131,20 @@ local D = FT.Data
 for _, view in ipairs({ "raider", "officer" }) do
   step("view " .. view, function() role(view) end)
   if FT.Lab.Officer() ~= (view == "officer") then mock.err("officer", view .. ": officer tools are " .. tostring(FT.Lab.Officer())) end
-  for _, key in ipairs({ "home", "next", "raiders", "loot", "tonight", "table", "history", "bis", "settings" }) do
+  for _, key in ipairs({ "home", "next", "raiders", "loot", "tonight", "table", "history", "bis", "rules", "prep", "week", "settings" }) do
     step(view .. " page " .. key, function() FT.Show(key) end)
     check(view .. " " .. key, GHCLabsFrame)
   end
-  -- Tonight: both rules, every item, every answer
+  -- Tonight: every item, every answer
   local T = FT.Pages.tonight
-  for _, mode in ipairs({ "week1", "stars" }) do
-    step(view .. " mode " .. mode, function() FT.Show("tonight"); pick(T.mode, mode) end)
+  do
+    local mode = "stars"
+    step(view .. " tonight", function() FT.Show("tonight") end)
     for _, b in ipairs(D.tonight.bosses) do
       for _, id in ipairs(b[2]) do
         step(view .. " item " .. id, function() T.Select(id) end)
         check(view .. " " .. mode .. " item " .. id, GHCLabsFrame)
-        local gold = mode == "stars" and D.items[id].star == "GOLD"
+        local gold = D.items[id].star == "GOLD"
         local shown = {}
         for k, btn in pairs(T.R.btns) do if btn:IsShown() then shown[#shown + 1] = k end end
         if gold and #shown ~= 2 then mock.err("answers " .. id, "a gold item shows " .. #shown .. " buttons") end
@@ -148,7 +158,7 @@ for _, view in ipairs({ "raider", "officer" }) do
   local sorted = FT.Lab.SortRolls({ { "a", "OS", 99 }, { "b", "MS", 2 }, { "c", "PASS", 100 } })
   if sorted[1][1] ~= "b" or #sorted ~= 2 then mock.err("rolls", "off spec or a pass beat main spec") end
   -- a gold item goes to the highest marked raider on its list
-  local order = FT.Lab.GoldOrder(900101)
+  local order = FT.Lab.GoldOrder(12590)
   if order[1].who ~= "Shivv" then mock.err("gold order", "Matriarch's Venom Fang should go to Shivv, got " .. tostring(order[1].who)) end
   -- Who's next: every raid and filter; Raiders: both views
   for _, k in ipairs(D.raidOrder) do
@@ -157,10 +167,14 @@ for _, view in ipairs({ "raider", "officer" }) do
       check(view .. " next " .. k .. " " .. f, GHCLabsFrame)
     end
   end
-  for _, v in ipairs({ "lists", "everyone" }) do
+  for _, v in ipairs({ "lists", "everyone", "prep", "week" }) do
     step(view .. " raiders " .. v, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, v) end)
     check(view .. " raiders " .. v, GHCLabsFrame)
   end
+  -- the star tooltip, the rules
+  step(view .. " star tip", function() FT.Lab.StarTip(GHCLabsFrame, "GOLD"); FT.Lab.StarTip(GHCLabsFrame, "SILVER") end)
+  step(view .. " rules", function() FT.Show("rules") end)
+  check(view .. " rules", GHCLabsFrame)
   -- Loot: its three parts
   for _, v in ipairs({ "tonight", "table", "history" }) do
     step(view .. " loot " .. v, function() FT.Show("loot"); pick(FT.Pages.loot.seg, v) end)
@@ -215,9 +229,9 @@ step("bis try it on", function() FT.Pages.bis.try.onClick(FT.Pages.bis.try); FT.
 step("bis shift-click", function() mock.mod = true; FT.Pages.bis.list.opts.onClick(FT.Pages.bis.list.items[1]); mock.mod = false end)
 -- officer actions: give, give to someone else, a star change, a BiS change, a history fix
 step("officer", function() role("officer") end)
-step("give", function() FT.Show("tonight"); FT.Pages.tonight.Select(900302); FT.Pages.tonight.Give() end)
+step("give", function() FT.Show("tonight"); FT.Pages.tonight.Select(19325); FT.Pages.tonight.Give() end)
 check("given", GHCLabsFrame)
-step("give other", function() FT.Pages.tonight.Select(900303); FT.Pages.tonight.GiveOther() end)
+step("give other", function() FT.Pages.tonight.Select(13142); FT.Pages.tonight.GiveOther() end)
 check("give other popup", GHCLabsConfirm)
 step("give other ok", function() GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok) end)
 check("given other", GHCLabsFrame)
@@ -240,9 +254,9 @@ step("whos next order", function()
 end)
 step("star cycle", function()
   FT.Show("table"); pick(FT.Pages.table.seg, "bd")
-  local before = D.items[900101].star
-  FT.Pages.table.list.opts.onClick({ id = 900101 })
-  if D.items[900101].star == before then mock.err("star", "an officer's click didn't change the star") end
+  local before = D.items[12590].star
+  FT.Pages.table.list.opts.onClick({ id = 12590 })
+  if D.items[12590].star == before then mock.err("star", "an officer's click didn't change the star") end
 end)
 step("export", function() FT.Pages.table.export.onClick(FT.Pages.table.export) end)
 check("export box", GHCLabsCopy)
@@ -285,13 +299,13 @@ if not D.history[1].edited then mock.err("history", "the fix wasn't marked") end
 -- a raider can't change anything
 step("raider", function() role("raider") end)
 step("raider star", function()
-  local before = D.items[900102].star
-  FT.Pages.table.list.opts.onClick({ id = 900102 })
-  if D.items[900102].star ~= before then mock.err("raider", "a raider changed a star") end
+  local before = D.items[15063].star
+  FT.Pages.table.list.opts.onClick({ id = 15063 })
+  if D.items[15063].star ~= before then mock.err("raider", "a raider changed a star") end
 end)
 -- tooltips
 step("tips", function()
-  FT.Lab.ItemTip(GHCLabsFrame, 900101)
+  FT.Lab.ItemTip(GHCLabsFrame, 12590)
   for who in pairs(D.players) do FT.Lab.PlayerTip(GHCLabsFrame, who) end
 end)
 step("minimap as raider", function() GHCLabsMinimapButton:GetScript("OnClick")(GHCLabsMinimapButton, "RightButton") end)
@@ -391,7 +405,10 @@ for _, v in ipairs({ "raider", "officer" }) do
   check("live home " .. v, GHCLabsFrame)
   step("live history " .. v, function() FT.Show("history"); pick(FT.Pages.history.seg, "loot") end)
   check("live history " .. v, GHCLabsFrame)
-  if #FT.Pages.history.loot.list.items ~= 3 then mock.err("history", "live rows: " .. #FT.Pages.history.loot.list.items) end
+  local nrows = 0
+  for _, r in ipairs(FT.Pages.history.loot.list.items) do if r.live then nrows = nrows + 1 end end
+  if nrows ~= 3 then mock.err("history", "live rows: " .. nrows) end
+  if not FT.Pages.history.loot.list.items[1].head then mock.err("history", "no raid week line at the top") end
   step("live attendance " .. v, function() pick(FT.Pages.history.seg, "att") end)
   check("live attendance " .. v, GHCLabsFrame)
   if #FT.Pages.history.att.list.items ~= 10 then mock.err("attendance", "rows: " .. #FT.Pages.history.att.list.items) end
@@ -404,7 +421,7 @@ step("live tips", function()
 end)
 step("live fix", function()
   role("officer"); FT.Show("history"); pick(FT.Pages.history.seg, "loot")
-  FT.Pages.history.loot.list.opts.onClick(FT.Pages.history.loot.list.items[2])
+  FT.Pages.history.loot.list.opts.onClick(FT.Pages.history.loot.list.items[3])
   GHCLabsConfirm.input:SetText("Vexx"); GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok)
 end)
 if FT.Loot.Drops()[2].winner ~= "Vexx" then mock.err("fix", "a live fix didn't take") end
@@ -450,12 +467,174 @@ step("tooltip line", function()
   if mock.tdp then
     GameTooltip:SetOwner(GHCLabsFrame, "ANCHOR_RIGHT")
     mock.tdp(GameTooltip, { id = 18832 })
-    mock.tdp(GameTooltip, { id = 900103 })
+    mock.tdp(GameTooltip, { id = 22403 })
     mock.tdp(GameTooltip, { id = 1 })
   else
     mock.err("tooltip", "no tooltip hook was added")
   end
 end)
+-- The live team: the sample goes, the real lists, wishlists, loot call, mistakes, trades, prep, practice
+step("team: live", function()
+  role("officer")
+  mock.run(30)
+  FT.S.sample = nil
+  FT.Team.Dirty(); FT.Team.Sync(true)
+end)
+if not D.live then mock.err("team", "the live team didn't take over") end
+if not FT.Team.RoleOf("Jay") then mock.err("team", "you weren't put on a list") end
+if FT.Team.RoleOf("Kragg") ~= "phys" then mock.err("team", "Kragg (warrior) isn't on Physical DPS: " .. tostring(FT.Team.RoleOf("Kragg"))) end
+if FT.Team.RoleOf("Newbie") then mock.err("team", "someone outside the guild was put on a list") end
+for _, key in ipairs({ "home", "next", "raiders", "lists", "prep", "week", "loot", "tonight", "table", "history", "bis", "rules" }) do
+  step("live team page " .. key, function() FT.Show(key) end)
+  check("live team " .. key, GHCLabsFrame)
+end
+step("team: a raider's list from a raider is ignored", function()
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "L\t" .. (mock.now + 999) .. "\tphys\t1\t1\tShivv,Kragg", "GUILD", "Shivv-Doomhowl")
+  if FT.Team.LiveList("phys")[1] == "Shivv" and FT.Team.LiveList("phys")[2] == "Kragg" then mock.err("lists", "a raider reordered a list") end
+end)
+step("team: an officer's list in two parts", function()
+  local ts = mock.now + 1000
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "L\t" .. ts .. "\ttank\t1\t2\tBrakk", "GUILD", "Kragg-Doomhowl")
+  if FT.Team.LiveList("tank")[1] == "Brakk" then mock.err("lists", "half a list was taken") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "L\t" .. ts .. "\ttank\t2\t2\tBarkhide", "GUILD", "Kragg-Doomhowl")
+  local t = FT.Team.LiveList("tank")
+  if not (t[1] == "Brakk" and t[2] == "Barkhide") then mock.err("lists", "an officer's two-part list wasn't taken") end
+end)
+step("team: wishlists", function()
+  local before = #mock.sent
+  FT.Team.ToggleWant(18832)
+  mock.run(5)
+  local sent
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^W\t") and mock.sent[i].channel == "GUILD" then sent = true end end
+  if not sent then mock.err("wants", "your wishlist wasn't sent") end
+  for i, who in ipairs({ "Kragg-Doomhowl", "Shivv-Doomhowl", "Mendi-Doomhowl" }) do
+    mock.fire("CHAT_MSG_ADDON", "GHCLabs", "W\t" .. (mock.now + i) .. "\t1\t1\t19019,7078", "GUILD", who)
+  end
+  if not FT.Team.IsWanted("Kragg", 19019) then mock.err("wants", "Kragg's wishlist wasn't taken") end
+end)
+step("team: who's next live", function() FT.Show("next"); pick(FT.Pages.next.raid, "bd"); pick(FT.Pages.next.filter, "all") end)
+check("team next", GHCLabsFrame)
+if #FT.Pages.next.items == 0 then mock.err("next", "no live cards") end
+local order = FT.Lab.GoldOrder(19019)
+if not (order[1] and order[1].who == "Kragg") then mock.err("next", "19019 should go to Kragg first, got " .. tostring(order[1] and order[1].who)) end
+if FT.Lab.BiSTag("Jay", 12590) == nil then mock.err("bis tag", "no tag function") end
+step("team: suggestions", function()
+  FT.Show("table"); pick(FT.Pages.table.seg, "live")
+  if not FT.Pages.table.accept:IsShown() then mock.err("suggest", "no suggested stars for an item three raiders want") end
+  FT.Pages.table.accept.onClick(FT.Pages.table.accept)
+  if FT.Share.Star(7078) ~= "GOLD" then mock.err("suggest", "the suggested star wasn't set: " .. tostring(FT.Share.Star(7078))) end
+end)
+check("team suggestions", GHCLabsFrame)
+step("team: the loot call", function()
+  mock.chat = {}
+  local link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
+  mock.rolls[21] = { link = link }
+  mock.fire("START_LOOT_ROLL", 21, 60)
+  mock.run(2)
+  local said
+  for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find("Kragg needs") then said = true end end
+  if not said then mock.err("loot call", "no raid line for a gold item: " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
+  -- the wrong raider wins it: the mistake line
+  mock.lootInfo = { [5] = { itemHyperlink = link, rollInfos = { { playerName = "Shivv", playerClass = "WARRIOR", state = 0, roll = 50, isWinner = true } }, winner = { playerName = "Shivv" } } }
+  mock.fire("LOOT_HISTORY_UPDATE_DROP", 3002, 5)
+  mock.run(2)
+  local asked
+  for _, c in ipairs(mock.chat) do if c.msg:find("please trade it to Kragg") then asked = true end end
+  if not asked then mock.err("mistake", "no trade line for a gold item that went to the wrong raider") end
+end)
+local placeBefore = select(2, FT.Team.RoleOf("Kragg"))
+step("team: the trade fixes it", function()
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "X\t" .. mock.now .. "\t19019\tKragg", "RAID", "Shivv-Doomhowl")
+  mock.run(2)
+end)
+do
+  local d
+  for _, x in ipairs(FT.Loot.Drops()) do if x.itemID == 19019 and x.key:find("3002") then d = x end end
+  if not (d and d.winner == "Kragg" and not d.mistake) then mock.err("trade", "the trade didn't fix the winner: " .. tostring(d and d.winner)) end
+  local role, place = FT.Team.RoleOf("Kragg")
+  if place ~= #FT.Team.LiveList(role) then mock.err("trade", "Kragg didn't drop to the bottom (" .. tostring(place) .. " of " .. #FT.Team.LiveList(role) .. ")") end
+end
+step("team: the week", function() FT.Show("week") end)
+check("team week", GHCLabsFrame)
+step("team: tonight live", function() FT.Show("tonight") end)
+check("team tonight", GHCLabsFrame)
+step("team: give live", function() mock.chat = {}; FT.Pages.tonight.Select(19019); FT.Pages.tonight.Give() end)
+-- the star on the game's roll window
+step("team: roll window star", function()
+  GroupLootFrame1 = CreateFrame("Frame", "GroupLootFrame1", UIParent)
+  GroupLootFrame1.IconFrame = CreateFrame("Frame", nil, GroupLootFrame1)
+  GroupLootFrame1.rollID = 22
+  mock.rolls[22] = { link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" }
+  mock.fire("START_LOOT_ROLL", 22, 60)
+  mock.run(1)
+  if not (GroupLootFrame1.ghcStar and GroupLootFrame1.ghcStar:IsShown()) then mock.err("roll star", "no star on the roll window") end
+end)
+-- master loot
+step("team: master loot", function()
+  mock.lootMethod = "master"
+  local n = #FT.Loot.Drops()
+  mock.fire("CHAT_MSG_LOOT", "Kragg receives loot: |cffa335ee|Hitem:12590::::::::60:::::|h[Felstriker]|h|r.")
+  mock.lootMethod = "group"
+  local d = FT.Loot.Drops()[#FT.Loot.Drops()]
+  if #FT.Loot.Drops() ~= n + 1 or d.winner ~= "Kragg" or d.how ~= "master" then mock.err("master loot", "the master looter's handout wasn't read") end
+end)
+-- raid drops only; practice mode lets the rest in, marked
+step("team: no raid, no record", function()
+  mock.inRaid = false
+  local n = #FT.Loot.AllDrops()
+  local link = "|cff0070dd|Hitem:18833::::::::60:::::|h[Something]|h|r"
+  mock.rolls[30] = { link = link }
+  mock.fire("START_LOOT_ROLL", 30, 60)
+  mock.fire("LOOT_HISTORY_UPDATE_DROP", 3003, 9)
+  if #FT.Loot.AllDrops() ~= n then mock.err("raid only", "a drop outside a raid was recorded") end
+  FT.Practice.Set(true)
+  mock.lootInfo = { [9] = { itemHyperlink = link, rollInfos = {}, winner = { playerName = "Jay" } } }
+  mock.fire("LOOT_HISTORY_UPDATE_DROP", 3003, 9)
+  local last = FT.Loot.AllDrops()[#FT.Loot.AllDrops()]
+  if not (last and last.practice and last.itemID == 18833) then mock.err("practice", "practice mode didn't record the drop as practice") end
+  FT.Practice.Set(false)
+end)
+step("team: practice drop", function()
+  local n = #FT.Loot.Drops()
+  local d = FT.Practice.Drop()
+  if not (d and d.practice) then mock.err("practice", "no practice drop") end
+  if #FT.Loot.Drops() ~= n then mock.err("practice", "a practice drop counted as real") end
+end)
+check("practice night", GHCLabsFrame)
+step("team: clear practice", function() FT.Pages.tonight.clear.onClick(FT.Pages.tonight.clear) end)
+for _, d in ipairs(FT.Loot.AllDrops()) do if d.practice then mock.err("practice", "clear left a practice drop") break end end
+-- prep: the officers' resistance, your list, your status to the guild, someone else's
+step("team: prep", function()
+  FT.Show("prep")
+  local f = FT.Pages.raiders.prep
+  f.school:SetValue("fire"); f.target:SetText("150")
+  local before = #mock.sent
+  f.save.onClick(f.save)
+  mock.run(12)
+  local p, r
+  for i = before + 1, #mock.sent do
+    if mock.sent[i].text:find("^P\t") then p = true end
+    if mock.sent[i].text:find("^R\t") then r = true end
+  end
+  if not p then mock.err("prep", "the raid's resistance wasn't sent") end
+  if not r then mock.err("prep", "your prep wasn't sent") end
+  local m = FT.Prep.Mine()
+  if not (m.resist and m.resist.target == 150) then mock.err("prep", "your list has no resistance line") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "R\t" .. mock.now .. "\t" .. m.key .. "\t3\t7\t\t13512:1,13454:2", "GUILD", "Kragg-Doomhowl")
+  if not (FT.db.ready.Kragg and FT.db.ready.Kragg.done == 3) then mock.err("prep", "Kragg's prep wasn't kept") end
+end)
+step("team: prep page", function() FT.Show("prep") end)
+check("team prep", GHCLabsFrame)
+for _, v in ipairs({ "raider", "officer" }) do
+  step("team view " .. v, function() role(v) end)
+  for _, key in ipairs({ "home", "next", "lists", "prep", "tonight", "table", "history" }) do
+    step("team " .. v .. " " .. key, function() FT.Show(key) end)
+    check("team " .. v .. " " .. key, GHCLabsFrame)
+  end
+end
+step("team: settings", function() role("officer"); FT.Show("settings") end)
+check("team settings", GHCLabsFrame)
+
 -- The millisecond test (as Wolf's): what each click costs once its page is built, the middle of five runs.
 -- A click answers within 50 ms (it feels instant); picking an item or switching a list within 25.
 step("ms test", function()
@@ -472,11 +651,13 @@ step("ms test", function()
     if not ok then slow = slow + 1; print("MS OVER " .. name .. " failed: " .. tostring(ms)); return end
     if ms > budget then slow = slow + 1; print(string.format("MS OVER %s %.1f ms > %d", name, ms, budget)) end
   end
-  for _, key in ipairs({ "home", "next", "raiders", "loot", "bis", "settings" }) do
+  for _, key in ipairs({ "home", "next", "raiders", "loot", "bis", "rules", "settings" }) do
     Check("open page: " .. key, 50, function() FT.Show(key) end)
   end
-  Check("pick an item tonight", 25, function() FT.Show("tonight"); FT.Pages.tonight.Select(900203) end)
-  Check("switch the rules", 25, function() pick(FT.Pages.tonight.mode, "week1"); pick(FT.Pages.tonight.mode, "stars") end)
+  Check("pick an item tonight", 25, function() FT.Show("tonight"); FT.Pages.tonight.Select(272438) end)
+  Check("open page: rules", 50, function() FT.Show("rules") end)
+  Check("open prep", 50, function() FT.Show("prep") end)
+  Check("open the week", 50, function() FT.Show("week") end)
   Check("switch Who's next to gold", 25, function() FT.Show("next"); pick(FT.Pages.next.filter, "gold"); pick(FT.Pages.next.filter, "all") end)
   Check("switch a raid", 25, function() FT.Show("table"); pick(FT.Pages.table.seg, "hyjal") end)
   Check("officer tools off and on", 50, function() FT.SetView("raider"); FT.SetView("officer") end)

@@ -49,6 +49,14 @@ function Officers.Is(name)
     return r ~= nil and r < Officers.TOP_RANKS
 end
 
+-- in the guild at all, by the guild roster
+function Officers.InGuild(name)
+    local s = Short(name)
+    if s == UnitName("player") then return IsInGuild and IsInGuild() or false end
+    if ranks[s] == nil then ReadRoster() end
+    return ranks[s] ~= nil
+end
+
 -- online now, by the guild roster
 function Officers.Online(name)
     return Officers.online and Officers.online[Short(name)] or false

@@ -1,8 +1,9 @@
--- GHCLabs: Tonight (SAMPLE). The raid-night screen of the star system: tonight's drops on the left (by boss), the
--- chosen item on the right with its rule in one line, your answer, and who is in line for it. Week 1 rules: main
--- spec over off spec for everything. The star system: a gold item goes down its role's list, silver and the rest
--- are rolls. Stars show as the big gold or silver star, with a glow on the item's icon.
--- As an officer: a button to give it, and one to give it to someone else (asks why, and it's logged).
+-- GHCLabs: Tonight. The raid-night screen: tonight's drops on the left (by boss), the chosen item on the right
+-- with its rule in one line, your answer, and who is in line for it. A gold item goes down its role's list;
+-- silver and everything without a star are rolls, main spec over off spec. Stars show as the big gold or silver
+-- star, with a glow on the item's icon. Live drops as they happen; a practice drop (button at the top) shows the
+-- same over the sample book; the sample night otherwise.
+-- As an officer: a button to give it (the line goes to raid chat), and one to give it to someone else (asks why).
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local D, Lab = FT.Data, FT.Lab
@@ -14,17 +15,27 @@ local PAD = 14
 local LEFT_W = 380
 local selected
 local given = {}
-local rolls = {}   -- tonight's rolls, yours added as you answer
+local rolls = {}   -- tonight's rolls, yours added as you answer (on the sample night)
 local mine = {}
+local T, loadedT   -- the night shown, and the one rolls/mine were read from
 
-for id, list in pairs(D.tonight.rolls) do
-    rolls[id] = {}
-    for i, r in ipairs(list) do rolls[id][i] = { r[1], r[2], r[3] } end
+local function Item(id) return FT.Team.ItemInfo(id) or {} end
+
+-- read the night's rolls (again for a live night: they come in as people roll)
+local function Load()
+    T = FT.Team.Tonight()
+    if T == loadedT and not T.live then return end
+    loadedT = T
+    rolls, mine = {}, {}
+    for id, list in pairs(T.rolls or {}) do
+        rolls[id] = {}
+        for i, r in ipairs(list) do rolls[id][i] = { r[1], r[2], r[3] } end
+    end
+    for id, v in pairs(T.mine or {}) do mine[id] = v end
 end
-for id, v in pairs(D.tonight.mine) do mine[id] = v end
+P.Load = Load
 
-local function Stars() return FT.state.mode == "stars" end
-local function IsGoldList(id) return Stars() and D.items[id].star == "GOLD" end
+local function IsGoldList(id) return Item(id).star == "GOLD" end
 
 -- your own roll on an item: a fixed number per item (it's a mock-up)
 local function MyRoll(id) return 20 + (id * 7) % 79 end
@@ -37,26 +48,24 @@ local function SetMine(id, answer)
     if answer == "MS" or answer == "OS" then list[#list + 1] = { D.me, answer, MyRoll(id) } end
 end
 
-local function Wants(who, id)
-    for _, w in ipairs(D.wants[who] or {}) do if w == id then return true end end
-    return false
-end
-
-local function ToggleWant(id)
-    D.wants[D.me] = D.wants[D.me] or {}
-    local t = D.wants[D.me]
-    for i = #t, 1, -1 do
-        if t[i] == id then table.remove(t, i); return end
-    end
-    t[#t + 1] = id
-end
+local function Wants(who, id) return FT.Team.IsWanted(who, id) end
+local function ToggleWant(id) FT.Team.ToggleWant(id) end
 
 -- who gets it under the current rules: name, how
 local function Winner(id)
     if given[id] then return given[id].who, given[id].how end
+    -- a live drop the game already settled
+    local d = T and T.drops and T.drops[id]
+    if d and d.winner then
+        local how = d.how == "master" and L["given by the master looter"] or (d.tradedFrom and string.format(L["traded from %s"], d.tradedFrom)) or L["won the roll"]
+        for _, r in ipairs(d.rolls or {}) do
+            if r.name == d.winner and r.roll then how = string.format(r.state == "MS" and L["main spec roll %d"] or L["off spec roll %d"], r.roll) end
+        end
+        return d.winner, how, true
+    end
     if IsGoldList(id) then
         local order = Lab.GoldOrder(id)
-        if order[1] then return order[1].who, string.format(L["#%d on the %s list"], order[1].place, D.roleName[D.items[id].role]) end
+        if order[1] then return order[1].who, string.format(L["#%d on the %s list"], order[1].place, D.roleName[Item(id).role] or "") end
         return nil
     end
     local sorted = Lab.SortRolls(rolls[id])
@@ -71,7 +80,7 @@ end
 ---------------------------------------------------------------------------
 local function DropRows()
     local out = {}
-    for _, b in ipairs(D.tonight.bosses) do
+    for _, b in ipairs(T.bosses or {}) do
         out[#out + 1] = { head = b[1] }
         for _, id in ipairs(b[2]) do out[#out + 1] = { id = id } end
     end
@@ -116,15 +125,15 @@ local function BuildLeft(p)
                 row.head:SetText(string.upper(r.head))
                 return
             end
-            local it = D.items[r.id]
+            local it = Item(r.id)
             row.icon:SetItem(r.id)
             row.name:SetText(FT.ItemText(r.id))
-            local kind = Stars() and it.star or nil
+            local kind = it.star
             row.star:SetStar(kind)
             row.word:SetText(Lab.StarWord(kind))
             Lab.Glow(row.icon, kind)
-            local who = Winner(r.id)
-            if given[r.id] then
+            local who, _, done = Winner(r.id)
+            if given[r.id] or done then
                 row.sub:SetText(FT.C("up", L["Given to"]) .. " " .. FT.Name(who))
             elseif who then
                 row.sub:SetText(L["In line:"] .. " " .. FT.Name(who))
@@ -216,16 +225,16 @@ local function BuildRight(p)
     -- who is in line
     R.lineTitle = UI.Text(box, 12, "muted")
     R.rollList = MakeList(box, ROLL_COLS, function(row, r, idx)
-        row.cells.name:SetText(FT.Name(r[1]) .. (r[1] == D.me and FT.C("dim", "  " .. L["(you)"]) or ""))
+        row.cells.name:SetText(Lab.Who(r[1]) .. (r[1] == D.me and FT.C("dim", "  " .. L["(you)"]) or "") .. Lab.BiSTag(r[1], selected))
         row.cells.answer:Set(r[2])
         row.cells.roll:SetText(tostring(r[3]))
         local winner = idx == 1 and not given[selected]
         row.cells.result:SetText(winner and FT.C("up", L["Wins it"]) or "")
     end, function(row, r) Lab.PlayerTip(row, r[1]) end)
     R.goldList = MakeList(box, GOLD_COLS, function(row, r, idx)
-        local pl = D.players[r.who]
+        local pl = D.players[r.who] or {}
         row.cells.place:SetText("#" .. r.place)
-        row.cells.name:SetText(FT.Name(r.who) .. (r.who == D.me and FT.C("dim", "  " .. L["(you)"]) or ""))
+        row.cells.name:SetText(Lab.Who(r.who) .. (r.who == D.me and FT.C("dim", "  " .. L["(you)"]) or "") .. Lab.BiSTag(r.who, selected))
         local gold = pl.gold or {}
         row.cells.gold:SetText(#gold == 0 and FT.C("dim", L["none"]) or (FT.C("gold", #gold) .. "  " .. FT.ItemText(gold[1][1])))
         row.cells.last:SetText(pl.last and FT.Ago(pl.last[2]) or FT.C("dim", L["nothing yet"]))
@@ -255,7 +264,11 @@ function P.Give()
     local who, how = Winner(selected)
     if not who then return end
     given[selected] = { who = who, how = how }
-    FT.Print(string.format(L["%s given to %s (%s). In the real addon this line goes to raid chat."], FT.ItemText(selected), who, how))
+    local d = T.drops and T.drops[selected]
+    local link = d and d.link or ("[" .. (FT.Item(selected) or "?") .. "]")
+    local text = string.format(L["GHC: %s goes to %s (%s)."], link, who, how)
+    -- a real raid night: one line in raid chat; practice and the sample: only you see it
+    FT.Auto.Say(text, not (T.live and d and not d.practice))
     P.Show()
 end
 
@@ -278,13 +291,14 @@ end
 local function Layout()
     local R = P.R
     local id = selected
-    local it = D.items[id]
+    local it = Item(id)
     local gold = IsGoldList(id)
     local officer = Lab.Officer()
 
     -- the answer buttons: two for a gold item, three for a roll
     for _, b in pairs(R.btns) do b:Hide(); b:ClearAllPoints() end
-    local keys = gold and { "WANT", "NOWANT" } or { "MS", "OS", "PASS" }
+    local keys = gold and { "WANT", "NOWANT" } or ((T.live and not given[id]) and {} or { "MS", "OS", "PASS" })
+    if not gold and T.live then keys = { "WANT", "NOWANT" } end
     local prev
     for _, k in ipairs(keys) do
         local b = R.btns[k]
@@ -330,7 +344,7 @@ end
 
 function P.Select(id)
     selected = id
-    P.Show()
+    if P.drops then P.Show() end
 end
 
 function P.Build(p)
@@ -342,38 +356,73 @@ function P.Build(p)
     P.sample:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
     P.sub = UI.Text(p, 13, "muted")
     P.sub:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -6)
-    P.sub:SetText(L["A sample night, three bosses down: how loot night could look. Pick an item to see who's in line."])
-    P.mode = UI.Segmented(p, { { "week1", L["Week 1: main spec over off spec"] }, { "stars", L["Star system"] } }, function(v)
-        FT.state.mode = v
-        P.Show()
-    end, 24)
-    P.mode:SetPoint("TOPRIGHT", -PAD, -PAD)
-    local ml = UI.Text(p, 11, "dim", "RIGHT")
-    ml:SetPoint("RIGHT", P.mode, "LEFT", -8, 0)
-    ml:SetText(L["Rules"])
+    P.sub:SetPoint("RIGHT", -PAD, 0)
+    -- practice: a drop on your screen only, and practice mode (non-raid drops recorded, marked practice)
+    P.practice = UI.Button(p, L["Practice drop"], nil, 24, "default", function() FT.Practice.Drop() end)
+    P.practice:FitText(28)
+    P.practice:SetPoint("TOPRIGHT", -PAD, -PAD)
+    P.practice:SetScript("OnEnter", function(self) UI.TipText(self, L["Practice drop"], L["Drops a real item on your screen only, with made-up rolls: the loot call, who's in line and who it goes to, as on a raid night. Nothing is sent or saved for real."]) end)
+    P.practice:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    P.pmode = UI.Check(p, L["Practice mode"], function(on) FT.Practice.Set(on) end)
+    P.pmode:SetPoint("RIGHT", P.practice, "LEFT", -14, 0)
+    P.clear = UI.Button(p, L["Clear practice"], nil, 24, "default", function() FT.Loot.ClearPractice(); selected = nil; P.Show() end)
+    P.clear:FitText(28)
+    P.clear:SetPoint("TOPRIGHT", P.practice, "BOTTOMRIGHT", 0, -6)
     BuildLeft(p)
     BuildRight(p)
-    selected = D.tonight.bosses[1][2][1]
+    P.none = UI.Text(P.box, 14, "dim", "CENTER")
+    P.none:SetPoint("CENTER")
+end
+
+local function First()
+    for _, b in ipairs(T.bosses or {}) do if b[2][1] then return b[2][1] end end
 end
 
 function P.Show()
-    P.mode:SetValue(FT.state.mode)
+    Load()
+    local info = D.raidInfo[T.raid] or D.raidInfo.bd
+    local practiceNight = T.live and T.drops and next(T.drops) and true
+    for _, d in pairs(T.drops or {}) do if not d.practice then practiceNight = false end end
+    P.title:SetText(string.format("%s  ·  %d  ·  %s", practiceNight and L["Practice"] or info.name, info.size, T.live and (practiceNight and L["only on your screen"] or D.tonightLabel) or FT.Sample.tonightLabel))
+    if not T.live then
+        P.sub:SetText(L["A sample night, three bosses down: how loot night could look. Pick an item to see who's in line."])
+    elseif practiceNight then
+        P.sub:SetText(L["Practice drops: real items, made-up rolls. Pick one to see who's in line; Clear practice takes them away."])
+    else
+        P.sub:SetText(L["Tonight's drops as they happen. Roll on the game's own window; pick an item here to see who's in line."])
+    end
+    P.sample:SetShown(not T.live)
+    if P.pmode.SetChecked then P.pmode:SetChecked(FT.Practice.on) end
+    local hasPractice = false
+    for _, d in ipairs(FT.Loot.AllDrops()) do if d.practice then hasPractice = true break end end
+    P.clear:SetShown(hasPractice)
+    local here = {}
+    for _, b in ipairs(T.bosses or {}) do for _, x in ipairs(b[2]) do here[x] = true end end
+    if not (selected and here[selected]) then selected = First() end
     P.drops:SetItems(DropRows(), true)
     local R = P.R
     local id = selected
+    local empty = id == nil
+    for _, k in ipairs({ "icon", "badge", "name", "slot", "rule", "yours", "mineText", "lineTitle", "rollList", "goldList", "give", "other", "foot" }) do
+        if empty and R[k] then R[k]:Hide() elseif R[k] and k ~= "rollList" and k ~= "goldList" and k ~= "give" and k ~= "other" then R[k]:Show() end
+    end
+    for _, b in pairs(R.btns) do if empty then b:Hide() end end
+    P.none:SetShown(empty)
+    if empty then
+        P.none:SetText(L["Nothing has dropped tonight yet. On a raid night every drop shows here as it drops; Practice drop shows how it looks."])
+        return
+    end
     local it, gold = Layout()
     R.icon:SetItem(id)
     R.name:SetText(FT.ItemText(id))
-    R.slot:SetText(it.slot .. "  ·  " .. string.format(L["for %s"], D.roleName[it.role]))
-    local kind = Stars() and it.star or nil
+    R.slot:SetText((it.slot or "") .. (it.role and ("  ·  " .. string.format(L["for %s"], D.roleName[it.role])) or ""))
+    local kind = it.star
     R.star:SetStar(kind)
     R.starWord:SetText(kind and Lab.StarWord(kind) or FT.C("muted", L["ROLL"]))
     Lab.Glow(R.icon, kind)
 
-    local role = D.roleName[it.role]
-    if not Stars() then
-        R.rule:SetText(L["Week 1: main spec beats off spec, then the highest roll."])
-    elseif it.star == "GOLD" then
+    local role = D.roleName[it.role or ""] or L["its role"]
+    if it.star == "GOLD" then
         R.rule:SetText(string.format(L["Gold: it goes to the highest raider on the %s list who wants it. They drop to the bottom."], role))
     elseif it.star == "SILVER" then
         R.rule:SetText(L["Silver: a roll, main spec first. Officers can give it to someone instead."])
@@ -382,13 +431,18 @@ function P.Show()
     end
 
     -- your line
+    local me = D.players[D.me] or {}
     if gold then
-        local place = D.players[D.me].role == it.role and Lab.Place(D.me) or nil
-        if place then
+        local place = me.role == it.role and Lab.Place(D.me) or nil
+        if place and place > 0 then
             R.mineText:SetText(string.format(L["You're #%d of %d on %s."], place, #D.lists[it.role], role))
         else
             R.mineText:SetText(string.format(L["Not your list: it goes down %s."], role))
         end
+    elseif T.live then
+        local m = mine[id]
+        R.mineText:SetText(m == "MS" and L["You picked main spec on the roll window."] or m == "OS" and L["You picked off spec on the roll window."]
+            or m == "PASS" and L["You passed."] or FT.C("dim", L["Roll on the game's own window. Want it later? Mark it."]))
     else
         local m = mine[id]
         if m == "MS" or m == "OS" then
@@ -410,10 +464,12 @@ function P.Show()
     end
 
     -- the foot: what taking it means (gold), or who it went to
-    local who, how = Winner(id)
-    if given[id] then
-        UI.FitBits(R.foot, FT.C("up", L["Given to"]) .. " " .. FT.Name(who) .. FT.C("dim", "  ·  " .. how .. "  ·  " .. L["logged in History"]))
-    elseif gold and D.players[D.me].role == it.role then
+    local who, how, done = Winner(id)
+    local d = T.drops and T.drops[id]
+    if given[id] or done then
+        UI.FitBits(R.foot, FT.C("up", done and L["Went to"] or L["Given to"]) .. " " .. FT.Name(who) .. FT.C("dim", "  ·  " .. how .. "  ·  " .. L["logged in History"]))
+        if d and d.mistake then R.foot.fitText = nil; R.foot:SetText(FT.C("down", string.format(L["%s won it, but it's %s's: the addon asked for a trade."], d.winner, d.mistake))) end
+    elseif gold and me.role == it.role then
         R.foot.fitText = nil; R.foot:SetText(string.format(L["Taking it puts you at the bottom of %s."], role))
     elseif Lab.Officer() then
         R.foot.fitText = nil; R.foot:SetText("")
@@ -423,8 +479,8 @@ function P.Show()
     if Lab.Officer() then
         R.give:SetLabel(who and string.format(L["Give to %s"], who) or L["Nobody to give it to"])
         R.give:FitText(28)
-        R.give:SetUsable(who ~= nil and not given[id])
-        R.other:SetUsable(not given[id])
+        R.give:SetUsable(who ~= nil and not given[id] and not done)
+        R.other:SetUsable(not given[id] and not done)
     end
 end
 

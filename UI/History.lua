@@ -44,9 +44,21 @@ local function Live() return FT.Loot.Has() end
 
 local function LootRows()
     if not Live() then return D.history end
+    -- newest first, under a line for each raid week (weeks start at the weekly reset)
     local out = {}
     local drops = FT.Loot.Drops()
-    for i = #drops, 1, -1 do out[#out + 1] = { live = drops[i] } end
+    local week, head
+    for i = #drops, 1, -1 do
+        local d = drops[i]
+        local w = d.week or FT.Loot.Week(d.time)
+        if w ~= week then
+            week = w
+            head = { head = true, week = w, n = 0 }
+            out[#out + 1] = head
+        end
+        head.n = head.n + 1
+        out[#out + 1] = { live = d }
+    end
     return out
 end
 
@@ -59,6 +71,9 @@ end
 local function LiveHow(d)
     if d.allPassed then return L["Everyone passed"] end
     if not d.winner then return L["Rolling..."] end
+    if d.mistake then return FT.C("down", string.format(L["meant for %s: waiting for the trade"], d.mistake)) end
+    if d.tradedFrom then return string.format(L["traded from %s"], d.tradedFrom) end
+    if d.how == "master" then return L["given by the master looter"] end
     local r = WinRoll(d)
     if not r then return L["Won"] end
     return (STATE_WORD[r.state] or r.state or "") .. (r.roll and ("  " .. r.roll) or "")
@@ -97,7 +112,23 @@ local function Table(parent, cols, update, onClick, onEnter)
     wrap.header = UI.Header(wrap, cols)
     wrap.header:SetPoint("TOPLEFT")
     wrap.header:SetPoint("TOPRIGHT")
-    wrap.list = UI.List(wrap, { rowHeight = UI.RowH(30), cols = cols, update = update, onClick = onClick, onEnter = onEnter })
+    wrap.list = UI.List(wrap, { rowHeight = UI.RowH(30), cols = cols, onClick = onClick, onEnter = onEnter,
+        setup = function(row)
+            row.head = UI.Text(row, 12, "accent")
+            row.head:SetPoint("LEFT", 10, -3)
+            row.head:SetPoint("RIGHT", -10, 0)
+            row.head:Hide()
+        end,
+        update = function(row, h, idx)
+            local isHead = type(h) == "table" and h.head == true
+            for _, c in pairs(row.cells) do c:SetShown(not isHead) end
+            row.head:SetShown(isHead)
+            if isHead then
+                row.head:SetText(string.upper(string.format(L["Raid week of %s  ·  %d drops"], date("%b %d", h.week), h.n)))
+                return
+            end
+            update(row, h, idx)
+        end })
     wrap.list:SetPoint("TOPLEFT", wrap.header, "BOTTOMLEFT", 0, -2)
     wrap.list:SetPoint("BOTTOMRIGHT")
     return wrap
@@ -106,10 +137,10 @@ end
 local function AttRows()
     local out = {}
     for _, r in ipairs(D.roles) do
-        for _, who in ipairs(D.lists[r.key]) do out[#out + 1] = who end
+        for _, who in ipairs(D.lists[r.key] or {}) do out[#out + 1] = who end
     end
     table.sort(out, function(a, b)
-        local pa, pb = D.players[a].att, D.players[b].att
+        local pa, pb = (D.players[a] or {}).att or 0, (D.players[b] or {}).att or 0
         if pa ~= pb then return pa > pb end
         return a < b
     end)
@@ -149,7 +180,7 @@ function P.Build(p)
         c.who:SetText(FT.Name(h.who))
         UI.FitBits(c.how, (h.edited and FT.C("accent", L["Changed by an officer"]) .. "  ·  " or "") .. FT.C("muted", h.how))
     end, function(h)
-        if not Lab.Officer() then return end
+        if not Lab.Officer() or h.head == true then return end
         if h.live then
             local d = h.live
             UI.Confirm({
@@ -159,7 +190,10 @@ function P.Build(p)
                 ok = L["Save"],
                 onOK = function(typed)
                     typed = (typed or ""):gsub("^%s+", ""):gsub("%s+$", "")
-                    if typed ~= "" and typed ~= d.winner then d.winner, d.edited = typed, true end
+                    if typed ~= "" and typed ~= d.winner then
+                        d.winner, d.edited, d.mistake, d.settled = typed, true, nil, nil
+                        FT.Loot.Changed(d)
+                    end
                     P.loot.list:Refresh()
                 end,
             })
@@ -177,6 +211,7 @@ function P.Build(p)
             end,
         })
     end, function(row, h)
+        if h.head == true then return end
         if h.live then LiveTip(row, h.live) return end
         Lab.ItemTip(row, h.id, Lab.Officer() and L["Click: fix who got it."] or nil)
     end)
@@ -197,10 +232,10 @@ function P.Build(p)
             c.last:SetText(d and (FT.LinkText(d.link) .. FT.C("dim", "  " .. FT.AgoTime(d.time))) or FT.C("dim", L["nothing yet"]))
             return
         end
-        local pl = D.players[who]
-        local pct = pl.att / D.raids
+        local pl = D.players[who] or { att = 0 }
+        local pct = pl.att / math.max(1, D.raids or 1)
         c.name:SetText(FT.Name(who))
-        c.role:SetText(CLASS_NAME[pl.class] or pl.class)
+        c.role:SetText(CLASS_NAME[pl.class or ""] or pl.class or "")
         c.raids:SetText(string.format(L["%d of %d"], pl.att, D.raids))
         c.pct:SetText(FT.C(pct >= 0.75 and "text" or "muted", math.floor(pct * 100 + 0.5) .. "%"))
         c.bar.fill:SetWidth(math.max(1, (c.bar:GetWidth() or 160) * pct))

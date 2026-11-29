@@ -42,8 +42,34 @@ local COLS = {
     { key = "slot", title = L["Slot"], width = 116 },
     { key = "role", title = L["For"], width = 104 },
     { key = "seen", title = L["Seen drop"], width = 84, justify = "RIGHT" },
-    { key = "from", title = L["We know it from"], width = 170 },
+    { key = "from", title = L["From, and who wants it"], width = 200 },
+    { key = "want", title = "", width = 96, make = function(row)
+        local b = UI.Button(row, L["I want it"], 90, 22, "default", function(self)
+            if self.id then FT.Team.ToggleWant(self.id); P.list:Refresh() end
+        end)
+        b:SetScript("OnEnter", function(self) UI.TipText(self, L["Your wishlist"], L["Mark the items you're going for. Everyone sees who wants what; officers have the final say."]) end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        return b
+    end },
 }
+
+-- "3 want it", and for officers what the addon would star it (Extra/Logic4)
+local function WantText(id)
+    local n = #FT.Week.Wanters(id)
+    local t = n > 0 and string.format(L["%d want it"], n) or FT.C("dim", L["nobody wants it yet"])
+    if Lab.Officer() then
+        local kind = FT.Week.Suggest(id)
+        if kind then t = t .. "  ·  " .. L["suggest"] .. " " .. Lab.StarWord(kind) end
+    end
+    return t
+end
+
+local function SetWant(b, id)
+    b.id = id
+    local on = FT.Team.IsWanted(D.me, id)
+    b:SetLabel(on and L["Wanted"] or L["I want it"])
+    b:SetActive(on)
+end
 
 -- what we've seen drop for real (Live/Loot.lua): by place, then boss; each item once with how often
 local function LiveRows()
@@ -113,6 +139,15 @@ function P.Build(p)
     end)
     P.import:FitText(28)
     P.import:SetPoint("RIGHT", P.export, "LEFT", -8, 0)
+    -- officers: every star the addon suggests, in one click
+    P.accept = UI.Button(p, "", nil, 24, "primary", function()
+        local n = FT.Week.AcceptAll(P.suggested or {})
+        FT.Print(string.format(L["%d stars set from the suggestions. Click any item to change its star."], n))
+        P.Show()
+    end)
+    P.accept:SetPoint("RIGHT", P.import, "LEFT", -8, 0)
+    P.accept:SetScript("OnEnter", function(self) UI.TipText(self, L["Suggested stars"], L["From what dropped and what raiders wished for: wanted by three or more and rare is gold, by two or more is silver. You decide: accept them, then change any by clicking it."]) end)
+    P.accept:SetScript("OnLeave", function() GameTooltip:Hide() end)
     P.sample = Lab.SampleTag(p)
     P.sample:SetPoint("RIGHT", P.import, "LEFT", -12, 0)
 
@@ -155,19 +190,21 @@ function P.Build(p)
                 c.slot:SetText(type(sub) == "string" and sub or "")
                 c.role:SetText(kind == "GOLD" and (D.roleName[role or "phys"]) or FT.C("dim", "-"))
                 c.seen:SetText(string.format(L["%d times"], r.count))
-                c.from:SetText(L["Our raids"])
+                UI.FitBits(c.from, L["Our raids"] .. "  ·  " .. WantText(r.itemID))
+                SetWant(c.want, r.itemID)
                 return
             end
-            local it = D.items[r.id]
-            local kind = it.star ~= "NONE" and it.star or nil
+            local it = D.items[r.id] or {}
+            local kind = (it.star and it.star ~= "NONE") and it.star or nil
             c.star:Set(kind)
             Lab.Glow(c.item.icon, kind)
             c.item.icon:SetItem(r.id)
             c.item.text:SetText(FT.ItemText(r.id))
-            c.slot:SetText(it.slot)
-            c.role:SetText(D.roleName[it.role])
-            c.seen:SetText(it.seen > 0 and string.format(L["%d times"], it.seen) or FT.C("dim", L["not yet"]))
-            c.from:SetText(it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom) or L["Our raids"])
+            c.slot:SetText(it.slot or "")
+            c.role:SetText(D.roleName[it.role or ""] or "")
+            c.seen:SetText((it.seen or 0) > 0 and string.format(L["%d times"], it.seen) or FT.C("dim", L["not yet"]))
+            UI.FitBits(c.from, (it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom) or L["Our raids"]) .. "  ·  " .. WantText(r.id))
+            SetWant(c.want, r.id)
         end,
         onClick = function(r, button)
             if r.live and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(r.link) return end
@@ -185,7 +222,13 @@ function P.Build(p)
             end
             if not (r.id and Lab.Officer()) then return end
             local it = D.items[r.id]
-            it.star = CYCLE[it.star] or "NONE"
+            if not it then return end
+            -- the live team's items are stars the whole guild shares; the sample book's only change here
+            if D.live then
+                FT.Share.SetStar(r.id, CYCLE[it.star or "NONE"], it.role or "phys")
+            else
+                it.star = CYCLE[it.star] or "NONE"
+            end
             P.list:Refresh()
         end,
         onEnter = function(row, r)
@@ -216,21 +259,30 @@ function P.Show()
         local rows = LiveRows()
         local n = 0
         for _, r in ipairs(rows) do if r.live then n = n + 1 end end
-        P.lead:SetText(string.format(L["Seen by us: %d different items from %d drops in our runs."], n, #FT.Loot.Drops()))
+        P.lead:SetText(string.format(L["Seen by us: %d different items from %d raid drops."], n, #FT.Loot.Drops()))
         P.note:SetText(Lab.Officer() and L["Officers: click an item to star it gold or silver, right-click a gold item for its role list. Everyone gets it."]
-            or L["Every drop in a raid or dungeon lands here by itself. The sample raids beside it show the star system's look."])
-        P.list:SetEmptyText(L["Nothing seen yet: every drop in your runs lands here by itself."])
+            or L["Every raid drop lands here by itself. Mark the ones you want; the officers star them."])
+        P.list:SetEmptyText(L["Nothing seen yet: every raid drop lands here by itself."])
+        -- the suggestions (officers)
+        P.suggested = {}
+        for _, r in ipairs(rows) do if r.live and FT.Week.Suggest(r.itemID) then P.suggested[#P.suggested + 1] = r.itemID end end
+        local show = Lab.Officer() and #P.suggested > 0
+        P.accept:SetShown(show)
+        if show then P.accept:SetLabel(string.format(L["Accept %d suggested stars"], #P.suggested)); P.accept:FitText(28) end
+        P.sample:ClearAllPoints()
+        P.sample:SetPoint("RIGHT", show and P.accept or P.import, "LEFT", -12, 0)
         P.list:SetItems(rows, true)
         return
     end
     P.list:SetEmptyText(nil)
+    P.accept:Hide()
     local info = D.raidInfo[raid]
     local n, seen, gold, silver = 0, 0, 0, 0
     for _, b in ipairs(info.bosses) do
         for _, id in ipairs(b[2]) do
-            local it = D.items[id]
+            local it = D.items[id] or {}
             n = n + 1
-            if it.seen > 0 then seen = seen + 1 end
+            if (it.seen or 0) > 0 then seen = seen + 1 end
             if it.star == "GOLD" then gold = gold + 1 elseif it.star == "SILVER" then silver = silver + 1 end
         end
     end

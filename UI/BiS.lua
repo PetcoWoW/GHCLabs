@@ -372,7 +372,15 @@ local function BuildPicker(p)
         if #specs > 0 then
             local opts = {}
             for _, sp in ipairs(specs) do opts[#opts + 1] = { sp[1], sp[3] } end
-            local seg = UI.Segmented(p, opts, function(v) spec = v; FT.S.bisSpec = v; P.SelectSlot(slot) end, 26)
+            local seg = UI.Segmented(p, opts, function(v)
+                spec = v; FT.S.bisSpec = v
+                -- a spec of your own class becomes yours (your prep list, BiS tags and role list follow it)
+                if FT.Team and FT.Team.SpecClass(v) == select(2, UnitClass("player")) and FT.S.mySpec ~= v then
+                    FT.Team.SetMySpec(v)
+                    FT.Print(string.format(L["your spec is now %s: your raid prep and BiS tags follow it."], FT.Team.SpecName(v) or v))
+                end
+                P.SelectSlot(slot)
+            end, 26)
             seg:SetPoint("LEFT", prev, "RIGHT", 18, 0)
             seg:Hide()
             P.specSegs[class] = seg
@@ -387,7 +395,7 @@ function P.Build(p)
     local d = Data()
     -- your own class's first spec, or the one you looked at last
     local _, class = UnitClass("player")
-    spec = FT.S.bisSpec
+    spec = FT.S.bisSpec or FT.S.mySpec
     if not (spec and d.lists[spec]) then
         spec = nil
         for _, sp in ipairs(d.specs) do if not spec and sp[2] == class then spec = sp[1] end end

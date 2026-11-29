@@ -1,3 +1,290 @@
--- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
--- new code goes here and arrives with a /reload instead of a full restart.
+-- GHCLabs: loot night on its own. One officer's copy in the raid (Extra/Logic1: Team.Lead) does the jobs, so
+-- nothing is said or done twice:
+--   The loot call: a starred item drops, one line in raid chat ("[item] is GOLD (Physical DPS list): Kragg needs,
+--   everyone else passes"). Unstarred items say nothing: they're main spec over off spec.
+--   The list move: whoever ends up with a gold item drops to the bottom of their list.
+--   The mistake catcher: a gold item won by the wrong raider gets one line asking them to trade it (the game
+--   allows two hours); when they do, their copy says so and History and the lists fix themselves.
+--   A star on the game's own roll window, so nobody has to hover.
+-- Practice: a practice drop (a real item, made-up rolls) shows all of it on your own screen only, and practice
+-- mode records non-raid drops too, marked as practice and kept out of the real history.
 local ADDON, FT = ...
+local Comm, L, D = FT.Comm, FT.L, FT.Data
+local Team, Lab, Loot = FT.Team, FT.Lab, FT.Loot
+
+local Auto = {}
+FT.Auto = Auto
+local Practice = { on = false }
+FT.Practice = Practice
+
+local function Me() return UnitName("player") end
+local function Short(n) return FT.Roster.Short(n) end
+
+local function LinkOf(id, link)
+    if link then return link end
+    local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local ok, _, lk = pcall(GetInfo, id)
+    if ok and lk then return lk end
+    return "[" .. (FT.Item(id) or ("#" .. tostring(id))) .. "]"
+end
+
+-- who a gold item should go to: the first on its list who wants it
+function Auto.Expect(id)
+    Team.Sync()
+    local kind = Lab.StarOf(id)
+    if kind ~= "GOLD" or not D.items[id] then return nil end
+    local o = Lab.GoldOrder(id)
+    return o[1] and o[1].who
+end
+
+-- the loot call's words (nil for an item without a star)
+function Auto.CallText(id, link)
+    Team.Sync()
+    local kind, role = Lab.StarOf(id)
+    link = LinkOf(id, link)
+    if kind == "GOLD" then
+        local list = D.roleName[role or ""] or L["its role"]
+        local who = Auto.Expect(id)
+        if who then return string.format(L["GHC: %s is GOLD (%s list): %s needs, everyone else passes."], link, list, who) end
+        return string.format(L["GHC: %s is GOLD (%s list), and nobody on the list wants it: main spec roll."], link, list)
+    elseif kind == "SILVER" then
+        return string.format(L["GHC: %s is SILVER: main spec roll."], link)
+    end
+end
+
+-- raid chat, never during a boss fight (Forever locks chat then: it waits); officers can turn it off
+local waiting = {}
+local function Flush()
+    while #waiting > 0 and not Comm.Held() do
+        local m = table.remove(waiting, 1)
+        if IsInRaid and IsInRaid() and SendChatMessage then pcall(SendChatMessage, m, "RAID") end
+    end
+end
+C_Timer.NewTicker(1, function() if #waiting > 0 then Flush() end end)
+
+function Auto.Say(text, practice)
+    if not text then return end
+    if practice then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. text) return end
+    if FT.S and FT.S.autoCall == false then return end
+    waiting[#waiting + 1] = text
+    Flush()
+end
+
+local called = {}
+local function Call(id, link, key)
+    if not id or called[key] then return end
+    called[key] = time()
+    if not Team.IsLead("raid") then return end
+    Auto.Say(Auto.CallText(id, link))
+end
+Auto.Call = Call
+
+-- group loot: the roll starts
+FT.On("START_LOOT_ROLL", function(rollID)
+    if not Loot.Recording() then return end
+    local ok, link = pcall(GetLootRollItemLink, rollID)
+    if not ok or not link then return end
+    local id = Loot.ItemID(link)
+    Call(id, link, "roll:" .. tostring(rollID))
+end)
+
+-- master loot: the master looter opens the boss
+FT.On("LOOT_READY", function()
+    if not (Loot.MasterLoot() and Loot.Recording() and FT.Officers.IsMe() and GetNumLootItems) then return end
+    Team.Sync()
+    for slot = 1, GetNumLootItems() do
+        local ok, link = pcall(GetLootSlotLink, slot)
+        local id = ok and Loot.ItemID(link)
+        if id and Lab.StarOf(id) then
+            local key = "ml:" .. id .. ":" .. math.floor(time() / 600)
+            if not called[key] then
+                called[key] = time()
+                Auto.Say(Auto.CallText(id, link))
+            end
+        end
+    end
+end)
+
+---------------------------------------------------------------------------
+-- A drop is settled: the list move, or the mistake line
+---------------------------------------------------------------------------
+local function Settle(d)
+    if not (d and d.itemID and d.winner) or d.settled then return end
+    local kind = Lab.StarOf(d.itemID)
+    if kind ~= "GOLD" then d.settled = true return end
+    d.settled = true
+    local practice = d.practice
+    local expect = d.expect
+    if expect and expect ~= d.winner then
+        d.mistake = expect
+        local text = string.format(L["GHC: %s went to %s, but it's %s's (gold list). %s, please trade it to %s: the game gives you two hours."],
+            LinkOf(d.itemID, d.link), d.winner, expect, d.winner, expect)
+        if practice then Auto.Say(text, true) elseif Team.IsLead("raid") then Auto.Say(text) end
+        return
+    end
+    d.mistake = nil
+    local role = Team.RoleOf(d.winner) or (D.players[d.winner] and D.players[d.winner].role)
+    if practice then
+        if role then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(L["%s takes it and drops to the bottom of %s."], d.winner, D.roleName[role] or role)) end
+        return
+    end
+    if role and Team.RoleOf(d.winner) and (Team.IsLead("raid") or (not IsInRaid() and Team.IsLead("guild"))) then
+        if Team.Place(d.winner, role, 999) then d.moved = true end
+    end
+end
+Auto.Settle = Settle
+
+FT.On("FT_LOOT_CHANGED", function(d)
+    if not (d and d.itemID) then return end
+    Team.Sync()
+    -- the first time we see it: who it should go to, before anyone moves
+    if d.expect == nil and not d.noExpect and Lab.StarOf(d.itemID) == "GOLD" then d.expect = Auto.Expect(d.itemID) or false end
+    if d.expect == false then d.expect = nil; d.noExpect = true end
+    if d.winner then Settle(d) end
+end)
+
+---------------------------------------------------------------------------
+-- Trades: an item you were given goes to someone else; your copy tells the raid and the guild
+---------------------------------------------------------------------------
+local trade
+local function Snap()
+    if not trade or not GetTradePlayerItemLink then return end
+    trade.items = {}
+    for i = 1, 6 do
+        local ok, link = pcall(GetTradePlayerItemLink, i)
+        local id = ok and Loot.ItemID(link)
+        if id then trade.items[#trade.items + 1] = id end
+    end
+end
+FT.On("TRADE_SHOW", function() trade = { who = UnitName("NPC") and Short(UnitName("NPC")), items = {} } end)
+FT.On("TRADE_PLAYER_ITEM_CHANGED", Snap)
+FT.On("TRADE_ACCEPT_UPDATE", Snap)
+
+-- someone gave an item away: the drop's new owner
+local function Traded(from, itemID, to)
+    if not (from and itemID and to) then return end
+    local all = Loot.AllDrops()
+    for i = #all, math.max(1, #all - 60), -1 do
+        local d = all[i]
+        if d.itemID == itemID and d.winner == from and time() - (d.time or 0) < 3 * 3600 then
+            d.winner, d.tradedFrom, d.settled = to, from, nil
+            d.how = d.how or "trade"
+            Loot.Changed(d)
+            return d
+        end
+    end
+end
+Auto.Traded = Traded
+
+FT.On("UI_INFO_MESSAGE", function(_, msg)
+    if not trade or msg ~= ERR_TRADE_COMPLETE then return end
+    local t = trade
+    trade = nil
+    if not t.who then return end
+    for _, id in ipairs(t.items or {}) do
+        if Traded(Me(), id, t.who) then
+            local text = table.concat({ "X", tostring(time()), tostring(id), t.who }, "\t")
+            Comm.Send(text, "RAID")
+            Comm.Send(text, "GUILD")
+        end
+    end
+end)
+FT.On("TRADE_CLOSED", function() C_Timer.After(1, function() trade = nil end) end)
+
+Comm.On("X", function(f, sender)
+    local id, to = tonumber(f[3]), f[4]
+    if id and to and to ~= "" then Traded(Short(sender), id, to) end
+end)
+
+---------------------------------------------------------------------------
+-- The star on the game's own roll window
+---------------------------------------------------------------------------
+local function Badge(f, rollID)
+    Team.Sync()
+    local ok, link = pcall(GetLootRollItemLink, rollID)
+    local kind = ok and link and Lab.StarOf(Loot.ItemID(link)) or nil
+    if not f.ghcStar then
+        local anchor = f.IconFrame or f.Icon or f
+        f.ghcStar = Lab.Star(f, 26)
+        f.ghcStar:SetPoint("CENTER", anchor, "TOPRIGHT", -2, -2)
+        if f.ghcStar.SetFrameLevel and f.GetFrameLevel then f.ghcStar:SetFrameLevel(f:GetFrameLevel() + 5) end
+    end
+    f.ghcStar:SetStar(kind)
+end
+
+local function StarRollFrames(rollID)
+    local seen = {}
+    for i = 1, 4 do
+        local f = _G["GroupLootFrame" .. i]
+        if f and f.rollID == rollID then seen[f] = true; pcall(Badge, f, rollID) end
+    end
+    local c = _G.GroupLootContainer
+    for _, f in pairs(c and c.rollFrames or {}) do
+        if type(f) == "table" and f.rollID == rollID and not seen[f] then pcall(Badge, f, rollID) end
+    end
+end
+FT.On("START_LOOT_ROLL", function(rollID) C_Timer.After(0.2, function() pcall(StarRollFrames, rollID) end) end)
+
+---------------------------------------------------------------------------
+-- Practice
+---------------------------------------------------------------------------
+function Practice.Set(on)
+    Practice.on = on and true or false
+    FT.Print(Practice.on and L["practice mode on: drops outside raids are recorded too, marked as practice."] or L["practice mode off."])
+    FT.Fire("FT_LOOT_CHANGED")
+end
+
+local function Pick(t) return t[math.random(#t)] end
+
+-- an item to drop: a starred one if there are any (a gold one most of the time), else one from your spec's BiS
+local function PracticeItem()
+    local gold, silver = {}, {}
+    for id, it in pairs(D.items) do
+        if it.star == "GOLD" then gold[#gold + 1] = id elseif it.star == "SILVER" then silver[#silver + 1] = id end
+    end
+    table.sort(gold); table.sort(silver)
+    if #gold > 0 and (#silver == 0 or math.random() < 0.6) then return Pick(gold) end
+    if #silver > 0 then return Pick(silver) end
+    local lists = FT.BiSData and FT.BiSData.lists[Team.MySpec() or ""]
+    local ph = lists and lists[FT.BiSData.phases[1]]
+    local ids = {}
+    for _, slot in ipairs(FT.BiSData and FT.BiSData.slots or {}) do
+        local g = ph and ph[slot]
+        if g and g[1] then ids[#ids + 1] = g[1][1] end
+    end
+    return #ids > 0 and Pick(ids) or nil
+end
+
+function Practice.Drop()
+    Team.Sync()
+    local id = PracticeItem()
+    if not id then FT.Print(L["practice: no item to drop."]) return end
+    local kind = Lab.StarOf(id)
+    -- who's there: the raiders in the view, five of them besides you
+    local names = {}
+    for name in pairs(D.players) do if name ~= D.me then names[#names + 1] = name end end
+    table.sort(names)
+    local rolls, used = {}, {}
+    local function Roll(name, state) if not used[name] then used[name] = true; rolls[#rolls + 1] = { name = name, state = state, roll = math.random(1, 100), class = D.players[name] and D.players[name].class } end end
+    local expect = kind == "GOLD" and Auto.Expect(id) or nil
+    if expect then
+        Roll(expect, "MS")
+        for _ = 1, 4 do if #names > 0 then Roll(Pick(names), "PASS") end end
+    else
+        for _ = 1, 5 do if #names > 0 then Roll(Pick(names), math.random() < 0.6 and "MS" or "OS") end end
+    end
+    local best
+    for _, r in ipairs(rolls) do
+        if r.state ~= "PASS" and (not best or (r.state == "MS" and best.state ~= "MS") or (r.state == best.state and r.roll > best.roll)) then best = r end
+    end
+    if best then best.winner = true end
+    local link = LinkOf(id)
+    local d = { practice = true, itemID = id, link = link, time = time(), boss = L["Practice"], zone = L["Practice"], rolls = rolls,
+        winner = best and best.name, expect = expect }
+    Auto.Say(Auto.CallText(id, link) or string.format(L["%s has no star: main spec over off spec, nothing is said in raid chat."], link), true)
+    Loot.Add(d)
+    if FT.Show then FT.Show("tonight") end
+    local page = FT.Pages.tonight
+    if page and page.Select then page.Select(id) end
+    return d
+end

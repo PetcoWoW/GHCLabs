@@ -27,6 +27,12 @@ function FT.On(event, fn)
     table.insert(handlers[event], fn)
 end
 
+-- the same, but ahead of every handler already there (the live view rebuilds before the pages redraw)
+function FT.OnFirst(event, fn)
+    FT.On(event, function() end)
+    table.insert(handlers[event], 1, fn)
+end
+
 function FT.Fire(event, ...)
     local list = handlers[event]
     if not list then return end
@@ -88,7 +94,7 @@ end
 local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 function FT.Item(itemID)
     local d = FT.Data and FT.Data.items[itemID]
-    if d then return d.name, d.q or 4, d.icon, nil, nil end
+    if d and d.name then return d.name, d.q or 4, d.icon, nil, nil end
     if not itemID then return nil end
     local name, link, quality, icon
     if GetInfo then
@@ -171,6 +177,11 @@ FT.On("ADDON_LOADED", function(name)
     db.shared.stars = type(db.shared.stars) == "table" and db.shared.stars or {}
     db.shared.picks = type(db.shared.picks) == "table" and db.shared.picks or {}
     db.shared.stamp = tonumber(db.shared.stamp) or 0
+    -- v0.5: the role lists and each raid's resist target (officers), everyone's wishlists and prep (Extra/Logic1-2)
+    db.shared.lists = type(db.shared.lists) == "table" and db.shared.lists or {}
+    db.shared.prep = type(db.shared.prep) == "table" and db.shared.prep or {}
+    db.wants = type(db.wants) == "table" and db.wants or {}
+    db.ready = type(db.ready) == "table" and db.ready or {}
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")
 end)
