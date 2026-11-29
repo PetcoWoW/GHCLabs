@@ -24,8 +24,8 @@ function P.Build(p)
 
     local step = UI.RowH(62)
     local y = -PAD - 40
-    Row(p, y, L["Look"], L["Classic: the game's own frames. Dark: a darker, flatter look. Takes a reload."])
-    P.look = UI.Segmented(p, { { "classic", L["Classic"] }, { "dark", L["Dark"] } }, function(v)
+    Row(p, y, L["Look"], L["Cozy: warm leather. Classic: the game's own frames. Dark: darker and flatter. Takes a reload."])
+    P.look = UI.Segmented(p, { { "cozy", L["Cozy"] }, { "classic", L["Classic"] }, { "dark", L["Dark"] } }, function(v)
         FT.S.look = v
         P.reload:Show()
     end, 22)
@@ -60,6 +60,6 @@ function P.Build(p)
 end
 
 function P.Show()
-    P.look:SetValue(FT.S.look == "dark" and "dark" or "classic")
+    P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic") and FT.S.look or "cozy")
     P.size:SetValue(tonumber(FT.S.textSize) or 0)
 end

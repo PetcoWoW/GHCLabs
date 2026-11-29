@@ -225,6 +225,12 @@ local function BuildSlotList(p)
             row.rank:SetText(r.rank == 1 and FT.C("accent", L["BiS"]) or ("#" .. r.rank))
             row.icon:SetItem(r.id)
             row.name:SetText(FT.ItemText(r.id))
+            if r.search then
+                UI.FitBits(row.sub, r.where)
+                row.right:SetText("")
+                return
+            end
+            row.sub.fitText = nil
             if r.picked then
                 row.sub:SetText(FT.C("accent", string.format(L["Officer's pick (%s)"], r.by or "?")))
             elseif r.delta then
@@ -242,7 +248,7 @@ local function BuildSlotList(p)
         end,
         onClick = function(r)
             if Modified(r.id) then return end
-            if Lab.Officer() and r.rank > 1 then
+            if not r.search and Lab.Officer() and r.rank > 1 then
                 FT.Share.SetPick(spec, phase, slot, r.id)
                 P.Show()
             end
@@ -262,39 +268,153 @@ end
 
 function P.SelectSlot(sl)
     slot = sl
+    P.query = nil
+    if P.search then P.search:SetValue("") end
     P.Show()
 end
 
+---------------------------------------------------------------------------
+-- Finding an item across every spec: which lists have it, and where (built the first time someone searches)
+---------------------------------------------------------------------------
+local index, names
+local function BuildIndex()
+    if index then return end
+    index, names = {}, {}
+    local d = Data()
+    local specName = {}
+    for _, sp in ipairs(d.specs) do specName[sp[1]] = sp[3] .. " " .. (sp[2]:sub(1, 1) .. sp[2]:sub(2):lower()) end
+    for slug, phases in pairs(d.lists) do
+        local ph = phases[d.phases[1]] or select(2, next(phases))
+        for sl, rows in pairs(ph or {}) do
+            for i, e in ipairs(rows) do
+                local t = index[e[1]] or {}
+                index[e[1]] = t
+                t[#t + 1] = { spec = specName[slug] or slug, slot = sl, rank = i }
+            end
+        end
+    end
+    for id, b in pairs(d.items) do
+        if index[id] and b[1] ~= "" then names[#names + 1] = { id = id, low = b[1]:lower() } end
+    end
+    table.sort(names, function(x, y) return x.low < y.low end)
+end
+
+local function Search(q)
+    BuildIndex()
+    q = q:lower()
+    local out = {}
+    for _, n in ipairs(names) do
+        if n.low:find(q, 1, true) then
+            local where = index[n.id]
+            table.sort(where, function(x, y) return x.rank < y.rank end)
+            local best, parts = where[1].rank, {}
+            for i, w in ipairs(where) do
+                if i > 3 then break end
+                parts[#parts + 1] = w.spec .. " " .. (SLOT_NAME[w.slot] or w.slot):lower() .. (w.rank > 1 and (" #" .. w.rank) or "")
+            end
+            out[#out + 1] = { id = n.id, rank = best, search = true,
+                where = table.concat(parts, ", ") .. (#where > 3 and (" " .. string.format(L["and %d more"], #where - 3)) or "") }
+            if #out >= 60 then break end
+        end
+    end
+    return out
+end
+
+---------------------------------------------------------------------------
+-- The class and spec picker: nine class icons, then that class's specs
+---------------------------------------------------------------------------
+local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+
+local function ClassIcon(class)
+    return "Interface\\Icons\\ClassIcon_" .. class:sub(1, 1) .. class:sub(2):lower()
+end
+
+local function SpecsOf(class)
+    local out = {}
+    for _, sp in ipairs(Data().specs) do if sp[2] == class then out[#out + 1] = sp end end
+    return out
+end
+
+local function ClassOfSpec(sl)
+    for _, sp in ipairs(Data().specs) do if sp[1] == sl then return sp[2] end end
+end
+
+local function BuildPicker(p)
+    P.classBtns = {}
+    local prev
+    for _, class in ipairs(CLASSES) do
+        if #SpecsOf(class) > 0 then
+            local b = CreateFrame("Button", nil, p)
+            b:SetSize(32, 32)
+            b.icon = UI.Icon(b, 32)
+            b.icon:SetAllPoints()
+            b.icon:SetIcon(ClassIcon(class))
+            b.ring = b:CreateTexture(nil, "BACKGROUND", nil, -2)
+            b.ring:SetPoint("TOPLEFT", -3, 3)
+            b.ring:SetPoint("BOTTOMRIGHT", 3, -3)
+            b.ring:SetColorTexture(1, 1, 1, 1)
+            b.class = class
+            if prev then b:SetPoint("LEFT", prev, "RIGHT", 8, 0) else b:SetPoint("TOPLEFT", PAD + 3, -PAD - 3) end
+            b:SetScript("OnClick", function(self)
+                local first = SpecsOf(self.class)[1]
+                if first then spec = first[1]; FT.S.bisSpec = spec; P.SelectSlot(slot) end
+            end)
+            b:SetScript("OnEnter", function(self) UI.TipText(self, self.class:sub(1, 1) .. self.class:sub(2):lower()) end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            P.classBtns[#P.classBtns + 1] = b
+            prev = b
+        end
+    end
+    -- one row of spec buttons per class, the chosen class's shown
+    P.specSegs = {}
+    for _, class in ipairs(CLASSES) do
+        local specs = SpecsOf(class)
+        if #specs > 0 then
+            local opts = {}
+            for _, sp in ipairs(specs) do opts[#opts + 1] = { sp[1], sp[3] } end
+            local seg = UI.Segmented(p, opts, function(v) spec = v; FT.S.bisSpec = v; P.SelectSlot(slot) end, 26)
+            seg:SetPoint("LEFT", prev, "RIGHT", 18, 0)
+            seg:Hide()
+            P.specSegs[class] = seg
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- The page
+---------------------------------------------------------------------------
 function P.Build(p)
     local d = Data()
-    -- your class's first spec, or the one you looked at last
+    -- your own class's first spec, or the one you looked at last
     local _, class = UnitClass("player")
     spec = FT.S.bisSpec
-    local opts = {}
-    for _, s in ipairs(d.specs) do
-        opts[#opts + 1] = { s[1], s[3] .. " " .. (s[2]:sub(1, 1) .. s[2]:sub(2):lower()) }
-        if not spec and s[2] == class then spec = s[1] end
+    if not (spec and d.lists[spec]) then
+        spec = nil
+        for _, sp in ipairs(d.specs) do if not spec and sp[2] == class then spec = sp[1] end end
     end
     if not (spec and d.lists[spec]) then spec = d.specs[1] and d.specs[1][1] end
     phase = d.phases[1]
     slot = "head"
 
-    P.pick = UI.Dropdown(p, 230, opts, function(v)
-        spec = v
-        FT.S.bisSpec = v
-        P.Show()
+    BuildPicker(p)
+    P.search = UI.Input(p, 230, 26, L["Find an item in every list"], function(text)
+        P.query = (text and #text >= 2) and text or nil
+        P.ShowList()
     end)
-    P.pick:SetPoint("TOPLEFT", PAD, -PAD)
+    P.search:SetPoint("TOPRIGHT", -PAD, -PAD - 3)
+
+    -- second row: the phase, only-missing, and the character's buttons
     local popts = {}
     for _, ph in ipairs(d.phases) do popts[#popts + 1] = { ph, PhaseName(ph) } end
     P.phase = UI.Segmented(p, popts, function(v) phase = v; P.Show() end, 24)
-    P.phase:SetPoint("LEFT", P.pick, "RIGHT", 12, 0)
-
+    P.phase:SetPoint("TOPLEFT", PAD + 2, -PAD - 48)
+    P.missing = UI.Check(p, L["Only what I'm missing"], function(on) P.onlyMissing = on; P.Show() end)
+    P.missing:SetPoint("LEFT", P.phase, "RIGHT", 18, 0)
     P.mine = UI.Button(p, L["Your gear"], nil, 24, "default", function()
         if P.model and P.model.SetUnit then pcall(P.model.SetUnit, P.model, "player") end
     end)
     P.mine:FitText(28)
-    P.mine:SetPoint("TOPRIGHT", -PAD, -PAD)
+    P.mine:SetPoint("TOPRIGHT", -PAD, -PAD - 48)
     P.try = UI.Button(p, L["Try it on"], nil, 24, "primary", function()
         local m = P.model
         if not (m and m.TryOn) then return end
@@ -306,44 +426,72 @@ function P.Build(p)
     P.try:FitText(28)
     P.try:SetPoint("RIGHT", P.mine, "LEFT", -8, 0)
 
-    P.lead = UI.Text(p, 13, "muted")
-    P.lead:SetPoint("TOPLEFT", P.pick, "BOTTOMLEFT", 2, -12)
-    P.lead:SetPoint("RIGHT", -PAD, 0)
-
     BuildDoll(p)
-    P.doll:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", -2, -12)
-    P.doll:SetPoint("BOTTOMLEFT", PAD, PAD)
+    P.doll:SetPoint("TOPLEFT", PAD, -PAD - 84)
+    P.doll:SetPoint("BOTTOMLEFT", PAD, PAD + UI.RowH(20))
     BuildSlotList(p)
     P.box:SetPoint("TOPLEFT", P.doll, "TOPRIGHT", 12, 0)
-    P.box:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    P.box:SetPoint("BOTTOMRIGHT", -PAD, PAD + UI.RowH(20))
+    P.lead = UI.Text(p, 12, "dim")
+    P.lead:SetPoint("BOTTOMLEFT", PAD + 2, PAD)
+    P.lead:SetPoint("RIGHT", -PAD, 0)
 
     P.empty = UI.EmptyState(p, L["No BiS lists yet"], L["The BiS robot brings wowtbc.gg's lists with the next update."])
     P.empty:SetPoint("CENTER")
 end
 
-function P.Show()
-    local d = Data()
-    local has = spec ~= nil and d.lists[spec] ~= nil
-    for _, f in ipairs({ P.pick, P.phase, P.mine, P.try, P.lead, P.doll, P.box }) do f:SetShown(has) end
-    P.empty:SetShown(not has)
-    if not has then return end
-    P.pick:SetValue(spec)
-    if not (d.lists[spec][phase]) then phase = d.phases[1] end
-    P.phase:SetValue(phase)
-    local edits = 0
-    for _, b in ipairs(P.slots) do
-        if FT.Share.Pick(spec, phase, b.slot) then edits = edits + 1 end
+-- the right side: the chosen slot's items, or what the search found
+function P.ShowList()
+    if P.query then
+        local rows = Search(P.query)
+        P.slotTitle:SetText(string.format(L["\"%s\" in every list"], P.query))
+        P.slotNote:SetText(string.format(L["%d item(s). Hover for the tooltip and where it comes from."], #rows))
+        P.reset:Hide()
+        P.list:SetEmptyText(L["No item by that name in any list."])
+        P.list:SetItems(rows)
+        return
     end
-    P.lead:SetText(string.format(L["From wowtbc.gg, updated %s"], d.updated ~= "" and d.updated or "?")
-        .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) picked by officers"], edits)) or "")
-        .. "  ·  " .. L["a tick: you're wearing it  ·  drag your character to turn it"])
-    for _, b in ipairs(P.slots) do b:Update() end
     local rows = Rows(slot)
     P.slotTitle:SetText(SLOT_NAME[slot])
     P.slotNote:SetText(Lab.Officer() and L["Officers: click an item to make it the best. Everyone gets the change."]
         or L["Best first. Hover for the tooltip and where it comes from."])
     P.reset:SetShown(Lab.Officer() and FT.Share.Pick(spec, phase, slot) ~= nil)
+    P.list:SetEmptyText(L["Nothing listed for this slot."])
     P.list:SetItems(rows)
+end
+
+function P.Show()
+    local d = Data()
+    local has = spec ~= nil and d.lists[spec] ~= nil
+    for _, f in ipairs({ P.phase, P.missing, P.mine, P.try, P.lead, P.doll, P.box, P.search }) do f:SetShown(has) end
+    for _, b in ipairs(P.classBtns) do b:SetShown(has) end
+    P.empty:SetShown(not has)
+    if not has then for _, seg in pairs(P.specSegs) do seg:Hide() end return end
+    local class = ClassOfSpec(spec)
+    for c, seg in pairs(P.specSegs) do
+        seg:SetShown(c == class)
+        if c == class then seg:SetValue(spec) end
+    end
+    for _, b in ipairs(P.classBtns) do
+        local on = b.class == class
+        local hex = FT.CLASS_HEX[b.class] or "ffffff"
+        b.ring:SetVertexColor(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, on and 1 or 0)
+        b:SetAlpha(on and 1 or 0.55)
+    end
+    if not (d.lists[spec][phase]) then phase = d.phases[1] end
+    P.phase:SetValue(phase)
+    local edits, wearing = 0, 0
+    for _, b in ipairs(P.slots) do
+        b:Update()
+        if FT.Share.Pick(spec, phase, b.slot) then edits = edits + 1 end
+        if b.wearing then wearing = wearing + 1 end
+        b:SetAlpha((P.onlyMissing and b.wearing) and 0.3 or 1)
+    end
+    UI.FitBits(P.lead, string.format(L["From wowtbc.gg, updated %s"], d.updated ~= "" and d.updated or "?")
+        .. "  ·  " .. string.format(L["you wear %d of %d"], wearing, #P.slots)
+        .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) picked by officers"], edits)) or "")
+        .. "  ·  " .. L["drag your character to turn it"])
+    P.ShowList()
 end
 
 function P.Dirty() if P.list then P.list:Refresh() end end

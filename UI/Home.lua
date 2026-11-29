@@ -34,7 +34,7 @@ end
 
 local function Card(p, title)
     local c = UI.Panel(p, "bg1", "line")
-    c.title = UI.Text(c, 12, "muted")
+    c.title = UI.Text(c, 11, "muted")
     c.title:SetPoint("TOPLEFT", 16, -14)
     c.title:SetText(string.upper(title))
     return c
@@ -143,70 +143,74 @@ end
 P.OpenEditor = OpenEditor
 
 ---------------------------------------------------------------------------
--- The page
+-- The page: two columns. Left: hello, the next raid, the last raid. Right: your place on your list and what
+-- you're going for (sample until the star system starts).
 ---------------------------------------------------------------------------
+local function Greeting()
+    local h = tonumber(date("%H")) or 12
+    if h < 12 then return L["Good morning"] end
+    if h < 18 then return L["Good afternoon"] end
+    return L["Good evening"]
+end
+
 function P.Build(p)
-    local top, bottom = {}, {}
+    P.hello = UI.Title(p, 22, "text")
+    P.hello:SetPoint("TOPLEFT", PAD + 4, -PAD - 4)
+    P.who = UI.Text(p, 14, "muted")
+    P.who:SetPoint("TOPLEFT", P.hello, "BOTTOMLEFT", 0, -6)
+
     P.raid = Card(p, L["Next raid"])
-    P.people = Card(p, L["Raiders with GHCLabs"])
-    P.you = Card(p, L["You"])
     P.last = Card(p, L["Last raid"])
+    P.place = Card(p, L["Your place"])
+    P.going = Card(p, L["What you're going for"])
+    P.people = CreateFrame("Frame", nil, p) -- (kept for the tests: the online count lives in the foot line)
+    P.foot = UI.Text(p, 12, "dim")
+    P.foot:SetPoint("BOTTOMLEFT", PAD + 4, PAD)
+    P.foot:SetPoint("RIGHT", -PAD, 0)
+
     UI.OnSize(p, function(_, w, h)
         local cw = (w - PAD * 2 - GAP) / 2
-        local ch = (h - PAD * 2 - GAP) / 2
-        P.raid:ClearAllPoints(); P.raid:SetPoint("TOPLEFT", PAD, -PAD); P.raid:SetSize(cw, ch)
-        P.people:ClearAllPoints(); P.people:SetPoint("TOPLEFT", P.raid, "TOPRIGHT", GAP, 0); P.people:SetSize(cw, ch)
-        P.you:ClearAllPoints(); P.you:SetPoint("TOPLEFT", P.raid, "BOTTOMLEFT", 0, -GAP); P.you:SetSize(cw, ch)
-        P.last:ClearAllPoints(); P.last:SetPoint("TOPLEFT", P.you, "TOPRIGHT", GAP, 0); P.last:SetSize(cw, ch)
+        local top = PAD + UI.RowH(58)
+        local bottom = PAD + UI.RowH(22)
+        local raidH = UI.RowH(150)
+        P.raid:ClearAllPoints(); P.raid:SetPoint("TOPLEFT", PAD, -top); P.raid:SetSize(cw, raidH)
+        P.last:ClearAllPoints(); P.last:SetPoint("TOPLEFT", P.raid, "BOTTOMLEFT", 0, -GAP)
+        P.last:SetSize(cw, h - top - raidH - GAP - bottom)
+        local placeH = UI.RowH(150)
+        P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD + cw + GAP, -PAD); P.place:SetSize(cw, placeH + top - PAD)
+        P.going:ClearAllPoints(); P.going:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP)
+        P.going:SetSize(cw, h - top - placeH - GAP - bottom)
     end)
 
     -- next raid
     local c = P.raid
-    c.when = Line(c, 22, "text", c.title, -14)
-    c.what = Line(c, 14, "muted", c.when, -8)
-    c.days = Line(c, 13, "dim", c.what, -10)
-    c.set = UI.Button(c, L["Set raid times"], nil, 26, "default", OpenEditor)
-    c.set:FitText(30)
-    c.set:SetPoint("BOTTOMLEFT", 16, 16)
-
-    -- raiders
-    c = P.people
-    c.count = Line(c, 16, "text", c.title, -12)
-    c.names = Line(c, 13, "text", c.count, -10)
-    if c.names.SetWordWrap then c.names:SetWordWrap(true) end
-    c.names:SetJustifyV("TOP")
-    c.names:SetPoint("BOTTOM", c, "BOTTOM", 0, 44)
-    c.more = UI.Button(c, L["Everyone"], nil, 26, "default", function()
-        FT.Show("lists")
-        if FT.Pages.lists.Pick then FT.Pages.lists.Pick("everyone") end
-    end)
-    c.more:FitText(30)
-    c.more:SetPoint("BOTTOMLEFT", 16, 16)
-
-    -- you
-    c = P.you
-    c.name = Line(c, 16, "text", c.title, -12)
-    c.nights = Line(c, 13, "text", c.name, -12)
-    c.won = Line(c, 13, "text", c.nights, -8)
-    c.lastItem = Line(c, 13, "text", c.won, -8)
-    c.list = Line(c, 12, "dim", c.lastItem, -14)
+    c.when = UI.Title(c, 22, "text")
+    c.when:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
+    c.when:SetPoint("RIGHT", -16, 0)
+    c.what = Line(c, 15, "text", c.when, -8)
+    c.days = Line(c, 12, "dim", c.what, -8)
+    c.set = UI.Button(c, L["Set raid times"], nil, 24, "default", OpenEditor)
+    c.set:FitText(28)
+    c.set:SetPoint("TOPRIGHT", -14, -10)
 
     -- last raid
     c = P.last
-    c.when = Line(c, 13, "muted", c.title, -10)
+    c.when = Line(c, 12, "muted", c.title, -6)
     c.rows = {}
     local prev = c.when
-    for i = 1, 6 do
+    for i = 1, 5 do
         local r = CreateFrame("Button", nil, c)
-        r:SetHeight(UI.RowH(22))
-        r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -8 or -2)
+        r:SetHeight(UI.RowH(24))
+        r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -10 or -4)
         r:SetPoint("RIGHT", c, "RIGHT", -16, 0)
-        r.icon = UI.Icon(r, 18)
-        r.icon:SetPoint("LEFT")
-        r.who = UI.Text(r, 13, "text", "RIGHT")
+        r.star = Lab.Star(r, 18)
+        r.star:SetPoint("LEFT")
+        r.icon = UI.Icon(r, 20)
+        r.icon:SetPoint("LEFT", 24, 0)
+        r.who = UI.Text(r, 14, "text", "RIGHT")
         r.who:SetPoint("RIGHT")
         r.who:SetWidth(120)
-        r.item = UI.Text(r, 13, "text")
+        r.item = UI.Text(r, 14, "text")
         r.item:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
         r.item:SetPoint("RIGHT", r.who, "LEFT", -8, 0)
         r:SetScript("OnEnter", function(self)
@@ -223,12 +227,53 @@ function P.Build(p)
         c.rows[i] = r
         prev = r
     end
-    c.all = UI.Button(c, L["All of it in History"], nil, 26, "default", function()
-        FT.Show("history")
-        if FT.Pages.history.Pick then FT.Pages.history.Pick("loot") end
-    end)
-    c.all:FitText(30)
-    c.all:SetPoint("BOTTOMLEFT", 16, 16)
+    c.all = UI.Button(c, L["Every drop and every roll"], nil, 24, "default", function() FT.Show("history") end)
+    c.all:FitText(28)
+    c.all:SetPoint("BOTTOMLEFT", 16, 14)
+
+    -- your place (sample)
+    c = P.place
+    c.sample = Lab.SampleTag(c)
+    c.sample:SetPoint("TOPRIGHT", -12, -10)
+    c.big = UI.Title(c, 36, "accent")
+    c.big:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
+    c.of = UI.Text(c, 15, "text")
+    c.of:SetPoint("BOTTOMLEFT", c.big, "BOTTOMRIGHT", 10, 4)
+    c.of:SetPoint("RIGHT", -16, 0)
+    c.why = UI.Text(c, 13, "muted")
+    c.why:SetPoint("TOPLEFT", c.big, "BOTTOMLEFT", 0, -10)
+    c.why:SetPoint("RIGHT", -16, 0)
+    if c.why.SetWordWrap then c.why:SetWordWrap(true) end
+    c.why:SetJustifyV("TOP")
+    c.why:SetHeight(UI.RowH(36))
+
+    -- what you're going for (sample)
+    c = P.going
+    c.sample = Lab.SampleTag(c)
+    c.sample:SetPoint("TOPRIGHT", -12, -10)
+    c.rows = {}
+    for i = 1, 3 do
+        local r = CreateFrame("Button", nil, c)
+        r:SetHeight(UI.RowH(40) + 2 * (FT.S and tonumber(FT.S.textSize) or 0))
+        r:SetPoint("TOPLEFT", 16, -40 - (i - 1) * (UI.RowH(40) + 2 * (FT.S and tonumber(FT.S.textSize) or 0) + 8))
+        r:SetPoint("RIGHT", -16, 0)
+        r.star = Lab.Star(r, 22)
+        r.star:SetPoint("LEFT")
+        r.pill = UI.Badge(r, 96, 24)
+        r.pill:SetPoint("RIGHT")
+        r.name = UI.Text(r, 14, "text")
+        r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 32, -1)
+        r.name:SetPoint("RIGHT", r.pill, "LEFT", -8, 0)
+        r.boss = UI.Text(r, 12, "muted")
+        r.boss:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 32, 1)
+        r.boss:SetPoint("RIGHT", r.pill, "LEFT", -8, 0)
+        r:SetScript("OnEnter", function(self) if self.id then Lab.ItemTip(self, self.id) end end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        c.rows[i] = r
+    end
+    c.more = UI.Button(c, L["Who's next for every star item"], nil, 24, "default", function() FT.Show("next") end)
+    c.more:FitText(28)
+    c.more:SetPoint("BOTTOMLEFT", 16, 14)
 end
 
 local function ShowRaid()
@@ -236,50 +281,75 @@ local function ShowRaid()
     local t, raid, size = FT.Share.NextRaid()
     if t then
         local d = date("*t", t)
-        c.when:SetText(DAYS[d.wday] .. "  " .. Clock(d.hour, d.min))
-        c.what:SetText((raid or L["Raid"]) .. (size and ("  ·  " .. size) or "") .. "  ·  " .. FT.C("text", Until(t)))
+        c.when:SetText(DAYS[d.wday] .. ", " .. Clock(d.hour, d.min))
+        c.what:SetText((raid or L["Raid"]) .. (size and ("  ·  " .. size .. " " .. L["players"]) or "") .. "  ·  " .. FT.C("accent", Until(t)))
         local parts = {}
         for _, slot in ipairs(FT.Share.Schedule().slots) do
             local wd, h, m = FT.Share.ToLocal(slot)
             parts[#parts + 1] = SHORT_DAYS[wd] .. " " .. Clock(h, m)
         end
-        c.days:SetText(L["Every week:"] .. " " .. table.concat(parts, ",  "))
+        c.days:SetText(L["Every week:"] .. " " .. table.concat(parts, ",  ") .. "  ·  " .. L["in your time"])
     else
         c.when:SetText(FT.C("dim", L["No raid time yet"]))
-        c.what:SetText(Lab.Officer() and L["Set it once: everyone with GHCLabs gets it, in their own time."] or L["An officer sets it in GHCLabs, and it shows up here."])
+        c.what:SetText(Lab.Officer() and L["Set it once: everyone with GHCLabs gets it, in their own time."] or L["An officer sets it, and it shows up here."])
         c.days:SetText("")
     end
     c.set:SetShown(Lab.Officer())
 end
 
-local function ShowPeople()
-    local c = P.people
-    local names = FT.Roster.List()
-    local online = {}
-    for _, n in ipairs(names) do
-        local r = FT.db.roster[n]
-        if r.how == "me" or FT.Officers.Online(n) then online[#online + 1] = FT.Name(n, r.class) end
-    end
-    c.count:SetText(string.format(L["%d have it  ·  %d online now"], #names, #online))
-    c.names:SetText(#online > 0 and table.concat(online, ",  ") or FT.C("dim", L["Nobody else online with GHCLabs right now."]))
-end
-
-local function ShowYou()
-    local c = P.you
+local function ShowHello()
     local me = UnitName("player")
     local _, class = UnitClass("player")
-    c.name:SetText(FT.Name(me, class))
-    local nights, total = 0, 0
-    local att, t = FT.Loot.Attendance()
-    total = t
-    for _, a in ipairs(att) do if a.name == me then nights = a.nights end end
-    c.nights:SetText(string.format(L["Raid nights:  %d of %d"], nights, total))
-    c.won:SetText(string.format(L["Items won:  %d"], FT.Loot.Won(me)))
-    local last
-    local drops = FT.Loot.Drops()
-    for i = #drops, 1, -1 do if drops[i].winner == me then last = drops[i]; break end end
-    c.lastItem:SetText(L["Last item:"] .. "  " .. (last and (FT.LinkText(last.link) .. FT.C("dim", "  " .. FT.AgoTime(last.time))) or FT.C("dim", L["nothing yet"])))
-    c.list:SetText(L["Your place on your role list shows here once the star system starts."])
+    local level = UnitLevel("player")
+    P.hello:SetText(Greeting() .. ", " .. me)
+    local cname = class and (class:sub(1, 1) .. class:sub(2):lower()) or ""
+    P.who:SetText(FT.Name(cname, class) .. (level and FT.C("muted", "  ·  " .. L["level"] .. " " .. level) or ""))
+    local names = FT.Roster.List()
+    local online = 0
+    for _, n in ipairs(names) do
+        local r = FT.db.roster[n]
+        if r.how == "me" or FT.Officers.Online(n) then online = online + 1 end
+    end
+    P.foot:SetText(string.format(L["%d raiders have GHCLabs  ·  %d online now"], #names, online))
+end
+
+local function ShowPlace()
+    local c = P.place
+    local pl = D.players[D.me]
+    local place, n = Lab.Place(D.me), #D.lists[pl.role]
+    c.big:SetText("#" .. place)
+    c.of:SetText(string.format(L["of %d on the %s list"], n, D.roleName[pl.role]))
+    local bottom = D.lists[pl.role][n]
+    c.why:SetText(string.format(L["%d ahead of you. Taking a gold item sends you to the bottom, after %s."], place - 1, bottom))
+end
+
+local function ShowGoing()
+    local c = P.going
+    local mine = {}
+    for _, id in ipairs(D.wants[D.me] or {}) do
+        local spot
+        for i, o in ipairs(Lab.GoldOrder(id)) do if o.who == D.me then spot = i end end
+        local boss = ""
+        for _, key in ipairs(D.raidOrder) do
+            for _, b in ipairs(D.raidInfo[key].bosses) do
+                for _, x in ipairs(b[2]) do if x == id then boss = b[1] end end
+            end
+        end
+        mine[#mine + 1] = { id = id, spot = spot, boss = boss }
+    end
+    for i, r in ipairs(c.rows) do
+        local m = mine[i]
+        r.id = m and m.id
+        r:SetShown(m ~= nil)
+        if m then
+            r.star:SetStar("GOLD")
+            r.name:SetText(FT.ItemText(m.id))
+            r.boss:SetText(m.boss)
+            r.pill:Set("NONE", m.spot and string.format(L["%s in line"], FT.Pages.next.Ord(m.spot)) or "")
+            UI.SetTexColor(r.pill.bg, "bg3", 1)
+            UI.SetTextColor(r.pill.text, m.spot == 1 and "accent" or "text")
+        end
+    end
 end
 
 local function ShowLast()
@@ -298,22 +368,25 @@ local function ShowLast()
     end
     if lastDay then
         local first = rows[1]
-        c.when:SetText(date("%A %b %d", first.time) .. "  ·  " .. (first.zone or "") .. "  ·  " .. string.format(L["%d drops"], #rows))
+        c.title:SetText(string.upper(L["Last raid"] .. "  ·  " .. date("%A", first.time)))
+        c.when:SetText((first.zone or "") .. "  ·  " .. string.format(L["%d drops"], #rows))
     else
+        c.title:SetText(string.upper(L["Last raid"]))
         c.when:SetText(FT.C("dim", L["Your first raid with GHCLabs shows here."]))
     end
     local n = #c.rows
     for i, r in ipairs(c.rows) do
         local d = rows[i]
-        -- the last row says how many more when there are more than fit
         if d and i == n and #rows > n then
-            r:Show(); r.icon:Hide(); r.link = nil
+            r:Show(); r.icon:Hide(); r.star:Hide(); r.link = nil
             r.item:SetText(FT.C("dim", string.format(L["and %d more"], #rows - n + 1)))
             r.who:SetText("")
         elseif d then
             r:Show(); r.icon:Show(); r.link = d.link
             r.icon:SetItem(d.itemID)
-            Lab.Glow(r.icon, (Lab.StarOf(d.itemID)))
+            local kind = Lab.StarOf(d.itemID)
+            r.star:SetStar(kind)
+            Lab.Glow(r.icon, kind)
             r.item:SetText(FT.LinkText(d.link))
             r.who:SetText(d.winner and FT.Name(d.winner) or FT.C("dim", d.allPassed and L["all passed"] or "-"))
         else
@@ -324,9 +397,10 @@ local function ShowLast()
 end
 
 function P.Show()
+    ShowHello()
     ShowRaid()
-    ShowPeople()
-    ShowYou()
+    ShowPlace()
+    ShowGoing()
     ShowLast()
 end
 

@@ -10,7 +10,7 @@ line() { printf '%-28s %s\n' "$1" "$2"; }
 node tools/test/luacheck.js . >"$T/lc.txt" 2>&1 && line "lua syntax" ok || { line "lua syntax" FAIL; cat "$T/lc.txt"; fail=1; }
 node tools/test/audit.js . >"$T/au.txt" 2>&1 && line "audit" ok || { line "audit" FAIL; tail -5 "$T/au.txt"; fail=1; }
 # both looks, every text size: no errors, no overlapping or cut text, no step over its time budget
-for look in classic dark; do for t in 0 1 2; do
+for look in cozy classic dark; do for t in 0 1 2; do
   GHC_LOOK=$look GHC_TEXT=$t python3 tools/test/labtest.py . >"$T/lt.txt" 2>&1
   e=$(grep -E "errors, " "$T/lt.txt" | tail -1); l=$(grep -E "^layout:" "$T/lt.txt" | tail -1); s=$(grep -E "^time:" "$T/lt.txt" | tail -1)
   if [[ "$e" == "0 errors, 0 distinct" && "$l" == *"0 overlapping text pairs, 0 texts"* && "$s" == "time: 0 steps"* ]]; then line "load test $look, text $t" ok

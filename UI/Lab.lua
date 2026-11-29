@@ -11,8 +11,7 @@ for _, look in pairs(UI.LOOKS) do
     look.gold = { 0.910, 0.725, 0.137 }
     look.silver = { 0.753, 0.776, 0.800 }
 end
-UI.LOOKS.classic.orange = { 1, 0.604, 0.180 }
-UI.LOOKS.dark.orange = { 1, 0.604, 0.180 }
+for _, look in pairs(UI.LOOKS) do look.orange = { 1, 0.604, 0.180 } end
 
 local Lab = {}
 FT.Lab = Lab
@@ -20,8 +19,11 @@ FT.Pages = FT.Pages or {}
 -- officer tools on (for officers); Tonight's rules: week 1 or the star system
 FT.state = { tools = true, mode = "stars" }
 
-local ORDER = { "home", "tonight", "lists", "table", "bis", "history" }
-local LABELS = { home = L["Home"], tonight = L["Tonight"], lists = L["Lists"], table = L["Loot table"], bis = L["BiS"], history = L["History"], settings = L["Settings"] }
+-- five tabs: Home, Who's next, Raiders, Loot (Tonight, Loot tables, History inside it), BiS
+local ORDER = { "home", "next", "raiders", "loot", "bis" }
+local LABELS = { home = L["Home"], next = L["Who's next"], raiders = L["Raiders"], loot = L["Loot"], bis = L["BiS"], settings = L["Settings"] }
+-- the pages that live inside another one: Loot holds Tonight, the loot tables and History
+local INSIDE = { tonight = "loot", table = "loot", history = "loot", lists = "raiders" }
 local W, H = 1120, 700
 
 local win, content, nav, gear, toolsCheck
@@ -88,6 +90,36 @@ function Lab.StarWord(kind)
     return ""
 end
 
+-- who's next for an item, in a line or two: "Next in line: Shivv, then you" and "If you take it: #4 -> #7"
+function Lab.Lineup(id)
+    local kind, role = Lab.StarOf(id)
+    local out = {}
+    if kind == "GOLD" and D.lists[role or ""] then
+        local names = {}
+        for i, o in ipairs(Lab.GoldOrder(id)) do
+            if i > 3 then break end
+            names[#names + 1] = (o.who == D.me) and L["you"] or FT.Name(o.who)
+        end
+        if #names > 0 then
+            out[#out + 1] = L["Next in line:"] .. " " .. names[1] .. (#names > 1 and (", " .. L["then"] .. " " .. table.concat(names, ", ", 2)) or "")
+        else
+            out[#out + 1] = L["Nobody has marked it yet."]
+        end
+        local me = D.players[D.me]
+        if me and me.role == role then
+            local place, n = Lab.Place(D.me), #D.lists[role]
+            if place < n then out[#out + 1] = string.format(L["If you take it: #%d to #%d on %s"], place, n, D.roleName[role]) end
+        end
+    elseif kind == "SILVER" then
+        local ms = {}
+        for _, r in ipairs(Lab.SortRolls((D.tonight.rolls or {})[id])) do
+            if r[2] == "MS" then ms[#ms + 1] = (r[1] == D.me) and L["you"] or FT.Name(r[1]) end
+        end
+        if #ms > 0 then out[#out + 1] = L["Rolling main spec:"] .. " " .. table.concat(ms, ", ") end
+    end
+    return out
+end
+
 -- the line in the game's item tooltip: hover a starred item anywhere (the roll window, bags, chat) to see it
 local function TipLine(tt, id)
     if not id then return end
@@ -98,6 +130,7 @@ local function TipLine(tt, id)
     else
         tt:AddLine(FT.C("silver", L["Silver item"]) .. FT.C("muted", "  ·  " .. L["a roll, or the officers' call"]))
     end
+    for _, line in ipairs(Lab.Lineup(id)) do tt:AddLine(line, 0.85, 0.85, 0.85, true) end
 end
 FT.On("PLAYER_LOGIN", function()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
@@ -144,6 +177,7 @@ function Lab.ItemTip(owner, id, extra)
     elseif it.star == "SILVER" then
         GameTooltip:AddLine(L["A roll, unless the officers give it to someone."], 0.75, 0.78, 0.82, true)
     end
+    for _, line in ipairs(Lab.Lineup(id)) do GameTooltip:AddLine(line, 0.92, 0.9, 0.85, true) end
     GameTooltip:AddDoubleLine(L["Seen drop"], it.seen > 0 and string.format(L["%d times"], it.seen) or L["not yet"], 0.87, 0.75, 0.42, 1, 1, 1)
     if extra then GameTooltip:AddLine(extra, 0.75, 0.78, 0.82, true) end
     GameTooltip:AddLine(L["Sample item: the real ones fill in as they drop."], 0.58, 0.55, 0.5, true)
@@ -273,6 +307,7 @@ local function Page(key)
 end
 
 function FT.SelectPage(key)
+    if key and INSIDE[key] then return FT.Show(key) end
     if not FT.Pages[key] then key = "home" end
     current = key
     if key ~= "settings" then lastPage = key end
@@ -337,6 +372,7 @@ local function Build()
     logo:SetPoint("LEFT", UI.Classic() and 10 or 14, 0)
     local brand = UI.Text(header, 15, "accent")
     brand:SetPoint("LEFT", logo, "RIGHT", UI.Classic() and 18 or 10, 0)
+    brand:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", UI.Size(18), "")
     brand:SetText("GHC")
     local lab = UI.Text(header, 11, "dim")
     lab:SetPoint("LEFT", brand, "RIGHT", 5, -1)
@@ -387,6 +423,13 @@ function FT.Show(key)
     win:Show()
     win:Raise()
     ShowTools()
+    local host = key and INSIDE[key]
+    if host then
+        FT.SelectPage(host)
+        local mod = FT.Pages[host]
+        if mod and mod.Pick then mod.Pick(key == "lists" and "everyone" or key) end
+        return
+    end
     FT.SelectPage(key or current or "home")
 end
 

@@ -149,7 +149,7 @@ end
 ---------------------------------------------------------------------------
 -- Saved data and start
 ---------------------------------------------------------------------------
-local DEFAULTS = { look = "classic", textSize = 0, font = "condensed", scale = 1 }
+local DEFAULTS = { look = "cozy", textSize = 0, font = "condensed", scale = 1 }
 
 FT.On("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
@@ -159,6 +159,8 @@ FT.On("ADDON_LOADED", function(name)
     for k, v in pairs(DEFAULTS) do
         if db.settings[k] == nil then db.settings[k] = v end
     end
+    -- v0.4: everyone moves to the new cozy look once (the old default was classic)
+    if not db.settings.cozyOnce then db.settings.cozyOnce = true; db.settings.look = "cozy" end
     db.frame = type(db.frame) == "table" and db.frame or {}
     -- what the addon has seen for real: who runs it, what dropped and who got it, who was at each kill
     db.roster = type(db.roster) == "table" and db.roster or {}

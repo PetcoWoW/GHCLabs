@@ -47,6 +47,25 @@ UI.LOOKS = {
         sel = { 1, 0.820, 0 },
     },
 }
+-- GHCLabs' own look: a warm tavern ledger - dark leather panels, cream text, one gold accent, rounder corners
+UI.LOOKS.cozy = {
+    bg0 = { 0.094, 0.071, 0.047 },
+    bg1 = { 0.141, 0.106, 0.071 },
+    bg2 = { 0.165, 0.125, 0.078 },
+    bg3 = { 0.227, 0.173, 0.106 },
+    line = { 0.290, 0.227, 0.145 },
+    text = { 0.953, 0.906, 0.812 },
+    muted = { 0.659, 0.584, 0.478 },
+    dim = { 0.561, 0.490, 0.388 },
+    up = { 0.500, 0.850, 0.420 },
+    down = { 0.910, 0.440, 0.350 },
+    accent = { 0.941, 0.780, 0.369 },
+    blue = { 0.420, 0.660, 1 },
+    purple = { 0.770, 0.550, 0.940 },
+    black = { 0, 0, 0 },
+    hl = { 0.227, 0.173, 0.106 },
+    sel = { 0.941, 0.780, 0.369 },
+}
 UI.C = {}
 for k, v in pairs(UI.LOOKS.dark) do UI.C[k] = { v[1], v[2], v[3] } end
 local C = UI.C
@@ -79,7 +98,8 @@ end
 
 -- once, when the saved settings are known, before any window is built
 function UI.ApplyTheme()
-    UI.theme = (FT.S and FT.S.look == "dark") and "dark" or "classic"
+    local want = FT.S and FT.S.look
+    UI.theme = (want == "dark" or want == "classic") and want or "cozy"
     local look = UI.LOOKS[UI.theme]
     for k, v in pairs(look) do
         local c = C[k] or {}
@@ -89,7 +109,7 @@ function UI.ApplyTheme()
     local classic = UI.Classic()
     -- the dialog edge is wider than a 1px line; the game's corners are square
     UI.INSET = classic and 8 or 1
-    UI.RADIUS = classic and 0 or 3
+    UI.RADIUS = classic and 0 or (UI.theme == "cozy" and 6 or 3)
     UI.SEL_A = classic and 0.14 or 0.07
     -- the colours of coloured text follow
     for k in pairs(FT.HEX) do
@@ -723,6 +743,19 @@ function UI.FitSize(fs, text, size, less)
     end
 end
 
+-- Sets a wrapping text and returns the height it needs at `width`
+function UI.Wrap(fs, text, width)
+    if fs.SetWordWrap then fs:SetWordWrap(true) end
+    fs:SetJustifyV("TOP")
+    fs:SetWidth(width)
+    fs:SetText(text or "")
+    local _, size = fs:GetFont()
+    local lines = math.max(1, math.ceil(((fs:GetStringWidth() or 0) + 1) / math.max(1, width)))
+    local h = lines * ((size or 12) + 3)
+    fs:SetHeight(h)
+    return h
+end
+
 -- a two-line row's height: a little more with the larger text sizes
 function UI.RowH(base)
     return base + 3 * (FT.S and tonumber(FT.S.textSize) or 0)
@@ -739,6 +772,13 @@ function UI.Text(parent, size, color, justify, layer)
     -- a dark shadow only reads well on a dark background
     if UI.theme == "light" then fs:SetShadowOffset(0, 0) else fs:SetShadowOffset(1, -1) end
     if fs.SetWordWrap then fs:SetWordWrap(false) end
+    return fs
+end
+
+-- a heading: the game's own Friz Quadrata, whatever the body font
+function UI.Title(parent, size, color, justify)
+    local fs = UI.Text(parent, size, color or "text", justify)
+    fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", UI.Size(size), "")
     return fs
 end
 

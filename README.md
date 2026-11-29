@@ -2,17 +2,26 @@
 
 **Get Some Help**'s raid loot addon for WoW Forever, while its look is decided. Everyone in the guild installs it.
 
-- **Home:** the next raid (officers set the weekly times; everyone sees them in their own time), who has GHCLabs and
-  who's online, you (raid nights, items won, last item), and the last raid's loot.
+Five tabs: **Home, Who's next, Raiders, Loot, BiS** (plus Settings).
+
+- **Home:** the next raid (officers set the weekly times; everyone sees them in their own time), the last raid's
+  loot, your place on your role's list, and the gold items you're going for.
+- **Who's next:** every gold and silver item of a raid as a card: who's in line for gold (in list order, and who
+  already has a gold item), who's rolling for silver, and who's gone longest without an item. Filter All / Gold /
+  Silver / Mine.
+- **Raiders:** the four role lists side by side (officers click a name to move it up, down or to the bottom), and
+  everyone with GHCLabs.
+- **Loot:** Tonight, Loot tables (officers star real items under Seen by us), and History (every group-loot roll and
+  who won it, attendance at every boss kill).
+- **BiS:** wowtbc.gg's Forever lists (the BiS robot pulls them every day) on a character panel. Pick a class icon,
+  then its spec; or search one item across every list. "Only what I'm missing" dims the slots you already wear.
+  Shift-click links an item, Ctrl-click tries it on.
 - **Officers** are the top two guild ranks, checked against the game's own guild roster. They get "Officer tools" in
-  the header; raid times, stars and BiS picks are only taken from them.
+  the header; raid times, stars, list moves and BiS picks are only taken from them.
 - **Stars:** a big gold or silver star and a glowing icon wherever an item shows, and a line in the game's own item
-  tooltip. Officers star real items under Loot table → Seen by us.
-- **BiS:** wowtbc.gg's Forever lists (the BiS robot pulls them every day) on a character panel: your character, the
-  slots around it, a tick for what you wear, "Try it on". Shift-click links an item, Ctrl-click tries it on.
-- **Everyone, Seen by us, History:** every raider with GHCLabs, every group-loot roll and who won it, attendance at
-  every boss kill.
-- Screens marked **SAMPLE** (Tonight, the role lists, the sample raids) show the star system with made-up data.
+  tooltip: who's next in line, and where you'd land if you took it.
+- Screens marked **SAMPLE** show the star system with made-up data until the guild's real lists exist.
+- **Looks:** Cozy (the default: warm browns and gold), Classic, Dark.
 
 - **Install:** WowUp → Get Addons → Install from URL → `https://github.com/PetcoWoW/GHCLabs`
 - **Open:** the minimap button (the treasure chest) or `/ghc` (`/ghc reset` puts the window back in the middle)
@@ -27,27 +36,9 @@
 - **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
   (`tools/bis/build.py`); when they change, a commit and a release.
 
-## What was in the mock-up
-
-- **View as Raider / Officer** (top right, or right-click the minimap button): the same screens as each sees them.
-- **Tonight:** tonight's drops by boss. Pick one: its rule in one line, your answer, and who's in line.
-  Two rules to compare: **Week 1** (main spec over off spec for everything) and **Gold and silver** (a gold item
-  goes to the highest raider on its role's list who marked it, and they drop to the bottom; silver and the rest
-  are rolls). Officers get **Give to …** and **Give to someone else** (asks why; it's logged).
-- **Lists:** Tank, Physical DPS, Caster DPS, Healer. Each raider's place, the gold items they already have
-  (from anywhere), what they're going for, their last item and their raids. Officers move people up, down or to
-  the bottom.
-- **Loot table:** every raid's bosses and items with their stars, how often each has dropped and where we know it
-  from (our raids or another guild's export). Import / Export. Officers click an item to change its star.
-- **BiS:** per spec, the best item for each slot, the next best and where it's from (wowtbc.gg, or marked when an
-  officer changed it). Officers click a slot to change it.
-- **History:** every item given out and how; attendance from every boss kill. Officers click an item to fix who
-  got it.
-- **Settings:** look (Classic / Dark), text size.
-
 ## Checks
 
-`bash tools/test/run.sh`: Lua syntax, an audit, and a load test in a fake WoW in both looks and every text size
+`bash tools/test/run.sh`: Lua syntax, an audit, and a load test in a fake WoW in all three looks and every text size
 that clicks through every page as a raider and as an officer, and plays a fake raid (hellos, a boss fight that holds
 messages, a kill, group loot through the loot history and through chat). It fails on any error, overlapping or cut text, or a
 click over its time budget. Every push to main runs it, then publishes a release WowUp picks up.

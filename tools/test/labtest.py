@@ -64,7 +64,7 @@ LOOT_ROLL_NEED = "%s has selected Need for: %s"
 LOOT_ROLL_PASSED = "%s passed on: %s"
 ''')
 look, text = os.environ.get('GHC_LOOK', 'classic'), os.environ.get('GHC_TEXT', '0')
-lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s } }' % (look, text))
+lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true } }' % (look, text))
 ns = lua.eval('{}')
 for f in toc:
     loader(open(os.path.join(root, f), encoding='utf-8').read(), f, ns)
@@ -122,7 +122,7 @@ local D = FT.Data
 for _, view in ipairs({ "raider", "officer" }) do
   step("view " .. view, function() role(view) end)
   if FT.Lab.Officer() ~= (view == "officer") then mock.err("officer", view .. ": officer tools are " .. tostring(FT.Lab.Officer())) end
-  for _, key in ipairs({ "home", "tonight", "lists", "table", "bis", "history", "settings" }) do
+  for _, key in ipairs({ "home", "next", "raiders", "loot", "tonight", "table", "history", "bis", "settings" }) do
     step(view .. " page " .. key, function() FT.Show(key) end)
     check(view .. " " .. key, GHCLabsFrame)
   end
@@ -150,10 +150,21 @@ for _, view in ipairs({ "raider", "officer" }) do
   -- a gold item goes to the highest marked raider on its list
   local order = FT.Lab.GoldOrder(900101)
   if order[1].who ~= "Shivv" then mock.err("gold order", "Matriarch's Venom Fang should go to Shivv, got " .. tostring(order[1].who)) end
-  -- Lists: every role
-  for _, r in ipairs(D.roles) do
-    step(view .. " list " .. r.key, function() FT.Show("lists"); pick(FT.Pages.lists.seg, r.key) end)
-    check(view .. " list " .. r.key, GHCLabsFrame)
+  -- Who's next: every raid and filter; Raiders: both views
+  for _, k in ipairs(D.raidOrder) do
+    for _, f in ipairs({ "all", "gold", "silver", "mine" }) do
+      step(view .. " next " .. k .. " " .. f, function() FT.Show("next"); pick(FT.Pages.next.raid, k); pick(FT.Pages.next.filter, f) end)
+      check(view .. " next " .. k .. " " .. f, GHCLabsFrame)
+    end
+  end
+  for _, v in ipairs({ "lists", "everyone" }) do
+    step(view .. " raiders " .. v, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, v) end)
+    check(view .. " raiders " .. v, GHCLabsFrame)
+  end
+  -- Loot: its three parts
+  for _, v in ipairs({ "tonight", "table", "history" }) do
+    step(view .. " loot " .. v, function() FT.Show("loot"); pick(FT.Pages.loot.seg, v) end)
+    check(view .. " loot " .. v, GHCLabsFrame)
   end
   -- Loot table: every raid
   for _, k in ipairs(D.raidOrder) do
@@ -172,25 +183,34 @@ for _, view in ipairs({ "raider", "officer" }) do
     check(view .. " history " .. v, GHCLabsFrame)
   end
 end
--- BiS through its dropdown's own callback, every spec and phase
-for _, sp in ipairs(FT.BiSData.specs) do
-  step("bis spec " .. sp[1], function()
-    FT.Show("bis")
-    local dd = FT.Pages.bis.pick
-    dd.onClick(dd)
-    for _, it in ipairs(dd.menu.items) do
-      if it:IsShown() and it.text:GetText() == dd.options[1] and false then end
+-- BiS: every class icon, every spec button, every phase
+for _, cb in ipairs(FT.Pages.bis.classBtns) do
+  step("bis class " .. cb.class, function() FT.Show("bis"); cb:GetScript("OnClick")(cb) end)
+  local seg = FT.Pages.bis.specSegs[cb.class]
+  if not (seg and seg:IsShown()) then mock.err("bis", cb.class .. ": its specs don't show") end
+  for _, b in ipairs(seg and seg.buttons or {}) do
+    step("bis spec " .. tostring(b.value), function() b.onClick() end)
+    for _, ph in ipairs(FT.BiSData.phases) do
+      step("bis phase " .. ph, function() pick(FT.Pages.bis.phase, ph) end)
+      check("bis " .. tostring(b.value) .. " " .. ph, GHCLabsFrame)
+      if #FT.Pages.bis.list.items == 0 then mock.err("bis", tostring(b.value) .. " " .. ph .. ": the head slot is empty") end
     end
-    for i, o in ipairs(dd.options) do
-      if o[1] == sp[1] then dd.menu.items[i]:GetScript("OnClick")(dd.menu.items[i]) end
-    end
-  end)
-  for _, ph in ipairs(FT.BiSData.phases) do
-    step("bis phase " .. ph, function() pick(FT.Pages.bis.phase, ph) end)
-    check("bis " .. sp[1] .. " " .. ph, GHCLabsFrame)
-    if #FT.Pages.bis.list.items == 0 then mock.err("bis", sp[1] .. " " .. ph .. ": the head slot is empty") end
   end
 end
+-- BiS search and only-missing
+step("bis search", function()
+  FT.Show("bis")
+  local first = FT.BiSData.items[FT.BiSData.lists[FT.BiSData.specs[1][1]][FT.BiSData.phases[1]]["head"][1][1]]
+  FT.Pages.bis.search:SetText(first[1]:sub(1, 6))
+  FT.Pages.bis.search:GetScript("OnTextChanged")(FT.Pages.bis.search, true)
+  if #FT.Pages.bis.list.items == 0 then mock.err("bis search", "nothing found for " .. first[1]:sub(1, 6)) end
+  if not FT.Pages.bis.list.items[1].search then mock.err("bis search", "the list isn't showing search results") end
+end)
+check("bis search", GHCLabsFrame)
+step("bis search back", function() FT.Pages.bis.SelectSlot("chest") end)
+if FT.Pages.bis.query then mock.err("bis search", "picking a slot didn't leave the search") end
+step("bis only missing", function() FT.Pages.bis.missing:GetScript("OnClick")(FT.Pages.bis.missing) end)
+check("bis only missing", GHCLabsFrame)
 step("bis try it on", function() FT.Pages.bis.try.onClick(FT.Pages.bis.try); FT.Pages.bis.mine.onClick(FT.Pages.bis.mine) end)
 step("bis shift-click", function() mock.mod = true; FT.Pages.bis.list.opts.onClick(FT.Pages.bis.list.items[1]); mock.mod = false end)
 -- officer actions: give, give to someone else, a star change, a BiS change, a history fix
@@ -201,6 +221,23 @@ step("give other", function() FT.Pages.tonight.Select(900303); FT.Pages.tonight.
 check("give other popup", GHCLabsConfirm)
 step("give other ok", function() GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok) end)
 check("given other", GHCLabsFrame)
+step("raiders move", function()
+  FT.Show("raiders"); pick(FT.Pages.raiders.seg, "lists")
+  local col = FT.Pages.raiders.columns[2]
+  local row = col.rows[2]
+  row:GetScript("OnClick")(row)
+  if not GHCLabsMove:IsShown() then mock.err("move", "an officer's click didn't open the move menu") end
+  check("move menu", GHCLabsMove)
+  local who = row.name
+  GHCLabsMove.btns.up.onClick(GHCLabsMove.btns.up)
+  if D.lists[col.role][1] ~= who then mock.err("move", who .. " didn't move up") end
+  GHCLabsMove.btns.up.onClick = nil
+end)
+step("whos next order", function()
+  FT.Show("next"); pick(FT.Pages.next.raid, "bd"); pick(FT.Pages.next.filter, "gold")
+  local items = FT.Pages.next.items
+  if #items == 0 or D.items[items[1].id].star ~= "GOLD" then mock.err("next", "the gold filter shows " .. #items .. " items") end
+end)
 step("star cycle", function()
   FT.Show("table"); pick(FT.Pages.table.seg, "bd")
   local before = D.items[900101].star
@@ -282,9 +319,9 @@ step("live: others say hello", function()
   if FT.Roster.Count() ~= 4 then mock.err("roster", "expected 4 raiders, got " .. FT.Roster.Count()) end
   if FT.db.roster["Nope"] then mock.err("roster", "another addon's message was taken as a hello") end
 end)
-step("live: everyone page", function() FT.Show("lists"); pick(FT.Pages.lists.seg, "everyone") end)
+step("live: everyone page", function() FT.Show("lists") end)
 check("everyone", GHCLabsFrame)
-if #FT.Pages.lists.every.list.items ~= 4 then mock.err("everyone", "the list shows " .. #FT.Pages.lists.every.list.items) end
+if #FT.Pages.raiders.every.list.items ~= 4 then mock.err("everyone", "the list shows " .. #FT.Pages.raiders.every.list.items) end
 step("live: a fight holds messages", function()
   mock.inRaid = true
   mock.fire("GROUP_ROSTER_UPDATE")
@@ -435,19 +472,20 @@ step("ms test", function()
     if not ok then slow = slow + 1; print("MS OVER " .. name .. " failed: " .. tostring(ms)); return end
     if ms > budget then slow = slow + 1; print(string.format("MS OVER %s %.1f ms > %d", name, ms, budget)) end
   end
-  for _, key in ipairs({ "home", "tonight", "lists", "table", "bis", "history", "settings" }) do
+  for _, key in ipairs({ "home", "next", "raiders", "loot", "bis", "settings" }) do
     Check("open page: " .. key, 50, function() FT.Show(key) end)
   end
   Check("pick an item tonight", 25, function() FT.Show("tonight"); FT.Pages.tonight.Select(900203) end)
   Check("switch the rules", 25, function() pick(FT.Pages.tonight.mode, "week1"); pick(FT.Pages.tonight.mode, "stars") end)
-  Check("switch a role list", 25, function() FT.Show("lists"); pick(FT.Pages.lists.seg, "caster") end)
+  Check("switch Who's next to gold", 25, function() FT.Show("next"); pick(FT.Pages.next.filter, "gold"); pick(FT.Pages.next.filter, "all") end)
   Check("switch a raid", 25, function() FT.Show("table"); pick(FT.Pages.table.seg, "hyjal") end)
   Check("officer tools off and on", 50, function() FT.SetView("raider"); FT.SetView("officer") end)
   Check("pick a BiS slot", 25, function() FT.Show("bis"); FT.Pages.bis.SelectSlot("chest") end)
   Check("a new drop while History is open", 25, function()
     FT.Show("history"); pick(FT.Pages.history.seg, "loot"); FT.Fire("FT_LOOT_CHANGED")
   end)
-  Check("everyone list", 25, function() FT.Show("lists"); pick(FT.Pages.lists.seg, "everyone") end)
+  Check("everyone list", 25, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, "everyone") end)
+  Check("pick a BiS spec", 25, function() FT.Show("bis"); local cb = FT.Pages.bis.classBtns[1]; cb:GetScript("OnClick")(cb) end)
   if mock.layout and mock.layout.Live then mock.layout.Live(false) end
 end)
 step("reset", function() SlashCmdList["GHCLABS"]("reset") end)
