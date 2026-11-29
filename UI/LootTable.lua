@@ -30,7 +30,40 @@ local COLS = {
     { key = "from", title = L["We know it from"], width = 170 },
 }
 
+-- what we've seen drop for real (Live/Loot.lua): by place, then boss; each item once with how often
+local function LiveRows()
+    local groups, order = {}, {}
+    for _, d in ipairs(FT.Loot.Drops()) do
+        if d.itemID then
+            local key = (d.zone or L["Unknown place"]) .. "|" .. (d.boss or L["Trash and other"])
+            local g = groups[key]
+            if not g then
+                g = { zone = d.zone or L["Unknown place"], boss = d.boss or L["Trash and other"], items = {}, ids = {} }
+                groups[key] = g
+                order[#order + 1] = key
+            end
+            local it = g.items[d.itemID]
+            if not it then
+                it = { live = true, itemID = d.itemID, link = d.link, count = 0 }
+                g.items[d.itemID] = it
+                g.ids[#g.ids + 1] = d.itemID
+            end
+            it.count = it.count + 1
+            it.last = d.time
+            it.zone, it.size = d.zone, d.size
+        end
+    end
+    local out = {}
+    for _, key in ipairs(order) do
+        local g = groups[key]
+        out[#out + 1] = { head = g.zone .. "  ·  " .. g.boss }
+        for _, id in ipairs(g.ids) do out[#out + 1] = g.items[id] end
+    end
+    return out
+end
+
 local function Rows()
+    if raid == "live" then return LiveRows() end
     local out = {}
     for _, b in ipairs(D.raidInfo[raid].bosses) do
         out[#out + 1] = { head = b[1] }
@@ -40,7 +73,7 @@ local function Rows()
 end
 
 function P.Build(p)
-    local opts = {}
+    local opts = { { "live", L["Seen by us"] } }
     for _, key in ipairs(D.raidOrder) do
         local r = D.raidInfo[key]
         opts[#opts + 1] = { key, r.name .. " (" .. r.size .. ")" }
@@ -94,8 +127,19 @@ function P.Build(p)
                 row.head:SetText(string.upper(r.head))
                 return
             end
-            local it = D.items[r.id]
             local c = row.cells
+            if r.live then
+                c.star:Set("NONE")
+                c.item.icon:SetItem(r.itemID)
+                c.item.text:SetText(FT.LinkText(r.link))
+                local _, _, _, _, _, _, _, sub = pcall(function() return (C_Item and C_Item.GetItemInfo or GetItemInfo)(r.itemID) end)
+                c.slot:SetText(type(sub) == "string" and sub or "")
+                c.role:SetText(FT.C("dim", "-"))
+                c.seen:SetText(string.format(L["%d times"], r.count))
+                c.from:SetText(L["Our raids"])
+                return
+            end
+            local it = D.items[r.id]
             c.star:Set(it.star)
             c.item.icon:SetItem(r.id)
             c.item.text:SetText(FT.ItemText(r.id))
@@ -105,12 +149,23 @@ function P.Build(p)
             c.from:SetText(it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom) or L["Our raids"])
         end,
         onClick = function(r)
+            if r.live and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(r.link) return end
             if not (r.id and Lab.Officer()) then return end
             local it = D.items[r.id]
             it.star = CYCLE[it.star] or "NONE"
             P.list:Refresh()
         end,
         onEnter = function(row, r)
+            if r.live then
+                GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+                if r.link and GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, r.link) end
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddDoubleLine(L["Seen drop"], string.format(L["%d times"], r.count), 0.87, 0.75, 0.42, 1, 1, 1)
+                GameTooltip:AddDoubleLine(L["Last time"], FT.AgoTime(r.last), 0.87, 0.75, 0.42, 1, 1, 1)
+                GameTooltip:AddLine(L["Shift-click: link it in chat."], 0.58, 0.55, 0.5)
+                GameTooltip:Show()
+                return
+            end
             if r.id then Lab.ItemTip(row, r.id, Lab.Officer() and L["Click: change its star (gold, silver, none)."] or nil) end
         end,
     })
@@ -120,6 +175,17 @@ end
 
 function P.Show()
     P.seg:SetValue(raid)
+    if raid == "live" then
+        local rows = LiveRows()
+        local n = 0
+        for _, r in ipairs(rows) do if r.live then n = n + 1 end end
+        P.lead:SetText(string.format(L["Seen by us: %d different items from %d drops in our runs."], n, #FT.Loot.Drops()))
+        P.note:SetText(L["Every drop in a raid or dungeon lands here by itself. The sample raids beside it show the gold system's look."])
+        P.list:SetEmptyText(L["Nothing seen yet: every drop in your runs lands here by itself."])
+        P.list:SetItems(rows, true)
+        return
+    end
+    P.list:SetEmptyText(nil)
     local info = D.raidInfo[raid]
     local n, seen, gold, silver = 0, 0, 0, 0
     for _, b in ipairs(info.bosses) do
@@ -142,3 +208,7 @@ function P.Show()
 end
 
 function P.Dirty() if P.list then P.list:Refresh() end end
+
+FT.On("FT_LOOT_CHANGED", function()
+    if P.list and P.list:IsVisible() and raid == "live" then P.Show() end
+end)

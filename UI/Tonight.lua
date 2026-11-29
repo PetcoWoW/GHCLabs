@@ -326,7 +326,7 @@ function P.Build(p)
     P.title:SetText(string.format("%s  ·  %d  ·  %s", info.name, info.size, D.tonightLabel))
     P.sub = UI.Text(p, 13, "muted")
     P.sub:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -6)
-    P.sub:SetText(L["Three bosses down. Pick an item to see who's in line."])
+    P.sub:SetText(L["A sample night, three bosses down: how loot night could look. Pick an item to see who's in line."])
     P.mode = UI.Segmented(p, { { "week1", L["Week 1: main spec over off spec"] }, { "stars", L["Gold and silver"] } }, function(v)
         FT.state.mode = v
         P.Show()

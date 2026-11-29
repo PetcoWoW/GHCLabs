@@ -10,7 +10,7 @@ local P = {}
 FT.Pages.lists = P
 
 local PAD = 14
-local role = "phys"
+local role = "everyone"
 
 local function Marked(who)
     local out = {}
@@ -78,6 +78,57 @@ local function Update(row, who, idx)
     c.att:SetText(FT.C(pct >= 75 and "text" or "muted", pct .. "%"))
 end
 
+---------------------------------------------------------------------------
+-- Everyone: the real raider list - everyone who has logged in with GHCLabs (Live/Roster.lua)
+---------------------------------------------------------------------------
+local EVERY_COLS = {
+    { key = "name", title = L["Raider"], width = 160 },
+    { key = "level", title = L["Level"], width = 56, justify = "RIGHT" },
+    { key = "nights", title = L["Raid nights"], width = 96, justify = "RIGHT",
+        tip = L["Nights they were at a boss kill with GHCLabs running somewhere in the raid."] },
+    { key = "won", title = L["Items won"], width = 86, justify = "RIGHT" },
+    { key = "seen", title = L["Last seen"], width = "fill" },
+    { key = "ver", title = L["Version"], width = 120, justify = "RIGHT" },
+}
+
+local function Newest()
+    local best
+    for _, r in pairs(FT.db.roster) do
+        if r.ver and r.ver ~= "dev" and (not best or FT.Roster.Newer(r.ver, best)) then best = r.ver end
+    end
+    return best
+end
+
+local nightsCache
+local function MakeEveryone(parent)
+    local wrap = CreateFrame("Frame", nil, parent)
+    wrap.header = UI.Header(wrap, EVERY_COLS)
+    wrap.header:SetPoint("TOPLEFT")
+    wrap.header:SetPoint("TOPRIGHT")
+    wrap.list = UI.List(wrap, {
+        rowHeight = UI.RowH(30), cols = EVERY_COLS,
+        update = function(row, name)
+            local r = FT.db.roster[name] or {}
+            local c = row.cells
+            c.name:SetText(FT.Name(name, r.class) .. (r.how == "me" and FT.C("dim", " " .. L["(you)"]) or ""))
+            c.level:SetText(r.level and tostring(r.level) or "")
+            local n = nightsCache and nightsCache[name]
+            c.nights:SetText(n and tostring(n) or FT.C("dim", "0"))
+            local won = FT.Loot.Won(name)
+            c.won:SetText(won > 0 and tostring(won) or FT.C("dim", "0"))
+            c.seen:SetText(r.how == "me" and L["you, now"] or FT.AgoTime(r.seen))
+            local newest = Newest()
+            local old = newest and r.ver and r.ver ~= "dev" and FT.Roster.Newer(newest, r.ver)
+            c.ver:SetText(old and FT.C("down", r.ver .. " " .. L["(old)"]) or FT.C("muted", r.ver or "?"))
+        end,
+        isSelected = function(name) return (FT.db.roster[name] or {}).how == "me" end,
+    })
+    wrap.list:SetPoint("TOPLEFT", wrap.header, "BOTTOMLEFT", 0, -2)
+    wrap.list:SetPoint("BOTTOMRIGHT")
+    wrap.list:SetEmptyText(L["Nobody yet: raiders show up here as soon as they log in with GHCLabs."])
+    return wrap
+end
+
 local function MakeTable(parent, officer)
     local cols = Cols(officer)
     local wrap = CreateFrame("Frame", nil, parent)
@@ -95,7 +146,7 @@ local function MakeTable(parent, officer)
 end
 
 function P.Build(p)
-    local opts = {}
+    local opts = { { "everyone", L["Everyone"] } }
     for _, r in ipairs(D.roles) do opts[#opts + 1] = { r.key, r.name } end
     P.seg = UI.Segmented(p, opts, function(v) role = v; P.Show() end, 24)
     P.seg:SetPoint("TOPLEFT", PAD, -PAD)
@@ -112,7 +163,8 @@ function P.Build(p)
     box:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     P.raider = MakeTable(box, false)
     P.officer = MakeTable(box, true)
-    for _, t in ipairs({ P.raider, P.officer }) do
+    P.every = MakeEveryone(box)
+    for _, t in ipairs({ P.raider, P.officer, P.every }) do
         t:SetPoint("TOPLEFT", 6, -6)
         t:SetPoint("BOTTOMRIGHT", -6, 6)
     end
@@ -120,14 +172,27 @@ end
 
 function P.Show()
     P.seg:SetValue(role)
+    if role == "everyone" then
+        P.raider:Hide(); P.officer:Hide(); P.every:Show()
+        local n = FT.Roster.Count()
+        P.lead:SetText(string.format(L["%d raider(s) run GHCLabs. Everyone who logs in with it shows up here by itself."], n))
+        local _, total = FT.Loot.Attendance()
+        P.note.fitText = nil
+        P.note:SetText(string.format(L["Raid nights: of the %d we've had with GHCLabs. Items won: from group loot, main spec over off spec."], total))
+        nightsCache = {}
+        for _, a in ipairs((FT.Loot.Attendance())) do nightsCache[a.name] = a.nights end
+        P.every.list:SetItems(FT.Roster.List(), true)
+        return
+    end
+    P.every:Hide()
     local r
     for _, x in ipairs(D.roles) do if x.key == role then r = x end end
     P.lead:SetText(string.format(L["%s: %d raiders, top of the list first. Take a gold item and you drop to the bottom."], r.name, #D.lists[role]))
-    local note = r.note and (r.note .. "  ") or ""
+    local note = L["Sample list for the gold system (from week 2)"] .. "  ·  " .. (r.note and (r.note .. "  ·  ") or "")
     if Lab.Officer() then
-        P.note:SetText(note .. L["Officers: move anyone up, down or to the bottom. Every move is logged."])
+        UI.FitBits(P.note, note .. L["Officers: move anyone up, down or to the bottom. Every move is logged."])
     else
-        P.note:SetText(note .. L["Hover a name for their gold items, last item and raids."])
+        UI.FitBits(P.note, note .. L["Hover a name for their gold items, last item and raids."])
     end
     local officer = Lab.Officer()
     P.raider:SetShown(not officer)
@@ -137,5 +202,10 @@ function P.Show()
 end
 
 function P.Dirty()
-    if P.raider then P.raider.list:Refresh(); P.officer.list:Refresh() end
+    if P.raider then P.raider.list:Refresh(); P.officer.list:Refresh(); P.every.list:Refresh() end
 end
+
+-- someone new logs in: the list follows if it's open
+FT.On("FT_ROSTER_CHANGED", function()
+    if P.every and P.every:IsVisible() then P.Show() end
+end)

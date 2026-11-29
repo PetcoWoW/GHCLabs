@@ -19,7 +19,7 @@ local LOOT_COLS = {
 }
 local ATT_COLS = {
     { key = "name", title = L["Raider"], width = 130 },
-    { key = "role", title = L["Role"], width = 120 },
+    { key = "role", title = L["Class"], width = 120 },
     { key = "raids", title = L["Raids"], width = 80, justify = "RIGHT" },
     { key = "pct", title = "", width = 60, justify = "RIGHT" },
     { key = "bar", title = "", width = 160, make = function(row)
@@ -34,6 +34,63 @@ local ATT_COLS = {
     end },
     { key = "last", title = L["Last item"], width = "fill" },
 }
+
+-- the real drops (newest first) once there are any; the samples until then
+local CLASS_NAME = { WARRIOR = L["Warrior"], PALADIN = L["Paladin"], HUNTER = L["Hunter"], ROGUE = L["Rogue"], PRIEST = L["Priest"],
+    SHAMAN = L["Shaman"], MAGE = L["Mage"], WARLOCK = L["Warlock"], DRUID = L["Druid"] }
+local STATE_WORD = { MS = L["Need (main spec)"], OS = L["Greed (off spec)"], XMOG = L["Transmog"], PASS = L["Pass"], WAIT = L["no answer"] }
+
+local function Live() return FT.Loot.Has() end
+
+local function LootRows()
+    if not Live() then return D.history end
+    local out = {}
+    local drops = FT.Loot.Drops()
+    for i = #drops, 1, -1 do out[#out + 1] = { live = drops[i] } end
+    return out
+end
+
+local function WinRoll(d)
+    for _, r in ipairs(d.rolls or {}) do
+        if r.name == d.winner then return r end
+    end
+end
+
+local function LiveHow(d)
+    if d.allPassed then return L["Everyone passed"] end
+    if not d.winner then return L["Rolling..."] end
+    local r = WinRoll(d)
+    if not r then return L["Won"] end
+    return (STATE_WORD[r.state] or r.state or "") .. (r.roll and ("  " .. r.roll) or "")
+end
+
+local function LiveTip(row, d)
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(FT.LinkText(d.link))
+    GameTooltip:AddLine((d.zone or "?") .. (d.size and ("  ·  " .. d.size) or "") .. (d.boss and ("  ·  " .. d.boss) or ""), 1, 1, 1)
+    GameTooltip:AddLine(" ")
+    local rolls = {}
+    for _, r in ipairs(d.rolls or {}) do rolls[#rolls + 1] = r end
+    table.sort(rolls, function(a, b)
+        local o = { MS = 1, OS = 2, XMOG = 3, PASS = 4, WAIT = 5 }
+        if (o[a.state] or 9) ~= (o[b.state] or 9) then return (o[a.state] or 9) < (o[b.state] or 9) end
+        return (a.roll or 0) > (b.roll or 0)
+    end)
+    for _, r in ipairs(rolls) do
+        GameTooltip:AddDoubleLine(FT.Name(r.name, r.class) .. (r.winner and FT.C("up", "  " .. L["won"]) or ""),
+            (STATE_WORD[r.state] or "") .. (r.roll and ("  " .. r.roll) or ""), 1, 1, 1, 0.8, 0.8, 0.8)
+    end
+    if #rolls == 0 then GameTooltip:AddLine(L["No rolls seen."], 0.6, 0.6, 0.6) end
+    if Lab.Officer() then GameTooltip:AddLine(L["Click: fix who got it."], 0.58, 0.55, 0.5) end
+    GameTooltip:Show()
+end
+
+local function LastWon(name)
+    local drops = FT.Loot.Drops()
+    for i = #drops, 1, -1 do
+        if drops[i].winner == name then return drops[i] end
+    end
+end
 
 local function Table(parent, cols, update, onClick, onEnter)
     local wrap = CreateFrame("Frame", nil, parent)
@@ -75,6 +132,15 @@ function P.Build(p)
 
     P.loot = Table(box, LOOT_COLS, function(row, h)
         local c = row.cells
+        if h.live then
+            local d = h.live
+            c.when:SetText(FT.C("muted", date("%a %H:%M", d.time)))
+            c.boss:SetText(d.boss or d.zone or "?")
+            c.item:SetText(FT.LinkText(d.link))
+            c.who:SetText(d.winner and FT.Name(d.winner) or FT.C("dim", "-"))
+            UI.FitBits(c.how, (d.edited and FT.C("accent", L["Changed by an officer"]) .. "  ·  " or "") .. FT.C("muted", LiveHow(d)))
+            return
+        end
         c.when:SetText(FT.C("muted", h.when))
         c.boss:SetText(h.boss)
         c.item:SetText(FT.ItemText(h.id))
@@ -82,6 +148,21 @@ function P.Build(p)
         UI.FitBits(c.how, (h.edited and FT.C("accent", L["Changed by an officer"]) .. "  ·  " or "") .. FT.C("muted", h.how))
     end, function(h)
         if not Lab.Officer() then return end
+        if h.live then
+            local d = h.live
+            UI.Confirm({
+                title = L["Fix who got it"],
+                text = string.format(L["%s went to %s. Type who really has it."], FT.LinkText(d.link), d.winner or "-"),
+                input = d.winner or "",
+                ok = L["Save"],
+                onOK = function(typed)
+                    typed = (typed or ""):gsub("^%s+", ""):gsub("%s+$", "")
+                    if typed ~= "" and typed ~= d.winner then d.winner, d.edited = typed, true end
+                    P.loot.list:Refresh()
+                end,
+            })
+            return
+        end
         UI.Confirm({
             title = L["Fix who got it"],
             text = string.format(L["%s went to %s. Type who really has it: their lists and last item follow."], FT.ItemText(h.id), h.who),
@@ -94,21 +175,36 @@ function P.Build(p)
             end,
         })
     end, function(row, h)
+        if h.live then LiveTip(row, h.live) return end
         Lab.ItemTip(row, h.id, Lab.Officer() and L["Click: fix who got it."] or nil)
     end)
 
     P.att = Table(box, ATT_COLS, function(row, who)
-        local pl = D.players[who]
         local c = row.cells
+        if type(who) == "table" then
+            local a = who
+            local r = FT.db.roster[a.name] or {}
+            local pct = a.total > 0 and a.nights / a.total or 0
+            c.name:SetText(FT.Name(a.name, r.class))
+            c.role:SetText(CLASS_NAME[r.class or ""] or FT.C("dim", L["no GHCLabs"]))
+            c.raids:SetText(string.format(L["%d of %d"], a.nights, a.total))
+            c.pct:SetText(FT.C(pct >= 0.75 and "text" or "muted", math.floor(pct * 100 + 0.5) .. "%"))
+            c.bar.fill:SetWidth(math.max(1, (c.bar:GetWidth() or 160) * pct))
+            UI.SetTexColor(c.bar.fill, pct >= 0.75 and "up" or "muted", 0.8)
+            local d = LastWon(a.name)
+            c.last:SetText(d and (FT.LinkText(d.link) .. FT.C("dim", "  " .. FT.AgoTime(d.time))) or FT.C("dim", L["nothing yet"]))
+            return
+        end
+        local pl = D.players[who]
         local pct = pl.att / D.raids
         c.name:SetText(FT.Name(who))
-        c.role:SetText(D.roleName[pl.role])
+        c.role:SetText(CLASS_NAME[pl.class] or pl.class)
         c.raids:SetText(string.format(L["%d of %d"], pl.att, D.raids))
         c.pct:SetText(FT.C(pct >= 0.75 and "text" or "muted", math.floor(pct * 100 + 0.5) .. "%"))
         c.bar.fill:SetWidth(math.max(1, (c.bar:GetWidth() or 160) * pct))
         UI.SetTexColor(c.bar.fill, pct >= 0.75 and "up" or "muted", 0.8)
         c.last:SetText(pl.last and (FT.ItemText(pl.last[1]) .. FT.C("dim", "  " .. FT.Ago(pl.last[2]))) or FT.C("dim", L["nothing yet"]))
-    end, nil, function(row, who) Lab.PlayerTip(row, who) end)
+    end, nil, function(row, who) if type(who) ~= "table" then Lab.PlayerTip(row, who) end end)
 
     for _, t in ipairs({ P.loot, P.att }) do
         t:SetPoint("TOPLEFT", 6, -6)
@@ -121,17 +217,35 @@ function P.Show()
     P.loot:SetShown(view == "loot")
     P.att:SetShown(view == "att")
     if view == "loot" then
-        P.lead:SetText(string.format(L["%d items given out so far, newest first."], #D.history))
-        P.note:SetText(Lab.Officer() and L["Officers: click an item to fix who got it. The fix is marked and the lists follow."]
-            or L["Every item, who got it and how: a roll, the gold list, or an officer's call with the reason."])
-        P.loot.list:SetItems(D.history, true)
+        local rows = LootRows()
+        if Live() then
+            P.lead:SetText(string.format(L["%d drops seen in our runs, newest first."], #rows))
+            P.note:SetText(Lab.Officer() and L["Officers: click an item to fix who got it. Hover an item for every roll."]
+                or L["Read from group loot as it happens: Need is main spec, Greed is off spec. Hover an item for every roll."])
+        else
+            P.lead:SetText(string.format(L["Sample: %d items. Your first run with GHCLabs replaces it."], #rows))
+            P.note:SetText(L["Every item, who got it and how: a roll, the gold list, or an officer's call with the reason."])
+        end
+        P.loot.list:SetItems(rows, true)
     else
-        P.lead:SetText(string.format(L["Attendance over our %d raids so far."], D.raids))
-        P.note:SetText(L["Taken by itself on every boss kill: nobody has to write it down."])
-        P.att.list:SetItems(AttRows(), true)
+        local live, total = FT.Loot.Attendance()
+        if total > 0 then
+            P.lead:SetText(string.format(L["Attendance over our %d raid night(s) with GHCLabs."], total))
+            P.note:SetText(L["Taken by itself on every boss kill: nobody has to write it down."])
+            P.att.list:SetItems(live, true)
+        else
+            P.lead:SetText(string.format(L["Sample: attendance over %d raids. Your first boss kill replaces it."], D.raids))
+            P.note:SetText(L["Taken by itself on every boss kill: nobody has to write it down."])
+            P.att.list:SetItems(AttRows(), true)
+        end
     end
 end
 
 function P.Dirty()
     if P.loot then P.loot.list:Refresh(); P.att.list:Refresh() end
 end
+
+-- new loot or a kill: the page follows if it's open
+FT.On("FT_LOOT_CHANGED", function()
+    if P.loot and P.loot:GetParent():IsVisible() then P.Show() end
+end)

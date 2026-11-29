@@ -15,6 +15,46 @@ loader = lua.eval('''function(src, name, ns)
   if not f then mock.err("load " .. name, e) return end
   mock.call("run " .. name, f, "GHCLabs", ns)
 end''')
+# a raid for the live parts: ten raiders, a guild, the game's loot history and its roll wording
+lua.execute(r'''
+mock.raid = { "Jay", "Kragg", "Shivv", "Brakk", "Mendi", "Hexxa", "Arrowyn", "Totemz", "Frostbyte", "Bloomz" }
+mock.inRaid, mock.encounter = false, false
+mock.sent = {}
+local baseName = UnitName
+function UnitName(u)
+  local i = type(u) == "string" and tonumber(u:match("^raid(%d+)$"))
+  if i then return mock.raid[i] end
+  return baseName(u)
+end
+function IsInGuild() return true end
+function IsInRaid() return mock.inRaid end
+function IsInGroup() return mock.inRaid end
+function GetNumGroupMembers() return mock.inRaid and #mock.raid or 0 end
+function GetRaidRosterInfo(i) return mock.raid[i], 0, 1, 60, "Rogue", "ROGUE" end
+function GetInstanceInfo() if mock.inRaid then return "Barrow Deeps", "raid", 9, "10 Player", 10 end return "Stormwind", "none", 0, "", 5 end
+function IsEncounterInProgress() return mock.encounter end
+function Ambiguate(n) return (n:match("^[^-]+")) end
+function InCombatLockdown() return false end
+C_ChatInfo.SendAddonMessage = function(prefix, text, channel, target)
+  mock.sent[#mock.sent + 1] = { prefix = prefix, text = text, channel = channel, encounter = mock.encounter }
+  return true
+end
+Enum.EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog = 2, Greed = 3, NoRoll = 4, Pass = 5 }
+Enum.AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2, Deactivating = 3 }
+mock.rolls = {}
+function GetLootRollItemLink(id) local r = mock.rolls[id] return r and r.link end
+C_LootHistory = {
+  GetSortedInfoForDrop = function(enc, list) return mock.lootInfo and mock.lootInfo[list] end,
+  GetInfoForEncounter = function(enc) return { encounterName = "Amethrax" } end,
+  GetSortedDropsForEncounter = function(enc) local out = {} for k in pairs(mock.lootInfo or {}) do out[#out + 1] = { lootListID = k } end return out end,
+}
+LOOT_ROLL_ROLLED_NEED = "Need Roll - %d for %s by %s"
+LOOT_ROLL_ROLLED_GREED = "Greed Roll - %d for %s by %s"
+LOOT_ROLL_WON = "%s won: %s"
+LOOT_ROLL_ALL_PASSED = "Everyone passed on: %s"
+LOOT_ROLL_NEED = "%s has selected Need for: %s"
+LOOT_ROLL_PASSED = "%s passed on: %s"
+''')
 look, text = os.environ.get('GHC_LOOK', 'classic'), os.environ.get('GHC_TEXT', '0')
 lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s } }' % (look, text))
 ns = lua.eval('{}')
@@ -167,6 +207,111 @@ if FT.state.view ~= "officer" then mock.err("minimap", "right-click didn't switc
 step("minimap open", function() GHCLabsFrame:Hide(); GHCLabsMinimapButton:GetScript("OnClick")(GHCLabsMinimapButton, "LeftButton") end)
 if not GHCLabsFrame:IsShown() then mock.err("minimap", "click didn't open the window") end
 step("minimap tip", function() GHCLabsMinimapButton:GetScript("OnEnter")(GHCLabsMinimapButton) end)
+
+-- The live parts: hellos, a fight (messages wait), a boss kill (attendance), group loot (both ways in)
+step("live: logged in", function()
+  mock.run(10)
+  local hello
+  for _, m in ipairs(mock.sent) do if m.text:find("^H\t") and m.channel == "GUILD" then hello = m end end
+  if not hello then mock.err("hello", "no hello to the guild after logging in") end
+  if FT.Roster.Count() ~= 1 then mock.err("roster", "you should be on the list, count " .. FT.Roster.Count()) end
+end)
+step("live: others say hello", function()
+  for i, who in ipairs({ "Kragg-Doomhowl", "Shivv-Doomhowl", "Mendi-Doomhowl" }) do
+    mock.fire("CHAT_MSG_ADDON", "GHCLabs", "H\t0." .. (i == 1 and "9" or "2") .. "\tWARRIOR\t60", "GUILD", who)
+  end
+  mock.fire("CHAT_MSG_ADDON", "OtherAddon", "H\t9\tMAGE\t60", "GUILD", "Nope-Doomhowl")
+  mock.run(12)
+  if FT.Roster.Count() ~= 4 then mock.err("roster", "expected 4 raiders, got " .. FT.Roster.Count()) end
+  if FT.db.roster["Nope"] then mock.err("roster", "another addon's message was taken as a hello") end
+end)
+step("live: everyone page", function() FT.Show("lists"); pick(FT.Pages.lists.seg, "everyone") end)
+check("everyone", GHCLabsFrame)
+if #FT.Pages.lists.every.list.items ~= 4 then mock.err("everyone", "the list shows " .. #FT.Pages.lists.every.list.items) end
+step("live: a fight holds messages", function()
+  mock.inRaid = true
+  mock.fire("GROUP_ROSTER_UPDATE")
+  mock.encounter = true
+  mock.fire("ENCOUNTER_START", 3001, "Amethrax", 9, 10)
+  local before = #mock.sent
+  FT.Roster.Hello("RAID", true)
+  mock.run(6)
+  for i = before + 1, #mock.sent do
+    if mock.sent[i].encounter then mock.err("comm", "a message went out during the fight: " .. mock.sent[i].text) end
+  end
+  mock.encounter = false
+  mock.fire("ENCOUNTER_END", 3001, "Amethrax", 9, 10, 1)
+  mock.run(3)
+  local raidHello
+  for i = before + 1, #mock.sent do if mock.sent[i].channel == "RAID" then raidHello = true end end
+  if not raidHello then mock.err("comm", "the held hello never went out after the fight") end
+end)
+if #FT.Loot.Kills() ~= 1 then mock.err("kills", "the kill wasn't written down") end
+step("live: group loot through the loot history", function()
+  local link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
+  mock.rolls[7] = { link = link }
+  mock.fire("START_LOOT_ROLL", 7, 60)
+  mock.lootInfo = { [1] = { itemHyperlink = link, rollInfos = {
+      { playerName = "Kragg", playerClass = "WARRIOR", state = 0, roll = 88, isWinner = true },
+      { playerName = "Shivv", playerClass = "ROGUE", state = 3, roll = 99 },
+      { playerName = "Mendi", playerClass = "PRIEST", state = 5 } },
+    winner = { playerName = "Kragg" } } }
+  mock.fire("LOOT_HISTORY_UPDATE_DROP", 3001, 1)
+  mock.fire("LOOT_HISTORY_UPDATE_DROP", 3001, 1)
+  mock.fire("CANCEL_LOOT_ROLL", 7)
+end)
+local drops = FT.Loot.Drops()
+if #drops ~= 1 then mock.err("loot", "expected one drop, got " .. #drops)
+else
+  local d = drops[1]
+  if d.winner ~= "Kragg" then mock.err("loot", "winner " .. tostring(d.winner)) end
+  if d.boss ~= "Amethrax" then mock.err("loot", "boss " .. tostring(d.boss)) end
+  if d.zone ~= "Barrow Deeps" or d.size ~= 10 then mock.err("loot", "place " .. tostring(d.zone) .. " " .. tostring(d.size)) end
+  local states = {}
+  for _, r in ipairs(d.rolls) do states[r.name] = r.state end
+  if states.Kragg ~= "MS" or states.Shivv ~= "OS" or states.Mendi ~= "PASS" then mock.err("loot", "Need/Greed/Pass read wrong") end
+end
+if FT.Loot.Won("Kragg") ~= 1 then mock.err("loot", "Kragg's win isn't counted") end
+-- the chat way in (a client without the loot history)
+step("live: group loot through chat", function()
+  local api = C_LootHistory
+  C_LootHistory = nil
+  local link = "|cff0070dd|Hitem:18832::::::::60:::::|h[Brutality Blade]|h|r"
+  mock.rolls[8] = { link = link }
+  mock.fire("START_LOOT_ROLL", 8, 60)
+  mock.fire("CHAT_MSG_LOOT", "Need Roll - 41 for " .. link .. " by Shivv")
+  mock.fire("CHAT_MSG_LOOT", "Greed Roll - 97 for " .. link .. " by Brakk")
+  mock.fire("CHAT_MSG_LOOT", "Shivv won: " .. link)
+  mock.fire("CHAT_MSG_LOOT", "Everyone passed on: |cff1eff00|Hitem:7078::::::::60:::::|h[Essence of Fire]|h|r")
+  C_LootHistory = api
+end)
+drops = FT.Loot.Drops()
+if #drops ~= 3 then mock.err("chat loot", "expected 3 drops, got " .. #drops)
+else
+  if drops[2].winner ~= "Shivv" then mock.err("chat loot", "winner " .. tostring(drops[2].winner)) end
+  if not drops[3].allPassed then mock.err("chat loot", "everyone-passed not seen") end
+end
+for _, v in ipairs({ "raider", "officer" }) do
+  step("live view " .. v, function() FT.SetView(v) end)
+  step("live history " .. v, function() FT.Show("history"); pick(FT.Pages.history.seg, "loot") end)
+  check("live history " .. v, GHCLabsFrame)
+  if #FT.Pages.history.loot.list.items ~= 3 then mock.err("history", "live rows: " .. #FT.Pages.history.loot.list.items) end
+  step("live attendance " .. v, function() pick(FT.Pages.history.seg, "att") end)
+  check("live attendance " .. v, GHCLabsFrame)
+  if #FT.Pages.history.att.list.items ~= 10 then mock.err("attendance", "rows: " .. #FT.Pages.history.att.list.items) end
+  step("live seen by us " .. v, function() FT.Show("table"); pick(FT.Pages.table.seg, "live") end)
+  check("live seen by us " .. v, GHCLabsFrame)
+end
+step("live tips", function()
+  for _, r in ipairs(FT.Pages.table.list.items) do if r.live then FT.Pages.table.list.opts.onEnter(GHCLabsFrame, r) end end
+  for _, r in ipairs(FT.Pages.history.loot.list.items) do FT.Pages.history.loot.list.opts.onEnter(GHCLabsFrame, r) end
+end)
+step("live fix", function()
+  FT.SetView("officer"); FT.Show("history"); pick(FT.Pages.history.seg, "loot")
+  FT.Pages.history.loot.list.opts.onClick(FT.Pages.history.loot.list.items[2])
+  GHCLabsConfirm.input:SetText("Vexx"); GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok)
+end)
+if FT.Loot.Drops()[2].winner ~= "Vexx" then mock.err("fix", "a live fix didn't take") end
 -- The millisecond test (as Wolf's): what each click costs once its page is built, the middle of five runs.
 -- A click answers within 50 ms (it feels instant); picking an item or switching a list within 25.
 step("ms test", function()
@@ -191,6 +336,10 @@ step("ms test", function()
   Check("switch a role list", 25, function() FT.Show("lists"); pick(FT.Pages.lists.seg, "caster") end)
   Check("switch a raid", 25, function() FT.Show("table"); pick(FT.Pages.table.seg, "hyjal") end)
   Check("view as officer and back", 50, function() FT.SetView("officer"); FT.SetView("raider") end)
+  Check("a new drop while History is open", 25, function()
+    FT.Show("history"); pick(FT.Pages.history.seg, "loot"); FT.Fire("FT_LOOT_CHANGED")
+  end)
+  Check("everyone list", 25, function() FT.Show("lists"); pick(FT.Pages.lists.seg, "everyone") end)
   if mock.layout and mock.layout.Live then mock.layout.Live(false) end
 end)
 step("reset", function() SlashCmdList["GHCLABS"]("reset") end)

@@ -1,0 +1,86 @@
+-- GHCLabs: hidden addon messages between copies (C_ChatInfo.SendAddonMessage), the way Wolf's network sends them.
+-- Forever blocks addon messages during a boss fight (Midnight's rules), so everything waits in a queue while a
+-- fight or combat is on and goes out after it, one message every 0.3 s. Nothing is ever shown in chat.
+local ADDON, FT = ...
+
+local Comm = {}
+FT.Comm = Comm
+
+Comm.PREFIX = "GHCLabs"
+local queue = {}
+local handlers = {}
+local encounter = false
+local restricted = false
+local ticker
+
+-- a fight, combat, or the game's own chat lockdown: hold everything
+function Comm.Held()
+    if encounter or restricted then return true end
+    if IsEncounterInProgress and IsEncounterInProgress() then return true end
+    if InCombatLockdown and InCombatLockdown() then return true end
+    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown then
+        local ok, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
+        if ok and locked then return true end
+    end
+    return false
+end
+
+local function Flush()
+    if #queue == 0 then
+        if ticker then ticker:Cancel(); ticker = nil end
+        return
+    end
+    if Comm.Held() or not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+    local m = table.remove(queue, 1)
+    pcall(C_ChatInfo.SendAddonMessage, Comm.PREFIX, m.text, m.channel, m.target)
+end
+
+local function Start()
+    if not ticker and C_Timer and C_Timer.NewTicker then ticker = C_Timer.NewTicker(0.3, Flush) end
+end
+
+-- channel: "GUILD", "RAID", "PARTY" or "WHISPER" (with target). The same message to the same place is only
+-- queued once.
+function Comm.Send(text, channel, target)
+    if channel == "GUILD" and not (IsInGuild and IsInGuild()) then return end
+    if channel == "RAID" and not (IsInRaid and IsInRaid()) then return end
+    if channel == "PARTY" and not (IsInGroup and IsInGroup()) then return end
+    for _, m in ipairs(queue) do
+        if m.text == text and m.channel == channel and m.target == target then return end
+    end
+    queue[#queue + 1] = { text = text, channel = channel, target = target }
+    Start()
+end
+
+-- what a message starts with ("H" for hello) -> fn(fields, sender, channel)
+function Comm.On(kind, fn) handlers[kind] = fn end
+
+function Comm.Queued() return #queue end
+
+FT.On("PLAYER_LOGIN", function()
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, Comm.PREFIX) end
+end)
+
+FT.On("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
+    if prefix ~= Comm.PREFIX or type(text) ~= "string" then return end
+    if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return end
+    local fields = {}
+    for part in (text .. "\t"):gmatch("(.-)\t") do fields[#fields + 1] = part end
+    local fn = handlers[fields[1]]
+    if fn then fn(fields, sender, channel) end
+end)
+
+FT.On("ENCOUNTER_START", function() encounter = true end)
+FT.On("ENCOUNTER_END", function() encounter = false; Start() end)
+FT.On("PLAYER_REGEN_ENABLED", function() Start() end)
+-- the game says when its addon limits switch on and off (RCLootCouncil watches the same event)
+-- Only the encounter (1) and challenge-mode (2) limits stop messages, as RCLootCouncil found (its mask 0x6); the
+-- map limit inside instances doesn't.
+local active = {}
+FT.On("ADDON_RESTRICTION_STATE_CHANGED", function(kind, state)
+    local E = Enum and Enum.AddOnRestrictionState
+    if not (E and E.Active ~= nil) then return end
+    active[kind] = (state == E.Active or state == E.Activating) or nil
+    restricted = (active[1] or active[2]) and true or false
+    if not restricted then Start() end
+end)

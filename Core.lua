@@ -1,6 +1,7 @@
--- GHCLabs: a mock-up of the Get Some Help raid loot addon for WoW Forever, with sample data only. It reads nothing
--- from the game's loot, your bags, the raid or other addons, and sends nothing: every raider, item and roll is built
--- in (Data.lua). Its own saved data (GHCLabsDB: the window's place, the look, the text size), its own /ghclabs.
+-- GHCLabs: Get Some Help's raid loot addon for WoW Forever, while its look is decided. Two kinds of data:
+-- what it really sees (who runs GHCLabs, every loot roll and who won it, who was at each boss kill: Live/), and
+-- sample raiders and items for the screens of the gold system that starts later (Data.lua). Its own saved data
+-- (GHCLabsDB), its own /ghc.
 local ADDON, FT = ...
 
 local L = setmetatable({}, { __index = function(_, k) return k end })
@@ -59,10 +60,12 @@ FT.CLASS_HEX = {
     SHAMAN = "0070dd", MAGE = "3fc7eb", WARLOCK = "8788ee", DRUID = "ff7c0a",
 }
 
-function FT.Name(who)
+function FT.Name(who, class)
     local p = FT.Data and FT.Data.players[who]
-    if not p then return tostring(who) end
-    return "|cff" .. (FT.CLASS_HEX[p.class] or "ffffff") .. who .. "|r"
+    local r = FT.db and FT.db.roster and FT.db.roster[who]
+    class = class or (p and p.class) or (r and r.class)
+    if not class then return tostring(who) end
+    return "|cff" .. (FT.CLASS_HEX[class] or "ffffff") .. tostring(who) .. "|r"
 end
 
 -- the badges' words and colours: the star an item carries, and what a raider answered
@@ -80,12 +83,35 @@ function FT.Ago(days)
 end
 
 ---------------------------------------------------------------------------
--- Items: the sample book (Data.lua). The items are made up, so the game is never asked about them.
+-- Items: the sample book (Data.lua) first (made up: the game is never asked about them), then the game's own
 ---------------------------------------------------------------------------
+local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 function FT.Item(itemID)
     local d = FT.Data and FT.Data.items[itemID]
-    if not d then return nil end
-    return d.name, d.q or 4, d.icon, nil, nil
+    if d then return d.name, d.q or 4, d.icon, nil, nil end
+    if not itemID or not GetInfo then return nil end
+    local ok, name, link, quality, _, _, _, _, _, _, icon = pcall(GetInfo, itemID)
+    if not ok then return nil end
+    return name, quality, icon, nil, link
+end
+
+-- a real item from its link: the name in its quality colour, even before the game has loaded the item
+function FT.LinkText(link)
+    if not link then return "?" end
+    local hex, name = tostring(link):match("|c(%x%x%x%x%x%x%x%x)|H.-|h%[(.-)%]|h")
+    if name then return "|c" .. hex .. name .. "|r" end
+    local id = tonumber(tostring(link):match("item:(%d+)"))
+    return id and FT.ItemText(id) or tostring(link)
+end
+
+-- "5 min ago", "3 h ago", "2 days ago" from a time
+function FT.AgoTime(t)
+    if not t then return "" end
+    local s = time() - t
+    if s < 120 then return FT.L["just now"] end
+    if s < 3600 then return string.format(FT.L["%d min ago"], math.floor(s / 60)) end
+    if s < 86400 then return string.format(FT.L["%d h ago"], math.floor(s / 3600)) end
+    return FT.Ago(math.floor(s / 86400))
 end
 
 function FT.QualityHex(q)
@@ -120,6 +146,10 @@ FT.On("ADDON_LOADED", function(name)
         if db.settings[k] == nil then db.settings[k] = v end
     end
     db.frame = type(db.frame) == "table" and db.frame or {}
+    -- what the addon has seen for real: who runs it, what dropped and who got it, who was at each kill
+    db.roster = type(db.roster) == "table" and db.roster or {}
+    db.drops = type(db.drops) == "table" and db.drops or {}
+    db.kills = type(db.kills) == "table" and db.kills or {}
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")
 end)

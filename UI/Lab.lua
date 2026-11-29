@@ -274,7 +274,7 @@ local function Build()
     sl:SetPoint("TOPRIGHT")
     local left = UI.Text(status, 11, "dim")
     left:SetPoint("LEFT", 12, 0)
-    left:SetText(L["GHCLabs: the look of Get Some Help's loot addon, with sample raiders and items. Nothing here is real."])
+    left:SetText(L["Live: Everyone, Seen by us, History. The rest is sample data for the gold system's look."])
     local right = UI.Text(status, 11, "dim", "RIGHT")
     right:SetPoint("RIGHT", -12, 0)
     right:SetText("/ghc  ·  " .. tostring(FT.VERSION))
@@ -301,6 +301,6 @@ end
 FT.On("PLAYER_LOGIN", function()
     if FT.db and not FT.db.told then
         FT.db.told = true
-        FT.Print(L["the loot addon's look, with sample data: type /ghc to open it."])
+        FT.Print(L["Get Some Help's loot addon is on: type /ghc to open it."])
     end
 end)
