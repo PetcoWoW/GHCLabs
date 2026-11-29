@@ -1,0 +1,37 @@
+# The BiS robot: every day, read wowtbc.gg's WoW Forever BiS lists into Data/BiS.lua. When they changed, commit them
+# and start a release (a commit made here doesn't start the release by itself, so it's started by hand below).
+name: BiS lists
+
+on:
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: bis
+  cancel-in-progress: false
+
+jobs:
+  bis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read wowtbc.gg
+        run: python3 tools/bis/build.py
+
+      - name: Commit and release when they changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- Data/BiS.lua; then echo "no change"; exit 0; fi
+          git config user.name "GHCLabs BiS robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Data/BiS.lua
+          git commit -m "BiS lists from wowtbc.gg ($(date -u +%Y-%m-%d))"
+          git push
+          gh workflow run release.yml --ref main

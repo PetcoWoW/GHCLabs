@@ -11,9 +11,24 @@ FT.Pages.table = P
 local PAD = 14
 local raid = "bd"
 local CYCLE = { GOLD = "SILVER", SILVER = "NONE", NONE = "GOLD" }
+local ROLE_CYCLE = { tank = "phys", phys = "caster", caster = "healer", healer = "tank" }
 
 local COLS = {
-    { key = "star", title = L["Star"], width = 72, make = function(row) return Lab.Badge(row, 66, 20) end },
+    { key = "star", title = L["Star"], width = 84, make = function(row)
+        local f = CreateFrame("Frame", nil, row)
+        f:SetHeight(24)
+        f.star = Lab.Star(f, 22)
+        f.star:SetPoint("LEFT")
+        f.word = UI.Text(f, 12, "text")
+        f.word:SetPoint("LEFT", f.star, "RIGHT", 4, 0)
+        function f:Set(kind)
+            self.star:SetStar(kind)
+            self.word:SetText(kind and Lab.StarWord(kind) or FT.C("dim", L["roll"]))
+            self.word:ClearAllPoints()
+            if kind then self.word:SetPoint("LEFT", self.star, "RIGHT", 4, 0) else self.word:SetPoint("LEFT", 2, 0) end
+        end
+        return f
+    end },
     { key = "item", title = L["Item"], width = "fill", make = function(row)
         local f = CreateFrame("Frame", nil, row)
         f:SetHeight(24)
@@ -98,6 +113,8 @@ function P.Build(p)
     end)
     P.import:FitText(28)
     P.import:SetPoint("RIGHT", P.export, "LEFT", -8, 0)
+    P.sample = Lab.SampleTag(p)
+    P.sample:SetPoint("RIGHT", P.import, "LEFT", -12, 0)
 
     P.lead = UI.Text(p, 14, "text")
     P.lead:SetPoint("TOPLEFT", P.seg, "BOTTOMLEFT", 2, -14)
@@ -129,18 +146,22 @@ function P.Build(p)
             end
             local c = row.cells
             if r.live then
-                c.star:Set("NONE")
+                local kind, role = FT.Share.Star(r.itemID)
+                c.star:Set(kind)
+                Lab.Glow(c.item.icon, kind)
                 c.item.icon:SetItem(r.itemID)
                 c.item.text:SetText(FT.LinkText(r.link))
                 local _, _, _, _, _, _, _, sub = pcall(function() return (C_Item and C_Item.GetItemInfo or GetItemInfo)(r.itemID) end)
                 c.slot:SetText(type(sub) == "string" and sub or "")
-                c.role:SetText(FT.C("dim", "-"))
+                c.role:SetText(kind == "GOLD" and (D.roleName[role or "phys"]) or FT.C("dim", "-"))
                 c.seen:SetText(string.format(L["%d times"], r.count))
                 c.from:SetText(L["Our raids"])
                 return
             end
             local it = D.items[r.id]
-            c.star:Set(it.star)
+            local kind = it.star ~= "NONE" and it.star or nil
+            c.star:Set(kind)
+            Lab.Glow(c.item.icon, kind)
             c.item.icon:SetItem(r.id)
             c.item.text:SetText(FT.ItemText(r.id))
             c.slot:SetText(it.slot)
@@ -148,8 +169,20 @@ function P.Build(p)
             c.seen:SetText(it.seen > 0 and string.format(L["%d times"], it.seen) or FT.C("dim", L["not yet"]))
             c.from:SetText(it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom) or L["Our raids"])
         end,
-        onClick = function(r)
+        onClick = function(r, button)
             if r.live and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(r.link) return end
+            -- officers star real items: click changes the star, right-click the role list a gold item goes down
+            if r.live and Lab.Officer() then
+                local kind, role = FT.Share.Star(r.itemID)
+                if button == "RightButton" then
+                    if kind == "GOLD" then FT.Share.SetStar(r.itemID, "GOLD", ROLE_CYCLE[role or "phys"]) end
+                else
+                    local nextKind = CYCLE[kind or "NONE"]
+                    FT.Share.SetStar(r.itemID, nextKind, role or "phys")
+                end
+                P.list:Refresh()
+                return
+            end
             if not (r.id and Lab.Officer()) then return end
             local it = D.items[r.id]
             it.star = CYCLE[it.star] or "NONE"
@@ -163,6 +196,9 @@ function P.Build(p)
                 GameTooltip:AddDoubleLine(L["Seen drop"], string.format(L["%d times"], r.count), 0.87, 0.75, 0.42, 1, 1, 1)
                 GameTooltip:AddDoubleLine(L["Last time"], FT.AgoTime(r.last), 0.87, 0.75, 0.42, 1, 1, 1)
                 GameTooltip:AddLine(L["Shift-click: link it in chat."], 0.58, 0.55, 0.5)
+                if Lab.Officer() then
+                    GameTooltip:AddLine(L["Click: gold, silver or none (shared with everyone). Right-click a gold item: which role list."], 0.58, 0.55, 0.5, true)
+                end
                 GameTooltip:Show()
                 return
             end
@@ -175,12 +211,14 @@ end
 
 function P.Show()
     P.seg:SetValue(raid)
+    P.sample:SetShown(raid ~= "live")
     if raid == "live" then
         local rows = LiveRows()
         local n = 0
         for _, r in ipairs(rows) do if r.live then n = n + 1 end end
         P.lead:SetText(string.format(L["Seen by us: %d different items from %d drops in our runs."], n, #FT.Loot.Drops()))
-        P.note:SetText(L["Every drop in a raid or dungeon lands here by itself. The sample raids beside it show the gold system's look."])
+        P.note:SetText(Lab.Officer() and L["Officers: click an item to star it gold or silver, right-click a gold item for its role list. Everyone gets it."]
+            or L["Every drop in a raid or dungeon lands here by itself. The sample raids beside it show the star system's look."])
         P.list:SetEmptyText(L["Nothing seen yet: every drop in your runs lands here by itself."])
         P.list:SetItems(rows, true)
         return
@@ -209,6 +247,8 @@ end
 
 function P.Dirty() if P.list then P.list:Refresh() end end
 
-FT.On("FT_LOOT_CHANGED", function()
-    if P.list and P.list:IsVisible() and raid == "live" then P.Show() end
-end)
+for _, ev in ipairs({ "FT_LOOT_CHANGED", "FT_SHARED_CHANGED" }) do
+    FT.On(ev, function()
+        if P.list and P.list:IsVisible() and raid == "live" then P.Show() end
+    end)
+end

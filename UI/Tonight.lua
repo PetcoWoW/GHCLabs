@@ -1,6 +1,7 @@
--- GHCLabs: Tonight. The raid-night screen: tonight's drops on the left (by boss), the chosen item on the right
--- with its rule in one line, your answer, and who is in line for it. Week 1 rules: main spec over off spec for
--- everything. Gold and silver: a gold item goes down its role's list, silver and the rest are rolls.
+-- GHCLabs: Tonight (SAMPLE). The raid-night screen of the star system: tonight's drops on the left (by boss), the
+-- chosen item on the right with its rule in one line, your answer, and who is in line for it. Week 1 rules: main
+-- spec over off spec for everything. The star system: a gold item goes down its role's list, silver and the rest
+-- are rolls. Stars show as the big gold or silver star, with a glow on the item's icon.
 -- As an officer: a button to give it, and one to give it to someone else (asks why, and it's logged).
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
@@ -87,8 +88,13 @@ local function BuildLeft(p)
         setup = function(row)
             row.icon = UI.Icon(row, 28)
             row.icon:SetPoint("LEFT", 10, 0)
-            row.badge = Lab.Badge(row, 60, 20)
-            row.badge:SetPoint("RIGHT", -10, 0)
+            row.badge = CreateFrame("Frame", nil, row)
+            row.badge:SetSize(84, 24)
+            row.badge:SetPoint("RIGHT", -8, 0)
+            row.star = Lab.Star(row.badge, 22)
+            row.star:SetPoint("RIGHT")
+            row.word = UI.Text(row.badge, 12, "text", "RIGHT")
+            row.word:SetPoint("RIGHT", row.star, "LEFT", -4, 0)
             row.name = UI.Text(row, 14, "text")
             row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, 1)
             row.name:SetPoint("RIGHT", row.badge, "LEFT", -8, 0)
@@ -113,7 +119,10 @@ local function BuildLeft(p)
             local it = D.items[r.id]
             row.icon:SetItem(r.id)
             row.name:SetText(FT.ItemText(r.id))
-            row.badge:Set(Stars() and it.star or "NONE", Stars() and nil or FT.SignalText("NONE"))
+            local kind = Stars() and it.star or nil
+            row.star:SetStar(kind)
+            row.word:SetText(Lab.StarWord(kind))
+            Lab.Glow(row.icon, kind)
             local who = Winner(r.id)
             if given[r.id] then
                 row.sub:SetText(FT.C("up", L["Given to"]) .. " " .. FT.Name(who))
@@ -169,8 +178,13 @@ local function BuildRight(p)
 
     R.icon = UI.Icon(box, 44)
     R.icon:SetPoint("TOPLEFT", 16, -16)
-    R.badge = Lab.Badge(box, 72, 22)
-    R.badge:SetPoint("TOPRIGHT", -16, -18)
+    R.badge = CreateFrame("Frame", nil, box)
+    R.badge:SetSize(120, 34)
+    R.badge:SetPoint("TOPRIGHT", -16, -16)
+    R.star = Lab.Star(R.badge, 32)
+    R.star:SetPoint("RIGHT")
+    R.starWord = UI.Text(R.badge, 16, "text", "RIGHT")
+    R.starWord:SetPoint("RIGHT", R.star, "LEFT", -6, 0)
     R.name = UI.Text(box, 17, "text")
     R.name:SetPoint("TOPLEFT", R.icon, "TOPRIGHT", 12, -2)
     R.name:SetPoint("RIGHT", R.badge, "LEFT", -10, 0)
@@ -324,10 +338,12 @@ function P.Build(p)
     P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 4)
     local info = D.raidInfo[D.tonight.raid]
     P.title:SetText(string.format("%s  ·  %d  ·  %s", info.name, info.size, D.tonightLabel))
+    P.sample = Lab.SampleTag(p)
+    P.sample:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
     P.sub = UI.Text(p, 13, "muted")
     P.sub:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -6)
     P.sub:SetText(L["A sample night, three bosses down: how loot night could look. Pick an item to see who's in line."])
-    P.mode = UI.Segmented(p, { { "week1", L["Week 1: main spec over off spec"] }, { "stars", L["Gold and silver"] } }, function(v)
+    P.mode = UI.Segmented(p, { { "week1", L["Week 1: main spec over off spec"] }, { "stars", L["Star system"] } }, function(v)
         FT.state.mode = v
         P.Show()
     end, 24)
@@ -349,7 +365,10 @@ function P.Show()
     R.icon:SetItem(id)
     R.name:SetText(FT.ItemText(id))
     R.slot:SetText(it.slot .. "  ·  " .. string.format(L["for %s"], D.roleName[it.role]))
-    R.badge:Set(Stars() and it.star or "NONE")
+    local kind = Stars() and it.star or nil
+    R.star:SetStar(kind)
+    R.starWord:SetText(kind and Lab.StarWord(kind) or FT.C("muted", L["ROLL"]))
+    Lab.Glow(R.icon, kind)
 
     local role = D.roleName[it.role]
     if not Stars() then

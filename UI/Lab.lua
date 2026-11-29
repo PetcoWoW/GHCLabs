@@ -1,6 +1,7 @@
 -- GHCLabs: the window. Wolf's classic frame (the game's dialog edge, round portrait, red X, the game's tabs on the
--- header line), five pages (Tonight, Lists, Loot table, BiS, History) and Settings. "View as" in the header shows
--- the same pages as a raider or as an officer sees them.
+-- header line), six pages (Home, Tonight, Lists, Loot table, BiS, History) and Settings. Everyone is a raider; the
+-- top two guild ranks are officers (Live/Officers.lua) and get "Officer tools" in the header, which they can switch
+-- off to see what raiders see.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local D = FT.Data
@@ -16,21 +17,112 @@ UI.LOOKS.dark.orange = { 1, 0.604, 0.180 }
 local Lab = {}
 FT.Lab = Lab
 FT.Pages = FT.Pages or {}
--- what the mock-up is showing: as a raider or an officer; week 1 rules or gold and silver
-FT.state = { view = "raider", mode = "stars" }
+-- officer tools on (for officers); Tonight's rules: week 1 or the star system
+FT.state = { tools = true, mode = "stars" }
 
-local ORDER = { "tonight", "lists", "table", "bis", "history" }
-local LABELS = { tonight = L["Tonight"], lists = L["Lists"], table = L["Loot table"], bis = L["BiS"], history = L["History"], settings = L["Settings"] }
+local ORDER = { "home", "tonight", "lists", "table", "bis", "history" }
+local LABELS = { home = L["Home"], tonight = L["Tonight"], lists = L["Lists"], table = L["Loot table"], bis = L["BiS"], history = L["History"], settings = L["Settings"] }
 local W, H = 1120, 700
 
-local win, content, nav, gear, viewSeg
+local win, content, nav, gear, toolsCheck
 local pages = {}
 local current, lastPage
 
 ---------------------------------------------------------------------------
 -- Shared pieces the pages use
 ---------------------------------------------------------------------------
-function Lab.Officer() return FT.state.view == "officer" end
+-- an officer with their tools on (the guild rank decides; nobody else can switch it on)
+function Lab.Officer() return FT.Officers.IsMe() and FT.state.tools ~= false end
+
+---------------------------------------------------------------------------
+-- Stars: a big star (the game's raid-marker star; silver = the same star greyed), a glow on the item's icon, and
+-- a line in the game's own item tooltip
+---------------------------------------------------------------------------
+local STAR_TEX = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+FT.STAR_TEX = STAR_TEX
+local STAR_RGB = { GOLD = { 1, 0.82, 0.15 }, SILVER = { 0.80, 0.83, 0.87 } }
+
+-- a star's kind for any item: the sample book's, else what officers set on a real item
+function Lab.StarOf(id)
+    local it = D.items[id]
+    if it then return (it.star ~= "NONE") and it.star or nil, it.role end
+    return FT.Share.Star(id)
+end
+
+function Lab.Star(parent, size)
+    local t = parent:CreateTexture(nil, "OVERLAY")
+    t:SetSize(size or 20, size or 20)
+    t:SetTexture(STAR_TEX)
+    function t:SetStar(kind)
+        if kind ~= "GOLD" and kind ~= "SILVER" then self:Hide() return end
+        if self.SetDesaturated then self:SetDesaturated(kind == "SILVER") end
+        local c = STAR_RGB[kind]
+        self:SetVertexColor(c[1], c[2], c[3])
+        self:Show()
+    end
+    t:Hide()
+    return t
+end
+
+-- a gold or silver glow around an item's icon (UI.Icon)
+function Lab.Glow(icon, kind)
+    if not icon.glow then
+        icon.glow = icon:CreateTexture(nil, "BACKGROUND", nil, -1)
+        icon.glow:SetPoint("TOPLEFT", -3, 3)
+        icon.glow:SetPoint("BOTTOMRIGHT", 3, -3)
+        icon.glow:SetColorTexture(1, 1, 1, 1)
+    end
+    local c = STAR_RGB[kind or ""]
+    if c then
+        icon.glow:SetVertexColor(c[1], c[2], c[3], 0.9)
+        icon.glow:Show()
+    else
+        icon.glow:Hide()
+    end
+end
+
+-- "GOLD" / "SILVER" in their colours (an empty string for no star)
+function Lab.StarWord(kind)
+    if kind == "GOLD" then return FT.C("gold", L["GOLD"]) end
+    if kind == "SILVER" then return FT.C("silver", L["SILVER"]) end
+    return ""
+end
+
+-- the line in the game's item tooltip: hover a starred item anywhere (the roll window, bags, chat) to see it
+local function TipLine(tt, id)
+    if not id then return end
+    local kind, role = Lab.StarOf(id)
+    if not kind then return end
+    if kind == "GOLD" then
+        tt:AddLine("|T" .. STAR_TEX .. ":14|t " .. FT.C("gold", L["Gold item"]) .. (role and FT.C("muted", "  ·  " .. string.format(L["%s list"], D.roleName[role] or role)) or ""))
+    else
+        tt:AddLine(FT.C("silver", L["Silver item"]) .. FT.C("muted", "  ·  " .. L["a roll, or the officers' call"]))
+    end
+end
+FT.On("PLAYER_LOGIN", function()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
+            if tt == GameTooltip or tt == ItemRefTooltip then pcall(TipLine, tt, data and data.id) end
+        end)
+    elseif GameTooltip and GameTooltip.HookScript then
+        pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function(tt)
+            local _, link = tt:GetItem()
+            pcall(TipLine, tt, link and tonumber(link:match("item:(%d+)")))
+        end)
+    end
+end)
+
+-- a small "SAMPLE" tag for screens that still show made-up data
+function Lab.SampleTag(parent)
+    local b = UI.Badge(parent, 70, 20)
+    b:Set("NONE", L["SAMPLE"])
+    UI.SetTexColor(b.bg, "orange", 0.25)
+    UI.SetTextColor(b.text, "orange")
+    b:EnableMouse(true)
+    b:SetScript("OnEnter", function(self) UI.TipText(self, L["Sample data"], L["Made-up raiders and items: how the star system will look. Real data replaces it once the star system starts."]) end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
+end
 
 -- a star badge: GOLD, SILVER or ROLL (no star), or a raider's answer (MAIN SPEC, OFF SPEC, PASS)
 function Lab.Badge(parent, w, h)
@@ -181,7 +273,7 @@ local function Page(key)
 end
 
 function FT.SelectPage(key)
-    if not FT.Pages[key] then key = "tonight" end
+    if not FT.Pages[key] then key = "home" end
     current = key
     if key ~= "settings" then lastPage = key end
     nav:SetValue(key ~= "settings" and key or nil)
@@ -195,7 +287,7 @@ function FT.SelectPage(key)
     end
 end
 
--- every page again (after View as)
+-- every page again (after the officer tools switch)
 function FT.RefreshAll()
     for k, p in pairs(pages) do
         local mod = FT.Pages[k]
@@ -204,10 +296,15 @@ function FT.RefreshAll()
     end
 end
 
+-- officers: "officer" turns the tools on, "raider" shows what raiders see (nobody else gets the tools)
 function FT.SetView(v)
-    FT.state.view = v
-    if viewSeg then viewSeg:SetValue(v) end
+    FT.state.tools = (v == "officer")
+    if toolsCheck and toolsCheck.SetChecked then toolsCheck:SetChecked(FT.state.tools) end
     FT.RefreshAll()
+end
+
+local function ShowTools()
+    if toolsCheck then toolsCheck:SetShown(FT.Officers.IsMe()) end
 end
 
 local function Build()
@@ -253,16 +350,15 @@ local function Build()
     local close = UI.CloseButton(header, function() win:Hide() end)
     close:SetPoint("RIGHT", UI.Classic() and -4 or -8, 0)
     gear = UI.Button(header, L["Settings"], nil, 22, "default", function()
-        if current == "settings" then FT.SelectPage(lastPage or "tonight") else FT.SelectPage("settings") end
+        if current == "settings" then FT.SelectPage(lastPage or "home") else FT.SelectPage("settings") end
     end)
     gear:FitText(22)
     gear:SetPoint("RIGHT", close, "LEFT", -8, 0)
-    viewSeg = UI.Segmented(header, { { "raider", L["Raider"] }, { "officer", L["Officer"] } }, function(v) FT.SetView(v) end, 22)
-    viewSeg:SetPoint("RIGHT", gear, "LEFT", -14, 0)
-    viewSeg:SetValue(FT.state.view)
-    local viewLabel = UI.Text(header, 11, "dim", "RIGHT")
-    viewLabel:SetPoint("RIGHT", viewSeg, "LEFT", -8, 0)
-    viewLabel:SetText(L["View as"])
+    -- officers only: their tools, on by default; off shows what raiders see
+    toolsCheck = UI.Check(header, L["Officer tools"], function(on) FT.SetView(on and "officer" or "raider") end)
+    toolsCheck:SetPoint("RIGHT", gear, "LEFT", -14, 0)
+    if toolsCheck.SetChecked then toolsCheck:SetChecked(FT.state.tools) end
+    ShowTools()
 
     -- status line: what this is
     local status = CreateFrame("Frame", nil, win)
@@ -274,7 +370,7 @@ local function Build()
     sl:SetPoint("TOPRIGHT")
     local left = UI.Text(status, 11, "dim")
     left:SetPoint("LEFT", 12, 0)
-    left:SetText(L["Live: Everyone, Seen by us, History. The rest is sample data for the gold system's look."])
+    left:SetText(L["Get Some Help's loot addon. Screens marked SAMPLE show the star system's look with made-up data."])
     local right = UI.Text(status, 11, "dim", "RIGHT")
     right:SetPoint("RIGHT", -12, 0)
     right:SetText("/ghc  ·  " .. tostring(FT.VERSION))
@@ -290,7 +386,8 @@ function FT.Show(key)
     if not win then Build() end
     win:Show()
     win:Raise()
-    FT.SelectPage(key or current or "tonight")
+    ShowTools()
+    FT.SelectPage(key or current or "home")
 end
 
 function FT.Toggle(key)
@@ -303,4 +400,9 @@ FT.On("PLAYER_LOGIN", function()
         FT.db.told = true
         FT.Print(L["Get Some Help's loot addon is on: type /ghc to open it."])
     end
+end)
+
+-- a guild rank change: the tools follow
+FT.On("FT_RANKS_CHANGED", function()
+    if win and win:IsShown() then ShowTools(); FT.RefreshAll() end
 end)

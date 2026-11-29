@@ -22,7 +22,8 @@ Roster.Short = Short
 
 local function MyHello()
     local _, class = UnitClass("player")
-    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0) }, "\t")
+    -- the last field: how fresh our copy of the officers' settings is (Live/Share.lua), so an officer can catch us up
+    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0) }, "\t")
 end
 
 -- say hello on a channel, at most once a minute there
@@ -84,6 +85,11 @@ Comm.On("H", function(f, sender, channel)
     local short = Short(sender)
     if not short or short == UnitName("player") then return end
     Roster.Note(short, f[3], f[4], f[2], "addon")
+    -- an older copy of the officers' settings: an officer online whispers what's newer (a little later, after the
+    -- hello's own answer)
+    if FT.Share and FT.Officers.IsMe() and (tonumber(f[5]) or 0) < FT.Share.Stamp() then
+        C_Timer.After(3 + math.random() * 4, function() FT.Share.CatchUp(sender, f[5]) end)
+    end
     -- a newcomer: answer with our own hello, so they get us too
     if not seenThisSession[short] then
         seenThisSession[short] = true

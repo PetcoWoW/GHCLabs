@@ -2,23 +2,32 @@
 
 **Get Some Help**'s raid loot addon for WoW Forever, while its look is decided. Everyone in the guild installs it.
 
-**Live already** (what it really sees):
-- **Everyone** (Lists): every raider who has logged in with GHCLabs shows up by themselves, with level, raid nights,
-  items won, when they were last seen and their version (old versions in red).
-- **Seen by us** (Loot table): every item that drops in your runs, by place and boss, and how often.
-- **History**: every group-loot roll (Need = main spec, Greed = off spec), who won it and with what; hover for every
-  roll. Attendance from every boss kill in a raid. Officers can fix who got an item.
-
-**Sample** (the gold system's look, from week 2): Tonight, the role lists, the sample raids and BiS.
+- **Home:** the next raid (officers set the weekly times; everyone sees them in their own time), who has GHCLabs and
+  who's online, you (raid nights, items won, last item), and the last raid's loot.
+- **Officers** are the top two guild ranks, checked against the game's own guild roster. They get "Officer tools" in
+  the header; raid times, stars and BiS picks are only taken from them.
+- **Stars:** a big gold or silver star and a glowing icon wherever an item shows, and a line in the game's own item
+  tooltip. Officers star real items under Loot table → Seen by us.
+- **BiS:** wowtbc.gg's Forever lists (the BiS robot pulls them every day) on a character panel: your character, the
+  slots around it, a tick for what you wear, "Try it on". Shift-click links an item, Ctrl-click tries it on.
+- **Everyone, Seen by us, History:** every raider with GHCLabs, every group-loot roll and who won it, attendance at
+  every boss kill.
+- Screens marked **SAMPLE** (Tonight, the role lists, the sample raids) show the star system with made-up data.
 
 - **Install:** WowUp → Get Addons → Install from URL → `https://github.com/PetcoWoW/GHCLabs`
 - **Open:** the minimap button (the treasure chest) or `/ghc` (`/ghc reset` puts the window back in the middle)
 - **What it sends:** a hidden hello (name, class, level, version) to the guild when you log in and to the raid when
-  you join one. Never in chat, never during a boss fight (Forever blocks addon messages then; they wait). Loot needs
+  you join one; officers also send the raid times, stars and BiS picks. Never in chat, never during a boss fight (Forever blocks addon messages then; they wait). Loot needs
   nothing sent: every copy sees the rolls in its own group.
 - **Saved data:** `GHCLabsDB` (the raider list, the drops, the kills, the window).
 
-## What's in it
+## The robots
+
+- **Release** (`.github/workflows/release.yml`): every push to main is checked, then published for WowUp.
+- **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
+  (`tools/bis/build.py`); when they change, a commit and a release.
+
+## What was in the mock-up
 
 - **View as Raider / Officer** (top right, or right-click the minimap button): the same screens as each sees them.
 - **Tonight:** tonight's drops by boss. Pick one: its rule in one line, your answer, and who's in line.

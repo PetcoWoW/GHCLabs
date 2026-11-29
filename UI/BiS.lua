@@ -1,92 +1,356 @@
--- GHCLabs: BiS. The best item per slot for a spec, the next best, and where the best comes from, so nobody guesses
--- what's good for whom. The real lists come from wowtbc.gg with each update; officers can change any slot, and
--- their changes are marked. As an officer: click a slot to change it.
+-- GHCLabs: BiS. wowtbc.gg's lists for WoW Forever (Data/BiS.lua, from the BiS robot) on a character panel: your
+-- character in the middle, the slots around it as on the game's character sheet, each with its best item and a
+-- tick when you're wearing it. Pick a slot for the best item and the ones after it, with real tooltips: shift-click
+-- links one in chat, ctrl-click tries it on. "Try it on" dresses your character in the whole list. Where an item
+-- comes from is in its tooltip. Officers can make another item the best for a slot; everyone gets the change.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
-local D, Lab = FT.Data, FT.Lab
+local Lab = FT.Lab
 
 local P = {}
 FT.Pages.bis = P
 
 local PAD = 14
-local spec = "rogue-combat"
-
-local function Quality(name, q) return "|c" .. FT.QualityHex(q) .. name .. "|r" end
-
-local COLS = {
-    { key = "slot", title = L["Slot"], width = 90 },
-    { key = "best", title = L["Best"], width = "fill" },
-    { key = "from", title = L["Where it's from"], width = 250 },
-    { key = "next", title = L["Next best"], width = 220 },
-    { key = "src", title = L["List"], width = 100, justify = "RIGHT" },
+local SLOT = 40
+local DOLL_W = 470
+local LEFT_SLOTS = { "head", "neck", "shoulder", "back", "chest", "wrist" }
+local RIGHT_SLOTS = { "hands", "waist", "legs", "feet", "finger 1", "finger 2", "trinket 1", "trinket 2" }
+local BOTTOM_SLOTS = { "weapon", "off hand", "ranged" }
+local SLOT_NAME = {
+    head = L["Head"], neck = L["Neck"], shoulder = L["Shoulder"], back = L["Back"], chest = L["Chest"], wrist = L["Wrist"],
+    hands = L["Hands"], waist = L["Waist"], legs = L["Legs"], feet = L["Feet"], ["finger 1"] = L["Ring 1"], ["finger 2"] = L["Ring 2"],
+    ["trinket 1"] = L["Trinket 1"], ["trinket 2"] = L["Trinket 2"], weapon = L["Main hand"], ["off hand"] = L["Off hand"], ranged = L["Ranged"],
 }
+-- the game's equipment slots, for the "you're wearing it" tick
+local INV = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest = { 5 }, wrist = { 9 }, hands = { 10 }, waist = { 6 },
+    legs = { 7 }, feet = { 8 }, ["finger 1"] = { 11, 12 }, ["finger 2"] = { 11, 12 }, ["trinket 1"] = { 13, 14 }, ["trinket 2"] = { 13, 14 },
+    weapon = { 16 }, ["off hand"] = { 17 }, ranged = { 18 } }
+local PHASE_NAME = { ["pre-raid"] = L["Pre-raid"], ["pre-raid-realistic"] = L["Pre-raid, realistic"] }
 
-function P.Build(p)
-    P.pick = UI.Dropdown(p, 220, D.specs, function(v) spec = v; P.Show() end)
-    P.pick:SetPoint("TOPLEFT", PAD, -PAD)
+local spec, phase, slot
 
-    P.lead = UI.Text(p, 14, "text")
-    P.lead:SetPoint("TOPLEFT", P.pick, "BOTTOMLEFT", 2, -14)
-    P.lead:SetPoint("RIGHT", -PAD, 0)
-    P.note = UI.Text(p, 13, "muted")
-    P.note:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", 0, -5)
-    P.note:SetPoint("RIGHT", -PAD, 0)
+local function Data() return FT.BiSData or { specs = {}, lists = {}, items = {}, phases = {} } end
 
+local function PhaseName(ph)
+    return PHASE_NAME[ph] or (ph:gsub("-", " "):gsub("^%l", string.upper))
+end
+
+-- a slot's items, best first: an officer's pick goes to the top
+local function Rows(sl)
+    local list = (((Data().lists[spec] or {})[phase] or {})[sl]) or {}
+    local picked, by = FT.Share.Pick(spec or "", phase or "", sl)
+    local out = {}
+    if picked then out[1] = { id = picked, picked = true, by = by } end
+    for _, e in ipairs(list) do
+        if e[1] ~= picked then out[#out + 1] = { id = e[1], delta = e[2] } end
+    end
+    for i, r in ipairs(out) do r.rank = i end
+    return out
+end
+
+local function Best(sl)
+    local r = Rows(sl)[1]
+    return r and r.id
+end
+
+local function Wearing(sl, id)
+    if not (id and GetInventoryItemID) then return false end
+    for _, inv in ipairs(INV[sl] or {}) do
+        local ok, have = pcall(GetInventoryItemID, "player", inv)
+        if ok and have == id then return true end
+    end
+    return false
+end
+
+local function Source(id)
+    local b = Data().items[id]
+    if not b then return "" end
+    local s, t = b[3] or "", b[4] or ""
+    if s ~= "" and t ~= "" and s ~= t then return s .. "  ·  " .. t end
+    return s ~= "" and s or t
+end
+
+local function ItemLink(id)
+    local _, _, _, _, link = FT.Item(id)
+    return link or ("item:" .. id)
+end
+
+local function ItemTip(owner, id, extra)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, id)
+    if not ok then GameTooltip:AddLine(FT.ItemText(id)) end
+    local src = Source(id)
+    if src ~= "" then GameTooltip:AddLine(" "); GameTooltip:AddLine(L["From:"] .. " " .. src, 0.87, 0.75, 0.42, true) end
+    if extra then GameTooltip:AddLine(extra, 0.75, 0.78, 0.82, true) end
+    GameTooltip:AddLine(L["Shift-click: link in chat  ·  Ctrl-click: try it on"], 0.58, 0.55, 0.5, true)
+    GameTooltip:Show()
+end
+
+-- shift-click links it, ctrl-click tries it on; true when a modifier did something
+local function Modified(id)
+    if IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then
+        local _, _, _, _, link = FT.Item(id)
+        if link then ChatEdit_InsertLink(link) end
+        return true
+    end
+    if IsModifiedClick and IsModifiedClick("DRESSUP") then
+        if P.model and P.model.TryOn then pcall(P.model.TryOn, P.model, ItemLink(id)) end
+        return true
+    end
+    return false
+end
+
+---------------------------------------------------------------------------
+-- The character panel
+---------------------------------------------------------------------------
+local function SlotButton(parent, sl)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(SLOT, SLOT)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b.icon = UI.Icon(b, SLOT)
+    b.icon:SetAllPoints()
+    b.sel = b:CreateTexture(nil, "BACKGROUND", nil, -2)
+    b.sel:SetPoint("TOPLEFT", -3, 3)
+    b.sel:SetPoint("BOTTOMRIGHT", 3, -3)
+    b.sel:SetColorTexture(UI.RGB("accent"))
+    b.sel:Hide()
+    b.tick = b:CreateTexture(nil, "OVERLAY")
+    b.tick:SetSize(16, 16)
+    b.tick:SetPoint("BOTTOMRIGHT", 3, -3)
+    b.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    b.tick:Hide()
+    b.slot = sl
+    b:SetScript("OnClick", function(self)
+        if self.id and Modified(self.id) then return end
+        P.SelectSlot(self.slot)
+    end)
+    b:SetScript("OnEnter", function(self)
+        if self.id then
+            ItemTip(self, self.id, SLOT_NAME[self.slot] .. (self.wearing and ("  ·  " .. L["you're wearing it"]) or ""))
+        else
+            UI.TipText(self, SLOT_NAME[self.slot], L["No pick for this slot."])
+        end
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    function b:Update()
+        local id = Best(self.slot)
+        self.id = id
+        if id then
+            self.icon:SetItem(id)
+        else
+            self.icon:SetIcon("Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+        end
+        self.wearing = Wearing(self.slot, id)
+        self.tick:SetShown(self.wearing)
+        self.sel:SetShown(self.slot == slot)
+    end
+    return b
+end
+
+local function BuildDoll(p)
+    local doll = UI.Panel(p, "bg1", "line")
+    P.doll = doll
+    doll:SetWidth(DOLL_W)
+    P.slots = {}
+    local y0 = -16
+    for i, sl in ipairs(LEFT_SLOTS) do
+        local b = SlotButton(doll, sl)
+        b:SetPoint("TOPLEFT", 16, y0 - (i - 1) * (SLOT + 8))
+        P.slots[#P.slots + 1] = b
+    end
+    for i, sl in ipairs(RIGHT_SLOTS) do
+        local b = SlotButton(doll, sl)
+        b:SetPoint("TOPRIGHT", -16, y0 - (i - 1) * (SLOT + 8))
+        P.slots[#P.slots + 1] = b
+    end
+    for i, sl in ipairs(BOTTOM_SLOTS) do
+        local b = SlotButton(doll, sl)
+        b:SetPoint("BOTTOM", doll, "BOTTOM", (i - 2) * (SLOT + 10), 16)
+        P.slots[#P.slots + 1] = b
+    end
+    -- your character, between the slots (the game's own model of you)
+    local ok, m = pcall(CreateFrame, "DressUpModel", nil, doll)
+    if ok and m then
+        m:SetPoint("TOPLEFT", 16 + SLOT + 12, -16)
+        m:SetPoint("BOTTOMRIGHT", -(16 + SLOT + 12), 16 + SLOT + 12)
+        if m.SetUnit then pcall(m.SetUnit, m, "player") end
+        if m.EnableMouse then m:EnableMouse(true) end
+        -- drag to turn it
+        if m.SetScript and m.SetFacing then
+            m:SetScript("OnMouseDown", function(self) self.turnX = GetCursorPosition() end)
+            m:SetScript("OnMouseUp", function(self) self.turnX = nil end)
+            m:SetScript("OnUpdate", function(self)
+                if not self.turnX then return end
+                local x = GetCursorPosition()
+                self.facing = (self.facing or 0) + (x - self.turnX) / 100
+                self.turnX = x
+                pcall(self.SetFacing, self, self.facing)
+            end)
+        end
+        P.model = m
+    end
+end
+
+---------------------------------------------------------------------------
+-- The chosen slot: its items, best first
+---------------------------------------------------------------------------
+local function BuildSlotList(p)
     local box = UI.Panel(p, "bg1", "line")
-    box:SetPoint("TOPLEFT", P.note, "BOTTOMLEFT", -2, -12)
-    box:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    P.header = UI.Header(box, COLS)
-    P.header:SetPoint("TOPLEFT", 6, -6)
-    P.header:SetPoint("TOPRIGHT", -6, -6)
+    P.box = box
+    P.slotTitle = UI.Text(box, 16, "accent")
+    P.slotTitle:SetPoint("TOPLEFT", 16, -14)
+    P.slotTitle:SetPoint("RIGHT", -230, 0)
+    P.slotNote = UI.Text(box, 12, "muted")
+    P.slotNote:SetPoint("TOPLEFT", P.slotTitle, "BOTTOMLEFT", 0, -5)
+    P.slotNote:SetPoint("RIGHT", -16, 0)
     P.list = UI.List(box, {
-        rowHeight = UI.RowH(30), cols = COLS,
+        rowHeight = UI.RowH(44),
+        setup = function(row)
+            row.rank = UI.Text(row, 13, "muted", "RIGHT")
+            row.rank:SetPoint("LEFT", 4, 0)
+            row.rank:SetWidth(26)
+            row.icon = UI.Icon(row, 32)
+            row.icon:SetPoint("LEFT", row.rank, "RIGHT", 8, 0)
+            row.right = UI.Text(row, 12, "muted", "RIGHT")
+            row.right:SetPoint("RIGHT", -10, 0)
+            row.right:SetWidth(170)
+            row.name = UI.Text(row, 14, "text")
+            row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, -1)
+            row.name:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+            row.sub = UI.Text(row, 12, "dim")
+            row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -4)
+            row.sub:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+        end,
         update = function(row, r)
-            local c = row.cells
-            c.slot:SetText(FT.C("muted", r.slot))
-            c.best:SetText(Quality(r.best, r.bq))
-            c.from:SetText(r.from)
-            c.next:SetText(Quality(r.next, r.nq))
-            c.src:SetText(r.edited and FT.C("accent", L["Officer edit"]) or FT.C("dim", "wowtbc.gg"))
+            row.rank:SetText(r.rank == 1 and FT.C("accent", L["BiS"]) or ("#" .. r.rank))
+            row.icon:SetItem(r.id)
+            row.name:SetText(FT.ItemText(r.id))
+            if r.picked then
+                row.sub:SetText(FT.C("accent", string.format(L["Officer's pick (%s)"], r.by or "?")))
+            elseif r.delta then
+                row.sub:SetText(string.format(L["%s behind the best in wowtbc.gg's sims"], tostring(r.delta)))
+            else
+                row.sub:SetText(L["wowtbc.gg's pick"])
+            end
+            if Wearing(slot, r.id) then
+                row.right:SetText(FT.C("up", L["You wear it"]))
+            elseif Lab.Officer() and r.rank > 1 then
+                row.right:SetText(FT.C("muted", L["Click: make it the best"]))
+            else
+                row.right:SetText("")
+            end
         end,
         onClick = function(r)
-            if not Lab.Officer() then return end
-            UI.Confirm({
-                title = string.format(L["Change the best %s"], r.slot:lower()),
-                text = L["Type the item. The old one becomes the next best, and the slot is marked as an officer edit."],
-                input = r.best,
-                ok = L["Save"],
-                onOK = function(typed)
-                    if typed and typed ~= "" and typed ~= r.best then
-                        r.next, r.nq = r.best, r.bq
-                        r.best, r.edited = typed, true
-                    end
-                    P.list:Refresh()
-                end,
-            })
+            if Modified(r.id) then return end
+            if Lab.Officer() and r.rank > 1 then
+                FT.Share.SetPick(spec, phase, slot, r.id)
+                P.Show()
+            end
         end,
-        onEnter = function(row, r)
-            UI.TipText(row, r.slot, (r.edited and L["An officer changed this slot."] or L["From wowtbc.gg's list."]) ..
-                (Lab.Officer() and ("\n" .. L["Click: change it."]) or ""))
-        end,
+        onEnter = function(row, r) ItemTip(row, r.id) end,
     })
-    P.list:SetPoint("TOPLEFT", P.header, "BOTTOMLEFT", 0, -2)
+    P.list:SetPoint("TOPLEFT", P.slotNote, "BOTTOMLEFT", -12, -10)
     P.list:SetPoint("BOTTOMRIGHT", -6, 6)
+    P.list:SetEmptyText(L["Nothing listed for this slot."])
+    P.reset = UI.Button(box, L["Back to wowtbc.gg's pick"], nil, 22, "default", function()
+        FT.Share.SetPick(spec, phase, slot, nil)
+        P.Show()
+    end)
+    P.reset:FitText(24)
+    P.reset:SetPoint("TOPRIGHT", -14, -12)
+end
+
+function P.SelectSlot(sl)
+    slot = sl
+    P.Show()
+end
+
+function P.Build(p)
+    local d = Data()
+    -- your class's first spec, or the one you looked at last
+    local _, class = UnitClass("player")
+    spec = FT.S.bisSpec
+    local opts = {}
+    for _, s in ipairs(d.specs) do
+        opts[#opts + 1] = { s[1], s[3] .. " " .. (s[2]:sub(1, 1) .. s[2]:sub(2):lower()) }
+        if not spec and s[2] == class then spec = s[1] end
+    end
+    if not (spec and d.lists[spec]) then spec = d.specs[1] and d.specs[1][1] end
+    phase = d.phases[1]
+    slot = "head"
+
+    P.pick = UI.Dropdown(p, 230, opts, function(v)
+        spec = v
+        FT.S.bisSpec = v
+        P.Show()
+    end)
+    P.pick:SetPoint("TOPLEFT", PAD, -PAD)
+    local popts = {}
+    for _, ph in ipairs(d.phases) do popts[#popts + 1] = { ph, PhaseName(ph) } end
+    P.phase = UI.Segmented(p, popts, function(v) phase = v; P.Show() end, 24)
+    P.phase:SetPoint("LEFT", P.pick, "RIGHT", 12, 0)
+
+    P.mine = UI.Button(p, L["Your gear"], nil, 24, "default", function()
+        if P.model and P.model.SetUnit then pcall(P.model.SetUnit, P.model, "player") end
+    end)
+    P.mine:FitText(28)
+    P.mine:SetPoint("TOPRIGHT", -PAD, -PAD)
+    P.try = UI.Button(p, L["Try it on"], nil, 24, "primary", function()
+        local m = P.model
+        if not (m and m.TryOn) then return end
+        if m.Undress then pcall(m.Undress, m) end
+        for _, b in ipairs(P.slots) do
+            if b.id then pcall(m.TryOn, m, ItemLink(b.id)) end
+        end
+    end)
+    P.try:FitText(28)
+    P.try:SetPoint("RIGHT", P.mine, "LEFT", -8, 0)
+
+    P.lead = UI.Text(p, 13, "muted")
+    P.lead:SetPoint("TOPLEFT", P.pick, "BOTTOMLEFT", 2, -12)
+    P.lead:SetPoint("RIGHT", -PAD, 0)
+
+    BuildDoll(p)
+    P.doll:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", -2, -12)
+    P.doll:SetPoint("BOTTOMLEFT", PAD, PAD)
+    BuildSlotList(p)
+    P.box:SetPoint("TOPLEFT", P.doll, "TOPRIGHT", 12, 0)
+    P.box:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+
+    P.empty = UI.EmptyState(p, L["No BiS lists yet"], L["The BiS robot brings wowtbc.gg's lists with the next update."])
+    P.empty:SetPoint("CENTER")
 end
 
 function P.Show()
+    local d = Data()
+    local has = spec ~= nil and d.lists[spec] ~= nil
+    for _, f in ipairs({ P.pick, P.phase, P.mine, P.try, P.lead, P.doll, P.box }) do f:SetShown(has) end
+    P.empty:SetShown(not has)
+    if not has then return end
     P.pick:SetValue(spec)
-    local rows = D.bis[spec] or {}
+    if not (d.lists[spec][phase]) then phase = d.phases[1] end
+    P.phase:SetValue(phase)
     local edits = 0
-    for _, r in ipairs(rows) do if r.edited then edits = edits + 1 end end
-    local name
-    for _, s in ipairs(D.specs) do if s[1] == spec then name = s[2] end end
-    P.lead:SetText(string.format(L["%s: the best item for each slot, and the next best."], name))
-    if Lab.Officer() then
-        P.note:SetText(L["Officers: click a slot to change it. Raid lists arrive from wowtbc.gg once they publish them."])
-    else
-        P.note:SetText(string.format(L["From wowtbc.gg, with %d slot(s) changed by officers. Sample items for now."], edits))
+    for _, b in ipairs(P.slots) do
+        if FT.Share.Pick(spec, phase, b.slot) then edits = edits + 1 end
     end
+    P.lead:SetText(string.format(L["From wowtbc.gg, updated %s"], d.updated ~= "" and d.updated or "?")
+        .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) picked by officers"], edits)) or "")
+        .. "  ·  " .. L["a tick: you're wearing it  ·  drag your character to turn it"])
+    for _, b in ipairs(P.slots) do b:Update() end
+    local rows = Rows(slot)
+    P.slotTitle:SetText(SLOT_NAME[slot])
+    P.slotNote:SetText(Lab.Officer() and L["Officers: click an item to make it the best. Everyone gets the change."]
+        or L["Best first. Hover for the tooltip and where it comes from."])
+    P.reset:SetShown(Lab.Officer() and FT.Share.Pick(spec, phase, slot) ~= nil)
     P.list:SetItems(rows)
 end
 
 function P.Dirty() if P.list then P.list:Refresh() end end
+
+FT.On("FT_SHARED_CHANGED", function(kind)
+    if kind == "picks" and P.box and P.box:IsVisible() then P.Show() end
+end)
+FT.On("PLAYER_EQUIPMENT_CHANGED", function()
+    if P.box and P.box:IsVisible() then P.Show() end
+end)

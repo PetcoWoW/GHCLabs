@@ -150,6 +150,8 @@ function P.Build(p)
     for _, r in ipairs(D.roles) do opts[#opts + 1] = { r.key, r.name } end
     P.seg = UI.Segmented(p, opts, function(v) role = v; P.Show() end, 24)
     P.seg:SetPoint("TOPLEFT", PAD, -PAD)
+    P.sample = Lab.SampleTag(p)
+    P.sample:SetPoint("TOPRIGHT", -PAD, -PAD - 2)
 
     P.lead = UI.Text(p, 14, "text")
     P.lead:SetPoint("TOPLEFT", P.seg, "BOTTOMLEFT", 2, -14)
@@ -170,8 +172,11 @@ function P.Build(p)
     end
 end
 
+function P.Pick(v) role = v; P.Show() end
+
 function P.Show()
     P.seg:SetValue(role)
+    P.sample:SetShown(role ~= "everyone")
     if role == "everyone" then
         P.raider:Hide(); P.officer:Hide(); P.every:Show()
         local n = FT.Roster.Count()
@@ -188,7 +193,7 @@ function P.Show()
     local r
     for _, x in ipairs(D.roles) do if x.key == role then r = x end end
     P.lead:SetText(string.format(L["%s: %d raiders, top of the list first. Take a gold item and you drop to the bottom."], r.name, #D.lists[role]))
-    local note = L["Sample list for the gold system (from week 2)"] .. "  ·  " .. (r.note and (r.note .. "  ·  ") or "")
+    local note = r.note and (r.note .. "  ·  ") or ""
     if Lab.Officer() then
         UI.FitBits(P.note, note .. L["Officers: move anyone up, down or to the bottom. Every move is logged."])
     else

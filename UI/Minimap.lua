@@ -1,5 +1,5 @@
 -- GHCLabs: a minimap button with the treasure chest (placed away from Wolf's). Click: the window.
--- Right-click: switch between the raider's and the officer's view. Drag: move it around the minimap.
+-- Right-click (officers): officer tools on or off. Drag: move it around the minimap.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 
@@ -37,8 +37,11 @@ local function Build()
     border:SetPoint("TOPLEFT")
     mb:SetScript("OnClick", function(_, button)
         if button == "RightButton" then
-            FT.SetView(FT.state.view == "officer" and "raider" or "officer")
-            FT.Print(FT.state.view == "officer" and L["now showing the officer's view."] or L["now showing the raider's view."])
+            -- officers: their tools on or off (raiders have nothing to switch)
+            if FT.Officers.IsMe() then
+                FT.SetView(FT.state.tools and "raider" or "officer")
+                FT.Print(FT.state.tools and L["officer tools on."] or L["officer tools off: you see what raiders see."])
+            end
         else
             FT.Toggle()
         end
@@ -61,7 +64,9 @@ local function Build()
         GameTooltip:AddLine(L["The loot addon's look, sample data."], 0.8, 0.8, 0.8)
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L["Click: open"], 0.6, 0.6, 0.6)
-        GameTooltip:AddLine(FT.state.view == "officer" and L["Right-click: view as a raider"] or L["Right-click: view as an officer"], 0.6, 0.6, 0.6)
+        if FT.Officers.IsMe() then
+            GameTooltip:AddLine(FT.state.tools and L["Right-click: officer tools off"] or L["Right-click: officer tools on"], 0.6, 0.6, 0.6)
+        end
         GameTooltip:AddLine(L["Drag: move it"], 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)

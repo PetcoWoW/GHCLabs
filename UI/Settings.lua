@@ -56,7 +56,7 @@ function P.Build(p)
     about:SetJustifyV("BOTTOM")
     if about.SetWordWrap then about:SetWordWrap(true) end
     about:SetHeight(UI.RowH(60))
-    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It says hello to the guild and raid with hidden addon messages (never in chat, never during a fight). The gold system's screens use sample raiders and items for now."])
+    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never in chat, never during a fight), and only takes raid times, stars and BiS picks from the top two guild ranks. Screens marked SAMPLE show the star system with made-up data."])
 end
 
 function P.Show()

@@ -119,6 +119,8 @@ end
 function P.Build(p)
     P.seg = UI.Segmented(p, { { "loot", L["Loot"] }, { "att", L["Attendance"] } }, function(v) view = v; P.Show() end, 24)
     P.seg:SetPoint("TOPLEFT", PAD, -PAD)
+    P.sample = Lab.SampleTag(p)
+    P.sample:SetPoint("TOPRIGHT", -PAD, -PAD - 2)
     P.lead = UI.Text(p, 14, "text")
     P.lead:SetPoint("TOPLEFT", P.seg, "BOTTOMLEFT", 2, -14)
     P.lead:SetPoint("RIGHT", -PAD, 0)
@@ -212,8 +214,11 @@ function P.Build(p)
     end
 end
 
+function P.Pick(v) view = v; P.Show() end
+
 function P.Show()
     P.seg:SetValue(view)
+    P.sample:SetShown((view == "loot" and not Live()) or (view == "att" and select(2, FT.Loot.Attendance()) == 0))
     P.loot:SetShown(view == "loot")
     P.att:SetShown(view == "att")
     if view == "loot" then

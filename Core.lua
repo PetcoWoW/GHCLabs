@@ -89,9 +89,23 @@ local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 function FT.Item(itemID)
     local d = FT.Data and FT.Data.items[itemID]
     if d then return d.name, d.q or 4, d.icon, nil, nil end
-    if not itemID or not GetInfo then return nil end
-    local ok, name, link, quality, _, _, _, _, _, _, icon = pcall(GetInfo, itemID)
-    if not ok then return nil end
+    if not itemID then return nil end
+    local name, link, quality, icon
+    if GetInfo then
+        local ok, n, lk, q, _, _, _, _, _, _, ic = pcall(GetInfo, itemID)
+        if ok then name, link, quality, icon = n, lk, q, ic end
+    end
+    -- the BiS robot's book (Data/BiS.lua): the name, quality and icon before the game has loaded the item
+    local b = FT.BiSData and FT.BiSData.items[itemID]
+    if b then
+        name = name or (b[1] ~= "" and b[1] or nil)
+        quality = quality or b[2]
+        icon = icon or (b[5] ~= "" and ("Interface\\Icons\\" .. b[5]) or nil)
+    end
+    if not icon and GetItemInfoInstant then
+        local ok, _, _, _, _, ic = pcall(GetItemInfoInstant, itemID)
+        if ok then icon = ic end
+    end
     return name, quality, icon, nil, link
 end
 
@@ -150,6 +164,11 @@ FT.On("ADDON_LOADED", function(name)
     db.roster = type(db.roster) == "table" and db.roster or {}
     db.drops = type(db.drops) == "table" and db.drops or {}
     db.kills = type(db.kills) == "table" and db.kills or {}
+    -- what officers set and everyone shares: raid times, stars on real items, BiS picks (Live/Share.lua)
+    db.shared = type(db.shared) == "table" and db.shared or {}
+    db.shared.stars = type(db.shared.stars) == "table" and db.shared.stars or {}
+    db.shared.picks = type(db.shared.picks) == "table" and db.shared.picks or {}
+    db.shared.stamp = tonumber(db.shared.stamp) or 0
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")
 end)
