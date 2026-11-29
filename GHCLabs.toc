@@ -1,0 +1,30 @@
+## Interface: 16001
+## Title: |cfff0b90bGHC|r Labs
+## Notes: How Get Some Help's raid loot addon could look, with sample raiders and items only. Type /ghc. Reads nothing from the game's loot, your bags, the raid or other addons, and sends nothing.
+## Version: 0.1
+## Author: PetcoWoW
+## X-Website: https://github.com/PetcoWoW/GHCLabs
+## X-License: Apache-2.0
+## SavedVariables: GHCLabsDB
+## IconTexture: Interface\Icons\INV_Box_01
+
+Core.lua
+Data.lua
+Data\Extra1.lua
+Data\Extra2.lua
+UI\Theme.lua
+UI\Widgets.lua
+UI\Lab.lua
+UI\Tonight.lua
+UI\Lists.lua
+UI\LootTable.lua
+UI\BiS.lua
+UI\History.lua
+UI\Settings.lua
+UI\Minimap.lua
+Extra\Logic1.lua
+Extra\Logic2.lua
+Extra\Logic3.lua
+Extra\Logic4.lua
+Extra\UI1.lua
+Extra\UI2.lua

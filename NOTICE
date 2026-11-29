@@ -1,0 +1,11 @@
+GHCLabs
+Copyright 2026 PetcoWoW
+
+A mock-up of Get Some Help's raid loot addon for WoW Forever, with sample data only.
+
+UI code (UI/Theme.lua, UI/Widgets.lua, UI/Settings.lua, UI/Minimap.lua) and the test tools (tools/test) come from
+Wolf Lab and Wolf (https://github.com/PetcoWoW/WolfLab), which are built on ForeverTrading by thewoolfi
+(https://github.com/thewoolfi/ForeverTrading), licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The Sofia Sans Condensed font in media/ is licensed under the SIL Open Font License 1.1
+(media/SofiaSansCondensed-OFL.txt).

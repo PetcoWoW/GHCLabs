@@ -1,0 +1,3 @@
+-- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
+-- new code goes here and arrives with a /reload instead of a full restart.
+local ADDON, FT = ...

@@ -1,0 +1,144 @@
+-- GHCLabs: Loot table. Every raid's bosses and what they drop, with each item's star. It fills itself from our own
+-- raids (the loot master's addon writes down every corpse, and every copy shares it after the fight), from other
+-- players' exports (Import), and from wowtbc.gg with each update. As an officer: click an item to change its star.
+local ADDON, FT = ...
+local UI, L = FT.UI, FT.L
+local D, Lab = FT.Data, FT.Lab
+
+local P = {}
+FT.Pages.table = P
+
+local PAD = 14
+local raid = "bd"
+local CYCLE = { GOLD = "SILVER", SILVER = "NONE", NONE = "GOLD" }
+
+local COLS = {
+    { key = "star", title = L["Star"], width = 72, make = function(row) return Lab.Badge(row, 66, 20) end },
+    { key = "item", title = L["Item"], width = "fill", make = function(row)
+        local f = CreateFrame("Frame", nil, row)
+        f:SetHeight(24)
+        f.icon = UI.Icon(f, 22)
+        f.icon:SetPoint("LEFT")
+        f.text = UI.Text(f, 13, "text")
+        f.text:SetPoint("LEFT", f.icon, "RIGHT", 8, 0)
+        f.text:SetPoint("RIGHT")
+        return f
+    end },
+    { key = "slot", title = L["Slot"], width = 116 },
+    { key = "role", title = L["For"], width = 104 },
+    { key = "seen", title = L["Seen drop"], width = 84, justify = "RIGHT" },
+    { key = "from", title = L["We know it from"], width = 170 },
+}
+
+local function Rows()
+    local out = {}
+    for _, b in ipairs(D.raidInfo[raid].bosses) do
+        out[#out + 1] = { head = b[1] }
+        for _, id in ipairs(b[2]) do out[#out + 1] = { id = id } end
+    end
+    return out
+end
+
+function P.Build(p)
+    local opts = {}
+    for _, key in ipairs(D.raidOrder) do
+        local r = D.raidInfo[key]
+        opts[#opts + 1] = { key, r.name .. " (" .. r.size .. ")" }
+    end
+    P.seg = UI.Segmented(p, opts, function(v) raid = v; P.Show() end, 24)
+    P.seg:SetPoint("TOPLEFT", PAD, -PAD)
+
+    P.export = UI.Button(p, L["Export"], nil, 24, "default", function()
+        Lab.ShowCopy(L["This raid's loot table"], "GHC1:" .. raid .. ":eJzT0tLS0lJmZWXl5RcU5+QmJpbk",
+            L["Send it to another guild: they paste it under Import. (Sample.)"])
+    end)
+    P.export:FitText(28)
+    P.export:SetPoint("TOPRIGHT", -PAD, -PAD)
+    P.import = UI.Button(p, L["Import"], nil, 24, "default", function()
+        UI.Confirm({
+            title = L["Import a loot table"],
+            text = L["Paste a loot table someone exported. New items and drops are added; your stars stay as they are."],
+            input = "",
+            ok = L["Import"],
+            onOK = function() FT.Print(L["sample: nothing was imported. The real addon adds what's new and says how many."]) end,
+        })
+    end)
+    P.import:FitText(28)
+    P.import:SetPoint("RIGHT", P.export, "LEFT", -8, 0)
+
+    P.lead = UI.Text(p, 14, "text")
+    P.lead:SetPoint("TOPLEFT", P.seg, "BOTTOMLEFT", 2, -14)
+    P.lead:SetPoint("RIGHT", -PAD, 0)
+    P.note = UI.Text(p, 13, "muted")
+    P.note:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", 0, -5)
+    P.note:SetPoint("RIGHT", -PAD, 0)
+
+    local box = UI.Panel(p, "bg1", "line")
+    box:SetPoint("TOPLEFT", P.note, "BOTTOMLEFT", -2, -12)
+    box:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    P.header = UI.Header(box, COLS)
+    P.header:SetPoint("TOPLEFT", 6, -6)
+    P.header:SetPoint("TOPRIGHT", -6, -6)
+    P.list = UI.List(box, {
+        rowHeight = UI.RowH(30), cols = COLS,
+        setup = function(row)
+            row.head = UI.Text(row, 12, "accent")
+            row.head:SetPoint("LEFT", 10, -3)
+            row.head:SetPoint("RIGHT", -10, 0)
+        end,
+        update = function(row, r)
+            local isHead = r.head ~= nil
+            for _, c in pairs(row.cells) do c:SetShown(not isHead) end
+            row.head:SetShown(isHead)
+            if isHead then
+                row.head:SetText(string.upper(r.head))
+                return
+            end
+            local it = D.items[r.id]
+            local c = row.cells
+            c.star:Set(it.star)
+            c.item.icon:SetItem(r.id)
+            c.item.text:SetText(FT.ItemText(r.id))
+            c.slot:SetText(it.slot)
+            c.role:SetText(D.roleName[it.role])
+            c.seen:SetText(it.seen > 0 and string.format(L["%d times"], it.seen) or FT.C("dim", L["not yet"]))
+            c.from:SetText(it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom) or L["Our raids"])
+        end,
+        onClick = function(r)
+            if not (r.id and Lab.Officer()) then return end
+            local it = D.items[r.id]
+            it.star = CYCLE[it.star] or "NONE"
+            P.list:Refresh()
+        end,
+        onEnter = function(row, r)
+            if r.id then Lab.ItemTip(row, r.id, Lab.Officer() and L["Click: change its star (gold, silver, none)."] or nil) end
+        end,
+    })
+    P.list:SetPoint("TOPLEFT", P.header, "BOTTOMLEFT", 0, -2)
+    P.list:SetPoint("BOTTOMRIGHT", -6, 6)
+end
+
+function P.Show()
+    P.seg:SetValue(raid)
+    local info = D.raidInfo[raid]
+    local n, seen, gold, silver = 0, 0, 0, 0
+    for _, b in ipairs(info.bosses) do
+        for _, id in ipairs(b[2]) do
+            local it = D.items[id]
+            n = n + 1
+            if it.seen > 0 then seen = seen + 1 end
+            if it.star == "GOLD" then gold = gold + 1 elseif it.star == "SILVER" then silver = silver + 1 end
+        end
+    end
+    P.lead:SetText(string.format(L["%s: %d bosses, %d items known (%d gold, %d silver)."], info.name, #info.bosses, n, gold, silver))
+    if raid ~= "bd" then
+        P.note:SetText(L["We haven't been here yet: this is what another guild shared. Our own kills fill in the rest."])
+    elseif Lab.Officer() then
+        P.note:SetText(L["Officers: click an item to change its star. Raiders see the change as soon as it's made."])
+    else
+        P.note:SetText(L["Filled from our own kills, other players' exports and wowtbc.gg. Hover an item for more."])
+    end
+    P.list:SetItems(Rows(), true)
+end
+
+function P.Dirty() if P.list then P.list:Refresh() end end
