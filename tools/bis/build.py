@@ -70,7 +70,7 @@ def build(src_dir=None):
         ctx = (data.get("result") or {}).get("pageContext") or {}
         bis = ctx.get("bisList") or {}
         cls = str(bis.get("class") or slug.split("-")[-1]).upper()
-        spec = str(bis.get("spec") or slug.rsplit("-", 1)[0]).replace("-", " ").title()
+        spec = str(bis.get("spec") or slug.rsplit("-", 1)[0]).replace("-", " ").title().replace("Dps", "DPS")
         lists[slug] = {}
         for phase, body in bis.items():
             if not isinstance(body, dict) or "gear" not in body or phase == "caps":

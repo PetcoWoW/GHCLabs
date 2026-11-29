@@ -8,7 +8,7 @@ FT.BiSData = {
   specs = {
     { "balance-druid", "DRUID", "Balance" },
     { "feral-tank-druid", "DRUID", "Feral Tank" },
-    { "feral-dps-druid", "DRUID", "Feral Dps" },
+    { "feral-dps-druid", "DRUID", "Feral DPS" },
     { "restoration-druid", "DRUID", "Restoration" },
     { "beast-mastery-hunter", "HUNTER", "Beast Mastery" },
     { "marksmanship-hunter", "HUNTER", "Marksmanship" },
