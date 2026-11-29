@@ -267,10 +267,11 @@ function P.Show()
     P.raid:SetValue(raid)
     P.filter:SetValue(filter)
     local info = D.raidInfo[raid]
-    P.lead:SetText(string.format(L["%s  ·  every gold and silver item, and who it goes to if it drops"], info.name))
+    P.lead:SetText(info.standIn and string.format(L["%s  ·  stand-in loot (%s's) until our first kill here: who it would go to"], info.name, info.standIn)
+        or string.format(L["%s  ·  every gold and silver item, and who it goes to if it drops"], info.name))
     P.items = Items()
     local none = filter == "mine" and L["Nothing you're in line for here yet. Mark the items you want."]
-        or (D.live and string.format(L["No starred items from %s yet. Officers star items under Loot, Loot tables, once they've dropped."], info.name))
+        or (D.live and string.format(L["No starred items from %s yet. Officers star them under Loot, Loot tables."], info.name))
         or L["No star items here yet."]
     P.empty:SetText(#P.items == 0 and none or "")
     P.scroll:SetVerticalScroll(0)

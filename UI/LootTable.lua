@@ -107,7 +107,7 @@ local function Rows()
     if raid == "live" then return LiveRows() end
     local out = {}
     for _, b in ipairs(D.raidInfo[raid].bosses) do
-        out[#out + 1] = { head = b[1] }
+        out[#out + 1] = { head = b[1] .. (b.as and ("  ·  " .. L["stand-in:"] .. " " .. b.as) or "") }
         for _, id in ipairs(b[2]) do out[#out + 1] = { id = id } end
     end
     return out
@@ -203,7 +203,10 @@ function P.Build(p)
             c.slot:SetText(it.slot or "")
             c.role:SetText(D.roleName[it.role or ""] or "")
             c.seen:SetText((it.seen or 0) > 0 and string.format(L["%d times"], it.seen) or FT.C("dim", L["not yet"]))
-            UI.FitBits(c.from, (it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom) or L["Our raids"]) .. "  ·  " .. WantText(r.id))
+            local from = it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom)
+                or it.from == "old" and FT.C("muted", it.oldRaid or L["old raid"])
+                or L["Our raids"]
+            UI.FitBits(c.from, from .. "  ·  " .. WantText(r.id))
             SetWant(c.want, r.id)
         end,
         onClick = function(r, button)
@@ -225,7 +228,11 @@ function P.Build(p)
             if not it then return end
             -- the live team's items are stars the whole guild shares; the sample book's only change here
             if D.live then
-                FT.Share.SetStar(r.id, CYCLE[it.star or "NONE"], it.role or "phys")
+                if button == "RightButton" then
+                    if it.star == "GOLD" then FT.Share.SetStar(r.id, "GOLD", ROLE_CYCLE[it.role or "phys"]) end
+                else
+                    FT.Share.SetStar(r.id, CYCLE[it.star or "NONE"], it.role or "phys")
+                end
             else
                 it.star = CYCLE[it.star] or "NONE"
             end
@@ -245,7 +252,7 @@ function P.Build(p)
                 GameTooltip:Show()
                 return
             end
-            if r.id then Lab.ItemTip(row, r.id, Lab.Officer() and L["Click: change its star (gold, silver, none)."] or nil) end
+            if r.id then Lab.ItemTip(row, r.id, Lab.Officer() and (D.live and L["Click: gold, silver or none (shared with everyone). Right-click a gold item: which role list."] or L["Click: change its star (gold, silver, none)."]) or nil) end
         end,
     })
     P.list:SetPoint("TOPLEFT", P.header, "BOTTOMLEFT", 0, -2)
@@ -255,6 +262,8 @@ end
 function P.Show()
     P.seg:SetValue(raid)
     P.sample:SetShown(raid ~= "live")
+    P.sample:ClearAllPoints()
+    P.sample:SetPoint("RIGHT", P.import, "LEFT", -12, 0)
     if raid == "live" then
         local rows = LiveRows()
         local n = 0
@@ -275,8 +284,15 @@ function P.Show()
         return
     end
     P.list:SetEmptyText(nil)
-    P.accept:Hide()
     local info = D.raidInfo[raid]
+    -- suggestions here too, on the live team's tables (officers)
+    P.suggested = {}
+    if D.live then
+        for _, b in ipairs(info.bosses) do for _, id in ipairs(b[2]) do if FT.Week.Suggest(id) then P.suggested[#P.suggested + 1] = id end end end
+    end
+    local show = Lab.Officer() and #P.suggested > 0
+    P.accept:SetShown(show)
+    if show then P.accept:SetLabel(string.format(L["Accept %d suggested stars"], #P.suggested)); P.accept:FitText(28) end
     local n, seen, gold, silver = 0, 0, 0, 0
     for _, b in ipairs(info.bosses) do
         for _, id in ipairs(b[2]) do
@@ -287,7 +303,12 @@ function P.Show()
         end
     end
     P.lead:SetText(string.format(L["%s: %d bosses, %d items known (%d gold, %d silver)."], info.name, #info.bosses, n, gold, silver))
-    if raid ~= "bd" then
+    if info.standIn then
+        P.note:SetText(string.format(L["Stand-in loot until our first kill here: %s's, boss by boss. Star it and mark wants to try everything; our own drops replace it."], info.standIn))
+    elseif D.live then
+        P.note:SetText(Lab.Officer() and L["Officers: click an item to star it gold or silver, right-click a gold item for its role list. Everyone gets it."]
+            or L["What we've seen drop here. Mark the ones you want; the officers star them."])
+    elseif raid ~= "bd" then
         P.note:SetText(L["We haven't been here yet: this is what another guild shared. Our own kills fill in the rest."])
     elseif Lab.Officer() then
         P.note:SetText(L["Officers: click an item to change its star. Raiders see the change as soon as it's made."])

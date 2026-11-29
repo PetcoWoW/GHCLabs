@@ -406,6 +406,27 @@ local function Build()
             b[2][#b[2] + 1] = d.itemID
         end
     end
+    -- a raid we haven't killed anything in yet: an old raid's loot stands in, boss by boss (Data/Extra2.lua)
+    local OLD = FT.OLDLOOT
+    for _, k in ipairs(D.raidOrder) do
+        local info, old = V.raidInfo[k], OLD and OLD[k]
+        if #info.bosses == 0 and old then
+            info.standIn = old.from
+            for _, b in ipairs(old.bosses) do
+                info.bosses[#info.bosses + 1] = { b[1], b[3], as = b[2] }
+                for _, id in ipairs(b[3]) do
+                    local it = V.items[id]
+                    if not it then
+                        local star, role = FT.Share.Star(id)
+                        it = { seen = 0, slot = SlotText(id), star = star or "NONE", role = role }
+                        V.items[id] = it
+                    end
+                    it.role = it.role or OLD.roles[id]
+                    it.name, it.q, it.from, it.oldRaid = OLD.names[id], 4, "old", old.from
+                end
+            end
+        end
+    end
     -- the raiders: everyone on a list, everyone with GHCLabs, and you
     local nights, total = FT.Loot.Attendance()
     local att = {}

@@ -488,6 +488,26 @@ for _, key in ipairs({ "home", "next", "raiders", "lists", "prep", "week", "loot
   step("live team page " .. key, function() FT.Show(key) end)
   check("live team " .. key, GHCLabsFrame)
 end
+-- the stand-in loot tables: raids we haven't killed in hold old raid loot
+if not (D.raidInfo.ony.standIn and #D.raidInfo.ony.bosses == 1 and D.raidInfo.hyjal.standIn) then mock.err("stand-in", "Onyxia's or Hyjal's stand-in table is missing") end
+if D.raidInfo.bd.standIn then mock.err("stand-in", "Barrow Deeps has real drops but still shows the stand-in") end
+step("team: star a stand-in item", function()
+  role("officer"); FT.Show("table"); pick(FT.Pages.table.seg, "ony")
+  local row
+  for _, r in ipairs(FT.Pages.table.list.items) do if r.id == 18813 then row = r end end
+  if not row then mock.err("stand-in", "Ring of Binding isn't in Onyxia's table") return end
+  FT.Pages.table.list.opts.onClick(row, "LeftButton")
+  if FT.Share.Star(18813) ~= "GOLD" then mock.err("stand-in", "an officer couldn't star a stand-in item") end
+  FT.Pages.table.list.opts.onClick(row, "RightButton")
+end)
+check("team stand-in table", GHCLabsFrame)
+for _, k in ipairs({ "hyjal", "ony" }) do
+  step("team: stand-in " .. k, function() FT.Show("table"); pick(FT.Pages.table.seg, k) end)
+  check("team stand-in " .. k, GHCLabsFrame)
+  step("team: next " .. k, function() FT.Show("next"); pick(FT.Pages.next.raid, k); pick(FT.Pages.next.filter, "all") end)
+  check("team next " .. k, GHCLabsFrame)
+end
+if FT.Item(18813) ~= "Ring of Binding" then mock.err("stand-in", "a stand-in item has no name: " .. tostring(FT.Item(18813))) end
 step("team: a raider's list from a raider is ignored", function()
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "L\t" .. (mock.now + 999) .. "\tphys\t1\t1\tShivv,Kragg", "GUILD", "Shivv-Doomhowl")
   if FT.Team.LiveList("phys")[1] == "Shivv" and FT.Team.LiveList("phys")[2] == "Kragg" then mock.err("lists", "a raider reordered a list") end

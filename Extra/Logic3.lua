@@ -245,6 +245,12 @@ local function PracticeItem()
     table.sort(gold); table.sort(silver)
     if #gold > 0 and (#silver == 0 or math.random() < 0.6) then return Pick(gold) end
     if #silver > 0 then return Pick(silver) end
+    -- no stars yet: something from a raid's loot table (the stand-ins too)
+    local any = {}
+    for _, k in ipairs(D.raidOrder) do
+        for _, b in ipairs(D.raidInfo[k] and D.raidInfo[k].bosses or {}) do for _, id in ipairs(b[2]) do any[#any + 1] = id end end
+    end
+    if #any > 0 then return Pick(any) end
     local lists = FT.BiSData and FT.BiSData.lists[Team.MySpec() or ""]
     local ph = lists and lists[FT.BiSData.phases[1]]
     local ids = {}

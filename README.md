@@ -27,6 +27,9 @@ what they want, officers oversee.
 - **Officers** are the top two guild ranks, checked against the game's own guild roster. They get "Officer
   tools" in the header; raid times, stars, lists, prep and BiS picks are only taken from them. Wishlists are
   raiders' input; officers have the final say.
+- **Stand-in loot tables:** until our first kill in a raid, its loot table holds an old raid's loot, boss by boss
+  (Barrow Deeps: Molten Core's; Hyjal Summit: the Ruins of Ahn'Qiraj; Onyxia's Lair: Onyxia's own, from AtlasLoot
+  Classic), so officers can star items and raiders mark wants before the raids open. Our own drops replace it.
 - Until the first real list or star exists (or with "Show the sample raid" in Settings), the screens show a
   made-up raid marked **SAMPLE**, with real pre-raid items standing in for raid loot.
 - **Looks:** Cozy (the default: warm browns and gold), Classic, Dark.
@@ -54,6 +57,7 @@ messages, a kill, group loot through the loot history and through chat), and the
 the loot call, a wrong winner and the trade that fixes it, master loot, raid-only recording, practice, prep). It fails on any error, overlapping or cut text, or a
 click over its time budget. Every push to main runs it, then publishes a release WowUp picks up.
 
-The raid prep consumables come from Wolf's pre-raid study (26 Nov 2026). UI code and the test tools come from Wolf Lab / Wolf (Apache-2.0, see NOTICE); the roll reading is adapted from
+The raid prep consumables come from Wolf's pre-raid study (26 Nov 2026); the stand-in loot tables' item lists from
+[AtlasLoot Classic](https://github.com/Hoizame/AtlasLootClassic) (GPL-2.0). UI code and the test tools come from Wolf Lab / Wolf (Apache-2.0, see NOTICE); the roll reading is adapted from
 [WhoRolled](https://github.com/edalongeville/wow_whorolled) (MIT, `licenses/WhoRolled-MIT.txt`); the font is Sofia
 Sans Condensed (SIL Open Font License, `media/SofiaSansCondensed-OFL.txt`).

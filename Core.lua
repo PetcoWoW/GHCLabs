@@ -94,7 +94,20 @@ end
 local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 function FT.Item(itemID)
     local d = FT.Data and FT.Data.items[itemID]
-    if d and d.name then return d.name, d.q or 4, d.icon, nil, nil end
+    if d and d.name and d.icon then return d.name, d.q or 4, d.icon, nil, nil end
+    -- a stand-in item (Data/Extra2.lua): our name, the game's icon and quality when it knows the item
+    if d and d.name then
+        local q, icon
+        if GetInfo then
+            local ok, _, _, gq, _, _, _, _, _, _, ic = pcall(GetInfo, itemID)
+            if ok then q, icon = gq, ic end
+        end
+        if not icon and GetItemInfoInstant then
+            local ok, _, _, _, _, ic = pcall(GetItemInfoInstant, itemID)
+            if ok then icon = ic end
+        end
+        return d.name, q or d.q or 4, icon, nil, nil
+    end
     if not itemID then return nil end
     local name, link, quality, icon
     if GetInfo then
