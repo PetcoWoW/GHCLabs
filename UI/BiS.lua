@@ -44,6 +44,14 @@ local function Rows(sl)
     for _, e in ipairs(list) do
         if e[1] ~= picked then out[#out + 1] = { id = e[1], delta = e[2] } end
     end
+    -- MythicSim's pick: marked where it's in the list, added at the end where it isn't
+    local sim = FT.SimData and FT.SimData.bis and FT.SimData.bis[spec or ""]
+    local simId = sim and sim[sl]
+    if simId then
+        local found
+        for _, r in ipairs(out) do if r.id == simId then r.sim, found = true, true end end
+        if not found then out[#out + 1] = { id = simId, sim = true, extra = true } end
+    end
     for i, r in ipairs(out) do r.rank = i end
     return out
 end
@@ -233,6 +241,9 @@ local function BuildSlotList(p)
             row.sub.fitText = nil
             if r.picked then
                 row.sub:SetText(FT.C("accent", string.format(L["Officer's pick (%s)"], r.by or "?")))
+            elseif r.sim then
+                -- MythicSim's pick: BiS too
+                UI.FitBits(row.sub, FT.C("accent", r.rank == 1 and L["wowtbc.gg's and MythicSim's pick"] or L["MythicSim's pick: BiS too"]))
             elseif r.delta then
                 row.sub:SetText(string.format(L["%s behind the best in wowtbc.gg's sims"], tostring(r.delta)))
             else
@@ -495,7 +506,7 @@ function P.Show()
         if b.wearing then wearing = wearing + 1 end
         b:SetAlpha((P.onlyMissing and b.wearing) and 0.3 or 1)
     end
-    UI.FitBits(P.lead, string.format(L["From wowtbc.gg, updated %s"], d.updated ~= "" and d.updated or "?")
+    UI.FitBits(P.lead, string.format(L["From wowtbc.gg (%s) and MythicSim (%s)"], d.updated ~= "" and d.updated or "?", FT.SimData and FT.SimData.updated or "?")
         .. "  ·  " .. string.format(L["you wear %d of %d"], wearing, #P.slots)
         .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) picked by officers"], edits)) or "")
         .. "  ·  " .. L["drag your character to turn it"])

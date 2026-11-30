@@ -1,3 +1,122 @@
--- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
--- new code goes here and arrives with a /reload instead of a full restart.
+-- GHCLabs: the loot score (v1.4). The one place the decision is made: plain numbers in, the ranking out. It
+-- reads nothing from the game, so the addon and the simulator (tools/sim) run exactly this code.
+--
+--   Each purple: everyone in the raid who can use it gets six grades from 0 to 10, each times its weight, a
+--   score out of 100. The highest wins; two within 3 points roll off. Winning resets the wait (halves it for a
+--   small win); one purple per person per night unless nobody else can use it.
 local ADDON, FT = ...
+FT = FT or {}
+
+local S = {}
+FT.Score = S
+
+S.FACTORS = { "upgrade", "bis", "wait", "parse", "att", "prep" }
+S.NAMES = { upgrade = "Upgrade", bis = "BiS", wait = "Waiting", parse = "Parses", att = "Attendance", prep = "Prep" }
+S.WEIGHTS = { upgrade = 30, bis = 15, wait = 25, parse = 10, att = 10, prep = 10 }
+S.CLOSE = 3        -- two scores this close roll off
+S.SMALL = 10       -- a win under this % upgrade is small: the wait halves instead of resetting
+S.WAIT_CAP = 10    -- raid nights of waiting that count (10 = a full grade)
+S.ATT_WINDOW = 8   -- raid nights attendance looks back over
+S.ATT_MIN = 4      -- a new raider is divided by at least this many nights
+S.REGULAR = 0.75   -- raiders who came to this share of the window get first claim (0 = off)
+
+local function Clamp(x, lo, hi) if x < lo then return lo elseif x > hi then return hi end return x end
+local function Round1(x) return math.floor(x * 10 + 0.5) / 10 end
+
+-- the six grades for one candidate, from what was measured; every missing number has a fixed fallback
+--   c.up        upgrade in % (nil: their gear isn't known)      c.unreadable  the game won't describe the item
+--   c.bis       share of the gap to their BiS piece closed, 0..1 (1 = as good or better; nil: no BiS piece)
+--   c.wait      raid nights attended since their last purple
+--   c.parse     0..100, against the same role in similar gear (nil, c.kills < 3 or c.tank: neutral)
+--   c.attended  raid nights attended in the window      c.nights  raid nights in the window so far
+--   c.prep      0..1 share of boss pulls with flask or elixirs plus food (nil: none recorded yet)
+function S.Grades(c)
+    local g = {}
+    if c.unreadable then g.upgrade = 5
+    elseif c.up == nil then g.upgrade = 2
+    else g.upgrade = Clamp(c.up / 2.5, 0, 10) end
+    g.bis = c.bis == nil and 5 or Clamp(c.bis * 10, 0, 10)
+    g.wait = Clamp(c.wait or 0, 0, S.WAIT_CAP) * 10 / S.WAIT_CAP
+    if c.tank or c.parse == nil or (c.kills or 0) < 3 then g.parse = 5 else g.parse = Clamp(c.parse / 10, 0, 10) end
+    local denom = math.max(S.ATT_MIN, math.min(S.ATT_WINDOW, c.nights or S.ATT_WINDOW))
+    g.att = Clamp(10 * (c.attended or 0) / denom, 0, 10)
+    g.prep = c.prep == nil and 5 or Clamp(c.prep * 10, 0, 10)
+    for k, v in pairs(g) do g[k] = Round1(v) end
+    return g
+end
+
+-- points per factor (grade x weight / 10) and the total out of 100
+function S.Points(g, w)
+    w = w or S.WEIGHTS
+    local pts, total = {}, 0
+    for _, k in ipairs(S.FACTORS) do
+        pts[k] = (g[k] or 0) * (w[k] or 0) / 10
+        total = total + pts[k]
+    end
+    return pts, Round1(total)
+end
+
+-- the decision. cands: { { who = "Name", out = "reason" or nil, wonTonight = bool, <the inputs above> } }
+-- returns { ranked = { the candidates in play, best first, then the rest }, pick = name or nil,
+--   roll = { a, b } or nil, nobody = true when nobody can use it }
+function S.Decide(cands, w)
+    w = w or S.WEIGHTS
+    -- regulars first: under the attendance share, you're in play only when no regular can use it
+    local function Share(c)
+        local denom = math.max(S.ATT_MIN, math.min(S.ATT_WINDOW, c.nights or S.ATT_WINDOW))
+        return (c.attended or 0) / denom
+    end
+    if (S.REGULAR or 0) > 0 then
+        local regular = false
+        for _, c in ipairs(cands) do if not c.out and Share(c) >= S.REGULAR then regular = true end end
+        if regular then
+            for _, c in ipairs(cands) do
+                if not c.out and Share(c) < S.REGULAR then c.out = string.format("under %d%% attendance", S.REGULAR * 100) end
+            end
+        end
+    end
+    -- one purple a night: those who won tonight sit out, unless nobody else can use it
+    local others = false
+    for _, c in ipairs(cands) do if not c.out and not c.wonTonight then others = true end end
+    local inPlay, out = {}, {}
+    for _, c in ipairs(cands) do
+        if not c.out and c.wonTonight and others then c.out = "won a purple tonight" end
+        if c.out then out[#out + 1] = c
+        else
+            c.grades = S.Grades(c)
+            c.points, c.total = S.Points(c.grades, w)
+            inPlay[#inPlay + 1] = c
+        end
+    end
+    table.sort(inPlay, function(a, b)
+        if a.total ~= b.total then return a.total > b.total end
+        if (a.wait or 0) ~= (b.wait or 0) then return (a.wait or 0) > (b.wait or 0) end
+        return tostring(a.who) < tostring(b.who)
+    end)
+    local r = { ranked = {} }
+    for _, c in ipairs(inPlay) do r.ranked[#r.ranked + 1] = c end
+    for _, c in ipairs(out) do r.ranked[#r.ranked + 1] = c end
+    local a, b = inPlay[1], inPlay[2]
+    if not a then r.nobody = true return r end
+    r.pick = a.who
+    if b and a.total - b.total <= S.CLOSE then r.roll = { a.who, b.who } end
+    return r
+end
+
+-- the wait after a win: back to 0, or halved for a small win
+function S.WaitAfterWin(wait, up)
+    if up and up > 0 and up < S.SMALL then return math.floor((wait or 0) / 2) end
+    return 0
+end
+
+-- the factor that cost someone the most against the winner (for "why not me"): its key and the points lost
+function S.BiggestGap(mine, winner)
+    local best, gap
+    for _, k in ipairs(S.FACTORS) do
+        local d = (winner.points[k] or 0) - (mine.points[k] or 0)
+        if not gap or d > gap then best, gap = k, d end
+    end
+    return best, gap
+end
+
+return S

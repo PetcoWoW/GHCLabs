@@ -748,9 +748,15 @@ function UI.Wrap(fs, text, width)
     if fs.SetWordWrap then fs:SetWordWrap(true) end
     fs:SetJustifyV("TOP")
     fs:SetWidth(width)
-    fs:SetText(text or "")
     local _, size = fs:GetFont()
-    local lines = math.max(1, math.ceil(((fs:GetStringWidth() or 0) + 1) / math.max(1, width)))
+    local lines = 0
+    -- each line of its own ("\n"), measured on its own
+    for part in ((text or "") .. "\n"):gmatch("(.-)\n") do
+        fs:SetText(part)
+        lines = lines + math.max(1, math.ceil(((fs:GetStringWidth() or 0) + 1) / math.max(1, width)))
+    end
+    fs:SetText(text or "")
+    lines = math.max(1, lines)
     local h = lines * ((size or 12) + 3)
     fs:SetHeight(h)
     return h

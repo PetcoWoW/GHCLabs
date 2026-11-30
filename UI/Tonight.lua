@@ -469,7 +469,10 @@ function P.Show()
     local me = D.players[D.me] or {}
     if gold then
         local place = Lab.Place(D.me)
-        if place and place > 0 then
+        if not FT.Feature("lines") then
+            local m = FT.Factors.Mine(D.me)
+            R.mineText:SetText(string.format(L["You bring %d of %d points before the item."], m.total, m.max))
+        elseif place and place > 0 then
             R.mineText:SetText(string.format(L["You're #%d in the %s line."], place, D.roleName[me.role or ""] or ""))
         else
             R.mineText:SetText(L["You're not in a line yet."])

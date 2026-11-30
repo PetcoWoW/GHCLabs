@@ -198,7 +198,7 @@ function Profile.Fill(c, who, extras)
     local place = Lab.Place(who)
     local list = D.lists[p.role or ""] or {}
     UI.FitBits(c.sub, (p.spec ~= nil and p.spec ~= "" and (p.spec .. "  ·  ") or "") .. (D.roleName[p.role or ""] or "")
-        .. "  ·  " .. (place > 0 and string.format(L["#%d of %d on the list"], place, #list) or L["not on a list yet"]))
+        .. (FT.Feature("lines") and ("  ·  " .. (place > 0 and string.format(L["#%d of %d on the list"], place, #list) or L["not on a list yet"])) or ""))
     local st = FT.Memory.Standing(who)
     c.score:SetText(tostring(st.score))
     c.word:SetText(st.word)
@@ -573,19 +573,35 @@ local Value, Step
 
 -- four, in plain words ("Performance and prep" is the two together; the list place and gold owned keep their
 -- defaults)
--- the recipe has one dial: the attendance cut-off (the old weights stay in the code, parked)
+-- the score's six weights, and where "regulars first" starts (shared with the guild)
 local ROWS = {
-    { "minAtt", L["Attendance cut-off"], L["Missed more raids than this: not in line that night (%)."] },
+    { "upgrade", L["Upgrade"], L["How much better than what they wear now."] },
+    { "bis", L["BiS"], L["How close it gets them to their BiS piece."] },
+    { "wait", L["Waiting"], L["Raid nights since their last purple."] },
+    { "parse", L["Parses"], L["How well they play for their gear."] },
+    { "att", L["Attendance"], L["The last 8 raid nights."] },
+    { "prep", L["Prep"], L["Flask, elixirs and food at each boss pull."] },
+    { "regular", L["Regulars first at"], L["Share of the last 8 raid nights (%)."] },
 }
 local RECIPE = {
-    L["1. Who can use it: the item's stats, class and armour."],
-    L["2. Who it's an upgrade for, against what they wear now. Hit counts extra under the cap."],
-    L["3. Only the top 3 in line are in play."],
-    L["4. The biggest upgrade wins. Too close: those two roll off."],
-    L["5. Can't read the item (a token): the front of the line."],
+    L["1. Everyone in the raid who can use it gets a score: six parts, each graded 0 to 10."],
+    L["2. Regulars first: others only when no regular can use it."],
+    L["3. The highest score wins. Within 3 points: those two roll off."],
+    L["4. One purple a night. A win resets your wait; a small win halves it."],
+    L["5. Nobody gains from it: main spec roll."],
 }
-function Value(w, key) if key == "pp" then return (w.perf or 0) + (w.prep or 0) end return w[key] or 0 end
+function Value(w, key)
+    if key == "regular" then return w.regular or 75 end
+    if key == "pp" then return (w.perf or 0) + (w.prep or 0) end
+    return w[key] or 0
+end
+local SCORE_KEYS = { upgrade = true, bis = true, wait = true, parse = true, att = true, prep = true, regular = true }
 function Step(key, d)
+    if SCORE_KEYS[key] then
+        local w = FT.Advisor.ScoreWeights()
+        FT.Advisor.SetScoreWeight(key, Value(w, key) + d)
+        return
+    end
     local w = FT.Advisor.Weights()
     if key == "pp" then
         -- the lower one goes up first, the higher one comes down first
@@ -669,7 +685,9 @@ function AD.Build(p)
 end
 
 function AD.Show()
-    AD.lead:SetText(L["How the advisor picks who gets each purple. Changes go to the whole guild."])
+    local sum = 0
+    for _, k in ipairs(FT.Score.FACTORS) do sum = sum + (FT.Advisor.ScoreWeights()[k] or 0) end
+    UI.FitBits(AD.lead, string.format(L["How the addon scores each purple. The six weights add up to %d. Changes go to the whole guild."], sum))
     if AD.on.SetChecked then AD.on:SetChecked(FT.Advisor.On()) end
     -- the recipe, wrapped to the box: one line each, two if it must
     local rw = math.max(120, (AD.box:GetWidth() or 620) - 32)
@@ -685,10 +703,10 @@ function AD.Show()
     end
     AD.recipe:SetText(table.concat(parts, "\n"))
     AD.recipe:SetHeight(lines * ((size or 13) + 3))
-    local w = FT.Advisor.Weights()
+    local w = FT.Advisor.ScoreWeights()
     for _, f in ipairs(AD.rows) do
         local v = Value(w, f.key)
-        local max = f.key == "minAtt" and 100 or 60
+        local max = f.key == "regular" and 100 or 60
         f.value:SetText(tostring(v))
         f.fill:SetWidth(math.max(2, 160 * v / max))
         f.minus:SetUsable(v > 0)
@@ -857,4 +875,106 @@ function BR.Show()
 end
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "FT_SHARED_CHANGED" }) do
     FT.On(ev, function() if BR.list and BR.list:IsVisible() then BR.Show() end end)
+end
+
+---------------------------------------------------------------------------
+-- Talents (v1.4): the build MythicSim's sims run for your spec, what it values, and your own split against it
+---------------------------------------------------------------------------
+local TL = {}
+FT.Pages.talents = TL
+
+-- your points in each tree (Classic: name, icon, points spent)
+function TL.MySplit()
+    if not (GetNumTalentTabs and GetTalentTabInfo) then return nil end
+    local ok, n = pcall(GetNumTalentTabs)
+    if not ok or not n or n < 1 then return nil end
+    local pts, total = {}, 0
+    for i = 1, math.min(3, n) do
+        local r = { pcall(GetTalentTabInfo, i) }
+        local p = 0
+        if r[1] then
+            if type(r[4]) == "number" then p = r[4]
+            else for j = 3, #r do if type(r[j]) == "number" then p = r[j] break end end end
+        end
+        pts[i], total = p, total + p
+    end
+    return table.concat(pts, "/"), total
+end
+
+function TL.Build(p)
+    TL.title = UI.Title(p, 20, "text")
+    TL.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
+    TL.title:SetText(L["Talents"])
+    TL.lead = UI.Text(p, 13, "muted")
+    TL.lead:SetPoint("LEFT", TL.title, "RIGHT", 14, -1)
+    TL.lead:SetPoint("RIGHT", -PAD, 0)
+    TL.box = UI.Panel(p, "bg1", "line")
+    TL.box:SetPoint("TOPLEFT", PAD, -PAD - UI.RowH(40))
+    TL.box:SetPoint("BOTTOMRIGHT", -PAD, PAD + UI.RowH(20))
+    TL.split = UI.Title(TL.box, 40, "accent")
+    TL.split:SetPoint("TOPLEFT", 18, -16)
+    TL.mine = UI.Text(TL.box, 15, "text")
+    TL.mine:SetPoint("BOTTOMLEFT", TL.split, "BOTTOMRIGHT", 14, 6)
+    TL.mine:SetPoint("RIGHT", -18, 0)
+    TL.lines = {}
+    local prev = TL.split
+    for i = 1, 3 do
+        local head = UI.Title(TL.box, 14, "accent")
+        head:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -16)
+        local text = UI.Text(TL.box, 14, "text")
+        text:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
+        text:SetPoint("RIGHT", TL.box, "RIGHT", -18, 0)
+        TL.lines[i] = { head = head, text = text }
+        prev = text
+    end
+    TL.copyHead = UI.Title(TL.box, 14, "accent")
+    TL.copyHead:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -16)
+    TL.copyHead:SetText(L["Talent string"])
+    TL.copy = UI.Input(TL.box, 360, 26, "", nil, function(self) self:ClearFocus() end)
+    TL.copy:SetPoint("TOPLEFT", TL.copyHead, "BOTTOMLEFT", 0, -6)
+    TL.copy:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    TL.copy:SetScript("OnTextChanged", function(self, user) if user and TL.string then self:SetText(TL.string); self:HighlightText() end end)
+    TL.copyNote = UI.Text(TL.box, 12, "dim")
+    TL.copyNote:SetPoint("LEFT", TL.copy, "RIGHT", 10, 0)
+    TL.copyNote:SetPoint("RIGHT", TL.box, "RIGHT", -18, 0)
+    TL.copyNote:SetText(L["Click, then Ctrl+C. Paste it into a talent calculator."])
+    TL.foot = UI.Text(p, 12, "dim")
+    TL.foot:SetPoint("BOTTOMLEFT", PAD + 2, PAD)
+    TL.foot:SetPoint("RIGHT", -PAD, 0)
+    TL.empty = UI.EmptyState(p, L["No sim build for this spec"], L["Pick your spec on Me. MythicSim has a build for every Forever spec."])
+    TL.empty:SetPoint("CENTER")
+end
+
+function TL.Show()
+    local slug = Team.MySpec()
+    local S = FT.SimData
+    local t = S and S.talents and S.talents[slug or ""]
+    TL.box:SetShown(t ~= nil)
+    TL.empty:SetShown(t == nil)
+    TL.foot:SetShown(t ~= nil)
+    if not t then TL.lead:SetText(""); return end
+    UI.FitBits(TL.lead, string.format(L["%s: the build MythicSim's sims run."], Team.SpecName(slug) or slug))
+    TL.split:SetText(t.split)
+    local mine, total = TL.MySplit()
+    if not mine or (total or 0) == 0 then
+        UI.FitBits(TL.mine, FT.C("dim", L["You haven't spent any talent points yet."]))
+    elseif mine == t.split then
+        UI.FitBits(TL.mine, FT.C("up", string.format(L["You: %s. Same as the sim build."], mine)))
+    else
+        UI.FitBits(TL.mine, FT.C("gold", string.format(L["You: %s. Different from the sim build."], mine)))
+    end
+    local w = math.max(100, (TL.box:GetWidth() or 600) - 36)
+    local function Line(i, head, text)
+        TL.lines[i].head:SetText(head)
+        UI.Wrap(TL.lines[i].text, text, w)
+    end
+    Line(1, L["Key talents"], (#(t.key or {}) > 0) and table.concat(t.key, "  ·  ") or FT.C("dim", L["Not listed for this spec."]))
+    Line(2, L["What it wants from loot"], (#(t.priority or {}) > 0) and table.concat(t.priority, "  >  ") or FT.C("dim", L["Healers: no sim weights yet. The advisor uses the guide weights."]))
+    Line(3, L["Sim race"], t.race or "?")
+    TL.string = t.string
+    TL.copy:SetText(t.string or "")
+    TL.copy:SetShown(t.string ~= nil)
+    TL.copyNote:SetShown(t.string ~= nil)
+    TL.copyHead:SetText(t.string and L["Talent string"] or FT.C("dim", L["No talent string for this spec yet."]))
+    UI.FitBits(TL.foot, string.format(L["From MythicSim (mythicsim.com/wow-forever), %s. Provisional: Forever's numbers are still being checked."], S.updated or "?"))
 end

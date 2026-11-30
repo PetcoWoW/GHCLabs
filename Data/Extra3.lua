@@ -13,6 +13,7 @@ FT.FEATURES = {
     learnHint = false,   -- the advisor's "you keep changing my calls" line in Settings
     rolloff = true,      -- close calls: the two closest roll Need, everyone else passes
     tankFirst = true,    -- a spell item a tank and a caster could both use goes to the tank first
+    lines = false,       -- the old role lines (a spot in line, front first). Off: the score decides; Me shows your points
     -- raid nights
     softres = true,      -- pug raids (Onyxia): soft reserves from softres.it and the guild's hard reserves
     disenchant = true,   -- an item everyone passed goes to the raid's enchanter
@@ -20,7 +21,7 @@ FT.FEATURES = {
     mats = true,         -- raid mats tracked, and who they go to
     bank = true,         -- the guild bank on the Officer tab
     -- the advisor's numbers
-    closeCall = 3,       -- percentage points: two upgrades this close roll off
+    closeCall = 3,       -- score points: two scores this close roll off
     inLine = 3,          -- only the top this many in line are in play
 }
 
@@ -33,7 +34,7 @@ FT.LAYOUT = {
     tabs = { "me", "loot", "raiders", "board", "officer" },
     labels = { me = L["Me"], loot = L["Loot"], raiders = L["Raid"], board = L["Leaderboard"], officer = L["Officer"] },
     hosts = {
-        me = { { "home", L["Me"] }, { "bring", L["Bring"] }, { "bis", L["BiS"] } },
+        me = { { "home", L["Me"] }, { "bring", L["Bring"] }, { "bis", L["BiS"] }, { "talents", L["Talents"] } },
         loot = { { "tonight", L["Tonight"] }, { "history", L["Past nights"] }, { "rules", L["Rules"] } },
         officer = { { "oroster", L["Roster"] }, { "people", L["People"] }, { "bank", L["Bank"] } },
     },

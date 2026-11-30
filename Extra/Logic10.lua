@@ -120,7 +120,8 @@ local function Fill()
     Team.Sync(true)
     local pl = D.players[D.me] or {}
     local last = now - 6 * 86400
-    FT.db.spot = { day = date("%Y-%m-%d", last), place = Lab.Place(D.me) + 2, role = pl.role }
+    if FT.Feature("lines") then FT.db.spot = { day = date("%Y-%m-%d", last), place = Lab.Place(D.me) + 2, role = pl.role }
+    else FT.db.spot = { day = date("%Y-%m-%d", last), place = FT.Factors.Mine(D.me).total - 4, role = "points" } end
     -- the last raid's drops, and who got them (only these: your real ones come back with End test)
     FT.db.drops = {}
     for i, x in ipairs(LAST_RAID) do

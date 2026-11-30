@@ -198,7 +198,7 @@ function Lab.Lineup(id)
         local me = D.players[D.me]
         if me and me.role == role then
             local place, n = Lab.Place(D.me), #(D.lists[role] or {})
-            if place > 0 and place < n then out[#out + 1] = string.format(L["If you take it: #%d to #%d on %s"], place, n, D.roleName[role]) end
+            if FT.Feature("lines") and place > 0 and place < n then out[#out + 1] = string.format(L["If you take it: #%d to #%d on %s"], place, n, D.roleName[role]) end
         end
     elseif kind == "SILVER" then
         local ms = {}
@@ -298,7 +298,7 @@ function Lab.PlayerTip(owner, who)
     GameTooltip:AddLine((p.spec ~= "" and (p.spec .. "  ·  ") or "") .. (D.roleName[p.role] or ""), 1, 1, 1)
     GameTooltip:AddLine(" ")
     local place = Lab.Place(who)
-    GameTooltip:AddDoubleLine(L["Place on the list"], place > 0 and ("#" .. place .. " " .. L["of"] .. " " .. #(D.lists[p.role] or {})) or L["not on a list yet"], 0.87, 0.75, 0.42, 1, 1, 1)
+    if FT.Feature("lines") then GameTooltip:AddDoubleLine(L["Place on the list"], place > 0 and ("#" .. place .. " " .. L["of"] .. " " .. #(D.lists[p.role] or {})) or L["not on a list yet"], 0.87, 0.75, 0.42, 1, 1, 1) end
     local gold = p.gold or {}
     if #gold == 0 then
         GameTooltip:AddDoubleLine(L["Gold items"], L["none yet"], 0.87, 0.75, 0.42, 1, 1, 1)

@@ -1,0 +1,1595 @@
+{
+ "source": "https://mythicsim.com/wow-forever",
+ "fetched": "2026-11-30",
+ "engine": "a667dce84",
+ "note": "Pre-raid, provisional. Stat weights: EP from /stat-priority/<spec>; BiS, talents: /bis/<spec>.",
+ "weights": {
+  "warrior": {
+   "ref": "Strength",
+   "split": "17/32/2",
+   "dps": {
+    "Expertise rating": 1.53,
+    "Hit rating": 1.33,
+    "Crit rating": 1.02,
+    "Strength": 1.0,
+    "Haste rating": 0.87,
+    "Agility": 0.8,
+    "Attack power": 0.45,
+    "Armor penetration": 0.19
+   }
+  },
+  "arms-warrior": {
+   "ref": "Strength",
+   "split": "32/18/1",
+   "dps": {
+    "Crit rating": 1.15,
+    "Expertise rating": 1.1,
+    "Strength": 1.0,
+    "Agility": 0.87,
+    "Haste rating": 0.85,
+    "Attack power": 0.45,
+    "Armor penetration": 0.22,
+    "Hit": 0
+   }
+  },
+  "protection-warrior": {
+   "ref": "Strength",
+   "split": "0/20/31",
+   "dps": {
+    "Expertise rating": 4.14,
+    "Strength": 1.0,
+    "Crit rating": 0.85,
+    "Block value": 0.78,
+    "Haste rating": 0.71,
+    "Agility": 0.56,
+    "Attack power": 0.43,
+    "Armor penetration": 0.21,
+    "Parry rating": 0.02,
+    "Block rating": 0,
+    "Dodge rating": -0.15,
+    "Defense": -0.16,
+    "Stamina": 0.07,
+    "Hit": 0
+   },
+   "threat": {
+    "Expertise rating": 4.18,
+    "Strength": 1.0,
+    "Crit rating": 0.77,
+    "Haste rating": 0.65,
+    "Block value": 0.55,
+    "Agility": 0.53,
+    "Attack power": 0.44,
+    "Armor penetration": 0.19,
+    "Parry rating": 0.04,
+    "Block rating": 0,
+    "Dodge rating": -0.11,
+    "Defense": -0.13,
+    "Stamina": 0.05,
+    "Hit": 0
+   }
+  },
+  "fury-protection-warrior": {
+   "ref": "Strength",
+   "split": "3/31/17",
+   "dps": {
+    "Expertise rating": 4.05,
+    "Strength": 1.0,
+    "Crit rating": 0.89,
+    "Haste rating": 0.69,
+    "Agility": 0.5,
+    "Attack power": 0.45,
+    "Armor penetration": 0.21,
+    "Block rating": 0.05,
+    "Parry rating": -0.15,
+    "Dodge rating": -0.28,
+    "Defense": -0.39,
+    "Stamina": 0.06,
+    "Hit": 0
+   },
+   "threat": {
+    "Expertise rating": 3.62,
+    "Strength": 1.0,
+    "Crit rating": 0.77,
+    "Haste rating": 0.65,
+    "Agility": 0.46,
+    "Attack power": 0.45,
+    "Armor penetration": 0.18,
+    "Block rating": 0.02,
+    "Parry rating": -0.12,
+    "Dodge rating": -0.19,
+    "Defense": -0.28,
+    "Stamina": 0.04,
+    "Hit": 0
+   }
+  },
+  "protection-paladin": {
+   "ref": "Strength",
+   "split": "10/31/10",
+   "dps": {
+    "Expertise rating": 4.46,
+    "Block rating": 1.72,
+    "Spell damage": 1.56,
+    "Crit rating": 1.27,
+    "Strength": 1.0,
+    "Haste rating": 0.94,
+    "Agility": 0.9,
+    "Spell hit rating": 0.87,
+    "Attack power": 0.42,
+    "Spell crit rating": 0.13,
+    "Armor penetration": 0.11,
+    "Intellect": 0.05,
+    "Parry rating": 0.05,
+    "Defense": -0.12,
+    "Dodge rating": -0.14,
+    "Stamina": 0.11,
+    "Hit": 0
+   },
+   "threat": {
+    "Expertise rating": 5.67,
+    "Block rating": 2.6,
+    "Spell damage": 2.51,
+    "Crit rating": 1.63,
+    "Spell hit rating": 1.31,
+    "Agility": 1.14,
+    "Haste rating": 1.02,
+    "Strength": 1.0,
+    "Attack power": 0.42,
+    "Spell crit rating": 0.17,
+    "Armor penetration": 0.09,
+    "Intellect": 0.07,
+    "Parry rating": -0.01,
+    "Defense": -0.08,
+    "Dodge rating": -0.25,
+    "Stamina": 0.09,
+    "Hit": 0
+   }
+  },
+  "ret-protection-paladin": {
+   "ref": "Strength",
+   "split": "0/21/30",
+   "dps": {
+    "Expertise rating": 4.47,
+    "Spell damage": 2.06,
+    "Block rating": 1.59,
+    "Crit rating": 1.56,
+    "Haste rating": 1.41,
+    "Intellect": 1.38,
+    "Agility": 1.23,
+    "Spell hit rating": 1.2,
+    "Strength": 1.0,
+    "Defense": 0.47,
+    "Attack power": 0.45,
+    "Parry rating": 0.19,
+    "Armor penetration": 0.1,
+    "Dodge rating": 0.03,
+    "Spell crit rating": 0.03,
+    "Stamina": 0.14,
+    "Hit": 0
+   },
+   "threat": {
+    "Expertise rating": 5.9,
+    "Spell damage": 3.37,
+    "Block rating": 3.18,
+    "Intellect": 2.25,
+    "Crit rating": 2.21,
+    "Spell hit rating": 2.01,
+    "Haste rating": 1.8,
+    "Agility": 1.74,
+    "Strength": 1.0,
+    "Defense": 0.8,
+    "Attack power": 0.45,
+    "Parry rating": 0.22,
+    "Armor penetration": 0.09,
+    "Spell crit rating": 0.01,
+    "Dodge rating": 0,
+    "Stamina": 0.12,
+    "Hit": 0
+   }
+  },
+  "holy-protection-paladin": {
+   "ref": "Strength",
+   "split": "23/28/0",
+   "dps": {
+    "Expertise rating": 4.22,
+    "Spell damage": 2.35,
+    "Block rating": 2.04,
+    "Crit rating": 1.31,
+    "Strength": 1.0,
+    "Haste rating": 0.97,
+    "Agility": 0.89,
+    "Spell hit rating": 0.54,
+    "Attack power": 0.42,
+    "Spell crit rating": 0.1,
+    "Armor penetration": 0.1,
+    "Intellect": 0.05,
+    "Parry rating": 0.04,
+    "Defense": 0,
+    "Dodge rating": -0.11,
+    "Stamina": 0.15,
+    "Hit": 0
+   },
+   "threat": {
+    "Expertise rating": 5.5,
+    "Spell damage": 3.84,
+    "Block rating": 3.55,
+    "Crit rating": 1.79,
+    "Haste rating": 1.16,
+    "Agility": 1.15,
+    "Strength": 1.0,
+    "Spell hit rating": 0.87,
+    "Attack power": 0.42,
+    "Spell crit rating": 0.14,
+    "Defense": 0.1,
+    "Armor penetration": 0.08,
+    "Intellect": 0.06,
+    "Parry rating": -0.04,
+    "Dodge rating": -0.24,
+    "Stamina": 0.13,
+    "Hit": 0
+   }
+  },
+  "shockadin-paladin": {
+   "ref": "Strength",
+   "split": "23/0/28",
+   "dps": {
+    "Expertise rating": 2.31,
+    "Haste rating": 2.29,
+    "Spell damage": 1.93,
+    "Crit rating": 1.41,
+    "Agility": 1.1,
+    "Strength": 1.0,
+    "Intellect": 0.84,
+    "Attack power": 0.42,
+    "Armor penetration": 0.1,
+    "Hit": 0
+   }
+  },
+  "retribution-paladin": {
+   "ref": "Strength",
+   "split": "12/8/31",
+   "dps": {
+    "Haste rating": 2.74,
+    "Expertise rating": 2.32,
+    "Spell damage": 1.93,
+    "Crit rating": 1.61,
+    "Intellect": 1.5,
+    "Agility": 1.25,
+    "Strength": 1,
+    "Attack power": 0.41,
+    "Armor penetration": 0.09,
+    "Hit": 0
+   }
+  },
+  "hunter": {
+   "ref": "Agility",
+   "split": "31/20/0",
+   "dps": {
+    "Hit rating": 1.41,
+    "Agility": 1.0,
+    "Crit rating": 0.91,
+    "Expertise rating": 0.73,
+    "Intellect": 0.59,
+    "Haste rating": 0.4,
+    "Ranged attack power": 0.29,
+    "Mana per 5": 0.26,
+    "Armor penetration": 0.13,
+    "Strength": 0.1,
+    "Attack power": 0.09,
+    "Weapon damage": 1.2
+   }
+  },
+  "marksmanship-hunter": {
+   "ref": "Agility",
+   "split": "5/31/15",
+   "dps": {
+    "Agility": 1.0,
+    "Crit rating": 0.83,
+    "Intellect": 0.45,
+    "Expertise rating": 0.43,
+    "Ranged attack power": 0.28,
+    "Hit rating": 0.26,
+    "Haste rating": 0.24,
+    "Strength": 0.14,
+    "Armor penetration": 0.13,
+    "Attack power": 0.12,
+    "Weapon damage": 1.86
+   }
+  },
+  "survival-hunter": {
+   "ref": "Agility",
+   "split": "0/20/31",
+   "dps": {
+    "Agility": 1.0,
+    "Crit rating": 0.82,
+    "Expertise rating": 0.63,
+    "Intellect": 0.54,
+    "Haste rating": 0.22,
+    "Ranged attack power": 0.2,
+    "Mana per 5": 0.19,
+    "Strength": 0.19,
+    "Attack power": 0.17,
+    "Armor penetration": 0.14,
+    "Hit rating": 0.13,
+    "Weapon damage": 1.31
+   }
+  },
+  "assassination-rogue": {
+   "ref": "Attack power",
+   "split": "31/20/0",
+   "dps": {
+    "Expertise rating": 2.85,
+    "Agility": 1.98,
+    "Crit rating": 1.65,
+    "Hit rating": 1.53,
+    "Haste rating": 1.4,
+    "Strength": 1.1,
+    "Attack power": 1.0,
+    "Armor penetration": 0.4,
+    "Weapon damage": 9.91
+   }
+  },
+  "combat-rogue": {
+   "ref": "Attack power",
+   "split": "21/30/0",
+   "dps": {
+    "Expertise rating": 2.45,
+    "Agility": 1.83,
+    "Haste rating": 1.63,
+    "Hit rating": 1.62,
+    "Crit rating": 1.36,
+    "Strength": 1.1,
+    "Attack power": 1.0,
+    "Armor penetration": 0.36,
+    "Weapon damage": 8.06
+   }
+  },
+  "subtlety-rogue": {
+   "ref": "Attack power",
+   "split": "12/8/31",
+   "dps": {
+    "Expertise rating": 2.56,
+    "Hit rating": 2.15,
+    "Agility": 1.93,
+    "Crit rating": 1.55,
+    "Haste rating": 1.54,
+    "Strength": 1.1,
+    "Attack power": 1.0,
+    "Armor penetration": 0.26,
+    "Weapon damage": 5.89
+   }
+  },
+  "shadow-priest": {
+   "ref": "Spell damage",
+   "split": "17/0/34",
+   "dps": {
+    "Spell hit rating": 1.18,
+    "Spell damage": 1.0,
+    "Spell crit rating": 0.91,
+    "Spell haste rating": 0.63,
+    "Intellect": 0.25
+   }
+  },
+  "smite-priest": {
+   "ref": "Spell damage",
+   "split": "19/25/7",
+   "dps": {
+    "Spell haste rating": 1.08,
+    "Spell damage": 1.0,
+    "Spell crit rating": 0.38,
+    "Spell hit rating": 0.24,
+    "Intellect": 0.22,
+    "Mana per 5": 0.15,
+    "Spirit": 0.14
+   }
+  },
+  "elemental-shaman": {
+   "ref": "Spell damage",
+   "split": "31/11/9",
+   "dps": {
+    "Spell hit rating": 1.53,
+    "Spell haste rating": 1.09,
+    "Spell damage": 1.0,
+    "Spell crit rating": 0.73,
+    "Intellect": 0.2
+   }
+  },
+  "enhancement-shaman": {
+   "ref": "Attack power",
+   "split": "17/31/3",
+   "dps": {
+    "Expertise rating": 4.31,
+    "Strength": 2.2,
+    "Spell hit rating": 2.05,
+    "Intellect": 1.82,
+    "Crit rating": 1.64,
+    "Spell damage": 1.3,
+    "Agility": 1.29,
+    "Attack power": 1.0,
+    "Haste rating": 1.0,
+    "Spell crit rating": 0.78,
+    "Armor penetration": 0.34,
+    "Hit": 0
+   }
+  },
+  "elehance-shaman": {
+   "ref": "Spell damage",
+   "split": "29/22/0",
+   "dps": {
+    "Spell hit rating": 1.64,
+    "Spell damage": 1.0,
+    "Spell crit rating": 0.87,
+    "Intellect": 0.79,
+    "Spell haste rating": 0.43
+   }
+  },
+  "arcane-mage": {
+   "ref": "Spell damage",
+   "split": "32/16/3",
+   "dps": {
+    "Spell hit rating": 1.8,
+    "Spell damage": 1.0,
+    "Intellect": 0.95,
+    "Spell crit rating": 0.8,
+    "Spell haste rating": 0.58,
+    "Mana per 5": 0.39,
+    "Spirit": 0.26,
+    "Spell penetration": 2.44
+   }
+  },
+  "fire-mage": {
+   "ref": "Spell damage",
+   "split": "16/32/3",
+   "dps": {
+    "Spell hit rating": 1.6,
+    "Spell damage": 1.0,
+    "Spell crit rating": 0.76,
+    "Intellect": 0.4,
+    "Mana per 5": 0.11,
+    "Spell haste rating": 0.07,
+    "Spirit": 0.05,
+    "Spell penetration": 2.09
+   }
+  },
+  "frost-mage": {
+   "ref": "Spell damage",
+   "split": "14/5/32",
+   "dps": {
+    "Spell hit rating": 1.56,
+    "Spell haste rating": 1.11,
+    "Spell damage": 1.0,
+    "Spell crit rating": 0.66,
+    "Intellect": 0.17,
+    "Spell penetration": 2.29
+   }
+  },
+  "frostfire-mage": {
+   "ref": "Spell damage",
+   "split": "0/29/22",
+   "dps": {
+    "Spell hit rating": 1.38,
+    "Spell crit rating": 1.02,
+    "Spell damage": 1.0,
+    "Intellect": 0.76,
+    "Mana per 5": 0.66,
+    "Spell haste rating": 0.45,
+    "Spirit": 0.22,
+    "Spell penetration": 2.35
+   }
+  },
+  "affliction-warlock": {
+   "ref": "Spell damage",
+   "split": "35/11/5",
+   "dps": {
+    "Spell damage": 1.0,
+    "Spell crit rating": 0.69,
+    "Spell hit rating": 0.52,
+    "Spell haste rating": 0.22,
+    "Intellect": 0.17,
+    "Spell penetration": 2.59
+   }
+  },
+  "demonology-warlock": {
+   "ref": "Spell damage",
+   "split": "2/31/18",
+   "dps": {
+    "Spell hit rating": 1.29,
+    "Spell damage": 1.0,
+    "Spell haste rating": 0.87,
+    "Spell crit rating": 0.77,
+    "Intellect": 0.45,
+    "Mana per 5": 0.28,
+    "Spell penetration": 2.26
+   }
+  },
+  "destruction-warlock": {
+   "ref": "Spell damage",
+   "split": "20/0/31",
+   "dps": {
+    "Spell hit rating": 1.26,
+    "Spell damage": 1.0,
+    "Spell haste rating": 0.87,
+    "Spell crit rating": 0.82,
+    "Intellect": 0.34,
+    "Mana per 5": 0.21,
+    "Spell penetration": 1.09
+   }
+  },
+  "balance-druid": {
+   "ref": "Spell damage",
+   "split": "38/0/13",
+   "dps": {
+    "Spell hit rating": 1.16,
+    "Spell damage": 1.0,
+    "Spell haste rating": 1.0,
+    "Spell crit rating": 0.71,
+    "Intellect": 0.21
+   }
+  },
+  "feral-druid": {
+   "ref": "Agility",
+   "split": "9/32/10",
+   "dps": {
+    "Agility": 1,
+    "Strength": 0.87,
+    "Crit rating": 0.78,
+    "Hit rating": 0.75,
+    "Expertise rating": 0.72,
+    "Haste rating": 0.39,
+    "Attack power": 0.36,
+    "Armor penetration": 0.13,
+    "Weapon damage": 3.31,
+    "Feral attack power": 0.36
+   }
+  },
+  "feral-bear-druid": {
+   "ref": "Agility",
+   "split": "9/32/10",
+   "dps": {
+    "Expertise rating": 6.08,
+    "Hit rating": 2.11,
+    "Strength": 1.66,
+    "Crit rating": 1.34,
+    "Agility": 1.0,
+    "Haste rating": 0.9,
+    "Attack power": 0.76,
+    "Armor penetration": 0.31,
+    "Dodge rating": -0.04,
+    "Defense": -0.04,
+    "Feral attack power": 0.76
+   },
+   "threat": {
+    "Expertise rating": 5.5,
+    "Hit rating": 1.93,
+    "Strength": 1.6,
+    "Crit rating": 1.35,
+    "Agility": 1.0,
+    "Attack power": 0.73,
+    "Haste rating": 0.67,
+    "Armor penetration": 0.29,
+    "Dodge rating": -0.05,
+    "Defense": -0.05,
+    "Feral attack power": 0.73
+   }
+  }
+ },
+ "bis": {
+  "warrior": {
+   "race": "Night Elf",
+   "split": "18/31/2",
+   "talents": "30303213102-050530035120100231-2",
+   "key": [
+    "Cruelty 5/5",
+    "Unbridled Wrath 5/5",
+    "Flurry 3/3",
+    "Bloodthirst 1/1",
+    "Death Wish 1/1"
+   ],
+   "items": {
+    "head": 12640,
+    "neck": 15411,
+    "shoulder": 271956,
+    "back": 272414,
+    "chest": 252484,
+    "wrist": 12936,
+    "hands": 15063,
+    "waist": 272403,
+    "legs": 15062,
+    "feet": 226857,
+    "finger1": 272408,
+    "finger2": 19325,
+    "trinket1": 22321,
+    "trinket2": 272437,
+    "mainhand": 11684,
+    "offhand": 12590,
+    "ranged": 12651
+   }
+  },
+  "arms-warrior": {
+   "race": "Night Elf",
+   "split": "32/18/1",
+   "talents": "30303213132215201-05050005012-1",
+   "key": [
+    "Mortal Strike 1/1",
+    "Weaponmaster 5/5",
+    "Two-Handed Weapon Specialization 3/3",
+    "Deep Wounds 3/3",
+    "Improved Heroic Strike 3/3"
+   ],
+   "items": {
+    "head": 12640,
+    "neck": 15411,
+    "shoulder": 12927,
+    "back": 13340,
+    "chest": 252484,
+    "wrist": 19587,
+    "hands": 271940,
+    "waist": 272403,
+    "legs": 22672,
+    "feet": 226857,
+    "finger1": 272408,
+    "finger2": 19325,
+    "trinket1": 22321,
+    "trinket2": 11815,
+    "mainhand": 647,
+    "ranged": 12651
+   }
+  },
+  "protection-warrior": {
+   "race": "Undead",
+   "split": "3/16/32",
+   "talents": "003-0505000501-250033120301021351",
+   "key": [
+    "Shield Specialization 5/5",
+    "Bastion 5/5",
+    "Cruelty 5/5",
+    "Defiance 3/3",
+    "Improved Revenge 3/3"
+   ],
+   "items": {
+    "head": 12640,
+    "neck": 15411,
+    "shoulder": 287022,
+    "back": 272414,
+    "chest": 252484,
+    "wrist": 12936,
+    "hands": 16737,
+    "waist": 16736,
+    "legs": 16732,
+    "feet": 226857,
+    "finger1": 17713,
+    "finger2": 19325,
+    "trinket1": 272437,
+    "trinket2": 18466,
+    "mainhand": 12590,
+    "offhand": 18756,
+    "ranged": 18323
+   }
+  },
+  "fury-protection-warrior": {
+   "race": "Undead",
+   "split": "3/31/17",
+   "talents": "3-350500350120100231-25003012031",
+   "key": [
+    "Cruelty 5/5",
+    "Unbridled Wrath 5/5",
+    "Enrage 5/5",
+    "Shield Specialization 5/5",
+    "Defiance 3/3"
+   ],
+   "items": {
+    "head": 12640,
+    "neck": 15411,
+    "shoulder": 226858,
+    "back": 20073,
+    "chest": 226862,
+    "wrist": 12936,
+    "hands": 226861,
+    "waist": 226864,
+    "legs": 226859,
+    "feet": 226857,
+    "finger1": 17713,
+    "finger2": 19325,
+    "trinket1": 272437,
+    "trinket2": 22321,
+    "mainhand": 12590,
+    "offhand": 18756,
+    "ranged": 18323
+   }
+  },
+  "protection-paladin": {
+   "race": "Undead",
+   "split": "10/31/10",
+   "talents": "05005-05302102213201531-5023",
+   "key": [],
+   "items": {
+    "head": 250599,
+    "neck": 19426,
+    "shoulder": 226969,
+    "back": 272411,
+    "chest": 226973,
+    "wrist": 226970,
+    "hands": 226975,
+    "waist": 272404,
+    "legs": 250598,
+    "feet": 250565,
+    "finger1": 19325,
+    "finger2": 22433,
+    "trinket1": 22268,
+    "trinket2": 272437,
+    "mainhand": 22383,
+    "offhand": 22336,
+    "ranged": 272434
+   }
+  },
+  "ret-protection-paladin": {
+   "race": "Undead",
+   "split": "0/21/30",
+   "talents": "-05302102213101-4523330100100035",
+   "key": [
+    "Redoubt 5/5",
+    "Benediction 5/5",
+    "Champion of the Light 5/5",
+    "Vindication 3/3",
+    "Vengeance 3/3"
+   ],
+   "items": {
+    "head": 250599,
+    "neck": 22403,
+    "shoulder": 226969,
+    "back": 272411,
+    "chest": 226973,
+    "wrist": 226970,
+    "hands": 226975,
+    "waist": 16723,
+    "legs": 250598,
+    "feet": 226974,
+    "finger1": 19325,
+    "finger2": 272406,
+    "trinket1": 22268,
+    "trinket2": 272437,
+    "mainhand": 2243,
+    "offhand": 13205,
+    "ranged": 272434
+   }
+  },
+  "holy-protection-paladin": {
+   "race": "Undead",
+   "split": "23/28/0",
+   "talents": "05025210220121-5530010201300152-",
+   "key": [
+    "Divine Intellect 5/5",
+    "Redoubt 5/5",
+    "Reckoning 5/5",
+    "Improved Seals 5/5",
+    "Divine Strength 5/5"
+   ],
+   "items": {
+    "head": 250599,
+    "neck": 22403,
+    "shoulder": 226969,
+    "back": 272411,
+    "chest": 226973,
+    "wrist": 16722,
+    "hands": 226975,
+    "waist": 226971,
+    "legs": 250598,
+    "feet": 226974,
+    "finger1": 12543,
+    "finger2": 22433,
+    "trinket1": 22268,
+    "trinket2": 272437,
+    "mainhand": 2243,
+    "offhand": 13205,
+    "ranged": 272435
+   }
+  },
+  "shockadin-paladin": {
+   "race": "Human",
+   "split": "23/0/28",
+   "talents": "05025210221021--0523330110130033",
+   "key": [
+    "Holy Shock 1/1",
+    "Divine Strength 5/5",
+    "Benediction 5/5",
+    "Improved Seals 5/5",
+    "Vengeance 3/3"
+   ],
+   "items": {
+    "head": 250599,
+    "neck": 22403,
+    "shoulder": 226969,
+    "back": 272411,
+    "chest": 252483,
+    "wrist": 12936,
+    "hands": 226975,
+    "waist": 226971,
+    "legs": 252486,
+    "feet": 226974,
+    "finger1": 19325,
+    "finger2": 12543,
+    "trinket1": 22268,
+    "trinket2": 12930,
+    "mainhand": 2801,
+    "ranged": 272435
+   }
+  },
+  "retribution-paladin": {
+   "race": "Human",
+   "split": "12/8/31",
+   "talents": "050050002-503-05233301001301351",
+   "key": [
+    "Benediction 5/5",
+    "Champion of the Light 5/5",
+    "Sanctified Judgement 3/3",
+    "Vengeance 3/3",
+    "Vindication 3/3"
+   ],
+   "items": {
+    "head": 250599,
+    "neck": 22403,
+    "shoulder": 226969,
+    "back": 272411,
+    "chest": 226973,
+    "wrist": 226970,
+    "hands": 226975,
+    "waist": 226971,
+    "legs": 252486,
+    "feet": 226974,
+    "finger1": 22433,
+    "finger2": 12543,
+    "trinket1": 22268,
+    "trinket2": 12930,
+    "mainhand": 2801,
+    "ranged": 272435
+   }
+  },
+  "holy-paladin": {
+   "race": "Human",
+   "split": "38/13/0",
+   "talents": null,
+   "key": [],
+   "items": {
+    "head": 252561,
+    "neck": 13141,
+    "shoulder": 19050,
+    "back": 18510,
+    "chest": 226973,
+    "wrist": 13969,
+    "hands": 271945,
+    "waist": 18405,
+    "legs": 18386,
+    "feet": 226983,
+    "finger1": 16058,
+    "finger2": 18103,
+    "trinket1": 18371,
+    "trinket2": 11832,
+    "mainhand": 18717,
+    "ranged": 272436
+   }
+  },
+  "hunter": {
+   "race": "Skyborne",
+   "split": "31/20/0",
+   "talents": "5320001505101251-00530520014",
+   "key": [
+    "Deadly Aspects 5/5",
+    "Ferocity 5/5",
+    "Frenzy 5/5",
+    "Unleashed Fury 5/5",
+    "Careful Aim 5/5"
+   ],
+   "items": {
+    "head": 252605,
+    "neck": 22340,
+    "shoulder": 271956,
+    "back": 272414,
+    "chest": 252483,
+    "wrist": 16681,
+    "hands": 22343,
+    "waist": 272397,
+    "legs": 22748,
+    "feet": 13967,
+    "finger1": 19325,
+    "finger2": 272408,
+    "trinket1": 22321,
+    "trinket2": 13965,
+    "mainhand": 18520,
+    "ranged": 12651
+   }
+  },
+  "marksmanship-hunter": {
+   "race": "Night Elf",
+   "split": "5/31/15",
+   "talents": "5-0053252011501051-50320023",
+   "key": [
+    "Surefooted 3/3"
+   ],
+   "items": {
+    "head": 252605,
+    "neck": 22340,
+    "shoulder": 271956,
+    "back": 13340,
+    "chest": 252483,
+    "wrist": 16681,
+    "hands": 22343,
+    "waist": 272397,
+    "legs": 16678,
+    "feet": 13967,
+    "finger1": 18500,
+    "finger2": 272408,
+    "trinket1": 22321,
+    "trinket2": 18537,
+    "mainhand": 280068,
+    "offhand": 12590,
+    "ranged": 18680
+   }
+  },
+  "survival-hunter": {
+   "race": "Night Elf",
+   "split": "0/20/31",
+   "talents": "-00531500114-530200230050022151",
+   "key": [
+    "Lethal Attacks 5/5",
+    "Careful Aim 5/5",
+    "Predator's Edge 5/5",
+    "Expose Prey 2/2",
+    "Lightning Reflexes 5/5"
+   ],
+   "items": {
+    "head": 252605,
+    "neck": 15411,
+    "shoulder": 271956,
+    "back": 13340,
+    "chest": 252483,
+    "wrist": 19587,
+    "hands": 22343,
+    "waist": 272397,
+    "legs": 22748,
+    "feet": 13402,
+    "finger1": 19325,
+    "finger2": 272408,
+    "trinket1": 22321,
+    "trinket2": 18537,
+    "mainhand": 12784,
+    "ranged": 12651
+   }
+  },
+  "assassination-rogue": {
+   "race": "Gnome",
+   "split": "31/20/0",
+   "talents": "00530311251051031-30230302020113",
+   "key": [
+    "Malice 5/5",
+    "Vile Poisons 5/5",
+    "Relentless Strikes 5/5",
+    "Seal Fate 3/3",
+    "Mutilate 1/1"
+   ],
+   "items": {
+    "head": 226829,
+    "neck": 15411,
+    "shoulder": 15058,
+    "back": 13340,
+    "chest": 15056,
+    "wrist": 226830,
+    "hands": 21278,
+    "waist": 272395,
+    "legs": 226827,
+    "feet": 226831,
+    "finger1": 272408,
+    "finger2": 19325,
+    "trinket1": 22321,
+    "trinket2": 19289,
+    "mainhand": 12590,
+    "offhand": 18392,
+    "ranged": 2100
+   }
+  },
+  "combat-rogue": {
+   "race": "Night Elf",
+   "split": "21/30/0",
+   "talents": "00530320250001-320013220201232115-",
+   "key": [
+    "Aggression 3/3",
+    "Flawless Execution 1/1",
+    "Dual Wield Specialization 2/2",
+    "Blade Flurry 1/1",
+    "Hack and Slash 1/5"
+   ],
+   "items": {
+    "head": 226829,
+    "neck": 15411,
+    "shoulder": 226826,
+    "back": 272414,
+    "chest": 252483,
+    "wrist": 226830,
+    "hands": 15063,
+    "waist": 272395,
+    "legs": 15062,
+    "feet": 226831,
+    "finger1": 272408,
+    "finger2": 19325,
+    "trinket1": 22321,
+    "trinket2": 272437,
+    "mainhand": 11684,
+    "offhand": 12590,
+    "ranged": 18323
+   }
+  },
+  "subtlety-rogue": {
+   "race": "Night Elf",
+   "split": "12/8/31",
+   "talents": "00530301-320003-005203131321021151",
+   "key": [
+    "Malice 5/5",
+    "Opportunity 5/5",
+    "Boot Knife 5/5",
+    "Hemorrhage 1/1",
+    "Death Mark 1/1"
+   ],
+   "items": {
+    "head": 226829,
+    "neck": 15411,
+    "shoulder": 226826,
+    "back": 13340,
+    "chest": 252483,
+    "wrist": 226830,
+    "hands": 15063,
+    "waist": 272395,
+    "legs": 15062,
+    "feet": 226831,
+    "finger1": 272408,
+    "finger2": 19325,
+    "trinket1": 22321,
+    "trinket2": 11815,
+    "mainhand": 12590,
+    "offhand": 18392,
+    "ranged": 2100
+   }
+  },
+  "shadow-priest": {
+   "race": "Night Elf",
+   "split": "17/0/34",
+   "talents": "00530500103--50042201241302251",
+   "key": [
+    "Shadow Focus 5/5",
+    "Darkness 5/5",
+    "Twin Disciplines 5/5",
+    "Mental Strength 5/5",
+    "Improved Mind Blast 4/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 22403,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14136,
+    "wrist": 19595,
+    "hands": 14146,
+    "waist": 18405,
+    "legs": 22342,
+    "feet": 18735,
+    "finger1": 19325,
+    "finger2": 21563,
+    "trinket1": 22268,
+    "trinket2": 12930,
+    "mainhand": 20069,
+    "ranged": 13396
+   }
+  },
+  "smite-priest": {
+   "race": "Undead",
+   "split": "19/25/7",
+   "talents": "50503002103-305051130020005-50002",
+   "key": [
+    "Power in Light 5/5",
+    "Twin Disciplines 5/5",
+    "Holy Specialization 5/5",
+    "Divine Fury 5/5",
+    "Shadow Focus 5/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 19426,
+    "shoulder": 19050,
+    "back": 18350,
+    "chest": 13314,
+    "wrist": 19595,
+    "hands": 13253,
+    "waist": 18405,
+    "legs": 22752,
+    "feet": 11822,
+    "finger1": 13001,
+    "finger2": 12543,
+    "trinket1": 22268,
+    "trinket2": 12930,
+    "mainhand": 20069,
+    "ranged": 13938
+   }
+  },
+  "discipline-priest": {
+   "race": "Human",
+   "split": "35/16/0",
+   "talents": null,
+   "key": [],
+   "items": {
+    "head": 16693,
+    "neck": 13085,
+    "shoulder": 16695,
+    "back": 15421,
+    "chest": 16690,
+    "wrist": 226953,
+    "hands": 12554,
+    "waist": 226948,
+    "legs": 18386,
+    "feet": 226952,
+    "finger1": 18395,
+    "finger2": 16058,
+    "trinket1": 18371,
+    "trinket2": 11819,
+    "mainhand": 812,
+    "ranged": 22254
+   }
+  },
+  "holy-priest": {
+   "race": "Human",
+   "split": "19/32/0",
+   "talents": null,
+   "key": [],
+   "items": {
+    "head": 16693,
+    "neck": 18723,
+    "shoulder": 16695,
+    "back": 18510,
+    "chest": 16690,
+    "wrist": 226949,
+    "hands": 271945,
+    "waist": 226948,
+    "legs": 18386,
+    "feet": 226952,
+    "finger1": 18395,
+    "finger2": 16058,
+    "mainhand": 812,
+    "ranged": 22254
+   }
+  },
+  "elemental-shaman": {
+   "race": "Skyborne",
+   "split": "31/11/9",
+   "talents": "5501331020011351-05500001-05301",
+   "key": [
+    "Convection 5/5",
+    "Concussion 5/5",
+    "Elemental Fury 5/5",
+    "Lightning Overload 3/3",
+    "Call of Flame 3/3"
+   ],
+   "items": {
+    "head": 252604,
+    "neck": 22403,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 13314,
+    "wrist": 19595,
+    "hands": 12632,
+    "waist": 18405,
+    "legs": 252486,
+    "feet": 22240,
+    "finger1": 12543,
+    "finger2": 22339,
+    "trinket1": 22268,
+    "trinket2": 18471,
+    "mainhand": 20069,
+    "ranged": 23199
+   }
+  },
+  "enhancement-shaman": {
+   "race": "Skyborne",
+   "split": "17/31/3",
+   "talents": "053303102-053030310051002251-03",
+   "key": [
+    "Elemental Focus 1/1",
+    "Thundering Strikes 5/5",
+    "Flurry 5/5",
+    "Maelstrom Weapon 5/5",
+    "Stormstrike 1/1"
+   ],
+   "items": {
+    "head": 252605,
+    "neck": 15411,
+    "shoulder": 19050,
+    "back": 18496,
+    "chest": 252483,
+    "wrist": 12966,
+    "hands": 14615,
+    "waist": 18405,
+    "legs": 252486,
+    "feet": 14616,
+    "finger1": 19325,
+    "finger2": 272406,
+    "trinket1": 22321,
+    "trinket2": 272437,
+    "mainhand": 19323,
+    "ranged": 23199
+   }
+  },
+  "elehance-shaman": {
+   "race": "Dwarf",
+   "split": "29/22/0",
+   "talents": "253233102000134-053030310041002-",
+   "key": [
+    "Concussion 5/5",
+    "Thundering Strikes 5/5",
+    "Lightning Overload 3/3",
+    "Elemental Devastation 3/3",
+    "Elemental Fury 4/5"
+   ],
+   "items": {
+    "head": 13404,
+    "neck": 22403,
+    "shoulder": 272957,
+    "back": 272411,
+    "chest": 13314,
+    "wrist": 19595,
+    "hands": 12632,
+    "waist": 18405,
+    "legs": 252486,
+    "feet": 22240,
+    "finger1": 19325,
+    "finger2": 272406,
+    "trinket1": 22268,
+    "trinket2": 13213,
+    "mainhand": 20069,
+    "ranged": 23199
+   }
+  },
+  "restoration-shaman": {
+   "race": "Skyborne",
+   "split": "0/10/41",
+   "talents": null,
+   "key": [],
+   "items": {
+    "head": 12960,
+    "neck": 13141,
+    "shoulder": 16718,
+    "back": 18510,
+    "chest": 13346,
+    "wrist": 13969,
+    "hands": 18527,
+    "waist": 18391,
+    "legs": 18386,
+    "feet": 18507,
+    "finger1": 18395,
+    "finger2": 16058,
+    "trinket1": 272439,
+    "trinket2": 18471,
+    "mainhand": 812,
+    "ranged": 228176
+   }
+  },
+  "arcane-mage": {
+   "race": "Gnome",
+   "split": "32/16/3",
+   "talents": "050205203100311531-525000012001-003",
+   "key": [
+    "Arcane Power 1/1",
+    "Arcane Concentration 5/5",
+    "Arcane Mind 5/5",
+    "Improved Channeling 5/5",
+    "Ignite 5/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 12103,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14152,
+    "wrist": 226929,
+    "hands": 226930,
+    "waist": 18405,
+    "legs": 226933,
+    "feet": 22231,
+    "finger1": 272406,
+    "finger2": 22339,
+    "trinket1": 22268,
+    "trinket2": 11832,
+    "mainhand": 20069,
+    "ranged": 18338
+   }
+  },
+  "fire-mage": {
+   "race": "Gnome",
+   "split": "16/32/3",
+   "talents": "0502052001001-55500001230133031-003",
+   "key": [
+    "Combustion 1/1",
+    "Master of Elements 3/3",
+    "Critical Mass 3/3",
+    "Ignite 5/5",
+    "Incineration 5/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 22403,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14152,
+    "wrist": 19595,
+    "hands": 14146,
+    "waist": 18405,
+    "legs": 226933,
+    "feet": 226931,
+    "finger1": 22339,
+    "finger2": 21563,
+    "trinket1": 22268,
+    "trinket2": 13213,
+    "mainhand": 944,
+    "ranged": 22408
+   }
+  },
+  "frost-mage": {
+   "race": "Skyborne",
+   "split": "14/5/32",
+   "talents": "0502052-5-053500030100331251",
+   "key": [
+    "Missile Barrage 2/2",
+    "Winter's Chill 5/5",
+    "Ice Lance 1/1",
+    "Fingers of Frost 2/2",
+    "Ice Shards 5/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 22403,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14152,
+    "wrist": 19595,
+    "hands": 226930,
+    "waist": 11662,
+    "legs": 226933,
+    "feet": 22231,
+    "finger1": 272406,
+    "finger2": 22339,
+    "trinket1": 22268,
+    "trinket2": 249469,
+    "mainhand": 944,
+    "ranged": 13938
+   }
+  },
+  "frostfire-mage": {
+   "race": "Gnome",
+   "split": "0/29/22",
+   "talents": "-5550000103013303-2035010311013002",
+   "key": [
+    "Incineration 5/5",
+    "Ignite 5/5",
+    "Ice Shards 5/5",
+    "Master of Elements 3/3",
+    "Fingers of Frost 2/2"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 12103,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14152,
+    "wrist": 19595,
+    "hands": 14146,
+    "waist": 18405,
+    "legs": 226933,
+    "feet": 22231,
+    "finger1": 22339,
+    "finger2": 21563,
+    "trinket1": 22268,
+    "trinket2": 18371,
+    "mainhand": 944,
+    "ranged": 22408
+   }
+  },
+  "affliction-warlock": {
+   "race": "Troll",
+   "split": "35/11/5",
+   "talents": "25500020135201351-0050203001-05",
+   "key": [
+    "Malevolence 5/5",
+    "Shadow Mastery 5/5",
+    "Improved Corruption 5/5",
+    "Pandemic 3/3",
+    "Wrack 1/1"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 18691,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14153,
+    "wrist": 19595,
+    "hands": 18407,
+    "waist": 18405,
+    "legs": 22342,
+    "feet": 18735,
+    "finger1": 22433,
+    "finger2": 21563,
+    "trinket1": 22268,
+    "trinket2": 18467,
+    "mainhand": 20069,
+    "ranged": 13396
+   }
+  },
+  "demonology-warlock": {
+   "race": "Orc",
+   "split": "2/31/18",
+   "talents": "011-0025003231020301351-0550005003",
+   "key": [
+    "Unholy Power 5/5",
+    "Master Demonologist 5/5",
+    "Ruin 5/5",
+    "Bane 5/5",
+    "Improved Shadow Bolt 5/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 22403,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14153,
+    "wrist": 19595,
+    "hands": 14146,
+    "waist": 18405,
+    "legs": 22752,
+    "feet": 22231,
+    "finger1": 21563,
+    "finger2": 12543,
+    "trinket1": 22268,
+    "trinket2": 18371,
+    "mainhand": 20069,
+    "ranged": 13938
+   }
+  },
+  "destruction-warlock": {
+   "race": "Human",
+   "split": "20/0/31",
+   "talents": "25400000135--055030510310035",
+   "key": [
+    "Malevolence 5/5",
+    "Ruin 5/5",
+    "Shadow and Flame 5/5",
+    "Bane 5/5",
+    "Improved Shadow Bolt 5/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 22403,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 14153,
+    "wrist": 19595,
+    "hands": 14146,
+    "waist": 18405,
+    "legs": 22752,
+    "feet": 22231,
+    "finger1": 12543,
+    "finger2": 21563,
+    "trinket1": 22268,
+    "trinket2": 18467,
+    "mainhand": 20069,
+    "ranged": 13938
+   }
+  },
+  "balance-druid": {
+   "race": "Skyborne",
+   "split": "38/0/13",
+   "talents": "5532220115201351--0553",
+   "key": [
+    "Starlight Wrath 5/5",
+    "Genesis 5/5",
+    "Eclipse 3/3",
+    "Dreamstate 5/5",
+    "Vengeance 5/5"
+   ],
+   "items": {
+    "head": 22267,
+    "neck": 22403,
+    "shoulder": 19050,
+    "back": 272411,
+    "chest": 13314,
+    "wrist": 19595,
+    "hands": 13253,
+    "waist": 18405,
+    "legs": 252486,
+    "feet": 18322,
+    "finger1": 12543,
+    "finger2": 22339,
+    "trinket1": 22268,
+    "trinket2": 12930,
+    "mainhand": 20069,
+    "ranged": 272430
+   }
+  },
+  "feral-druid": {
+   "race": "Night Elf",
+   "split": "9/32/10",
+   "talents": "050022-55000032023012125001-055",
+   "key": [
+    "Genesis 5/5",
+    "Ferocity 5/5",
+    "Furor 5/5",
+    "Heart of the Wild 5/5",
+    "Naturalist 5/5"
+   ],
+   "items": {
+    "head": 12587,
+    "neck": 19491,
+    "shoulder": 271955,
+    "back": 13340,
+    "chest": 252484,
+    "wrist": 19587,
+    "hands": 271948,
+    "waist": 272396,
+    "legs": 15065,
+    "feet": 12553,
+    "finger1": 272408,
+    "finger2": 19325,
+    "trinket1": 22321,
+    "trinket2": 19289,
+    "mainhand": 19323,
+    "ranged": 220606
+   }
+  },
+  "feral-bear-druid": {
+   "race": "Skyborne",
+   "split": "9/32/10",
+   "talents": "050022-5020033212310112501-055",
+   "key": [
+    "Ferocity 5/5",
+    "Thick Hide 3/3",
+    "Rend and Tear 5/5",
+    "Heart of the Wild 5/5",
+    "Naturalist 5/5"
+   ],
+   "items": {
+    "head": 287019,
+    "neck": 22150,
+    "shoulder": 19058,
+    "back": 13340,
+    "chest": 252484,
+    "wrist": 12966,
+    "hands": 16712,
+    "waist": 16713,
+    "legs": 15065,
+    "feet": 16711,
+    "finger1": 22255,
+    "finger2": 19325,
+    "trinket1": 272437,
+    "trinket2": 22321,
+    "mainhand": 19323,
+    "ranged": 272428
+   }
+  },
+  "restoration-druid": {
+   "race": "Night Elf",
+   "split": "11/0/40",
+   "talents": null,
+   "key": [],
+   "items": {
+    "head": 16720,
+    "neck": 18723,
+    "shoulder": 16718,
+    "back": 18510,
+    "chest": 13346,
+    "wrist": 13208,
+    "hands": 12554,
+    "waist": 272398,
+    "legs": 12756,
+    "feet": 16715,
+    "finger1": 18395,
+    "finger2": 16058,
+    "trinket1": 18371,
+    "trinket2": 11819,
+    "mainhand": 812,
+    "ranged": 22398
+   }
+  }
+ }
+}

@@ -156,6 +156,7 @@ local function TS() return tonumber(FT.S and FT.S.textSize) or 0 end
 -- your spot when you walked into each raid, so Me can say what changed since ("Up 2 spots")
 local function Spot()
     local pl = D.players[D.me] or {}
+    if not FT.Feature("lines") then return FT.Factors.Mine(D.me).total, "points" end
     return Lab.Place(D.me), pl.role
 end
 local function Snapshot()
@@ -167,7 +168,7 @@ local function Snapshot()
     local s = FT.db.spot or {}
     if s.day == day then return end
     local place, role = Spot()
-    if place == 0 then return end
+    if place == 0 and role ~= "points" then return end
     FT.db.spot = { day = day, place = place, role = role }
 end
 FT.On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, Snapshot) end)
@@ -187,6 +188,14 @@ function P.Change()
             if Lab.StarOf(d.itemID) == "GOLD" and s and date("%Y-%m-%d", d.time) >= s.day then won = d end
             break
         end
+    end
+    if role == "points" then
+        if won then return string.format(L["You won %s. Your wait starts again."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
+        if not (s and s.place and s.role == role) then return L["Your first raid sets where you started."], "dim" end
+        local d = place - s.place
+        if d > 0 then return string.format(L["Up %d since last raid."], d), "up" end
+        if d < 0 then return string.format(L["Down %d since last raid."], -d), "down" end
+        return L["Same as last raid."], "muted"
     end
     if won then return string.format(L["You won %s: back of the line."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
     if not (s and s.place and place > 0 and s.role == role) then return L["Your first raid sets where you started."], "dim" end
@@ -239,7 +248,10 @@ function P.Build(p)
     c.tip = CreateFrame("Frame", nil, c)
     c.tip:SetAllPoints(c.big)
     c.tip:EnableMouse(true)
-    c.tip:SetScript("OnEnter", function(self) UI.TipText(self, L["Your spot"], L["A purple goes to whoever near the front of the line gains most from it. The winner goes to the back, and everyone behind moves up."]) end)
+    c.tip:SetScript("OnEnter", function(self)
+        if FT.Feature("lines") then UI.TipText(self, L["Your spot"], L["A purple goes to whoever near the front of the line gains most from it. The winner goes to the back, and everyone behind moves up."])
+        else UI.TipText(self, L["Your points"], L["Every purple is scored out of 100. These are the points you bring to every one. The rest comes from how much the item helps you."]) end
+    end)
     c.tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- next raid
@@ -375,20 +387,37 @@ local function SpecPrompt(c)
         end
     end
     if need then
-        UI.Wrap(c.specLead, L["Pick your spec once. It decides your line, your BiS list and what to bring."], math.max(100, (c:GetWidth() or 300) - 32))
+        UI.Wrap(c.specLead, L["Pick your spec once. It decides your loot, your BiS list and what to bring."], math.max(100, (c:GetWidth() or 300) - 32))
         c.title:SetText(string.upper(L["Your spec"]))
     else
-        c.title:SetText(string.upper(L["Your spot"]))
+        c.title:SetText(string.upper(FT.Feature("lines") and L["Your spot"] or L["Your points"]))
     end
     return need
 end
 
+local function N1(x) x = math.floor((x or 0) * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
 local function ShowPlace()
     local c = P.place
     c.sample:SetShown(not D.live)
     if SpecPrompt(c) then return end
     local function Why(t, col) UI.Wrap(c.why, col and FT.C(col, t) or t, math.max(100, (c:GetWidth() or 300) - 32)) end
     local pl = D.players[D.me] or {}
+    if not FT.Feature("lines") then
+        -- the score: what you bring to every purple, then each part out of 10, then what changed
+        local m = FT.Factors.Mine(D.me)
+        c.big:SetText(tostring(m.total))
+        c.of:SetText(string.format(L["of %d, before the item"], m.max))
+        local g = m.grades
+        local bits = {
+            string.format(L["Waiting %s"], N1(g.wait)), string.format(L["Attendance %s"], N1(g.att)),
+            string.format(L["Prep %s"], N1(g.prep)), string.format(L["Parses %s"], N1(g.parse)),
+        }
+        local change, col = P.Change()
+        local t = table.concat(bits, "  ·  ") .. FT.C("dim", "  " .. L["(out of 10)"]) .. "\n" .. FT.C(col, change)
+        if not m.regular then t = t .. "\n" .. FT.C("down", string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
+        Why(t)
+        return
+    end
     local list = D.lists[pl.role or ""] or {}
     local place, n = Lab.Place(D.me), #list
     if place == 0 then

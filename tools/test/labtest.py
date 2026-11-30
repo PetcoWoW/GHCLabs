@@ -47,7 +47,7 @@ function IsEncounterInProgress() return mock.encounter end
 function Ambiguate(n) return (n:match("^[^-]+")) end
 function InCombatLockdown() return false end
 C_ChatInfo.SendAddonMessage = function(prefix, text, channel, target)
-  mock.sent[#mock.sent + 1] = { prefix = prefix, text = text, channel = channel, encounter = mock.encounter }
+  mock.sent[#mock.sent + 1] = { prefix = prefix, text = text, channel = channel, target = target, encounter = mock.encounter }
   return true
 end
 Enum.EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog = 2, Greed = 3, NoRoll = 4, Pass = 5 }
@@ -852,17 +852,20 @@ if FT.Team.RoleOf("Mendi") ~= "healer" then mock.err("officer lists", "Mendi did
 step("team: weights", function()
   FT.Show("advisor")
   local w0 = FT.Advisor.Weights()
-  local before = w0.minAtt
+  local before = FT.Advisor.ScoreWeights().upgrade
   local row
-  for _, r in ipairs(FT.Pages.advisor.rows) do if r.key == "minAtt" then row = r end end
+  for _, r in ipairs(FT.Pages.advisor.rows) do if r.key == "upgrade" then row = r end end
   row.plus.onClick(row.plus)
-  local w1 = FT.Advisor.Weights()
-  if w1.minAtt ~= before + 5 then mock.err("weights", "the attendance cut-off didn't move") end
+  if FT.Advisor.ScoreWeights().upgrade ~= before + 5 then mock.err("weights", "the Upgrade weight didn't move") end
+  mock.run(3)
+  local sw
+  for _, m in ipairs(mock.sent) do if m.text:find("^SW\t") then sw = true end end
+  if not sw then mock.err("weights", "the weights weren't shared") end
   row.minus.onClick(row.minus)
   local sent0 = #mock.sent
   mock.run(3)
   local v
-  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^V\t") then v = true end end
+  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^SW\t") then v = true end end
   if not v then mock.err("weights", "the weights weren't shared") end
 end)
 check("team advisor", GHCLabsFrame)
@@ -899,69 +902,113 @@ do
   GetItemInfoInstant = inst; C_Item.GetItemInfoInstant = inst
   FT.Share.ClearQualityCache()
 end
--- the recipe, with four made-up raiders on one line and the upgrades it should see
-local function Recipe(ups, fn)
-  local A = FT.Advisor
+-- the score (v1.4), with four made-up raiders and the upgrades it should see; everything else equal unless a test
+-- changes it (their wait, attendance, a win tonight)
+local function Recipe(ups, fn, extra)
+  local A, Fa = FT.Advisor, FT.Factors
   local gear, score, stats0 = A.Gear, A.StatScore, GetItemStats
+  local wait0, att0, won0 = Fa.Wait, Fa.Attendance, Fa.WonTonight
   FT.Team.Sync(true)
   local lists, players, raids = {}, {}, D.raids
   for k, v in pairs(D.lists) do lists[k] = v; D.lists[k] = {} end
+  for k, v in pairs(D.players) do players[k] = v; D.players[k] = nil end
   local names = { "Aa", "Bb", "Cc", "Dd" }
   D.lists.phys = names
   for i, n in ipairs(names) do
-    players[n] = D.players[n]
-    D.players[n] = { class = "WARRIOR", role = "phys", slug = "warrior-fury", att = math.max(1, D.raids or 1) }
+    D.players[n] = { class = "WARRIOR", role = "phys", slug = "fury-warrior", att = math.max(1, D.raids or 1) }
   end
   GetItemStats = function(link) return { ITEM_MOD_STRENGTH_SHORT = 20, ITEM_MOD_STAMINA_SHORT = 10 } end
   A.ClearStats()
   A.Gear = function(who) local i = 0 for k, n in ipairs(names) do if n == who then i = k end end return i > 0 and { slots = { [5] = 60000 + i } } or nil end
   A.StatScore = function(id) if id == 55501 then return 100 end local i = id - 60000 local u = ups[i] return u and (100 / (1 + u / 100)) or nil end
+  extra = extra or {}
+  Fa.Wait = function(who) return extra.wait and extra.wait[who] or 0 end
+  Fa.Attendance = function(who) return extra.att and extra.att[who] or 8, 8 end
+  Fa.WonTonight = function() return extra.won or {} end
   local sync = FT.Team.Sync
   FT.Team.Sync = function() end
   local ok, err = pcall(fn)
   FT.Team.Sync = sync
   A.Gear, A.StatScore, GetItemStats = gear, score, stats0
+  Fa.Wait, Fa.Attendance, Fa.WonTonight = wait0, att0, won0
   A.ClearStats()
   for k, v in pairs(lists) do D.lists[k] = v end
+  for _, n in ipairs(names) do D.players[n] = nil end
+  for k, v in pairs(players) do D.players[k] = v end
   D.raids = raids
-  for _, n in ipairs(names) do D.players[n] = players[n] end
   FT.Team.Dirty()
-  if not ok then mock.err("recipe", tostring(err)) end
+  if not ok then mock.err("score", tostring(err)) end
 end
-step("v12: recipe, the biggest upgrade of the top 3", function()
+local function Row(rank, who) for _, r in ipairs(rank) do if r.who == who then return r end end end
+step("v14: all else equal, the biggest upgrade wins", function()
   Recipe({ 3, 18, 10, 50 }, function()
     local who, why, rank, sure = FT.Advisor.Pick(55501)
-    if who ~= "Bb" then mock.err("recipe", "the biggest upgrade of the top 3 should win (Bb), got " .. tostring(who)) end
-    if not sure or rank.roll then mock.err("recipe", "18% against 10% isn't a roll-off") end
-    local d
-    for _, r in ipairs(rank) do if r.who == "Dd" then d = r end end
-    if not (d and d.excluded) then mock.err("recipe", "#4 in line (Dd) was in play") end
-    if not tostring(why):find("18%%") then mock.err("recipe", "the why doesn't say the upgrade: " .. tostring(why)) end
+    if who ~= "Dd" or not sure then mock.err("score", "the biggest upgrade (Dd, 50%) should win outright, got " .. tostring(who)) end
+    if not tostring(why):find(tostring(rank[1].total), 1, true) then mock.err("score", "the why doesn't give the score: " .. tostring(why)) end
+    if not (rank[1].grades and rank[1].points) then mock.err("score", "no grades or points on the winner") end
   end)
 end)
-step("v12: recipe, too close rolls off", function()
-  Recipe({ 3, 18, 16, 50 }, function()
+step("v14: within 3 points rolls off", function()
+  Recipe({ 3, 18, 16, -5 }, function()
     local _, _, rank = FT.Advisor.Pick(55501)
-    if not (rank.roll and rank.roll[1] == "Bb" and rank.roll[2] == "Cc") then mock.err("recipe", "18% and 16% should roll off (Bb, Cc)") end
+    if not (rank.roll and rank.roll[1] == "Bb" and rank.roll[2] == "Cc") then mock.err("score", "18% and 16% (2.4 points apart) should roll off (Bb, Cc)") end
   end)
 end)
-step("v12: recipe, not an upgrade is out", function()
+step("v14: not an upgrade is out", function()
   Recipe({ -5, 8, -1, 50 }, function()
-    -- Aa and Cc gain nothing: out, so the top 3 of those left are Bb and Dd, and Dd's 50% wins
     local who, _, rank = FT.Advisor.Pick(55501)
-    if who ~= "Dd" then mock.err("recipe", "with Aa and Cc out, Dd's 50% should win, got " .. tostring(who)) end
-    for _, r in ipairs(rank) do if r.who == "Aa" and not r.excluded then mock.err("recipe", "a downgrade was in play") end end
+    if who ~= "Dd" then mock.err("score", "Dd should win, got " .. tostring(who)) end
+    if not (Row(rank, "Aa").excluded and Row(rank, "Cc").excluded) then mock.err("score", "a downgrade was in play") end
   end)
 end)
-step("v12: recipe, unreadable goes to the front", function()
+step("v14: waiting beats a slightly bigger upgrade", function()
+  -- Aa +20% waited 0, Bb +12% waited 8: 24 vs 14.4 on upgrade, 0 vs 20 on waiting
+  Recipe({ 20, 12, -5, -5 }, function()
+    local who = FT.Advisor.Pick(55501)
+    if who ~= "Bb" then mock.err("score", "8 nights of waiting should beat a slightly bigger upgrade (Bb), got " .. tostring(who)) end
+  end, { wait = { Bb = 8 } })
+end)
+step("v14: regulars first", function()
+  -- Aa came 2 of 8 with the biggest upgrade; Bb came every night
+  Recipe({ 50, 8, -5, -5 }, function()
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if who ~= "Bb" then mock.err("score", "a regular (Bb) should come before someone at 2 of 8, got " .. tostring(who)) end
+    if not (Row(rank, "Aa").excluded or ""):find("attendance") then mock.err("score", "Aa's reason isn't attendance: " .. tostring(Row(rank, "Aa").excluded)) end
+  end, { att = { Aa = 2 } })
+  -- nobody else can use it: the irregular one still gets it
+  Recipe({ 50, -5, -5, -5 }, function()
+    local who = FT.Advisor.Pick(55501)
+    if who ~= "Aa" then mock.err("score", "with no regular who can use it, Aa should get it, got " .. tostring(who)) end
+  end, { att = { Aa = 2 } })
+end)
+step("v14: one purple a night", function()
+  Recipe({ 50, 8, -5, -5 }, function()
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if who ~= "Bb" then mock.err("score", "Aa won tonight: Bb should get it, got " .. tostring(who)) end
+  end, { won = { Aa = true } })
+  Recipe({ 50, -5, -5, -5 }, function()
+    local who = FT.Advisor.Pick(55501)
+    if who ~= "Aa" then mock.err("score", "nobody else can use it: Aa should get a second one, got " .. tostring(who)) end
+  end, { won = { Aa = true } })
+end)
+step("v14: owes a trade", function()
+  FT.db.owes = { Dd = { id = 1, to = "Aa", t = mock.now } }
+  Recipe({ 3, 18, 10, 50 }, function()
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if who == "Dd" or not (Row(rank, "Dd").excluded or ""):find("owes") then mock.err("score", "someone who owes a trade was in play") end
+  end)
+  FT.db.owes = nil
+end)
+step("v14: unreadable: everyone gets Upgrade 5", function()
   Recipe({ 3, 18, 10, 50 }, function()
     GetItemStats = function() return {} end
     FT.Advisor.ClearStats()
-    local who, _, rank = FT.Advisor.Pick(55501)
-    if who ~= "Aa" or rank.readable then mock.err("recipe", "an item it can't read should go to the front of the line (Aa), got " .. tostring(who)) end
+    local _, _, rank = FT.Advisor.Pick(55501)
+    if rank.readable then mock.err("score", "it read an item with no stats") end
+    for _, r in ipairs(rank) do if r.grades and r.grades.upgrade ~= 5 then mock.err("score", r.who .. " got Upgrade " .. r.grades.upgrade .. " on an unreadable item") end end
   end)
 end)
-step("v12: recipe, armour", function()
+step("v14: recipe, armour", function()
   local inst = GetItemInfoInstant
   if not (FT.Advisor.CanWear and D.players.Jay) then return end
   GetItemInfoInstant = function(id) if tonumber(id) == 55504 then return 55504, "Armor", "Plate", "INVTYPE_CHEST", 134400, 4, 4 end return inst(id) end
@@ -974,9 +1021,21 @@ step("v12: recipe, armour", function()
   D.players.Jay.class = class
   GetItemInfoInstant = inst; C_Item.GetItemInfoInstant = inst
 end)
+-- the score itself: the same answers the simulator relies on
+do
+  local S = FT.Score
+  local g = S.Grades({ up = 12.5, bis = 0.5, wait = 6, parse = 70, kills = 5, attended = 6, nights = 8, prep = 0.75 })
+  local want = { upgrade = 5, bis = 5, wait = 6, parse = 7, att = 7.5, prep = 7.5 }
+  for k, v in pairs(want) do if g[k] ~= v then mock.err("score", k .. " graded " .. tostring(g[k]) .. ", not " .. v) end end
+  local _, total = S.Points(g)
+  if total ~= 59.5 then mock.err("score", "the total is " .. tostring(total) .. ", not 59.5") end
+  local n = S.Grades({ up = nil, tank = true, nights = 1, attended = 1 })
+  if n.upgrade ~= 2 or n.parse ~= 5 or n.att ~= 2.5 or n.prep ~= 5 or n.bis ~= 5 then mock.err("score", "the fallbacks are wrong") end
+  if S.WaitAfterWin(8, 6) ~= 4 or S.WaitAfterWin(8, 20) ~= 0 then mock.err("score", "a small win should halve the wait, a big one reset it") end
+end
 -- a roll-off end to end: raid chat names the two, the game's roll decides, the winner goes to the back
 step("v12: roll-off call", function()
-  Recipe({ 3, 18, 16, 50 }, function()
+  Recipe({ 3, 18, 16, -5 }, function()
     mock.inRaid = true
     for _, n in ipairs({ "Aa", "Bb", "Cc", "Dd" }) do table.insert(mock.raid, n) end
     FT.Here.test = { Aa = true, Bb = true, Cc = true, Dd = true }
@@ -1010,6 +1069,63 @@ step("v12: roll-off call", function()
   end)
 end)
 check("v12 roll-off window", GHCLabsLoot)
+-- the one who kept it owes a trade: on the fix line, out of every purple, until they trade it
+do
+  local rows = FT.Now.Rows()
+  local owes
+  for _, r in ipairs(rows) do if tostring(r.text):find("Dd still has") then owes = true end end
+  if not owes then mock.err("owes", "the fix line doesn't say Dd owes a trade") end
+  if not FT.Factors.Owes("Dd") then mock.err("owes", "Dd isn't marked as owing a trade") end
+  FT.Auto.Traded("Dd", 55501, "Cc")
+  if FT.Factors.Owes("Dd") then mock.err("owes", "trading it didn't clear what Dd owed") end
+end
+-- why it wasn't you: each raider in the running gets their own result, privately
+step("v14: explanations", function()
+  local me = D.me or UnitName("player")
+  local P = function(u, b, w, p, a, r) return { upgrade = u, bis = b, wait = w, parse = p, att = a, prep = r } end
+  local e = { id = 55501, link = "[Test Breastplate]", who = "Bb", rank = {
+    { who = "Bb", total = 70, points = P(21, 15, 15, 6, 8, 5) },
+    { who = me, total = 60, points = P(24, 7.5, 5, 6, 10, 7.5) },
+    { who = "Cc", excluded = "won a purple tonight" } } }
+  local sent0 = #mock.sent
+  FT.Calls.SendExplain(e)
+  mock.run(3)
+  local x, words = FT.Calls.MyExplain(55501)
+  if not (words and words.line:find("Bb got it, 70 to your 60") and words.line:find("Waiting cost you the most")) then
+    mock.err("explain", "the loser's line is wrong: " .. tostring(words and words.line)) end
+  local toBb, toCc
+  for i = sent0 + 1, #mock.sent do
+    local m = mock.sent[i]
+    if m.text:find("^XB\t") and m.target == "Bb" then toBb = true end
+    if m.text:find("^XB\t") and m.target == "Cc" and m.text:find("won a purple tonight") then toCc = true end
+  end
+  if not toBb then mock.err("explain", "the winner wasn't told privately") end
+  if not toCc then mock.err("explain", "Cc wasn't told why they were out") end
+  local won = FT.Calls.ExplainText({ id = 1, winner = me, winTotal = 70, myTotal = 70, myPoints = P(21, 15, 15, 6, 8, 5), winPoints = P(21, 15, 15, 6, 8, 5) })
+  if not won.line:find("You got it: score 70") then mock.err("explain", "the winner's line is wrong: " .. won.line) end
+  local roll = FT.Calls.ExplainText({ id = 1, winner = me .. "+Bb", winTotal = 70, myTotal = 68, myPoints = P(1, 1, 1, 1, 1, 1), winPoints = P(1, 1, 1, 1, 1, 1) })
+  if not roll.line:find("Roll%-off with Bb") then mock.err("explain", "the roll-off line is wrong: " .. roll.line) end
+end)
+-- prep is read at each boss pull
+step("v14: prep at the pull", function()
+  mock.inRaid = true
+  local me = UnitName("player")
+  local sent0 = #mock.sent
+  mock.encounter = true
+  mock.fire("ENCOUNTER_START", 1, "Test Boss", 1, 20)
+  mock.run(1)
+  -- messages wait for the fight to end
+  mock.encounter = false
+  mock.fire("ENCOUNTER_END", 1, "Test Boss", 1, 20, 0)
+  mock.run(3)
+  local list = FT.db.prepLog[me]
+  local last = list and list[#list]
+  if not (last and (last.pulls or 0) >= 1) then mock.err("prep", "the pull wasn't counted") end
+  local j
+  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^J\t") and mock.sent[i].text:find("\tP$") then j = true end end
+  if not j then mock.err("prep", "the pull wasn't shared") end
+  mock.inRaid = false
+end)
 -- Make officer: a leader makes Shivv an officer; only a leader's list is taken
 step("v12: make officer", function()
   role("officer")
@@ -1049,19 +1165,20 @@ end
 step("v12: me", function()
   role("raider")
   FT.Team.Sync(true)
-  local place = FT.Lab.Place(D.me)
-  local pl = D.players[D.me] or {}
-  FT.db.spot = { day = "2000-01-01", place = place + 2, role = pl.role }
+  local m = FT.Factors.Mine(D.me)
+  FT.db.spot = { day = "2000-01-01", place = m.total - 2, role = "points" }
   FT.Show("home")
 end)
 check("v12 me", GHCLabsFrame)
 do
   local P = FT.Pages.home
-  if FT.Lab.Place(D.me) > 0 then
-    local t = P.place.why:GetText() or ""
-    if not t:find("Up 2 spots") then mock.err("me", "Me didn't say you moved up 2: " .. t) end
-    if (P.place.big:GetText() or "") ~= "#" .. FT.Lab.Place(D.me) then mock.err("me", "the big number isn't your spot") end
-  end
+  local m = FT.Factors.Mine(D.me)
+  local t = P.place.why:GetText() or ""
+  if not t:find("Up 2 since") then mock.err("me", "Me didn't say you're up 2: " .. t) end
+  for _, w in ipairs({ "Waiting", "Attendance", "Prep", "Parses" }) do if not t:find(w) then mock.err("me", "Me doesn't show " .. w) end end
+  if (P.place.big:GetText() or "") ~= tostring(m.total) then mock.err("me", "the big number isn't your points") end
+  if m.max ~= 55 then mock.err("me", "the points before the item should be out of 55, not " .. m.max) end
+  if (P.place.of:GetText() or ""):find("line") then mock.err("me", "Me still talks about a line") end
   if not P.bring.big:GetText() or P.bring.big:GetText() == "" then mock.err("me", "Bring says nothing") end
   if not (P.bring.hit:GetText() or ""):find("Hit") then mock.err("me", "no hit line on Me") end
 end
@@ -1072,8 +1189,86 @@ do
   local function Words(t) local n = 0 for _ in tostring(t):gmatch("%S+") do n = n + 1 end return n end
   step("v12: rules", function() FT.Show("rules") end)
   for _, c in ipairs(FT.Pages.rules.cards) do if Words(c.text) > 16 then mock.err("rules", "a card is too long: " .. c.text) end end
-  for _, r in ipairs(FT.Pages.rules.rows) do if Words(r.words) > 10 then mock.err("rules", "a line is too long: " .. r.words) end end
+  for _, r in ipairs(FT.Pages.rules.rows) do if Words((r.words:gsub("[%d,]+", ""))) > 10 then mock.err("rules", "a line is too long: " .. r.words) end end
+  if #FT.Pages.rules.rows > 8 then mock.err("rules", "too many lines") end
+  local any
+  for _, r in ipairs(FT.Pages.rules.rows) do if r.words:find("Upgrade 30") then any = true end end
+  if not any then mock.err("rules", "the rules don't show the score's weights") end
 end
+-- v1.4 MythicSim: sim stat weights, either source counts as BiS, hybrid specs, the Talents page
+step("v14: sims data", function()
+  local S = FT.SimData
+  local n = 0
+  for _ in pairs(S.weights) do n = n + 1 end
+  if n < 30 then mock.err("sims", "only " .. n .. " specs have sim weights") end
+  local w = FT.Advisor.SimWeights("fire-mage")
+  if not (w and w.ITEM_MOD_HIT_RATING_SHORT == 1.6) then mock.err("sims", "fire mage's hit isn't the sim's 1.6") end
+  if FT.Advisor.SimWeights("holy-priest") then mock.err("sims", "healers got sim weights (the sims have none)") end
+  local t = FT.Advisor.SimWeights("protection-paladin")
+  if not (t and (t.ITEM_MOD_STAMINA_SHORT or 0) >= 0.5) then mock.err("sims", "a tank's weights left out survival") end
+  if not FT.Factors.SimPick("marksmanship-hunter", "head", 252605) then mock.err("sims", "MythicSim's head pick isn't BiS") end
+  if not FT.Factors.SimPick("marksmanship-hunter", "finger 1", 272408) then mock.err("sims", "a ring in MythicSim's second ring slot isn't BiS") end
+  if FT.Factors.SimPick("marksmanship-hunter", "head", 12345) then mock.err("sims", "any old item counts as BiS") end
+  local found
+  for _, sp in ipairs(FT.BiSData.specs) do if sp[1] == "fury-protection-warrior" then found = true end end
+  if not found then mock.err("sims", "Fury-prot isn't in the spec list") end
+  if not FT.PREP.specs["ret-protection-paladin"] then mock.err("sims", "Ret-prot has no raid prep") end
+  if not FT.BiSData.lists["frostfire-mage"] then mock.err("sims", "Frostfire has no BiS list") end
+  -- hit: worth nothing at the cap, at least crit under it
+  local A = FT.Advisor
+  local stats0 = GetItemStats
+  GetItemStats = function() return { ITEM_MOD_HIT_RATING_SHORT = 10, ITEM_MOD_STRENGTH_SHORT = 10 } end
+  A.ResetWeightsCache()
+  local capped, under = A.StatScore(424242, "arms-warrior", "capped"), A.StatScore(424242, "arms-warrior", "under")
+  if not (capped and under and under > capped) then mock.err("sims", "hit under the cap isn't worth more than at it") end
+  GetItemStats = stats0
+  A.ResetWeightsCache()
+end)
+step("v14: talents", function()
+  role("raider")
+  FT.Team.SetMySpec("combat-rogue")
+  FT.Show("talents")
+  local T = FT.Pages.talents
+  if (T.split:GetText() or "") ~= "21/30/0" then mock.err("talents", "the split isn't the sim's: " .. tostring(T.split:GetText())) end
+  if not (T.copy:GetText() or ""):find("^00530320") then mock.err("talents", "no talent string to copy") end
+  if not (T.lines[2].text:GetText() or ""):find("Expertise") then mock.err("talents", "it doesn't say what the spec wants") end
+end)
+check("talents", GHCLabsFrame)
+step("v14: talents, a hybrid", function()
+  local my = FT.Team.MySpec
+  FT.Team.MySpec = function() return "frostfire-mage" end
+  FT.Pages.talents.Show()
+  if (FT.Pages.talents.split:GetText() or "") ~= "0/29/22" then mock.err("talents", "Frostfire's split is wrong") end
+  FT.Team.MySpec = my
+end)
+check("talents hybrid", GHCLabsFrame)
+step("v14: bis, sim pick", function()
+  FT.Show("bis")
+  local P = FT.Pages.bis
+  pick(P.specSegs.HUNTER, "marksmanship-hunter")
+  P.SelectSlot("neck")
+  local items = P.list.items or {}
+  local sim
+  for _, r in ipairs(items) do if r.id == 22340 and r.sim then sim = r end end
+  if not sim then mock.err("bis", "MythicSim's neck pick isn't on the list") end
+  if not (P.lead:GetText() or ""):find("MythicSim") then mock.err("bis", "the page doesn't say where the lists come from") end
+end)
+check("bis sim pick", GHCLabsFrame)
+
+-- the old lines, parked: Me shows your spot again, the Raid tab its lines
+step("v14: lines parked", function() parked({ "lines" }, function()
+  FT.Show("home")
+  local P = FT.Pages.home
+  if FT.Lab.Place(D.me) > 0 and not (P.place.big:GetText() or ""):find("#") then mock.err("lines", "with lines on, Me doesn't show a spot") end
+  FT.Show("raiders"); pick(FT.Pages.raiders.seg, "lists")
+  if not FT.Pages.raiders.cols:IsShown() then mock.err("lines", "with lines on, the Raid tab doesn't show them") end
+end) end)
+step("v14: lines off", function()
+  FT.Show("raiders")
+  if FT.Pages.raiders.cols:IsShown() then mock.err("lines", "lines parked, but the Raid tab still shows them") end
+  if FT.Pages.raiders.seg:IsShown() then mock.err("lines", "lines parked, but the Raid tab still has its switch") end
+end)
+check("raid tab, lines parked", GHCLabsFrame)
 -- clicks: the common things are 2 clicks or fewer from opening the window (the tab, then the button in it)
 do
   local function Clicks(page)
@@ -1129,7 +1324,7 @@ step("v13: me, full", function() FT.Show("home") end)
 check("v13 me full", GHCLabsFrame)
 do
   local P = FT.Pages.home
-  if not (P.place.why:GetText() or ""):find("Up 2") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.why:GetText())) end
+  if not (P.place.why:GetText() or ""):find("Up 4 since") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.why:GetText())) end
   local shown = 0
   for _, r in ipairs(P.last.rows) do if r:IsShown() then shown = shown + 1 end end
   if shown < 3 then mock.err("full", "the last raid card shows " .. shown .. " drops") end
@@ -1153,8 +1348,11 @@ do
     for _, r in ipairs(w.whyRows or {}) do if r.name:IsShown() then rows = rows + 1 end end
     if rows < 3 then mock.err("why", "the Why shows " .. rows .. " candidates") end
     local t = w.whySum:GetText() or ""
-    if not (t:find("gains the most") or t:find("roll off") or t:find("front of the line") or t:find("Nobody")) then mock.err("why", "the Why's sentence says nothing: " .. t) end
-    if not (w.whyRows[1].detail:GetText() or ""):find("raids") then mock.err("why", "a candidate's numbers are missing") end
+    if not (t:find("%d: ") or t:find("roll off") or t:find("Nobody")) then mock.err("why", "the Why's sentence says nothing: " .. t) end
+    if not (w.whyRows[1].detail:GetText() or ""):find("Upgrade") then mock.err("why", "a candidate's grades are missing: " .. tostring(w.whyRows[1].detail:GetText())) end
+    local shown = 0
+    for _, seg in pairs(w.whyRows[1].segs) do if seg:IsShown() then shown = shown + 1 end end
+    if shown < 3 then mock.err("why", "the winner's bar has " .. shown .. " parts") end
   end
 end
 step("v13: why shut", function() FT.LootWindow.Draw(); for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Hide why" then b.onClick(b) break end end end)
@@ -1285,6 +1483,46 @@ step("v1: roster move", function()
   f.roles[1].onClick(f.roles[1])
   if not FT.RaidRoster.Roles("Kragg").enchanter then mock.err("roster", "Kragg isn't the enchanter") end
 end)
+-- v1.4 comp planner: raid buffs, counts, presets shared with officers
+step("v14: comp", function()
+  local f = FT.Pages.oroster.view
+  FT.RosterView.Show(f)
+  local t, h, d = FT.RaidRoster.Counts()
+  if t + h + d == 0 then mock.err("comp", "the counts are empty") end
+  local b = FT.RaidRoster.RaidBuffs()
+  if #b ~= 9 then mock.err("comp", "expected 9 raid buffs, got " .. #b) end
+  if not (f.buffs:GetText() or ""):find("tanks") then mock.err("comp", "the comp line is missing: " .. tostring(f.buffs:GetText())) end
+  for _, c in ipairs(f.cols or {}) do if (c.miss:GetText() or "") ~= "" then mock.err("comp", "a group still has its own Missing line") end end
+end)
+check("roster comp", GHCLabsFrame)
+step("v14: preset", function()
+  local f = FT.Pages.oroster.view
+  f.save.onClick(f.save)
+  if not f.nameBox:IsShown() then mock.err("preset", "no name box") end
+  f.nameBox:SetText("Week 1")
+  local sent0 = #mock.sent
+  f.save.onClick(f.save)
+  local names = FT.RaidRoster.Presets()
+  if names[1] ~= "Week 1" then mock.err("preset", "Week 1 wasn't saved") end
+  mock.run(3)
+  local ps
+  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^PS\t") then ps = true end end
+  if not ps then mock.err("preset", "the preset wasn't shared") end
+  local before = FT.RaidRoster.Where("Kragg")
+  FT.RaidRoster.Clear()
+  local gone = FT.RaidRoster.ApplyPreset("Week 1")
+  if not gone then mock.err("preset", "Apply did nothing") end
+  if FT.RaidRoster.Where("Kragg") ~= before then mock.err("preset", "Apply didn't put Kragg back") end
+  FT.RosterView.Show(f)
+  if not (f.presets.label:GetText() or ""):find("1") then mock.err("preset", "the menu doesn't count the preset") end
+end)
+check("roster preset", GHCLabsFrame)
+step("v14: preset delete", function()
+  FT.RaidRoster.DeletePreset("Week 1")
+  if #FT.RaidRoster.Presets() ~= 0 then mock.err("preset", "Week 1 wasn't deleted") end
+  FT.RosterView.Show(FT.Pages.oroster.view)
+end)
+check("roster no presets", GHCLabsFrame)
 for _, k in ipairs({ "hyjal", "ony" }) do
   step("v1: roster " .. k, function() pick(FT.Pages.oroster.view.raid, k); FT.Pages.oroster.Show() end)
   check("roster " .. k, GHCLabsFrame)

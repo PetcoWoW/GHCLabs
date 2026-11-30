@@ -9,6 +9,8 @@ fail=0
 line() { printf '%-28s %s\n' "$1" "$2"; }
 node tools/test/luacheck.js . >"$T/lc.txt" 2>&1 && line "lua syntax" ok || { line "lua syntax" FAIL; cat "$T/lc.txt"; fail=1; }
 node tools/test/audit.js . >"$T/au.txt" 2>&1 && line "audit" ok || { line "audit" FAIL; tail -5 "$T/au.txt"; fail=1; }
+# the loot score against its fairness targets (tools/sim: a season of raids through the real scoring code)
+python3 tools/sim/run.py . --runs 1000 --quiet >"$T/sim.txt" 2>&1 && line "fairness simulator" ok || { line "fairness simulator" FAIL; tail -12 "$T/sim.txt"; fail=1; }
 # both looks, every text size: no errors, no overlapping or cut text, no step over its time budget
 for look in cozy classic dark; do for t in 0 1 2; do
   GHC_LOOK=$look GHC_TEXT=$t python3 tools/test/labtest.py . >"$T/lt.txt" 2>&1

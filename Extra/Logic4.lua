@@ -335,6 +335,7 @@ local function SendGear(force)
     local sig = table.concat(parts, ",") .. "|" .. table.concat(bag, ",")
     local me = UnitName("player")
     FT.db.gear[me] = { ts = time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit() }
+    if Advisor.NoteSeen then Advisor.NoteSeen(me, FT.db.gear[me]) end
     if sig == lastGear and not force then return end
     lastGear = sig
     -- two parts: the 17 slots, then the BiS items in the bags
@@ -387,6 +388,7 @@ Comm.On("Q", function(f, sender)
     end
     if p.slots then
         FT.db.gear[who] = { ts = ts, slug = p.slug, slots = p.slots, bag = p.bag or {}, hit = p.hit }
+        if Advisor.NoteSeen then Advisor.NoteSeen(who, FT.db.gear[who]) end
         Team.Dirty()
     end
 end)

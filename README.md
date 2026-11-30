@@ -6,51 +6,58 @@ Built around one idea: **the advisor decides, officers can change it, raiders se
 everyone, one more for officers. Everything that can be cut or brought back is one line in the switchboard
 (`Data/Extra3.lua`: `FT.FEATURES` for the features, `FT.LAYOUT` for the tabs and the pages in them).
 
-- **The rule:** every purple is in line. Whoever near the front of their line gains most from it gets it, then
-  goes to the back. Too close: those two roll Need, everyone else passes. Everything else: main spec roll.
-- **Me:** your spot ("#2 in the Caster line") and what changed since last raid, the next raid and your group, what
-  to bring (with your hit against the cap), the last raid. **Bring** and **BiS** sit beside it.
+- **The rule:** every purple is scored out of 100 for everyone in the raid who can use it; the highest score gets
+  it. Two within 3 points roll Need, everyone else passes. Everything else: main spec roll. Regulars (75% of the last
+  8 raid nights) come first; one purple a night per person unless nobody else can use it.
+- **The score** (`Data/Extra4.lua`, `FT.Score`, the same code the simulator runs): Upgrade 30, BiS 15, Waiting 25,
+  Parses 10, Attendance 10, Prep 10, each graded 0-10. Upgrade reads the item against what you wear (or the best you
+  wore in 14 days) with your spec's stat weights; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
+  Waiting is raid nights since your last purple (a small win under 10% halves it, passing resets it); Parses are
+  against the same role in similar gear; Prep is the boss pulls you came ready for. Officers change the weights
+  in Settings (shared).
+- **Stat weights:** MythicSim's sim weights for every DPS spec (`Data/Sims.lua`); tanks half the sims' threat
+  weights, half survival (the sims don't score staying alive); healers the guide weights. Hit is worth nothing
+  past the cap.
+- **Me:** your points (what you bring to every purple, out of 55, and each part out of 10) and what changed since
+  last raid, the next raid and your group, what to bring (with your hit against the cap), the last raid.
+  **Bring**, **BiS** (wowtbc.gg's lists with MythicSim's pick marked) and **Talents** (MythicSim's build for your
+  spec: split, key talents, what it wants from loot, a talent string to copy, your own split against it) sit
+  beside it.
 - **Loot:** Tonight (the drops on a raid night), Past nights (every drop and the loot log), Rules (three cards,
-  five lines).
-- **Raid:** the lines (front first) and the roster for each raid.
+  seven short lines).
+- **Raid:** the roster for each raid.
 - **Leaderboard:** this week's highlights (most prepared, most raids, biggest upgrade) and the best parses.
-- **Officer** (officers only): Roster (per raid: Barrow Deeps two 10s, Hyjal a 20, Onyxia a 40 with pugs; Suggest
-  groups, missing buffs, raid roles, soft reserves for Onyxia), People (who the officers are; **Make officer**),
-  Bank. A fix line shows at the top only when something went wrong.
-- **The advisor's recipe**, the same every time:
-  1. Who can use it: the item's own stats (spell power: casters, tanks first; healing: healers; strength, agility,
-     attack power: physical and tanks; defense: tanks), then class and armour.
-  2. Who it's an upgrade for, against what they wear in that slot now, with their spec's weights. Hit counts extra
-     under the cap (8% melee and ranged, 17% spells). Not an upgrade, or under the attendance cut-off: out.
-  3. Only the top 3 in line of those left are in play.
-  4. The biggest upgrade wins; two within 3 points roll off.
-  5. An item it can't read (a token, a trinket that's only an effect): the front of the line.
-- **Why** (officers, on the loot window): click **Why?** or the pick itself and the window widens to show one
-  sentence on the call ("Bb gains the most (+18%) of the top 3 in line. Next: Cc (+10%).", or why two roll off)
-  and every candidate: their line and spot, how it ended for them (gets it, roll-off, in play, or out and why),
-  their upgrade, what they wear in that slot now, hit against the cap, raids attended, days since an item.
-  Raiders never see it.
+- **Officer** (officers only): Roster, the comp planner (per raid: Barrow Deeps two 10s, Hyjal a 20, Onyxia a 40
+  with pugs; tanks, healers and DPS; the raid's buffs, raid-wide as in Forever, ticked or missing; Suggest groups;
+  presets saved by name and applied later, shared with officers; raid roles; soft reserves for Onyxia), People
+  (who the officers are; **Make officer**), Bank. A fix line shows at the top only when something went wrong.
+- **Why** (officers, on the loot window): click **Why?** and the window widens: one line on the call, a colour key,
+  and every candidate with their total, how it ended for them (gets it, roll-off, or out and why), a bar of their
+  six factors and each grade.
+- **After every call** each raider gets one private chat line on their own result: "You got it: score 71. Most
+  from Upgrade, Waiting." or "Shivv got it, 68 to your 61. Waiting cost you the most (6.5 points)." Raiders see the
+  winner's total and their own breakdown, never anyone else's.
 - **The loot window:** officers see "Going out in 20 s: Kragg" and **Change**; nobody clicks, it goes out 10 seconds
-  before the roll ends. Raiders see "Wait a moment", then "Going to Kragg" or "Roll-off". Raid chat: one line,
-  `GHC: [item] goes to Kragg.` or `GHC: [item]: Kragg and Shivv roll Need, everyone else pass.` Someone else wins
-  it: they're asked to trade it (to the higher roller of a roll-off).
+  before the roll ends. Raid chat: one line, `GHC: [item] goes to Kragg.` or
+  `GHC: [item]: Kragg and Shivv roll Need, everyone else pass.` Someone else wins it: they're asked to trade it, and
+  until they do they're out of every purple.
 - **Officers:** the guild's top two ranks always; they make anyone else an officer on People (shared, and only
   taken from a leader).
 - **Core and Open:** with anyone from outside the guild in the raid it's Open by itself: no calls, everything
   tracked, soft reserves (softres.it paste) and hard reserves.
-- **Parked** (in the code, switched off): stars and silver, the star editor and Loot table, class and spec chips,
-  wishlists, the advisor's fairness questions and learning hint, the profile card, Who's next.
+- **Parked** (in the code, switched off): the old role lines (a spot in line), stars and silver, the star editor and
+  Loot table, class and spec chips, wishlists, the advisor's fairness questions and learning hint, the profile
+  card, Who's next.
 - **Raid mats, the guild bank, disenchant on all-pass, raid roles:** each a switch, on.
-- **Test mode** (the Test button, or `/ghc test`): a made-up guild on every screen: 25 raiders on four lines over
-  8 raid nights, their gear, hit, prep, parses and attendance, raid times, the last raid's drops, all three
-  rosters, raid roles, raid mats, two made officers and the advisor's scorecard; and buttons that play a purple,
-  a roll-off, three drops at once, a blue, an all-pass disenchant, a ready check, a boss kill, two 10-man groups,
-  a pug raid with soft reserves, a fix line, raid mats, or a whole raid night; **Show me every screen** walks
-  through every page by itself. Nothing reaches the guild or the raid; End test puts your real data back.
+- **Hybrid specs:** Fury-prot, Ret-prot, Holy-prot, Smite, Elehance and Frostfire, with MythicSim's BiS and weights.
+- **Test mode** (the Test button, or `/ghc test`): a made-up guild of 25 raiders on every screen over 8 raid nights,
+  their gear, hit, prep, parses and attendance, raid times, the last raid's drops, all three rosters, raid roles,
+  raid mats, two made officers; and buttons that play a purple, a close call, a roll-off, three drops at once, a
+  blue, an all-pass disenchant, a ready check, a boss kill, two 10-man groups, a pug raid with soft reserves, a fix
+  line, raid mats, or a whole raid night; **Show me every screen** walks through every page by itself. Nothing
+  reaches the guild or the raid; End test puts your real data back.
 - **The raid's memory:** after every boss kill each copy reads its own DPS/HPS from the game's meter (guild
-  parses: 100 = the guild's best on that boss); every ready check notes whether you came prepared.
-- Until the first real list or star exists (or with "Show the sample raid" in Settings), the screens show a
-  made-up raid marked **SAMPLE**, with real pre-raid items standing in for raid loot.
+  parses); at every boss pull each copy notes whether you came prepared.
 - **Looks:** Cozy (the default: warm browns and gold), Classic, Dark.
 
 - **Install:** WowUp → Get Addons → Install from URL → `https://github.com/PetcoWoW/GHCLabs`
@@ -67,6 +74,15 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Release** (`.github/workflows/release.yml`): every push to main is checked, then published for WowUp.
 - **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
   (`tools/bis/build.py`); when they change, a commit and a release.
+- **MythicSim** (by hand): `tools/sims/mythicsim.json` is a snapshot of mythicsim.com/wow-forever's stat weights,
+  pre-raid BiS and talent builds (30 Nov 2026); `python3 tools/sims/build.py` writes `Data/Sims.lua` from it.
+
+## The simulator
+
+`python3 tools/sim/run.py . --runs 1000`: plays a season of raids (25 raiders, Barrow Deeps and Hyjal every week)
+through the real scoring code and checks it against eight fairness targets (droughts, fairness within a class,
+roll-offs, double wins, efficiency, attendance pays, prep pays, skill). Any change to the score has to keep all
+eight. `--weights upgrade=35,wait=20` tries other weights.
 
 ## Checks
 
@@ -80,11 +96,14 @@ top 3, too close rolls off, not an upgrade is out, unreadable goes to the front,
 with the trade line, Make officer (and that only a leader's list is taken), Me, Bring, that the rules stay short,
 the clicks to every common task (printed as CLICKS lines), and the switches; then v1.3: test mode's full guild
 (25 raiders, the last raid, raid times, officers, and that End test puts it all back) and the Why (it opens and
-shuts, every candidate has numbers, a roll-off says so, raiders never see it). Parked features keep their tests,
+shuts, every candidate has numbers, a roll-off says so, raiders never see it); then v1.4: the score, a roll-off
+call, the trade lock, each raider's private line, prep at the pull, the weights, Me's points, the short rules, the
+comp planner and presets, MythicSim's weights, BiS picks, hybrids and the Talents page, and the simulator's
+fairness targets. Parked features keep their tests,
 run with their switch on. It fails on any error, overlapping or cut text, or a
 click over its time budget. Every push to main runs it, then publishes a release WowUp picks up.
 
 The raid prep consumables come from Wolf's pre-raid study (26 Nov 2026); the stand-in loot tables' item lists from
-[AtlasLoot Classic](https://github.com/Hoizame/AtlasLootClassic) (GPL-2.0). UI code and the test tools come from Wolf Lab / Wolf (Apache-2.0, see NOTICE); the roll reading is adapted from
+[AtlasLoot Classic](https://github.com/Hoizame/AtlasLootClassic) (GPL-2.0). Stat weights, the second BiS pick and talent builds come from [MythicSim](https://mythicsim.com/wow-forever) (its engine is MIT). UI code and the test tools come from Wolf Lab / Wolf (Apache-2.0, see NOTICE); the roll reading is adapted from
 [WhoRolled](https://github.com/edalongeville/wow_whorolled) (MIT, `licenses/WhoRolled-MIT.txt`); the font is Sofia
 Sans Condensed (SIL Open Font License, `media/SofiaSansCondensed-OFL.txt`).

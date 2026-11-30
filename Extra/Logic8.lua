@@ -538,6 +538,132 @@ end
 function R.SetAll(g, key) return Save(g, key) end
 function R.Clear(key) return Save({}, key) end
 
+---------------------------------------------------------------------------
+-- The comp planner (v1.4): the raid's buffs, raid-wide as Forever has them, and presets
+---------------------------------------------------------------------------
+-- Forever: auras, shouts and totems reach the whole raid; paladins give one Greater Blessing each, and two air
+-- totems (Windfury, Grace of Air) need two shamans
+R.RAID_BUFFS = {
+    { "fort", L["Fortitude"] }, { "wild", L["Mark of the Wild"] }, { "int", L["Arcane Intellect"] },
+    { "bless", L["Blessings"], 3 }, { "shout", L["Battle Shout"] }, { "trueshot", L["Trueshot Aura"] },
+    { "pack", L["Leader of the Pack"] }, { "moonkin", L["Moonkin Aura"] }, { "totems", L["Shaman totems"], 2 },
+}
+-- { { label, have, need, ok } } for everyone in the raid's groups (not the bench)
+function R.RaidBuffs(key)
+    local have = {}
+    local groups = R.Groups(key)
+    for k = 1, groups do
+        for _, n in ipairs(R.Members(k, key)) do
+            for _, b in ipairs(Brings(n)) do
+                local id = b == "kings" and "bless" or b
+                have[id] = (have[id] or 0) + 1
+            end
+        end
+    end
+    local out = {}
+    for _, b in ipairs(R.RAID_BUFFS) do
+        local need = b[3] or 1
+        out[#out + 1] = { label = b[2], have = have[b[1]] or 0, need = need, ok = (have[b[1]] or 0) >= need }
+    end
+    return out
+end
+-- tanks, healers and DPS in the raid's groups
+function R.Counts(key)
+    local t, h, d = 0, 0, 0
+    for k = 1, R.Groups(key) do
+        for _, n in ipairs(R.Members(k, key)) do
+            local role = RoleOf(n)
+            if role == "tank" then t = t + 1 elseif role == "healer" then h = h + 1 else d = d + 1 end
+        end
+    end
+    return t, h, d
+end
+
+-- presets: a roster saved by name, per raid, shared with officers: shared.presets[key][name] = { ts, g } (g nil: deleted)
+local function Presets()
+    FT.db.shared.presets = FT.db.shared.presets or {}
+    return FT.db.shared.presets
+end
+function R.Presets(key)
+    key = key or R.Key()
+    local out = {}
+    for name, p in pairs(Presets()[key] or {}) do if p.g then out[#out + 1] = name end end
+    table.sort(out)
+    return out
+end
+local function SendPreset(key, name, channel, target)
+    local p = Presets()[key] and Presets()[key][name]
+    if not p then return end
+    local items = {}
+    for n, k in pairs(p.g or {}) do items[#items + 1] = n .. ":" .. k end
+    table.sort(items)
+    local parts = Parts(items)
+    if #parts == 0 then parts = { { "-" } } end
+    for i, part in ipairs(parts) do
+        Comm.Send(table.concat({ "PS", tostring(p.ts), key, name, tostring(i), tostring(#parts), p.g and table.concat(part, ",") or "-" }, "\t"), channel, target)
+    end
+end
+local function PutPreset(key, name, g)
+    Presets()[key] = Presets()[key] or {}
+    local cur = Presets()[key][name]
+    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    Presets()[key][name] = { ts = ts, g = g, by = Me() }
+    if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
+    if D.live then SendPreset(key, name, "GUILD") end
+    FT.Fire("FT_ROSTER_SET")
+end
+function R.SavePreset(name, key)
+    key = key or R.Key()
+    name = (name or ""):gsub("[\t,:|]", " "):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" or not (FT.Officers.IsMe() or not D.live) then return false end
+    local r = R.Get(key)
+    local g = {}
+    for n, k in pairs(r and r.g or {}) do g[n] = k end
+    PutPreset(key, name, g)
+    return true
+end
+function R.DeletePreset(name, key)
+    key = key or R.Key()
+    if not (FT.Officers.IsMe() or not D.live) then return false end
+    PutPreset(key, name, nil)
+    return true
+end
+-- apply a preset to the raid's roster; returns the names in it who aren't around any more
+function R.ApplyPreset(name, key)
+    key = key or R.Key()
+    local p = Presets()[key] and Presets()[key][name]
+    if not (p and p.g) then return nil end
+    local pool = {}
+    for _, n in ipairs(R.Pool()) do pool[n] = true end
+    local g, gone = {}, {}
+    for n, k in pairs(p.g) do if pool[n] then g[n] = k else gone[#gone + 1] = n end end
+    table.sort(gone)
+    Save(g, key)
+    return gone
+end
+local pendingP = {}
+Comm.On("PS", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local ts, key, name, part, count = tonumber(f[2]), f[3], f[4], tonumber(f[5]), tonumber(f[6])
+    if not (ts and key and name and part and count) then return end
+    local cur = Presets()[key] and Presets()[key][name]
+    if cur and cur.ts >= ts then return end
+    local id = key .. "|" .. name
+    local p = pendingP[id]
+    if not p or p.ts ~= ts then p = { ts = ts, got = {}, n = 0 }; pendingP[id] = p end
+    if not p.got[part] then p.got[part] = f[7] or ""; p.n = p.n + 1 end
+    if p.n < count then return end
+    pendingP[id] = nil
+    local g
+    if p.got[1] ~= "-" then
+        g = {}
+        for i = 1, count do for n, k in (p.got[i] or ""):gmatch("([^:,]+):(%d)") do g[n] = tonumber(k) end end
+    end
+    Presets()[key] = Presets()[key] or {}
+    Presets()[key][name] = { ts = ts, g = g, by = FT.Roster.Short(sender) }
+    FT.Fire("FT_ROSTER_SET")
+end)
+
 local pendingG = {}
 Comm.On("G", function(f, sender)
     if not FT.Officers.Is(sender) then return end
@@ -860,18 +986,21 @@ local function UpgradePct(who, id, slug)
         for _, s in ipairs(inv or { 5 }) do wears = wears or (g and g.slots and g.slots[s]) end
         return (SHash(who .. ":" .. id) % 56) - 10, wears
     end
-    local new = Advisor.StatScore(id, slug)
+    -- the sims' weights know what hit is worth below the cap; at the cap, more is worth nothing
+    local sim = Advisor.HasSim and Advisor.HasSim(slug)
+    local hit, mode = HitOf(who), nil
+    if sim and hit then mode = hit >= Advisor.HitCap(who) and "capped" or "under" end
+    local new = Advisor.StatScore(id, slug, mode)
     if not new then return nil end
     if not (g and inv) then return nil end
-    -- hit under the cap counts extra
-    if ItemHasHit(id) then
-        local hit = HitOf(who)
+    -- the guide weights: hit under the cap counts extra
+    if not sim and ItemHasHit(id) then
         if hit and hit < Advisor.HitCap(who) then new = new * 1.15 end
     end
     local cur, wears
     for _, s in ipairs(inv) do
         local have = g.slots and g.slots[s]
-        local sc = have and Advisor.StatScore(have, slug) or 0
+        local sc = have and Advisor.StatScore(have, slug, mode) or 0
         if cur == nil or sc < cur then cur, wears = sc, have end
     end
     if cur == nil then return nil end
@@ -879,139 +1008,364 @@ local function UpgradePct(who, id, slug)
     return math.floor(100 * (new - cur) / cur + 0.5), wears
 end
 
-local ROLE_ORDER = { tank = 1, phys = 2, caster = 3, healer = 4 }
+---------------------------------------------------------------------------
+-- The loot score (v1.4): no lines. Everyone in the raid who can use a purple gets six grades (Data/Extra4.lua,
+-- FT.Score, the same code the simulator runs); the highest score wins, two within 3 points roll off; regulars
+-- (75%+ of the last 8 raid nights) first. Here: the measured numbers that go in, from what the addon records.
+---------------------------------------------------------------------------
+local Score = FT.Score
+local F = {}
+FT.Factors = F
 
--- every candidate, the pick first: { who, place, role, up, score, reasons, excluded = words or nil }
--- the list also says .roll = { a, b } (a close call: they roll off) and .readable (the advisor read its stats)
+-- the best piece a raider has worn in a slot in the last 14 days (so wearing old gear doesn't pay)
+function Advisor.NoteSeen(who, g)
+    if not (FT.db and who and g and g.slots) then return end
+    FT.db.gearSeen = FT.db.gearSeen or {}
+    local seen = FT.db.gearSeen[who] or {}
+    FT.db.gearSeen[who] = seen
+    local now = time()
+    for slot, id in pairs(g.slots) do
+        local cur = seen[slot] or { list = {} }
+        seen[slot] = cur
+        local last = cur.list[#cur.list]
+        if last and last.id == id then last.t = now
+        else
+            cur.list[#cur.list + 1] = { id = id, t = now }
+            while #cur.list > 6 do table.remove(cur.list, 1) end
+        end
+    end
+end
+local function SeenIds(who, slot)
+    local out = {}
+    local s = FT.db and FT.db.gearSeen and FT.db.gearSeen[who] and FT.db.gearSeen[who][slot]
+    for _, x in ipairs(s and s.list or {}) do if time() - x.t < 14 * 86400 then out[#out + 1] = x.id end end
+    return out
+end
+
+-- the raid nights, oldest first: { day, t, kills, present = { name = kills there }, bench = { name = true } }
+local nightsCache, nightsFor
+function F.Nights()
+    local kills = FT.Loot.Kills()
+    if nightsCache and nightsFor == #kills then return nightsCache end
+    local byDay, days = {}, {}
+    for _, k in ipairs(kills) do
+        local day = date("%Y-%m-%d", k.time)
+        local n = byDay[day]
+        if not n then n = { day = day, kills = 0, present = {}, bench = {}, t = k.time }; byDay[day] = n; days[#days + 1] = n end
+        n.kills = n.kills + 1
+        for _, name in ipairs(k.names or {}) do n.present[name] = (n.present[name] or 0) + 1 end
+        for _, name in ipairs(k.bench or {}) do n.bench[name] = true end
+    end
+    table.sort(days, function(x, y) return x.day < y.day end)
+    nightsCache, nightsFor = days, #kills
+    return days
+end
+FT.On("FT_LOOT_CHANGED", function() nightsCache = nil end)
+-- a night counts if they were there for half its boss kills, or on the bench
+local function Came(n, who) return n.bench[who] or (n.present[who] or 0) * 2 >= math.max(1, n.kills) end
+
+-- attendance over the last 8 raid nights: attended, and the nights that count for them (since they first came)
+function F.Attendance(who)
+    local nights = F.Nights()
+    local first
+    for i, n in ipairs(nights) do if n.present[who] or n.bench[who] then first = i break end end
+    local att, k = 0, 0
+    for i = #nights, math.max(1, #nights - Score.ATT_WINDOW + 1), -1 do
+        if first and i >= first then
+            k = k + 1
+            if Came(nights[i], who) then att = att + 1 end
+        end
+    end
+    return att, k
+end
+
+-- the wait: raid nights attended since their last purple (a small win halves it, a pass resets it), up to 10
+function F.Wait(who)
+    local events = {}
+    for _, n in ipairs(F.Nights()) do if Came(n, who) then events[#events + 1] = { t = n.t, night = true } end end
+    for _, d in ipairs(FT.Loot.Drops()) do
+        if d.winner == who and FT.InLine(d.itemID, d.link) then events[#events + 1] = { t = (d.time or 0) + 1, win = true, up = d.winUp } end
+    end
+    for _, t in ipairs(FT.db and FT.db.passes and FT.db.passes[who] or {}) do events[#events + 1] = { t = t, pass = true } end
+    table.sort(events, function(x, y) return x.t < y.t end)
+    local wait = 0
+    for _, e in ipairs(events) do
+        if e.night then wait = wait + 1
+        elseif e.win then wait = Score.WaitAfterWin(wait, e.up)
+        elseif e.pass then wait = 0 end
+    end
+    return math.min(wait, Score.WAIT_CAP)
+end
+
+-- prep: share of boss pulls (ready checks, where no pulls were recorded) they were ready for, last 4 raid nights
+function F.Prep(who)
+    if not D.live then
+        local ok, n = FT.Memory.PrepRecord(who)
+        return n > 0 and ok / n or nil
+    end
+    local list = FT.db and FT.db.prepLog and FT.db.prepLog[who]
+    if not list or #list == 0 then return nil end
+    local ok, n = 0, 0
+    for i = #list, math.max(1, #list - 3), -1 do
+        local e = list[i]
+        if e.pulls and e.pulls > 0 then ok, n = ok + (e.okPulls or 0), n + e.pulls
+        else n = n + 1; if e.ok then ok = ok + 1 end end
+    end
+    return n > 0 and ok / n or nil
+end
+
+-- parses: where their average guild parse sits among the same role in similar gear (the middle = 50)
+local function ItemLevel(id)
+    local f = (C_Item and C_Item.GetDetailedItemLevelInfo) or GetDetailedItemLevelInfo
+    local ok, v = pcall(f or function() end, id)
+    if ok and tonumber(v) then return tonumber(v) end
+    local ok2, _, _, _, lvl = pcall((C_Item and C_Item.GetItemInfo) or GetItemInfo, id)
+    return ok2 and tonumber(lvl) or nil
+end
+local function GearLevel(who)
+    local g = Advisor.Gear(who)
+    if not (g and g.slots) then return nil end
+    local sum, n = 0, 0
+    for _, id in pairs(g.slots) do local l = ItemLevel(id); if l then sum = sum + l; n = n + 1 end end
+    return n > 0 and sum / n or nil
+end
+local function AvgParse(who)
+    local r = FT.Memory.Recent(who, 16)
+    if #r == 0 then return nil, 0 end
+    local sum = 0
+    for _, x in ipairs(r) do sum = sum + x.parse end
+    return sum / #r, #r
+end
+function F.Parse(who)
+    local role = R.RoleOf(who)
+    local mine, kills = AvgParse(who)
+    if not mine then return nil, 0 end
+    local myLvl = GearLevel(who)
+    local peers = {}
+    for n, p in pairs(D.players) do
+        if n ~= who and p.role == role then
+            local v, k = AvgParse(n)
+            if v and k >= 3 then peers[#peers + 1] = { v = v, lvl = GearLevel(n) } end
+        end
+    end
+    if #peers == 0 then return 50, kills end
+    local near = {}
+    if myLvl then for _, q in ipairs(peers) do if q.lvl and math.abs(q.lvl - myLvl) <= 5 then near[#near + 1] = q end end end
+    local group = #near >= 3 and near or peers
+    local below = 0
+    for _, q in ipairs(group) do if q.v < mine then below = below + 1 elseif q.v == mine then below = below + 0.5 end end
+    return 100 * below / #group, kills
+end
+
+-- their spec's BiS piece for a slot (wowtbc.gg, the first phase)
+local function BisId(slug, slotName)
+    local lists = FT.BiSData and FT.BiSData.lists[slug or ""]
+    local ph = lists and lists[FT.BiSData.phases[1]]
+    local g = ph and ph[slotName or ""]
+    return g and g[1] and g[1][1]
+end
+F.BisId = BisId
+
+-- MythicSim's pre-raid pick for this slot (rings and trinkets: either of the two)
+local PAIR = { ["finger 1"] = "finger 2", ["trinket 1"] = "trinket 2" }
+function F.SimPick(slug, slotName, id)
+    local b = FT.SimData and FT.SimData.bis and FT.SimData.bis[slug or ""]
+    if not (b and slotName and id) then return false end
+    return b[slotName] == id or (PAIR[slotName] ~= nil and b[PAIR[slotName]] == id)
+end
+
+local function SHash2(s)
+    local h = 5381
+    for i = 1, #s do h = (h * 33 + s:byte(i)) % 2147483647 end
+    return h
+end
+
+-- one candidate's measured numbers for an item (what FT.Score grades)
+function F.For(who, id)
+    local p = D.players[who] or {}
+    local c = { who = who, role = p.role, tank = p.role == "tank" }
+    local slotName, inv = Advisor.InvFor(id)
+    local g = Advisor.Gear(who)
+    c.hit, c.cap = g and g.hit, Advisor.HitCap(who)
+    if not D.live then
+        -- the sample raid and test mode: made-up numbers, steady, different for everyone
+        local h = SHash2(who .. ":" .. id)
+        c.up = (h % 56) - 10
+        for _, s in ipairs(inv or { 5 }) do c.wears = c.wears or (g and g.slots and g.slots[s]) end
+        c.bis = (h % 7) / 6
+        c.wait = p.last and math.min(10, math.floor(p.last[2] / 3.5 + 0.5)) or (6 + h % 5)
+        c.attended, c.nights = math.floor((p.att or 0) * 8 / math.max(1, D.raids or 8) + 0.5), 8
+        c.prep = F.Prep(who)
+        c.parse, c.kills = 20 + SHash2(who .. "parse") % 75, 12
+        return c
+    end
+    c.up, c.wears = UpgradePct(who, id, p.slug)
+    -- against the best piece worn or carried in 14 days, if that's better than what they wear now
+    if c.up and inv then
+        local new = Advisor.StatScore(id, p.slug)
+        local ids = {}
+        for _, s in ipairs(inv) do for _, x in ipairs(SeenIds(who, s)) do ids[#ids + 1] = x end end
+        for _, x in ipairs(g and g.bag or {}) do
+            local _, xinv = Advisor.InvFor(x)
+            if xinv and xinv[1] == inv[1] then ids[#ids + 1] = x end
+        end
+        local best, bestId
+        for _, x in ipairs(ids) do
+            local sc = Advisor.StatScore(x, p.slug)
+            if sc and (not best or sc > best) then best, bestId = sc, x end
+        end
+        local cur = c.wears and Advisor.StatScore(c.wears, p.slug)
+        if best and new and cur and best > cur and best > 0 then
+            c.up = math.floor(100 * (new - best) / best + 0.5)
+            c.wears = bestId
+        end
+    end
+    local bisId = BisId(p.slug, slotName)
+    if bisId and c.up ~= nil then
+        local new, bis = Advisor.StatScore(id, p.slug), Advisor.StatScore(bisId, p.slug)
+        local cur = c.wears and Advisor.StatScore(c.wears, p.slug) or 0
+        if new and bis then
+            if bisId == id or new >= bis then c.bis = 1
+            elseif bis > cur then c.bis = math.max(0, math.min(1, (new - cur) / (bis - cur))) end
+        end
+    end
+    -- MythicSim's pick for the slot counts as BiS too (either source)
+    if F.SimPick(p.slug, slotName, id) then c.bis, c.simPick = 1, true end
+    c.wait = F.Wait(who)
+    c.attended, c.nights = F.Attendance(who)
+    c.prep = F.Prep(who)
+    c.parse, c.kills = F.Parse(who)
+    return c
+end
+
+-- your standing: the four grades that are about you, not the item (waiting, parses, attendance, prep)
+F.MINE = { "wait", "att", "prep", "parse" }
+function F.Mine(who)
+    local p = D.players[who] or {}
+    local c = { who = who, tank = p.role == "tank" }
+    if not D.live then
+        local h = SHash2(who .. ":0")
+        c.wait = p.last and math.min(10, math.floor(p.last[2] / 3.5 + 0.5)) or (6 + h % 5)
+        c.attended, c.nights = math.floor((p.att or 0) * 8 / math.max(1, D.raids or 8) + 0.5), 8
+        c.prep = F.Prep(who)
+        c.parse, c.kills = 20 + SHash2(who .. "parse") % 75, 12
+    else
+        c.wait = F.Wait(who)
+        c.attended, c.nights = F.Attendance(who)
+        c.prep = F.Prep(who)
+        c.parse, c.kills = F.Parse(who)
+    end
+    local g = Score.Grades(c)
+    local w = Advisor.ScoreWeights()
+    local pts, total, max = {}, 0, 0
+    for _, k in ipairs(F.MINE) do
+        pts[k] = (g[k] or 0) * (w[k] or 0) / 10
+        total, max = total + pts[k], max + (w[k] or 0)
+    end
+    local denom = math.max(Score.ATT_MIN, math.min(Score.ATT_WINDOW, c.nights or Score.ATT_WINDOW))
+    return { total = math.floor(total + 0.5), max = max, grades = g, points = pts, c = c,
+        regular = (c.attended or 0) / denom >= ((w.regular or 75) / 100) }
+end
+
+-- purples won tonight (the last 6 hours)
+function F.WonTonight()
+    local out = {}
+    for _, d in ipairs(FT.Loot.Drops()) do
+        if time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) then out[d.winner] = true end
+    end
+    for _, e in ipairs(FT.Calls and FT.Calls.list or {}) do
+        if e.status == "called" and e.who and time() - (e.t or 0) < 6 * 3600 and not e.who:find("+", 1, true) and e.id ~= F.current then out[e.who] = true end
+    end
+    return out
+end
+-- someone who kept an item that went to someone else, and hasn't traded it yet
+function F.Owes(who)
+    local o = FT.db and FT.db.owes and FT.db.owes[who]
+    return o and time() - (o.t or 0) < 7 * 86400 and o or nil
+end
+
+local function Pool()
+    local seen, out = {}, {}
+    for _, list in pairs(D.lists or {}) do for _, n in ipairs(list) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end end
+    for n in pairs(D.players or {}) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
+    table.sort(out)
+    return out
+end
+
+-- the weights officers set (Settings, the advisor), else the spec's
+function Advisor.ScoreWeights()
+    local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
+    if type(w) == "table" and w.upgrade then return w end
+    return Score.WEIGHTS
+end
+
+-- every candidate, the pick first: { who, total, grades, points, up, wears, hit, cap, excluded = words or nil }
+-- the list also says .roll = { a, b }, .readable, .nobody, .tankRule
 function Advisor.Rank(id)
     Team.Sync()
+    F.current = id
     local roles = Advisor.RolesFor(id)
-    local lines = roles or { tank = true, phys = true, caster = true, healer = true }
-    local w = Advisor.Weights()
-    local total = math.max(1, D.raids or 1)
-    local inPlay, out, seen = {}, {}, {}
-    for role in pairs(lines) do
-        for place, who in ipairs(D.lists[role] or {}) do
-            if not seen[who] then
-                seen[who] = true
-                local p = D.players[who] or {}
-                local row = { who = who, place = place, role = role, reasons = {}, total = total, att = math.min(p.att or 0, total),
-                    lineSize = #(D.lists[role] or {}) }
-                local g = Advisor.Gear(who)
-                row.hit, row.cap = g and g.hit, Advisor.HitCap(who)
-                row.reasons[1] = string.format(L["#%d in the %s line"], place, D.roleName[role] or role)
-                local att = math.min(p.att or 0, total) / total
-                if not Here.Is(who) then row.excluded = L["not in this raid"]
-                elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then row.excluded = L["can't use it"]
-                elseif total >= 2 and att * 100 < (w.minAtt or 0) then row.excluded = string.format(L["under %d%% attendance"], w.minAtt)
-                elseif roles then
-                    row.up, row.wears = UpgradePct(who, id, p.slug)
-                    if row.up and row.up <= 0 then row.excluded = L["not an upgrade"] end
-                end
-                if row.up and row.up > 0 then table.insert(row.reasons, 1, FT.C("up", string.format(L["%d%% upgrade"], math.min(row.up, 999))))
-                elseif roles and not row.excluded then row.reasons[#row.reasons + 1] = FT.C("dim", L["gear not shared yet"]) end
-                if row.excluded then row.reasons = { FT.C("down", row.excluded), row.reasons[#row.reasons] } end
-                local days = p.last and p.last[2] or 99
-                row.wait = days
-                if row.excluded then out[#out + 1] = row else inPlay[#inPlay + 1] = row end
-            end
+    local tonight = F.WonTonight()
+    local cands = {}
+    for _, who in ipairs(Pool()) do
+        local p = D.players[who] or {}
+        local out
+        if not Here.Is(who) then out = L["not in this raid"]
+        elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then out = L["can't use it"]
+        elseif roles and p.role and not roles[p.role] then out = L["not for their spec"]
+        elseif F.Owes(who) then out = L["owes a trade"] end
+        local c
+        if out then c = { who = who, out = out }
+        else
+            c = F.For(who, id)
+            if not roles then c.unreadable = true end
+            if c.up and c.up <= 0 and not c.unreadable then c.out = L["not an upgrade"] end
+            c.wonTonight = tonight[who] or nil
         end
+        cands[#cands + 1] = c
     end
-    -- the front of the line: by place; the same place on two lines: tanks first, then whoever has waited longer
-    table.sort(inPlay, function(a, b)
-        if a.place ~= b.place then return a.place < b.place end
-        if ROLE_ORDER[a.role] ~= ROLE_ORDER[b.role] then return (ROLE_ORDER[a.role] or 9) < (ROLE_ORDER[b.role] or 9) end
-        return a.wait > b.wait
-    end)
-    local n = FT.FEATURES.inLine or 3
-    local window, rest = {}, {}
-    for i, r in ipairs(inPlay) do
-        if i <= n then window[#window + 1] = r else
-            r.excluded = string.format(L["not in the top %d in line"], n)
-            r.reasons = { FT.C("dim", r.excluded), r.reasons[#r.reasons] }
-            rest[#rest + 1] = r
-        end
-    end
-    -- the house rule: a spell item a tank in play gains from goes to the tank
-    local pool, rows0tank = window, false
+    -- the house rule: a spell item a tank gains from goes to the tanks first
+    local tankRule = false
     if roles and roles.tank and roles.caster and FT.Feature("tankFirst") then
-        local tanks = {}
-        for _, r in ipairs(window) do if r.role == "tank" and r.up and r.up > 0 then tanks[#tanks + 1] = r end end
-        if #tanks > 0 then pool = tanks; rows0tank = true end
+        local tank = false
+        for _, c in ipairs(cands) do if not c.out and c.tank then tank = true end end
+        if tank then
+            tankRule = true
+            for _, c in ipairs(cands) do if not c.out and not c.tank then c.out = L["tanks first on this item"] end end
+        end
     end
-    -- the biggest upgrade wins (gear not known: a small one); the order in line breaks a tie
-    local function Up(r) return r.up or 5 end
-    local ordered = {}
-    for _, r in ipairs(pool) do ordered[#ordered + 1] = r end
-    if roles then
-        table.sort(ordered, function(a, b)
-            if Up(a) ~= Up(b) then return Up(a) > Up(b) end
-            return a.place < b.place
-        end)
-    end
-    local inPool = {}
-    for _, r in ipairs(ordered) do inPool[r] = true end
-    for _, r in ipairs(window) do if not inPool[r] then ordered[#ordered + 1] = r end end
+    local w = Advisor.ScoreWeights()
+    Score.REGULAR = (w.regular or 75) / 100
+    local r = Score.Decide(cands, w)
+    F.current = nil
     local rows = {}
-    for i, r in ipairs(ordered) do r.score = Up(r); r.pos = i; rows[#rows + 1] = r end
-    for _, r in ipairs(rest) do r.score = 0; rows[#rows + 1] = r end
-    for _, r in ipairs(out) do r.score = -1; rows[#rows + 1] = r end
-    rows.readable = roles ~= nil
-    rows.front = inPlay[1] and inPlay[1].who
-    rows.tankRule = rows0tank
-    rows.lines = lines
-    -- a close call: the two biggest upgrades within a few points roll off
-    local a, b = ordered[1], ordered[2]
-    if roles and FT.Feature("rolloff") and a and b and a.up and b.up and inPool[b]
-        and math.abs(a.up - b.up) <= (FT.FEATURES.closeCall or 3) then
-        rows.roll = { a.who, b.who }
+    for _, c in ipairs(r.ranked) do
+        c.excluded = c.out
+        c.score = c.total or -1
+        c.reasons = c.out and { FT.C("down", c.out) } or { string.format(L["score %s"], tostring(c.total)) }
+        rows[#rows + 1] = c
     end
-    -- test mode's roll-off scene
-    if Advisor.testRoll and a and b then rows.roll = { a.who, b.who } end
-    if not roles and a then a.reasons[#a.reasons + 1] = FT.C("dim", L["can't read it: the front of the line"]) end
+    if Advisor.testRoll and rows[1] and rows[2] and not rows[2].excluded then r.roll = { rows[1].who, rows[2].who } end
+    rows.roll, rows.readable, rows.nobody, rows.tankRule, rows.front = r.roll, roles ~= nil, r.nobody, tankRule, r.pick
     return rows
 end
 
--- why: one sentence for the call, and every candidate in plain words (officers only; the loot window's Why)
---   { summary, rows = { { who, status, statusColor, line, detail = { bits } } } }
-function Advisor.Explain(id, rank)
-    rank = rank or Advisor.Rank(id)
-    local top = rank[1]
-    local n = FT.FEATURES.inLine or 3
-    local function Line(r) return string.format(L["#%d of %d, %s line"], r.place, r.lineSize or 0, D.roleName[r.role] or r.role) end
-    local summary
-    if not top or top.excluded then
-        summary = L["Nobody can use it, so it's a main spec roll. Why each one is out is below."]
-    elseif rank.roll then
-        local a, b = rank[1], rank[2]
-        summary = string.format(L["%s (+%d%%) and %s (+%d%%) gain almost the same, within %d points, so they roll off."],
-            a.who, a.up or 0, b.who, b.up or 0, FT.FEATURES.closeCall or 3)
-    elseif not rank.readable then
-        summary = string.format(L["It can't read this item's stats (a token or a special effect), so the front of the line gets it: %s, %s."], top.who, Line(top))
-    elseif rank.tankRule then
-        summary = string.format(L["A tank gains from this spell item, and tanks go first: %s (+%d%%)."], top.who, top.up or 0)
-    else
-        local second = rank[2] and not rank[2].excluded and rank[2] or nil
-        summary = string.format(L["%s gains the most (+%d%%) of the top %d in line."], top.who, top.up or 0, n)
-        if second then summary = summary .. " " .. string.format(L["Next: %s (+%d%%)."], second.who, second.up or 0) end
+-- the two biggest reasons a score is what it is, in a few words
+local WHY = {
+    upgrade = L["biggest upgrade"], bis = L["finishes their BiS"], wait = L["waited %d nights"],
+    parse = L["plays well for their gear"], att = L["comes every raid"], prep = L["comes prepared"],
+}
+function Advisor.Because(c)
+    if not (c and c.points) then return "" end
+    local keys = {}
+    for _, k in ipairs(Score.FACTORS) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return (c.points[a] or 0) > (c.points[b] or 0) end)
+    local out = {}
+    for i = 1, 2 do
+        local k = keys[i]
+        out[i] = k == "wait" and string.format(WHY.wait, c.wait or 0) or WHY[k]
     end
-    local rows = {}
-    for i, r in ipairs(rank) do
-        if i > 8 then break end
-        local status, color
-        if rank.roll and (r.who == rank.roll[1] or r.who == rank.roll[2]) then status, color = L["Roll-off"], "gold"
-        elseif i == 1 and not r.excluded then status, color = L["Gets it"], "up"
-        elseif r.excluded then status, color = string.format(L["Out: %s"], r.excluded), "dim"
-        else status, color = string.format(L["In play, #%d"], i), "muted" end
-        local d = {}
-        d[#d + 1] = r.up and (r.up > 0 and FT.C("up", string.format(L["+%d%% upgrade"], r.up)) or FT.C("down", string.format(L["%d%%: not an upgrade"], r.up))) or FT.C("dim", L["upgrade unknown"])
-        if r.wears then d[#d + 1] = L["wears"] .. " " .. FT.ItemText(r.wears) end
-        if r.hit then d[#d + 1] = FT.C(r.hit >= (r.cap or 8) and "up" or "gold", string.format(L["hit %d%% of %d%%"], r.hit, r.cap or 8)) end
-        d[#d + 1] = string.format(L["%d of %d raids"], r.att or 0, r.total or 0)
-        d[#d + 1] = (r.wait and r.wait < 99) and string.format(L["%d days since an item"], r.wait) or L["no item yet"]
-        rows[#rows + 1] = { who = r.who, status = status, color = color, line = Line(r), detail = d }
-    end
-    return { summary = summary, rows = rows }
+    return table.concat(out, ", ")
 end
 
 -- who it goes to, one line why, the ranking, and whether it's sure (not a roll-off)
@@ -1020,11 +1374,43 @@ function Advisor.Pick(id)
     local top = r[1]
     if not top or top.excluded then return nil, L["nobody can use it"], r, false end
     if r.roll then
-        return top.who, string.format(L["%s and %s are too close: they roll off"], r.roll[1], r.roll[2]), r, false
+        local b = r[2]
+        return top.who, string.format(L["%s %s and %s %s: too close, they roll off"], r.roll[1], tostring(top.total), r.roll[2], tostring(b and b.total or "")), r, false
     end
-    local why = {}
-    for i = 1, math.min(2, #top.reasons) do why[i] = top.reasons[i] end
-    return top.who, table.concat(why, "  ·  "), r, true
+    return top.who, string.format(L["%s %s: %s"], top.who, tostring(top.total), Advisor.Because(top)), r, true
+end
+
+-- the Why: one short line, then every candidate with their score and its six parts
+function Advisor.Explain(id, rank)
+    rank = rank or Advisor.Rank(id)
+    local top = rank[1]
+    local summary
+    if not top or top.excluded then summary = L["Nobody can use it: main spec roll."]
+    elseif rank.roll and rank[2] then
+        summary = string.format(L["%s %s and %s %s: too close, they roll off."], rank[1].who, tostring(rank[1].total), rank[2].who, tostring(rank[2].total))
+    else
+        summary = string.format(L["%s %s: %s."], top.who, tostring(top.total), Advisor.Because(top))
+        if rank.tankRule then summary = summary .. " " .. L["Tanks first on this item."] end
+    end
+    local rows = {}
+    for i, r in ipairs(rank) do
+        if i > 8 then break end
+        local status, color
+        if rank.roll and (r.who == rank.roll[1] or r.who == rank.roll[2]) then status, color = L["Roll-off"], "gold"
+        elseif i == 1 and not r.excluded then status, color = L["Gets it"], "up"
+        elseif r.excluded then status, color = string.format(L["Out: %s"], r.excluded), "dim"
+        else status, color = "#" .. i, "muted" end
+        local d = {}
+        if r.grades then
+            for _, k in ipairs(Score.FACTORS) do
+                local g = r.grades[k]
+                d[#d + 1] = string.format("%s %s", L[Score.NAMES[k]], (g == math.floor(g)) and tostring(math.floor(g)) or string.format("%.1f", g))
+            end
+        end
+        rows[#rows + 1] = { who = r.who, total = r.total, points = r.points, status = status, color = color,
+            line = r.total and string.format(L["score %s"], tostring(r.total)) or "", detail = d }
+    end
+    return { summary = summary, rows = rows }
 end
 
 -- the tank's call: a tank's spell-power item a caster could use too. { tank, caster } or nil

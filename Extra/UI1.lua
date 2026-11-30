@@ -10,12 +10,27 @@ local PAD, GAP = 14, 12
 -- inside Loot (How it works): the title sits under the tab's row of buttons
 
 local CARDS = {
+    { "GOLD", L["Purple items"], L["The addon scores everyone out of 100. Highest score gets it."] },
+    { "SILVER", L["Too close?"], L["Within 3 points: those two roll Need. Everyone else passes."] },
+    { nil, L["Everything else"], L["Main spec roll."] },
+}
+-- v1.3 and before: the lines
+local CARDS_LINES = {
     { "GOLD", L["Purple items"], L["Whoever near the front gains most gets it. Then they go to the back."] },
     { "SILVER", L["Too close?"], L["The two closest roll Need. Everyone else passes."] },
     { nil, L["Everything else"], L["Main spec roll."] },
 }
 
 local LINES = {
+    { L["The score"], "", "score" },
+    { L["Your points"], L["On Me. After each call you see why."] },
+    { L["Fair share"], L["One purple a night. Regulars first."] },
+    { L["Wrong winner?"], L["Trade it to who it was for."] },
+    { L["Pug raids"], L["Soft reserves (softres.it)."] },
+    { L["Officers"], L["Can change any call."] },
+    { L["What it sends"], L["Hidden messages only. Officers see your gear."] },
+}
+local LINES_OLD = {
     { L["Your spot"], L["On Me. When someone ahead wins, you move up."] },
     { L["Wrong winner?"], L["Trade it to who it was for."] },
     { L["Pug raids"], L["Soft reserves (softres.it)."] },
@@ -32,6 +47,7 @@ function P.Build(p)
     P.lead:SetPoint("RIGHT", -PAD, 0)
     P.lead:SetText(L["The addon decides. Officers can change it."])
 
+    if FT.Feature("lines") then CARDS, LINES = CARDS_LINES, LINES_OLD end
     -- the three kinds of item
     P.cards = {}
     for i, c in ipairs(CARDS) do
@@ -56,7 +72,7 @@ function P.Build(p)
         local label = UI.Title(P.box, 14, "accent")
         label:SetText(l[1])
         local text = UI.Text(P.box, 14, "text")
-        P.rows[i] = { label = label, text = text, words = l[2] }
+        P.rows[i] = { label = label, text = text, words = l[2], key = l[3] }
     end
     UI.OnSize(p, function() if P.shown then P.Layout() end end)
 end
@@ -79,6 +95,11 @@ function P.Layout()
     local lw = UI.Size(14) * 9
     local y = -16
     for _, r in ipairs(P.rows) do
+        if r.key == "score" then
+            -- the weights officers set, so the rule never goes stale
+            local w = FT.Advisor.ScoreWeights()
+            r.words = string.format(L["Upgrade %d, BiS %d, waiting %d, parses %d, attendance %d, prep %d."], w.upgrade or 0, w.bis or 0, w.wait or 0, w.parse or 0, w.att or 0, w.prep or 0)
+        end
         r.label:ClearAllPoints()
         r.label:SetPoint("TOPLEFT", P.box, "TOPLEFT", 18, y)
         r.label:SetWidth(lw)

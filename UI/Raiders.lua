@@ -192,6 +192,7 @@ end
 local VIEWS = { lists = true, roster = true, everyone = true, board = true }
 function P.Pick(v)
     view = VIEWS[v] and v or "lists"
+    if view == "lists" and not FT.Feature("lines") then view = "roster" end
     P.Show()
 end
 
@@ -244,6 +245,8 @@ local function Strip()
 end
 
 function P.Show()
+    if view == "lists" and not FT.Feature("lines") then view = "roster" end
+    P.seg:SetShown(FT.Feature("lines"))
     P.seg:SetValue(view)
     local lists = view == "lists"
     P.cols:SetShown(lists)

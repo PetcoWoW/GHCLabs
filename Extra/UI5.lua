@@ -127,16 +127,32 @@ local function Buttons(list, y)
     return win.btns[1]:GetHeight()
 end
 
--- one candidate in the Why list: their name and line, how it ended for them, and their numbers
+-- the six factors' colours, the same in every bar and the key
+local FCOL = { upgrade = { 0.30, 0.65, 0.95 }, bis = { 0.62, 0.45, 0.95 }, wait = { 0.95, 0.75, 0.25 },
+    parse = { 0.95, 0.45, 0.35 }, att = { 0.35, 0.80, 0.45 }, prep = { 0.40, 0.85, 0.85 } }
+local function Hex(c) return string.format("|cff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255) end
+
+-- one candidate in the Why list: name and score, how it ended for them, a bar of their six parts, the grades
 local function WhyRow(i)
     local r = win.whyRows[i]
     if r then return r end
-    r = {}
+    r = { segs = {} }
     r.name = UI.Text(win.whyBox, 13, "text")
     r.status = UI.Text(win.whyBox, 12, "muted", "RIGHT")
-    r.detail = UI.Text(win.whyBox, 12, "muted")
+    r.detail = UI.Text(win.whyBox, 11, "muted")
+    r.track = win.whyBox:CreateTexture(nil, "ARTWORK")
+    r.track:SetColorTexture(1, 1, 1, 0.06)
+    for k, c in pairs(FCOL) do
+        local t = win.whyBox:CreateTexture(nil, "OVERLAY")
+        t:SetColorTexture(c[1], c[2], c[3], 0.9)
+        r.segs[k] = t
+    end
     win.whyRows[i] = r
     return r
+end
+local function ShowRow(r, on)
+    for _, k in ipairs({ "name", "status", "detail", "track" }) do r[k]:SetShown(on) end
+    for _, t in pairs(r.segs) do t:SetShown(on) end
 end
 
 -- the Why list under the buttons; returns its height
@@ -149,24 +165,44 @@ local function DrawWhy(e, rank, y)
     box:Show()
     local w = W - 48
     local by = 10
-    by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. ex.summary, by, 12, w) + 8
-    local rowW = w
+    by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. ex.summary, by, 12, w) + 6
+    -- the key: which colour is which factor
+    win.whyKey = win.whyKey or UI.Text(box, 11, "muted")
+    local key = {}
+    for _, k in ipairs(FT.Score.FACTORS) do key[#key + 1] = Hex(FCOL[k]) .. "■|r " .. L[FT.Score.NAMES[k]] end
+    win.whyKey:Show()
+    by = by + Stack(win.whyKey, table.concat(key, "   "), by, 12, w) + 8
     for i, x in ipairs(ex.rows) do
         local r = WhyRow(i)
-        for _, fs in pairs(r) do fs:Show() end
+        ShowRow(r, true)
         r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 12, -by)
         r.status:ClearAllPoints(); r.status:SetPoint("TOPRIGHT", box, "TOPRIGHT", -12, -by)
-        r.status:SetWidth(math.floor(rowW * 0.42))
+        r.status:SetWidth(math.floor(w * 0.45))
         r.name:SetPoint("RIGHT", r.status, "LEFT", -8, 0)
-        UI.FitBits(r.name, Lab.Who(x.who) .. FT.C("muted", "  ·  " .. x.line))
+        UI.FitBits(r.name, Lab.Who(x.who) .. (x.total and FT.C("accent", "  " .. tostring(x.total)) or ""))
         UI.FitBits(r.status, FT.C(x.color, x.status))
         by = by + UI.Size(13) + 4
+        -- the bar: out of 100, split into the six parts
+        local barH = 6
+        r.track:ClearAllPoints(); r.track:SetPoint("TOPLEFT", 12, -by); r.track:SetSize(w, barH)
+        local xoff = 0
+        for _, k in ipairs(FT.Score.FACTORS) do
+            local t = r.segs[k]
+            local pts = x.points and x.points[k] or 0
+            local sw = math.floor(w * pts / 100 + 0.5)
+            t:ClearAllPoints()
+            if sw > 0 then t:SetPoint("TOPLEFT", 12 + xoff, -by); t:SetSize(sw, barH); t:Show() else t:Hide() end
+            xoff = xoff + sw
+        end
+        if not x.points then r.track:Hide() end
+        by = by + barH + 4
         r.detail:ClearAllPoints(); r.detail:SetPoint("TOPLEFT", 12, -by)
-        r.detail:SetWidth(rowW)
+        r.detail:SetWidth(w)
         UI.FitBits(r.detail, table.concat(x.detail, "  ·  "))
-        by = by + UI.Size(12) + 10
+        r.detail:SetShown(#x.detail > 0)
+        by = by + (#x.detail > 0 and (UI.Size(11) + 10) or 6)
     end
-    for i = #ex.rows + 1, #win.whyRows do for _, fs in pairs(win.whyRows[i]) do fs:Hide() end end
+    for i = #ex.rows + 1, #win.whyRows do ShowRow(win.whyRows[i], false) end
     box:SetHeight(by)
     return by
 end

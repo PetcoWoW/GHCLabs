@@ -68,11 +68,52 @@ Comm.On("V", function(f, sender)
     FT.Fire("FT_SHARED_CHANGED", "weights")
 end)
 
+-- the loot score's weights (v1.4): shared.scoreWeights = { ts, upgrade, bis, wait, parse, att, prep, regular }
+local SKEYS = { "upgrade", "bis", "wait", "parse", "att", "prep", "regular" }
+local function SendScoreWeights(channel, target)
+    local s = FT.db.shared.scoreWeights
+    if not (s and s.ts) then return end
+    local t = {}
+    for i, k in ipairs(SKEYS) do t[i] = tostring(s[k] or "") end
+    Comm.Send(table.concat({ "SW", tostring(s.ts), table.concat(t, ",") }, "\t"), channel, target)
+end
+function Advisor.SetScoreWeight(key, value)
+    if not FT.Officers.IsMe() then return false end
+    local cur = Advisor.ScoreWeights()
+    local w = {}
+    for _, k in ipairs(SKEYS) do w[k] = cur[k] end
+    w.regular = w.regular or 75
+    w[key] = math.max(0, math.min(key == "regular" and 100 or 60, math.floor(value + 0.5)))
+    local old = FT.db.shared.scoreWeights
+    w.ts = math.max(time(), (old and old.ts or 0) + 1)
+    FT.db.shared.scoreWeights = w
+    if w.ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = w.ts end
+    if not Advisor.scoreSoon then
+        Advisor.scoreSoon = true
+        C_Timer.After(2, function() Advisor.scoreSoon = false; SendScoreWeights("GUILD") end)
+    end
+    FT.Fire("FT_SHARED_CHANGED", "weights")
+    return true
+end
+Comm.On("SW", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local ts = tonumber(f[2])
+    local cur = FT.db.shared.scoreWeights
+    if not ts or (cur and cur.ts and cur.ts >= ts) then return end
+    local w, i = { ts = ts }, 0
+    for n in (f[3] or ""):gmatch("[^,]+") do i = i + 1; if SKEYS[i] then w[SKEYS[i]] = tonumber(n) end end
+    if not w.upgrade then return end
+    FT.db.shared.scoreWeights = w
+    FT.Fire("FT_SHARED_CHANGED", "weights")
+end)
+
 local catchMore = Team.CatchUpMore
 function Team.CatchUpMore(name, theirStamp)
     if catchMore then catchMore(name, theirStamp) end
     local s = FT.db.shared.weights
     if s and s.ts > theirStamp then SendWeights("WHISPER", name) end
+    local sw = FT.db.shared.scoreWeights
+    if sw and (sw.ts or 0) > theirStamp then SendScoreWeights("WHISPER", name) end
 end
 
 ---------------------------------------------------------------------------
@@ -99,10 +140,30 @@ local function Base(slug)
     return W.strength
 end
 
--- the guide weights, blended half and half with what the spec's own pre-raid BiS items carry (Extra/Logic8)
+-- MythicSim's stat weights for the spec (Data/Sims.lua): DPS specs as simmed; tanks half the sims' threat weights,
+-- half survival (the sims don't score staying alive); healers have none (they keep the guide weights below)
+local function SimWeights(slug)
+    local sim = FT.SimData and FT.SimData.weights and FT.SimData.weights[slug or ""]
+    if not sim then return nil end
+    local s = FT.PREP.specs[slug or ""]
+    local tank = false
+    for _, t in ipairs(s and s[1] or {}) do if t == "tanks" then tank = true end end
+    if not tank then return sim.dps, sim end
+    local w = {}
+    for k, v in pairs(sim.threat or sim.dps) do w[k] = v * 0.5 end
+    for k, v in pairs(W.tanks) do w[k] = (w[k] or 0) + v * 0.5 end
+    return w, sim
+end
+function Advisor.HasSim(slug) return SimWeights(slug) ~= nil end
+Advisor.SimWeights = SimWeights
+
+-- the guide weights, blended half and half with what the spec's own pre-raid BiS items carry (Extra/Logic8);
+-- a spec MythicSim has sims for uses those instead
 local blended, statCache = {}, {}
 local function Template(slug)
     if blended[slug or ""] then return blended[slug or ""] end
+    local sim = SimWeights(slug)
+    if sim then blended[slug or ""] = sim; return sim end
     local base = Base(slug)
     local learned = Advisor.Learned and Advisor.Learned(slug)
     if not learned then return base end
@@ -114,17 +175,25 @@ local function Template(slug)
 end
 function Advisor.ResetWeightsCache() blended = {}; statCache = {} end
 
-local function StatScore(id, slug)
+local HIT = { ITEM_MOD_HIT_RATING_SHORT = true, ITEM_MOD_HIT_MELEE_RATING_SHORT = true, ITEM_MOD_HIT_RANGED_RATING_SHORT = true, ITEM_MOD_HIT_SPELL_RATING_SHORT = true }
+-- hit: "capped" (at the cap: hit is worth nothing more), "under" (below it: hit is worth at least as much as crit,
+-- even where the sim build was already capped and read 0), nil (as the weights say)
+local function StatScore(id, slug, hit)
     if not id then return nil end
-    local key = id .. "|" .. (slug or "")
+    local key = id .. "|" .. (slug or "") .. "|" .. (hit or "")
     if statCache[key] ~= nil then return statCache[key] or nil end
     local f = (C_Item and C_Item.GetItemStats) or GetItemStats
     if not f then statCache[key] = false return nil end
     local ok, stats = pcall(f, "item:" .. id)
     if not ok or type(stats) ~= "table" then return nil end
     local w, score, any = Template(slug), 0, false
+    local hitW
+    if hit == "capped" then hitW = 0
+    elseif hit == "under" then hitW = math.max(w.ITEM_MOD_HIT_RATING_SHORT or 0, w.ITEM_MOD_CRIT_RATING_SHORT or 0) end
     for k, v in pairs(stats) do
-        if w[k] and type(v) == "number" then score, any = score + w[k] * v, true end
+        local wk = w[k]
+        if hitW and HIT[k] then wk = hitW end
+        if wk and type(v) == "number" then score, any = score + wk * v, true end
     end
     statCache[key] = any and score or false
     return any and score or nil
@@ -308,11 +377,109 @@ local function Finish(e, who, how, by)
             end
         end
     end
-    if e.practice or Team.IsLead("raid") then Auto.Say(Auto.DecisionText(e.id, e.link, who, how), e.practice) end
+    if e.practice or Team.IsLead("raid") then
+        Auto.Say(Auto.DecisionText(e.id, e.link, who, how), e.practice)
+        Calls.SendExplain(e)
+    end
     if FT.LootLog then FT.LootLog.Note(e) end
     Changed()
 end
 Calls.Finish = Finish
+
+---------------------------------------------------------------------------
+-- Why it wasn't you: after a call, each raider who was in the running gets their own result, privately: the
+-- winner's score, theirs, and what cost them most. Nobody sees anyone else's breakdown.
+--   "XB" id, winner (or "A+B"), winner's total, winner's points (6), my total or "", my points (6), my reason out
+---------------------------------------------------------------------------
+local Score = FT.Score
+local function Pts(p)
+    local t = {}
+    for i, k in ipairs(Score.FACTORS) do t[i] = string.format("%.1f", p and p[k] or 0) end
+    return table.concat(t, ",")
+end
+local function UnPts(s)
+    local p, i = {}, 0
+    for v in (s or ""):gmatch("[^,]+") do i = i + 1; p[Score.FACTORS[i]] = tonumber(v) end
+    return p
+end
+-- the words a raider reads: { line, chat }
+function Calls.ExplainText(x)
+    local me = D.me or UnitName("player")
+    local roll = Calls.RollOf(x.winner)
+    if x.out then
+        return { line = string.format(L["You were out: %s."], x.out), chat = string.format(L["GHC (only you see this): %s: you were out (%s)."], x.link or "", x.out) }
+    end
+    if roll then
+        for _, n in ipairs(roll) do
+            if n == me then
+                local other = roll[1] == me and roll[2] or roll[1]
+                return { line = string.format(L["Roll-off with %s: %s to your %s. Click Need."], other, tostring(x.winTotal), tostring(x.myTotal)),
+                    chat = string.format(L["GHC (only you see this): %s: a roll-off with %s, %s to your %s."], x.link or "", other, tostring(x.winTotal), tostring(x.myTotal)) }
+            end
+        end
+    end
+    if x.winner == me then
+        local keys = {}
+        for _, k in ipairs(Score.FACTORS) do keys[#keys + 1] = k end
+        table.sort(keys, function(a, b) return (x.myPoints[a] or 0) > (x.myPoints[b] or 0) end)
+        local why = L[Score.NAMES[keys[1]]] .. ", " .. L[Score.NAMES[keys[2]]]
+        return { line = string.format(L["You got it: score %s. Most from %s."], tostring(x.myTotal), why),
+            chat = string.format(L["GHC (only you see this): you got %s, score %s (most from %s)."], x.link or "", tostring(x.myTotal), why) }
+    end
+    local who = roll and table.concat(roll, " and ") or x.winner
+    local gapKey, gap
+    for _, k in ipairs(Score.FACTORS) do
+        local d = (x.winPoints[k] or 0) - (x.myPoints[k] or 0)
+        if not gap or d > gap then gapKey, gap = k, d end
+    end
+    local cost = gapKey and string.format(L["%s cost you the most (%.1f points)"], L[Score.NAMES[gapKey]], gap) or ""
+    return { line = string.format(L["%s got it, %s to your %s. %s."], who, tostring(x.winTotal), tostring(x.myTotal), cost),
+        chat = string.format(L["GHC (only you see this): %s went to %s, %s to your %s. %s."], x.link or "", who, tostring(x.winTotal), tostring(x.myTotal), cost) }
+end
+local function Store(x)
+    FT.db.explain = FT.db.explain or {}
+    x.t = time()
+    FT.db.explain[x.id] = x
+    local w = Calls.ExplainText(x)
+    FT.Print(FT.C("muted", w.chat))
+    FT.Fire("FT_EXPLAIN", x.id)
+end
+-- the out-reasons worth explaining (not "can't use it")
+local SAY_OUT = { [L["won a purple tonight"]] = true, [L["owes a trade"]] = true, [L["tanks first on this item"]] = true }
+function Calls.SendExplain(e)
+    local rank = e.rank
+    if not (rank and rank[1] and e.who) then return end
+    local win = rank[1]
+    if not Calls.RollOf(e.who) then for _, r in ipairs(rank) do if r.who == e.who then win = r end end end
+    local me = D.me or UnitName("player")
+    for _, r in ipairs(rank) do
+        local out = r.excluded
+        local regular = out and out:find("attendance", 1, true)
+        if (not out) or SAY_OUT[out] or regular then
+            local x = { id = e.id, link = e.link, winner = e.who, winTotal = win.total, winPoints = win.points or {},
+                myTotal = r.total, myPoints = r.points or {}, out = out }
+            if r.who == me or (FT.Test and FT.Test.on) or e.practice then
+                if r.who == me then Store(x) end
+            else
+                Comm.Send(table.concat({ "XB", tostring(e.id), e.who, tostring(win.total or ""), Pts(win.points), tostring(r.total or ""), Pts(r.points), out or "" }, "\t"), "WHISPER", r.who)
+            end
+        end
+    end
+end
+Comm.On("XB", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local id = tonumber(f[2])
+    if not id then return end
+    local link
+    local ok, _, lk = pcall((C_Item and C_Item.GetItemInfo) or GetItemInfo, id)
+    if ok then link = lk end
+    Store({ id = id, link = link, winner = f[3], winTotal = tonumber(f[4]), winPoints = UnPts(f[5]),
+        myTotal = tonumber(f[6]), myPoints = UnPts(f[7]), out = f[8] ~= "" and f[8] or nil })
+end)
+function Calls.MyExplain(id)
+    local x = FT.db and FT.db.explain and FT.db.explain[id]
+    if x and time() - (x.t or 0) < 3 * 3600 then return x, Calls.ExplainText(x) end
+end
 
 -- a starred item dropped; opts = { ends = when the roll ends, group = test group, close = (old, ignored) }
 function Calls.Open(id, link, practice, opts)

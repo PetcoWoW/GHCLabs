@@ -198,14 +198,36 @@ local function Settle(d)
             expect = best or dd.names[1]
         end
     end
+    -- the one it was meant for passed on it: their wait resets, and whoever won it keeps it
+    if expect and expect ~= d.winner then
+        for _, r in ipairs(d.rolls or {}) do
+            local n = r.name or r.playerName
+            if n and Short(n) == expect and tonumber(r.state) == 5 then
+                FT.db.passes = FT.db.passes or {}
+                FT.db.passes[expect] = FT.db.passes[expect] or {}
+                table.insert(FT.db.passes[expect], time())
+                d.passedBy = expect
+                expect = nil
+                break
+            end
+        end
+    end
     if expect and expect ~= d.winner then
         d.mistake = expect
+        -- until they trade it, they're out of every purple
+        if not practice and not d.test then
+            FT.db.owes = FT.db.owes or {}
+            FT.db.owes[d.winner] = { id = d.itemID, to = expect, t = time() }
+        end
         local text = string.format(L["GHC: %s went to %s, but it's %s's. %s, please trade it to %s: the game gives you two hours."],
             LinkOf(d.itemID, d.link), d.winner, expect, d.winner, expect)
         if practice then Auto.Say(text, true) elseif Team.IsLead("raid") then Auto.Say(text) end
         return
     end
     d.mistake = nil
+    -- how big an upgrade the winner got (a small win only halves their wait)
+    local call = FT.Calls and FT.Calls.Find(d.itemID)
+    for _, r in ipairs(call and call.rank or {}) do if r.who == d.winner and r.up then d.winUp = r.up end end
     local role = Team.RoleOf(d.winner) or (D.players[d.winner] and D.players[d.winner].role)
     if practice then
         if role then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(L["%s takes it and drops to the bottom of %s."], d.winner, D.roleName[role] or role)) end
@@ -250,6 +272,9 @@ local function Traded(from, itemID, to)
     for i = #all, math.max(1, #all - 60), -1 do
         local d = all[i]
         if d.itemID == itemID and d.winner == from and time() - (d.time or 0) < 3 * 3600 then
+            -- a trade settles what they owed
+            local o = FT.db.owes and FT.db.owes[from]
+            if o and o.id == itemID then FT.db.owes[from] = nil end
             d.winner, d.tradedFrom, d.settled = to, from, nil
             d.how = d.how or "trade"
             Loot.Changed(d)

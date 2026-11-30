@@ -268,7 +268,8 @@ function Memory.NotePrep(name, e)
     -- one a raid night is enough: a later check that night replaces an earlier one
     local last = list[#list]
     if last and e.t - last.t < 4 * 3600 then
-        if e.ok or not last.ok then list[#list] = e end
+        -- a ready check doesn't overwrite the pulls counted that night
+        if (e.ok or not last.ok) then e.pulls, e.okPulls = last.pulls, last.okPulls; list[#list] = e end
     else
         list[#list + 1] = e
     end
@@ -288,10 +289,33 @@ FT.On("READY_CHECK", function()
     end)
 end)
 
+-- at each boss pull: ready or not, counted per raid night (prep is checked at the pull, not just the ready check)
+function Memory.NotePull(name, ok, t)
+    local list = FT.db.prepLog[name] or {}
+    FT.db.prepLog[name] = list
+    local last = list[#list]
+    if not (last and t - last.t < 4 * 3600) then
+        last = { t = t, ok = ok, pulls = 0, okPulls = 0 }
+        list[#list + 1] = last
+        Cap(list, 60)
+    end
+    last.pulls = (last.pulls or 0) + 1
+    if ok then last.okPulls = (last.okPulls or 0) + 1 end
+    FT.Fire("FT_MEMORY_CHANGED", "prep", name)
+end
+FT.On("ENCOUNTER_START", function()
+    local _, kind = GetInstanceInfo()
+    if kind ~= "raid" then return end
+    local e = Memory.CheckMe()
+    Memory.NotePull(Me(), e.ok, e.t)
+    Comm.Send(table.concat({ "J", tostring(e.t), e.flask and "1" or "0", tostring(e.elixirs), e.food and "1" or "0", e.ok and "1" or "0", "P" }, "\t"), "RAID")
+end)
+
 local function OnPrep(f, sender)
     local who = FT.Roster.Short(sender)
     local t = tonumber(f[2])
     if not (who and t) or who == Me() then return end
+    if f[7] == "P" then Memory.NotePull(who, f[6] == "1", t) return end
     Memory.NotePrep(who, { t = t, flask = f[3] == "1", elixirs = tonumber(f[4]) or 0, food = f[5] == "1", ok = f[6] == "1" })
 end
 Comm.On("J", OnPrep)

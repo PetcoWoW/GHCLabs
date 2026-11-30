@@ -77,6 +77,10 @@ function RV.Build(p, top, editable)
     f.info = UI.Text(f, 12, "muted")
     f.info:SetPoint("TOPLEFT", f.raid, "BOTTOMLEFT", 2, -8)
     f.info:SetPoint("RIGHT", 0, 0)
+    -- the comp: tanks, healers, DPS and the raid's buffs (raid-wide in Forever)
+    f.buffs = UI.Text(f, 12, "text")
+    f.buffs:SetPoint("TOPLEFT", f.info, "BOTTOMLEFT", 0, -8)
+    f.buffs:SetPoint("RIGHT", 0, 0)
     if editable then
         f.suggest = UI.Button(f, L["Suggest groups"], nil, 26, "primary", function()
             R.SetAll(R.Suggest(), R.Key())
@@ -88,6 +92,34 @@ function RV.Build(p, top, editable)
         f.clear = UI.Button(f, L["Clear"], nil, 26, "default", function() R.Clear(R.Key()); f.selected = nil; RV.Show(f) end)
         f.clear:FitText(30)
         f.clear:SetPoint("RIGHT", f.suggest, "LEFT", -8, 0)
+        -- presets: save this roster by name, apply one later (shared with officers)
+        f.save = UI.Button(f, L["Save as preset"], nil, 24, "default", function()
+            if f.nameBox:IsShown() then
+                local name = f.nameBox:GetText()
+                if R.SavePreset(name, R.Key()) then FT.Print(string.format(L["preset saved: %s"], name)) end
+                f.nameBox:SetText(""); f.nameBox:Hide(); f.nameBox:ClearFocus()
+                RV.Show(f)
+            else
+                f.nameBox:Show(); f.nameBox:SetFocus()
+                f.save:SetLabel(L["Save"])
+            end
+        end)
+        f.save:FitText(24)
+        f.save:SetPoint("TOPRIGHT", f.suggest, "BOTTOMRIGHT", 0, -6)
+        f.nameBox = UI.Input(f, 160, 24, L["Preset name"], nil, function() f.save.onClick(f.save) end)
+        f.nameBox:SetPoint("RIGHT", f.save, "LEFT", -8, 0)
+        f.nameBox:Hide()
+        f.presets = UI.Dropdown(f, 170, {}, function(v)
+            local what, name = v:match("^(%a+):(.*)$")
+            if what == "apply" then
+                local gone = R.ApplyPreset(name, R.Key()) or {}
+                FT.Print(string.format(L["preset applied: %s"], name) .. (#gone > 0 and ("  " .. string.format(L["not around: %s"], table.concat(gone, ", "))) or ""))
+            elseif what == "del" then
+                R.DeletePreset(name, R.Key())
+            end
+            RV.Show(f)
+        end)
+        f.presets:SetPoint("RIGHT", f.save, "LEFT", -8, 0)
         -- the move bar: the chosen raider, where they go, and their raid role
         f.bar = UI.Panel(f, "bg2", "line")
         f.bar:SetPoint("BOTTOMLEFT", 0, 0)
@@ -136,7 +168,7 @@ function RV.Build(p, top, editable)
     local function Layout(w, h)
         local n = f.n or 3
         local cw = (w - GAP * (n - 1)) / n
-        local top = UI.RowH(56)
+        local top = UI.RowH(editable and 84 or 56)
         local bottom = editable and (UI.RowH(84) + GAP) or 0
         for i, c in ipairs(f.cols) do
             c:ClearAllPoints()
@@ -162,7 +194,7 @@ function RV.Show(f)
     if f.editable then
         local mode = FT.S.raidMode or "auto"
         line = has and L["Click a raider, then where they go. Everyone sees it."] or L["No roster yet: Suggest groups fills it in one click."]
-        if key == "ony" then line = L["Pug raid: GHCLabs tracks everything, no gold calls. Soft reserves on the Loot table."] end
+        if key == "ony" then line = L["Pug raid: no loot calls, soft reserves."] end
     else
         line = has and (FT.C("accent", L["You:"]) .. " " .. (R.MyLine(D.me, key) or "")) or L["The officers haven't made this roster yet."]
     end
@@ -179,13 +211,34 @@ function RV.Show(f)
         local leads = k > 0 and R.Leads(k, key) or {}
         UI.FitBits(c.mix, k == 0 and string.format(L["%d raiders"], #names)
             or (R.Mix(k, key) .. (#leads > 0 and ("  ·  " .. L["led by"] .. " " .. table.concat(leads, ", ")) or ("  ·  " .. FT.C("down", L["no officer"])))))
-        -- the raid buffs this group is missing (officers)
-        local miss = (k > 0 and f.editable and #names > 0) and R.Missing(names) or {}
-        UI.FitBits(c.miss, #miss > 0 and (L["Missing:"] .. " " .. table.concat(miss, "  ·  ")) or ((k > 0 and f.editable and #names > 0) and FT.C("up", L["Every raid buff covered"]) or ""))
+        c.miss:SetText("")
         c.list:SetItems(names, true)
         c.list:SetEmptyText(k == 0 and L["Nobody on the bench."] or L["Nobody here yet."])
     end
     for i = n + 1, #f.cols do f.cols[i]:Hide() end
+    -- the comp line (officers): counts, then each raid buff ticked or missing
+    if f.editable then
+        local t, h, d = R.Counts(key)
+        local bits = { string.format(L["%d tanks · %d healers · %d DPS"], t, h, d) }
+        for _, b in ipairs(R.RaidBuffs(key)) do
+            local label = b.need > 1 and string.format("%s %d/%d", b.label, math.min(b.have, b.need), b.need) or b.label
+            bits[#bits + 1] = FT.C(b.ok and "up" or "down", (b.ok and "+" or "-") .. " " .. label)
+        end
+        UI.FitBits(f.buffs, has and table.concat(bits, "  ·  ") or "")
+        -- the presets for this raid
+        local opts = {}
+        for _, n in ipairs(R.Presets(key)) do opts[#opts + 1] = { "apply:" .. n, string.format(L["Apply: %s"], n) } end
+        for _, n in ipairs(R.Presets(key)) do opts[#opts + 1] = { "del:" .. n, FT.C("dim", string.format(L["Delete: %s"], n)) } end
+        f.presets:SetOptions(opts)
+        f.presets.label:SetText(#opts > 0 and string.format(L["Presets (%d)"], #opts / 2) or L["No presets yet"])
+        f.presets:SetUsable(#opts > 0)
+        if not f.nameBox:IsShown() then f.save:SetLabel(L["Save as preset"]) end
+        f.save:SetShown(Lab.Officer() and has)
+        f.presets:SetShown(Lab.Officer())
+        f.info:SetPoint("RIGHT", f.presets, "LEFT", -8, 0)
+    else
+        f.buffs:SetText("")
+    end
     if f.editable then
         local sel = f.selected
         local where = sel and R.Where(sel, key)
@@ -224,7 +277,7 @@ function RO.Build(p)
 end
 function RO.Show()
     -- the resistance line before a raid that needs it (from everyone's prep)
-    local line = L["Who's in each group. Gold won in any group sends you to the bottom of the shared list."]
+    local line = L["Who's in each group, and what the raid brings. Everyone sees the groups."]
     local board, key = FT.Prep.Board()
     local st = key and FT.Prep.Settings(key)
     if st and st.target and st.school then

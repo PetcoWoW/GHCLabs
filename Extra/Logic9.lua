@@ -194,6 +194,8 @@ function LW.RaiderView(e)
     local id = e.id
     local kind = Lab.StarOf(id)
     local v = { kind = kind, classes = Classes.Of(id) }
+    local _, ex = Calls.MyExplain and Calls.MyExplain(id)
+    if ex then v.mine = FT.C("gold", ex.line) end
     if e.open then
         v.state = "open"
         v.line = FT.SoftRes.Line(id)
@@ -211,11 +213,11 @@ function LW.RaiderView(e)
         if v.roll then
             v.state = "roll-off"
             v.line = string.format(L["%s roll Need, everyone else passes."], table.concat(v.roll, " and "))
-            for _, n in ipairs(v.roll) do if n == D.me then v.mine = FT.C("up", L["You're in the roll-off: click Need."]) end end
+            for _, n in ipairs(v.roll) do if n == D.me then v.mine = v.mine or FT.C("up", L["You're in the roll-off: click Need."]) end end
         elseif v.who then
             v.state = "going"
             v.line = string.format(L["%s needs, everyone else passes."], v.who)
-            if v.who == D.me then v.mine = FT.C("up", L["It's yours: click Need."]) end
+            if v.who == D.me then v.mine = v.mine or FT.C("up", L["It's yours: click Need."]) end
         elseif call and call.status == "called" then
             v.state = "nobody"
             v.line = L["Nobody can use it: main spec roll."]
@@ -430,6 +432,13 @@ function Now.Rows()
         if r.owed > 0 and Loot.Week(r.last) < Loot.Week() and r.to then
             rows[#rows + 1] = { text = string.format(L["%s still has %d %s for %s."], FT.Name(r.who), r.owed, FT.ItemText(r.id), Mats.ToText(r.to)),
                 fix = { L["Mark it given"], function() Mats.MarkGiven(r.who, r.id) end } }
+        end
+    end
+    -- someone kept a purple that went to someone else: out of every purple until they trade it
+    for who, o in pairs(FT.db.owes or {}) do
+        if time() - (o.t or 0) < 7 * 86400 then
+            rows[#rows + 1] = { text = string.format(L["%s still has %s, which went to %s. They're out of every purple until they trade it."], FT.Name(who), FT.ItemText(o.id), FT.Name(o.to)),
+                fix = { L["Clear it"], function() FT.db.owes[who] = nil; FT.Fire("FT_LOOT_CHANGED") end } }
         end
     end
     if Now.Extra then Now.Extra(function(r) rows[#rows + 1] = { text = r.text, sub = r.sub, fix = r.btns and r.btns[1] and { r.btns[1][1], r.btns[1][2] } } end) end
