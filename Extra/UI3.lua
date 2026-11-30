@@ -128,14 +128,32 @@ function Profile.New(parent)
     c.prepAll = UI.Button(c.right, L["The full list"], nil, 22, "default", function() FT.Show("prep") end)
     c.prepAll:FitText(24)
     c.prepAll:SetPoint("LEFT", c.prepNote, "RIGHT", 10, 0)
+    c.prepNote2 = UI.Text(c.right, 12, "gold")
+    c.prepNote2:SetPoint("TOPLEFT", c.prepTitle, "BOTTOMLEFT", 0, -6)
+    c.prepNote2:SetPoint("RIGHT", c.right, "RIGHT")
+    -- your list: two columns of rows (icon, name, how many you have of how many you need)
     c.prep = {}
-    for i = 1, 12 do
-        local b = ItemButton(c.right, 30)
-        b:SetPoint("TOPLEFT", c.prepTitle, "BOTTOMLEFT", ((i - 1) % 6) * 52, -8 - math.floor((i - 1) / 6) * 46)
-        b.count = UI.Text(c.right, 11, "text", "LEFT")
-        b.count:SetPoint("LEFT", b, "RIGHT", 3, 0)
-        c.prep[i] = b
+    for i = 1, 10 do
+        local r = CreateFrame("Frame", nil, c.right)
+        r:SetHeight(UI.RowH(26))
+        r.btn = ItemButton(r, 22)
+        r.btn:SetPoint("LEFT")
+        r.count = UI.Text(r, 13, "text", "RIGHT")
+        r.count:SetPoint("RIGHT")
+        r.count:SetWidth(UI.Size(13) * 3.4)
+        r.name = UI.Text(r, 13, "text")
+        r.name:SetPoint("LEFT", r.btn, "RIGHT", 8, 0)
+        r.name:SetPoint("RIGHT", r.count, "LEFT", -6, 0)
+        c.prep[i] = r
     end
+    UI.OnSize(c.right, function(_, w)
+        local cw = (w - 16) / 2
+        for i, r in ipairs(c.prep) do
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", c.prepNote2, "BOTTOMLEFT", (i <= 5) and 0 or (cw + 16), -8 - ((i - 1) % 5) * (UI.RowH(26) + 2))
+            r:SetWidth(cw)
+        end
+    end)
     -- officers only
     c.gearTitle = UI.Title(c.right, 14, "accent")
     c.gearTitle:SetPoint("TOPLEFT", c.mats, "BOTTOMLEFT", 0, -16)
@@ -207,16 +225,33 @@ function Profile.Fill(c, who, extras)
     UI.FitBits(c.mats, #held > 0 and (FT.C("accent", L["Holding for the guild:"]) .. " " .. table.concat(held, "  ·  ")) or FT.C("dim", L["No raid mats to hand over."]))
     -- your raid prep (your own card)
     local own = who == Me() and not extras
-    for _, x in ipairs({ c.prepTitle, c.prepNote, c.prepAll }) do x:SetShown(own) end
+    for _, x in ipairs({ c.prepTitle, c.prepNote, c.prepAll, c.prepNote2 }) do x:SetShown(own) end
     local m = own and FT.Prep.Mine()
-    for i, b in ipairs(c.prep) do
-        local it = m and m.items[i]
-        b:SetItem(it and it.id or nil)
-        b.count:SetShown(it ~= nil)
-        if it then b.count:SetText(FT.C(it.have >= it.need and "up" or "down", math.min(it.have, 99) .. "/" .. it.need)) end
+    local ORDER = { protection = 1, flask = 2, elixir = 3, potion = 4, food = 5 }
+    local items = {}
+    for _, it in ipairs(m and m.items or {}) do items[#items + 1] = it end
+    table.sort(items, function(a, b) return (ORDER[a.kind] or 9) < (ORDER[b.kind] or 9) end)
+    for i, r in ipairs(c.prep) do
+        local it = own and items[i]
+        r:SetShown(it and true or false)
+        if it then
+            r.btn:SetItem(it.id)
+            UI.FitBits(r.name, FT.ItemText(it.id))
+            r.count:SetText(FT.C(it.have >= it.need and "up" or "down", math.min(it.have, 99) .. "/" .. it.need))
+        end
     end
     if own then
-        c.prepNote:SetText(m and m.key and (m.done >= m.total and FT.C("up", L["ready"]) or string.format(L["%d of %d ready"], m.done, m.total)) or FT.C("dim", L["no raid time set yet"]))
+        -- your hit against the cap (Forever: 8% melee and ranged, 17% spells), healers don't need it
+        local hitText = ""
+        local hit = FT.Advisor.MyHit and FT.Advisor.MyHit()
+        local myRole = FT.RaidRoster.RoleOf(who)
+        if hit and myRole ~= "healer" then
+            local cap = FT.Advisor.HitCap(who)
+            hitText = "  ·  " .. FT.C(hit >= cap and "up" or "gold", string.format(L["Hit %d%% of %d%%"], hit, cap))
+        end
+        c.prepNote:SetText((m and (m.done >= m.total and FT.C("up", L["all ready"]) or FT.C("gold", string.format(L["%d of %d ready"], m.done, m.total))) or "") .. hitText)
+        local key = FT.RaidRoster and FT.RaidRoster.NextKey()
+        UI.FitBits(c.prepNote2, (FT.PREP.notes and FT.PREP.notes[key or ""]) or L["Your list for the next raid, ticked off from your bags."])
     end
     -- gear and bags (officers)
     for _, x in ipairs({ c.gearTitle, c.gearNote, c.bagTitle, c.ask, c.bagNote }) do x:SetShown(extras and true or false) end
@@ -629,7 +664,11 @@ function AD.Show()
         local n = notes[i]
         t[#t + 1] = string.format(L["%s: it picked %s, you gave it to %s"], FT.ItemText(n.id), n.pick or "?", n.who or "?") .. (n.note and n.note ~= "" and FT.C("dim", "  (" .. n.note .. ")") or "")
     end
-    AD.notes:SetText(#t > 0 and (FT.C("muted", L["Your last changes:"]) .. "\n" .. table.concat(t, "\n")) or "")
+    local _, _, _, recent = FT.Calls.Scorecard()
+    local changed = 0
+    for _, x in ipairs(recent or {}) do if x then changed = changed + 1 end end
+    local tip = (#(recent or {}) >= 6 and changed >= 5) and (FT.C("gold", string.format(L["You changed the advisor's pick %d of the last %d times. Something it weighs may be off: try the sliders, or tell it why when you change a pick."], changed, #recent)) .. "\n\n") or ""
+    AD.notes:SetText(tip .. (#t > 0 and (FT.C("muted", L["Your last changes:"]) .. "\n" .. table.concat(t, "\n")) or ""))
 end
 
 ---------------------------------------------------------------------------

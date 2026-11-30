@@ -27,7 +27,7 @@ local Star = {}
 FT.StarIt = Star
 
 -- kind GOLD / SILVER / NONE; role and classes default to the suggestions
-function Star.Set(id, kind, role, classes)
+function Star.Set(id, kind, role, classes, specs)
     if not id then return false end
     if kind == "GOLD" then
         role = role or (FT.Week.Suggest(id) == "GOLD" and select(2, FT.Week.Suggest(id))) or Classes.SuggestRole(id)
@@ -41,7 +41,8 @@ function Star.Set(id, kind, role, classes)
         FT.Fire("FT_SHARED_CHANGED", "stars", id)
         return true
     end
-    if not Share.SetStar(id, kind, role, classes and Classes.Join(classes) or nil) then return false end
+    if specs == nil and kind == "GOLD" then specs = Classes.SuggestSpecs(id, classes) end
+    if not Share.SetStar(id, kind, role, classes and Classes.Join(classes) or nil, specs and table.concat(specs, ",") or nil) then return false end
     Team.Dirty()
     return true
 end
@@ -79,12 +80,15 @@ function LW.Add(id, link, opts)
     if not (id and LW.On()) then return end
     Team.Sync()
     local kind = Lab.StarOf(id)
-    if not kind and not (FT.Officers.IsMe() and Star.Undecided(id) and (Quality(id) or 0) >= 4) then return end
+    local open = FT.Modes and FT.Modes.Open() and not opts.core
+    if open then
+        if not (FT.SoftRes and FT.SoftRes.Any(id)) then return end
+    elseif not kind then return end
     for _, e in ipairs(LW.list) do
         if (opts.rollID and e.rollID == opts.rollID) then return end
     end
     local e = { id = id, link = link, t = time(), ends = opts.ends or (time() + 60), rollID = opts.rollID,
-        practice = opts.practice, test = opts.test, group = opts.group }
+        practice = opts.practice, test = opts.test, group = opts.group, open = open }
     LW.list[#LW.list + 1] = e
     LW.current = #LW.list
     Changed()
@@ -152,28 +156,25 @@ function FT.Practice.Drop(...)
     return d
 end
 
--- what officers see: { kind, call, pick, why, sure, waiting, left, held, who, next = { {who, score}, ... } }
+-- what officers see: { kind, pick, why, next = { rows }, waiting, left, who, how, by, tank, question }
 function LW.OfficerView(e)
     local kind, role = Lab.StarOf(e.id)
     local v = { kind = kind, role = role, classes = Classes.Of(e.id) }
     if kind ~= "GOLD" then return v end
     local call = Calls.Find(e.id)
-    v.call = call
-    local who, why, rank, sure = Advisor.Pick(e.id)
+    local who, why, rank = Advisor.Pick(e.id)
+    v.pick, v.why, v.rank = who, why, rank
     if call then
-        v.pick, v.sure = call.pick or who, call.sure
+        v.pick = call.pick or who
         v.why = call.why or why
+        v.rank = call.rank or rank
+        v.tank, v.question = call.tank, call.question
         v.waiting = call.status == "waiting"
-        v.held = call.held
         v.left = call.deadline and math.max(0, call.deadline - time()) or nil
-        v.who = call.status == "called" and call.who or nil
-    else
-        v.pick, v.why, v.sure = who, why, sure
-        local d = Auto.decided[e.id]
-        if d and time() - d.t < 3 * 3600 then v.who = d.who end
+        if call.status == "called" then v.who, v.how, v.by = call.who, call.how, call.by end
     end
     v.next = {}
-    for _, r in ipairs(rank or {}) do
+    for _, r in ipairs(v.rank or {}) do
         if #v.next >= 2 then break end
         if r.who ~= v.pick and not r.excluded then v.next[#v.next + 1] = r end
     end
@@ -186,56 +187,38 @@ local function Ord(n)
 end
 LW.Ord = Ord
 
--- what raiders see: { kind, state = "going" / "deciding" / "roll" / "nobody", who, line, mine }
+-- what raiders see: the officers are deciding, then who and who decided. Nothing about the advisor's reasons.
 function LW.RaiderView(e)
-    local id, me = e.id, D.me
+    local id = e.id
     local kind = Lab.StarOf(id)
     local v = { kind = kind, classes = Classes.Of(id) }
+    if e.open then
+        v.state = "open"
+        v.line = FT.SoftRes.Line(id)
+        return v
+    end
     if kind == "GOLD" then
         local call = Calls.Find(id)
         local d = Auto.decided[id]
-        if d and time() - d.t < 3 * 3600 then v.who = d.who end
-        if not v.who and call and call.status == "called" then v.who = call.who end
-        if not v.who and call and call.status == "waiting" then v.state = "deciding" end
-        if not v.who and not v.state then v.who = Auto.Expect(id) end
+        if d and time() - d.t < 3 * 3600 then v.who, v.how = d.who, d.how end
+        if not v.who and call and call.status == "called" then v.who, v.how = call.who, call.how end
         if v.who then
             v.state = "going"
-            v.line = string.format(L["%s needs, everyone else passes"], v.who)
-        elseif v.state == "deciding" then
-            v.line = L["The officers are making the call: give it a few seconds."]
-        else
+            v.line = string.format(L["%s needs, everyone else passes."], v.who)
+            if v.who == D.me then v.mine = FT.C("up", L["It's yours: click Need."]) end
+        elseif call and call.status == "called" then
             v.state = "nobody"
-            v.line = L["Nobody on its list can take it: main spec roll."]
-        end
-        -- your own line
-        if v.who == me then
-            v.mine = FT.C("up", L["It's yours: Need on it."])
-        elseif not Classes.Fits(me, id) then
-            v.mine = string.format(L["It's for %s this time."], Classes.Words(v.classes))
+            v.line = L["Nobody on its list can use it: main spec roll."]
         else
-            local _, _, rank = Advisor.Pick(id)
-            local pos, n = nil, 0
-            for _, r in ipairs(rank or {}) do
-                if not r.excluded then
-                    n = n + 1
-                    if r.who == me then
-                        pos = n
-                        local up = r.reasons and r.reasons[1]
-                        v.mine = string.format(L["You're %s in line"], Ord(n)) .. (up and ("  ·  " .. up) or "")
-                    end
-                elseif r.who == me then
-                    v.mine = string.format(L["Not for you this time: %s"], r.reasons[1] or "")
-                end
-            end
-            if not v.mine then v.mine = L["You're not in line for it."] end
+            v.state = "deciding"
+            v.line = L["Wait a moment before you roll."]
         end
     elseif kind == "SILVER" then
         v.state = "roll"
-        v.line = L["Silver: everyone who wants it rolls, main spec first."]
-        v.mine = Team.IsWanted(me, id) and L["You marked it: roll Need if it's main spec for you."] or L["Roll Need if it's main spec for you."]
+        v.line = L["Everyone who wants it rolls Need. Main spec first."]
     else
         v.state = "roll"
-        v.line = L["No star: main spec over off spec."]
+        v.line = L["Main spec Need, off spec Greed."]
     end
     return v
 end
@@ -417,140 +400,218 @@ function Mats.ToText(to)
 end
 
 ---------------------------------------------------------------------------
--- Now: what needs an officer. rows: { head } or { text, sub, id, kind, btns = { { label, fn, style } }, act }
+-- Fixes (v1.1): only what actually went wrong, for the line at the top of the Officer tab. Nothing wrong: nothing
+-- shows. rows: { text, sub, fix = { label, fn } }
 ---------------------------------------------------------------------------
 local Now = {}
 FT.Now = Now
 
-local function Undecided()
-    local out, seen = {}, {}
-    local all = Loot.AllDrops()
-    for i = #all, math.max(1, #all - 200), -1 do
-        local d = all[i]
-        local recent = time() - (d.time or 0) < 14 * 86400
-        local count = (not d.practice) or (FT.Test and FT.Test.on) or (d.practice and time() - (d.time or 0) < 8 * 3600)
-        if d.itemID and recent and count and not seen[d.itemID] and Star.Undecided(d.itemID) and not Mats.Is(d.itemID) and (Quality(d.itemID) or 0) >= 4 then
-            seen[d.itemID] = true
-            out[#out + 1] = d
-        end
-    end
-    return out
-end
-Now.Undecided = Undecided
-
 function Now.Rows()
-    local rows, acts = {}, 0
-    local function Head(t) rows[#rows + 1] = { head = t } end
-    local function Row(r) rows[#rows + 1] = r; if r.act then acts = acts + 1 end end
+    local rows = {}
     Team.Sync()
-    Head(L["Needs you"])
-    -- close calls
-    for i = #Calls.list, 1, -1 do
-        local e = Calls.list[i]
-        if e.status == "waiting" and time() - e.t < 3 * 3600 then
-            local left = e.deadline and math.max(0, e.deadline - time())
-            Row({ act = true, id = e.id, kind = e.kind, call = e,
-                text = FT.ItemText(e.id) .. "  " .. FT.C("muted", "->") .. "  " .. (e.pick and Lab.Who(e.pick) or "?"),
-                sub = (e.held and FT.C("gold", L["Held for you"]) or FT.C("gold", string.format(L["Close call  ·  %d s left"], left or 0)))
-                    .. (e.group and ("  ·  " .. string.format(L["Group %d"], e.group)) or "") .. (e.why and ("  ·  " .. e.why) or ""),
-                btns = {
-                    { L["Approve"], function() Calls.Approve(e.id, e.pick) end, "primary" },
-                    { L["Change"], function(self) FT.Pages.calls.PickMenu(self, e.id) end },
-                    not e.held and { L["Hold"], function() Calls.Hold(e.id) end } or nil,
-                } })
-        end
-    end
-    -- new items: star them in one click
-    for _, d in ipairs(Undecided()) do
-        local sk = FT.Week.Suggest(d.itemID)
-        local wanted = #FT.Week.Wanters(d.itemID)
-        Row({ act = true, id = d.itemID,
-            text = L["New item:"] .. " " .. FT.ItemText(d.itemID),
-            sub = L["Not starred yet"] .. (d.boss and ("  ·  " .. d.boss) or "") .. (wanted > 0 and ("  ·  " .. string.format(L["%d want it"], wanted)) or "")
-                .. (sk and ("  ·  " .. L["suggest"] .. " " .. Lab.StarWord(sk)) or ""),
-            btns = {
-                { L["Gold"], function() Star.Set(d.itemID, "GOLD") end, sk == "GOLD" and "primary" or nil },
-                { L["Silver"], function() Star.Set(d.itemID, "SILVER") end, sk == "SILVER" and "primary" or nil },
-                { L["None"], function() Star.Set(d.itemID, "NONE") end },
-            } })
-    end
-    -- raiders the addon put on a list
-    local names = {}
-    for name, p in pairs(FT.db.placed or {}) do
-        if not p.ok and time() - p.t < 14 * 86400 then names[#names + 1] = name end
-    end
-    table.sort(names)
-    for _, name in ipairs(names) do
-        local p = FT.db.placed[name]
-        Row({ act = true, who = name,
-            text = L["New raider:"] .. " " .. Lab.Who(name),
-            sub = string.format(L["Put at the bottom of %s"], D.roleName[p.role] or p.role or "?"),
-            btns = {
-                { L["OK"], function() p.ok = true; FT.Fire("FT_NOW_CHANGED") end, "primary" },
-                { L["Move"], function() p.ok = true; FT.OpenRaider(name) end },
-            } })
+    local inNeeds = false
+    for _, r in ipairs(FT.Week.Rows()) do
+        if r.head then inNeeds = r.head == L["Needs an officer"]
+        elseif inNeeds and r.fix then rows[#rows + 1] = { text = r.text, sub = r.sub, fix = r.fix } end
     end
     -- mats still not handed over from a past raid week
-    local owed = {}
     for _, r in ipairs(Mats.Rows()) do
-        if r.owed > 0 and Loot.Week(r.last) < Loot.Week() and r.to then owed[#owed + 1] = r end
-    end
-    for _, r in ipairs(owed) do
-        Row({ act = true, id = r.id,
-            text = string.format(L["%s still has %d %s"], Lab.Who(r.who), r.owed, FT.ItemText(r.id)),
-            sub = string.format(L["It goes to %s."], Mats.ToText(r.to)),
-            btns = { { L["Given"], function() Mats.MarkGiven(r.who, r.id) end } } })
-    end
-    -- the week's flags (a gold item on the wrong raider, a winner not at the bottom, a spec on another list)
-    local inNeeds, info = false, {}
-    for _, r in ipairs(FT.Week.Rows()) do
-        if r.head then
-            inNeeds = r.head == L["Needs an officer"]
-            if not inNeeds then info[#info + 1] = r end
-        elseif inNeeds then
-            if r.fix then
-                Row({ act = true, text = r.text, sub = r.sub, btns = { { r.fix[1], r.fix[2] } } })
-            end
-        else
-            info[#info + 1] = r
+        if r.owed > 0 and Loot.Week(r.last) < Loot.Week() and r.to then
+            rows[#rows + 1] = { text = string.format(L["%s still has %d %s for %s."], FT.Name(r.who), r.owed, FT.ItemText(r.id), Mats.ToText(r.to)),
+                fix = { L["Mark it given"], function() Mats.MarkGiven(r.who, r.id) end } }
         end
     end
-    if Now.Extra then Now.Extra(Row) end
-    if acts == 0 then Row({ text = FT.C("dim", L["Nothing needs you. The addon is handling it."]) }) end
-    -- tonight's calls
-    local called = {}
-    for i = #Calls.list, 1, -1 do
-        local e = Calls.list[i]
-        if e.status == "called" and time() - e.t < 8 * 3600 then called[#called + 1] = e end
+    if Now.Extra then Now.Extra(function(r) rows[#rows + 1] = { text = r.text, sub = r.sub, fix = r.btns and r.btns[1] and { r.btns[1][1], r.btns[1][2] } } end) end
+    return rows, #rows
+end
+function Now.Count() local _, n = Now.Rows() return n end
+Now.Undecided = function() return {} end
+
+---------------------------------------------------------------------------
+-- The loot log: every call (who, and whether it was the advisor's or the officers'), trade, list move and
+-- disenchant, kept on every copy. db.lootlog = { { t, kind, id, who, how, by, pick, why, group, practice } }
+---------------------------------------------------------------------------
+local Log = {}
+FT.LootLog = Log
+local function LogDB() FT.db.lootlog = FT.db.lootlog or {}; return FT.db.lootlog end
+function Log.Add(e)
+    local list = LogDB()
+    e.t = e.t or time()
+    list[#list + 1] = e
+    while #list > 500 do table.remove(list, 1) end
+    FT.Fire("FT_LOG_CHANGED")
+end
+-- a call is written once, when it's settled
+function Log.Note(c)
+    if not c or c.logged or c.kind ~= "GOLD" then return end
+    c.logged = true
+    local nextNames = {}
+    for _, r in ipairs(c.rank or {}) do
+        if #nextNames >= 3 then break end
+        if not r.excluded then nextNames[#nextNames + 1] = r.who .. " " .. r.score end
     end
-    if #called > 0 then
-        Head(L["Called tonight"])
-        for _, e in ipairs(called) do
-            local how = e.how == "officer" and L["by an officer"] or e.how == "auto" and L["by the advisor, after the wait"] or L["by the advisor"]
-            Row({ id = e.id, kind = e.kind, call = e,
-                text = FT.ItemText(e.id) .. "  " .. FT.C("muted", "->") .. "  " .. (e.who and Lab.Who(e.who) or FT.C("muted", L["main spec roll"])),
-                sub = (e.who and how or (e.kind == "SILVER" and L["Silver: main spec roll"] or L["Nobody it's an upgrade for"]))
-                    .. (e.group and ("  ·  " .. string.format(L["Group %d"], e.group)) or "") .. (e.practice and ("  ·  " .. L["practice"]) or ""),
-                btns = e.kind == "GOLD" and { { L["Change"], function(self) FT.Pages.calls.PickMenu(self, e.id) end } } or nil })
+    Log.Add({ kind = "call", id = c.id, who = c.who, how = c.how, by = c.by, pick = c.pick, why = c.why,
+        next = table.concat(nextNames, ", "), group = c.group, practice = c.practice or (FT.Test and FT.Test.on) or nil, note = c.note })
+end
+function Log.List() return LogDB() end
+
+-- the words of a log line (officers: who the advisor picked and why)
+function Log.Text(e, officer)
+    local item = e.id and FT.ItemText(e.id) or ""
+    if e.kind == "call" then
+        local t = e.who and (item .. "  ->  " .. FT.Name(e.who) .. FT.C("muted", "  (" .. (Calls.Words(e.how) or "") .. ")"))
+            or (item .. FT.C("muted", "  ->  " .. L["main spec roll"]))
+        local sub
+        if officer then
+            sub = (e.by and (L["by"] .. " " .. e.by) or L["by itself"]) .. (e.pick and e.pick ~= e.who and ("  ·  " .. string.format(L["the advisor had %s"], e.pick)) or "")
+                .. (e.next and e.next ~= "" and ("  ·  " .. e.next) or "") .. (e.note and e.note ~= "" and ("  ·  " .. e.note) or "")
         end
+        return t, sub
+    elseif e.kind == "trade" then
+        return item .. "  " .. string.format(L["traded from %s to %s"], FT.Name(e.from or "?"), FT.Name(e.who or "?")), nil
+    elseif e.kind == "move" then
+        return string.format(L["%s went to the bottom of %s"], FT.Name(e.who or "?"), D.roleName[e.role or ""] or "?"), nil
+    elseif e.kind == "disenchant" then
+        return item .. "  " .. string.format(L["everyone passed: %s disenchants it"], FT.Name(e.who or "?")), nil
     end
-    -- the week, for reading
-    for _, r in ipairs(info) do
-        if r.head then Head(r.head) else Row({ text = r.text, sub = r.sub, btns = r.fix and { { r.fix[1], r.fix[2] } } or nil }) end
-    end
-    return rows, acts
+    return item, nil
 end
 
--- how many things need an officer (the tab's number; cheap: no week rows)
-function Now.Count()
+-- trades and list moves go in the log too
+local traded2 = Auto.Traded
+function Auto.Traded(from, itemID, to)
+    local d = traded2(from, itemID, to)
+    if d then Log.Add({ kind = "trade", id = itemID, from = from, who = to }) end
+    return d
+end
+local bottom = Team.Bottom
+function Team.Bottom(name, role)
+    local ok = bottom(name, role)
+    if ok then Log.Add({ kind = "move", who = name, role = role }) end
+    return ok
+end
+
+-- everyone passed on a raid drop: the raid's enchanter disenchants it (the lead's copy says so once)
+FT.On("FT_LOOT_CHANGED", function(d)
+    if not (d and d.itemID and d.allPassed) or d.deSaid then return end
+    if (d.practice and not d.test) or (FT.Modes and FT.Modes.Open()) then return end
+    if (Quality(d.itemID) or 0) < 3 then return end
+    d.deSaid = true
+    local who = FT.RaidRoster.WhoIs("enchanter")
+    if not who then return end
+    Log.Add({ kind = "disenchant", id = d.itemID, who = who })
+    if Team.IsLead("raid") or d.test then
+        Auto.Say(string.format(L["GHC: %s: everyone passed. %s, please disenchant it."], d.link or FT.ItemText(d.itemID), who))
+    end
+end)
+
+---------------------------------------------------------------------------
+-- Soft reserves (Open mode, pug raids): an officer pastes softres.it's export; hard reserves are items the guild
+-- keeps (BoEs, floor items, some BiS), marked on the Loot table. Shared with the raid.
+---------------------------------------------------------------------------
+local SR = {}
+FT.SoftRes = SR
+local function SRDB() FT.db.softres = FT.db.softres or { list = {} }; return FT.db.softres end
+local function HRDB() FT.db.shared.hr = FT.db.shared.hr or {}; return FT.db.shared.hr end
+
+-- softres.it's CSV: a header with ItemId and Name (any order), or lines with an item id and a name
+function SR.Parse(text)
+    local list, idCol, nameCol = {}, nil, nil
     local n = 0
-    for _, e in ipairs(Calls.list) do if e.status == "waiting" and time() - e.t < 3 * 3600 then n = n + 1 end end
-    n = n + #Undecided()
-    for _, p in pairs(FT.db.placed or {}) do if not p.ok and time() - p.t < 14 * 86400 then n = n + 1 end end
-    return n
+    for line in (text or ""):gmatch("[^\r\n]+") do
+        local cells = {}
+        for c in (line .. ","):gmatch('"?([^,"]*)"?,') do cells[#cells + 1] = c:gsub("^%s+", ""):gsub("%s+$", "") end
+        if not idCol then
+            for i, c in ipairs(cells) do
+                local l = c:lower()
+                if l == "itemid" or l == "item id" then idCol = i end
+                if l == "name" or l == "player" or l == "character" then nameCol = i end
+            end
+            if idCol and nameCol then cells = nil end
+        end
+        if cells then
+            local id = idCol and tonumber(cells[idCol]) or nil
+            local name = nameCol and cells[nameCol] or nil
+            if not id then for _, c in ipairs(cells) do if not id and tonumber(c) and tonumber(c) > 1000 then id = tonumber(c) end end end
+            if not name then for _, c in ipairs(cells) do if not name and c:match("^%a[%a']+$") then name = c end end end
+            if id and name and name ~= "" then
+                list[id] = list[id] or {}
+                local dup = false
+                for _, x in ipairs(list[id]) do if x == name then dup = true end end
+                if not dup then table.insert(list[id], name); n = n + 1 end
+            end
+        end
+    end
+    return list, n
 end
 
-for _, ev in ipairs({ "FT_CALLS_CHANGED", "FT_SHARED_CHANGED", "FT_LOOT_CHANGED", "FT_PLACED", "FT_MATS_CHANGED" }) do
+function SR.Set(list)
+    local db = SRDB()
+    db.list, db.ts = list or {}, time()
+    -- the raid's copies get it too: Z ts id:name.name,...
+    local items = {}
+    for id, names in pairs(db.list) do items[#items + 1] = id .. ":" .. table.concat(names, ".") end
+    table.sort(items)
+    local cur, len, parts = {}, 0, {}
+    for _, v in ipairs(items) do
+        if len + #v > 170 and #cur > 0 then parts[#parts + 1] = cur; cur, len = {}, 0 end
+        cur[#cur + 1] = v; len = len + #v + 1
+    end
+    if #cur > 0 then parts[#parts + 1] = cur end
+    for i, part in ipairs(parts) do
+        Comm.Send(table.concat({ "Z", tostring(db.ts), tostring(i), tostring(#parts), table.concat(part, ",") }, "\t"), "RAID")
+    end
+    FT.Fire("FT_SOFTRES_CHANGED")
+end
+function SR.Clear() SR.Set({}) end
+local pendingZ
+Comm.On("Z", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local ts, part, count = tonumber(f[2]), tonumber(f[3]), tonumber(f[4])
+    if not (ts and part and count) then return end
+    if (SRDB().ts or 0) >= ts then return end
+    if not pendingZ or pendingZ.ts ~= ts then pendingZ = { ts = ts, got = {}, n = 0 } end
+    if not pendingZ.got[part] then pendingZ.got[part] = f[5] or ""; pendingZ.n = pendingZ.n + 1 end
+    if pendingZ.n < count then return end
+    local list = {}
+    for i = 1, count do
+        for id, names in (pendingZ.got[i] or ""):gmatch("(%d+):([^,]+)") do
+            list[tonumber(id)] = {}
+            for nm in names:gmatch("[^.]+") do table.insert(list[tonumber(id)], nm) end
+        end
+    end
+    SRDB().list, SRDB().ts = list, ts
+    pendingZ = nil
+    FT.Fire("FT_SOFTRES_CHANGED")
+end)
+
+function SR.Names(id) return SRDB().list[id] end
+function SR.Count() local n = 0 for _, v in pairs(SRDB().list) do n = n + #v end return n end
+function SR.Hard(id) return HRDB()[id] == true end
+function SR.SetHard(id, on)
+    if not FT.Officers.IsMe() then return false end
+    HRDB()[id] = on and true or nil
+    Comm.Send(table.concat({ "I", tostring(time()), tostring(id), on and "1" or "0" }, "\t"), "GUILD")
+    FT.Fire("FT_SOFTRES_CHANGED")
+    return true
+end
+Comm.On("I", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local id = tonumber(f[3])
+    if id then HRDB()[id] = (f[4] == "1") or nil; FT.Fire("FT_SOFTRES_CHANGED") end
+end)
+function SR.Any(id) return SR.Hard(id) or (SR.Names(id) ~= nil) end
+-- the raider's line for an Open-mode drop
+function SR.Line(id)
+    if SR.Hard(id) then return L["Hard reserve: the guild keeps this one. Please pass."] end
+    local names = SR.Names(id)
+    if names and #names > 0 then
+        return string.format(L["Soft-reserved by %s: only they roll."], table.concat(names, ", "))
+    end
+    return L["Free roll: main spec Need, off spec Greed."]
+end
+
+for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_LOOT_CHANGED", "FT_MATS_CHANGED" }) do
     FT.On(ev, function() FT.Fire("FT_NOW_CHANGED") end)
 end
 

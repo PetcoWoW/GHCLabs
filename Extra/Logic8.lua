@@ -76,7 +76,7 @@ function Classes.Icons(list, size)
 end
 
 -- which classes (and their specs' roles) list each item on their BiS lists
-local bis
+local bis, bisSpecs = nil, {}
 local function BiSIndex()
     if bis then return bis end
     bis = {}
@@ -90,6 +90,8 @@ local function BiSIndex()
                         bis[id] = bis[id] or {}
                         bis[id][class] = bis[id][class] or {}
                         if role then bis[id][class][role] = true end
+                        bisSpecs[id] = bisSpecs[id] or {}
+                        bisSpecs[id][slug] = true
                     end
                 end
             end
@@ -163,7 +165,37 @@ function Classes.Of(id)
     return Classes.Parse(Share.Classes(id))
 end
 
+-- the specs of some classes, in the BiS data's order: { { slug, class, name } }
+function Classes.SpecsOfClasses(list)
+    local want, out = {}, {}
+    for _, c in ipairs(Classes.Parse(list) or {}) do want[c] = true end
+    for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do if want[sp[2]] then out[#out + 1] = sp end end
+    return out
+end
+-- the specs the addon would tick: those whose pre-raid BiS lists name the item, else every spec of its classes
+function Classes.SuggestSpecs(id, classes)
+    BiSIndex()
+    local out, any = {}, false
+    for _, sp in ipairs(Classes.SpecsOfClasses(classes)) do
+        if bisSpecs[id] and bisSpecs[id][sp[1]] then out[#out + 1] = sp[1]; any = true end
+    end
+    if any then return out end
+    for _, sp in ipairs(Classes.SpecsOfClasses(classes)) do out[#out + 1] = sp[1] end
+    return out
+end
+function Classes.SpecsOf(id)
+    if not id or (not D.live and FT.Sample.items[id]) then return nil end
+    local s = Share.Specs(id)
+    if not s then return nil end
+    local out = {}
+    for x in s:gmatch("[^,]+") do out[x] = true end
+    return out
+end
+
 function Classes.Fits(who, id)
+    local specs = Classes.SpecsOf(id)
+    local p0 = D.players[who]
+    if specs and p0 and p0.slug and not specs[p0.slug] then return false end
     local list = Classes.Of(id)
     if not list then return true end
     local p = D.players[who]
@@ -256,28 +288,31 @@ function Team.AfterList(role, ts, by)
 end
 
 ---------------------------------------------------------------------------
--- The roster: shared.roster = { ts, by, size, g = { [name] = 1 | 2 | 0 (bench) } }
+-- Rosters, one per raid (v1.1): shared.rosters[raid] = { ts, by, g = { [name] = 1 | 2 | 0 (bench) } }.
+-- Barrow Deeps (10) has two groups; Hyjal Summit (20) and Onyxia (40, with pugs) one each.
 ---------------------------------------------------------------------------
 local R = {}
 FT.RaidRoster = R
 local SAMPLE_OFFICERS = { Brakk = true, Mendi = true }
-local sample
+local samples = {}
 
 function R.IsOfficer(name)
     if not D.live then return SAMPLE_OFFICERS[name] == true end
     return FT.Officers.Is(name)
 end
 
--- the raid's size: the next raid's (10, 20 or 40); the sample raid is a 10
-function R.Size()
-    if not D.live then return 10 end
-    local r = FT.db.shared.roster
-    local _, _, size = Share.NextRaid()
-    return tonumber(size) or (r and r.size) or 10
+-- the raid a page shows: picked on the page, else the next raid's, else Barrow Deeps
+function R.NextKey()
+    local _, raid = Share.NextRaid()
+    return (raid and Team.RaidKey(raid)) or "bd"
 end
-function R.Groups(size) return (size or R.Size()) <= 10 and 2 or 1 end
+function R.Key() return R.key or R.NextKey() end
+function R.Size(key)
+    local info = FT.Sample.raidInfo[key or R.Key()]
+    return info and info.size or 10
+end
+function R.Groups(key) return R.Size(key) <= 10 and 2 or 1 end
 
--- everyone the roster is made from: everyone on a list
 function R.Pool()
     local out, seen = {}, {}
     for _, role in ipairs(Team.ROLES) do
@@ -296,6 +331,35 @@ local function RoleOf(name)
 end
 R.RoleOf = RoleOf
 
+-- the raid-wide buffs a raider brings (Forever: one of each covers the whole raid; two shamans for both air totems)
+local function Brings(name)
+    local p = D.players[name] or {}
+    local c, slug = p.class, p.slug or ""
+    local out = {}
+    if c == "PALADIN" then out[#out + 1] = "kings" end
+    if c == "PRIEST" then out[#out + 1] = "fort" end
+    if c == "MAGE" then out[#out + 1] = "int" end
+    if c == "WARRIOR" then out[#out + 1] = "shout" end
+    if c == "DRUID" then out[#out + 1] = "wild" end
+    if c == "SHAMAN" then out[#out + 1] = "totems" end
+    if slug == "marksmanship-hunter" then out[#out + 1] = "trueshot" end
+    if slug == "balance-druid" then out[#out + 1] = "moonkin" end
+    if slug:find("feral") then out[#out + 1] = "pack" end
+    return out
+end
+R.BUFFS = { { "kings", L["Kings"] }, { "fort", L["Fortitude"] }, { "int", L["Arcane Brilliance"] }, { "wild", L["Gift of the Wild"] },
+    { "shout", L["Battle Shout"] }, { "totems", L["2 shamans"], 2 }, { "trueshot", L["Trueshot Aura"] },
+    { "moonkin", L["Moonkin Aura"] }, { "pack", L["Leader of the Pack"] } }
+
+-- the buffs a group is missing ("Moonkin Aura, Trueshot Aura")
+function R.Missing(members)
+    local have = {}
+    for _, n in ipairs(members) do for _, b in ipairs(Brings(n)) do have[b] = (have[b] or 0) + 1 end end
+    local out = {}
+    for _, b in ipairs(R.BUFFS) do if (have[b[1]] or 0) < (b[3] or 1) then out[#out + 1] = b[2] end end
+    return out
+end
+
 -- two raiders who need the same drops: same class and role most, same armour and role a little
 local function Clash(a, b)
     local pa, pb = D.players[a] or {}, D.players[b] or {}
@@ -305,10 +369,9 @@ local function Clash(a, b)
     return 0
 end
 
--- groups: { [name] = 1 | 2 | 0 }
-function R.Suggest(size)
-    size = size or R.Size()
-    local n = R.Groups(size)
+function R.Suggest(key)
+    key = key or R.Key()
+    local size, n = R.Size(key), R.Groups(key)
     local cap = n == 2 and 10 or size
     local needT = size <= 10 and 2 or (size <= 20 and 3 or 5)
     local needH = size <= 10 and 3 or (size <= 20 and 5 or 10)
@@ -316,36 +379,41 @@ function R.Suggest(size)
     local score = {}
     for _, name in ipairs(pool) do score[name] = FT.Memory.Standing(name).score end
     table.sort(pool, function(a, b) if score[a] ~= score[b] then return score[a] > score[b] end return a < b end)
-    local g, members, counts = {}, {}, {}
-    for k = 1, n do members[k] = {}; counts[k] = { tank = 0, healer = 0 } end
+    local g, members, counts, have = {}, {}, {}, {}
+    for k = 1, n do members[k] = {}; counts[k] = { tank = 0, healer = 0 }; have[k] = {} end
     local function Put(name, k)
         g[name] = k
         members[k][#members[k] + 1] = name
         local role = RoleOf(name)
         if role == "tank" or role == "healer" then counts[k][role] = counts[k][role] + 1 end
+        for _, b in ipairs(Brings(name)) do have[k][b] = (have[k][b] or 0) + 1 end
     end
     local function Room(k) return #members[k] < cap end
-    local function ClashIn(name, k)
+    local function Value(name, k)
         local c = 0
         for _, m in ipairs(members[k]) do c = c + Clash(name, m) end
-        return c
+        local v = c * 10 + #members[k]
+        -- a buff this group still lacks: put them here
+        for _, b in ipairs(Brings(name)) do
+            local need = (b == "totems") and 2 or 1
+            if (have[k][b] or 0) < need then v = v - 15 end
+        end
+        return v
     end
     local function Best(name, filter)
         local best, bestV
         for k = 1, n do
             if Room(k) and (not filter or filter(k)) then
-                local v = ClashIn(name, k) * 10 + #members[k]
+                local v = Value(name, k)
                 if not bestV or v < bestV then best, bestV = k, v end
             end
         end
         return best
     end
-    -- an officer in each group first
     local k = 1
     for _, name in ipairs(pool) do
         if not g[name] and R.IsOfficer(name) and k <= n then Put(name, k); k = k + 1 end
     end
-    -- then tanks and healers, spread evenly
     for _, role in ipairs({ "tank", "healer" }) do
         local need = role == "tank" and needT or needH
         for _, name in ipairs(pool) do
@@ -355,7 +423,6 @@ function R.Suggest(size)
             end
         end
     end
-    -- then damage, by standing, wherever they clash least with who's there
     for _, name in ipairs(pool) do
         local role = RoleOf(name)
         if not g[name] and role ~= "tank" and role ~= "healer" then
@@ -367,27 +434,28 @@ function R.Suggest(size)
     return g
 end
 
-local function SampleRoster()
-    if not sample then sample = { ts = 0, size = 10, g = R.Suggest(10), sample = true } end
-    return sample
-end
-function R.ResetSample() sample = nil end
-
--- the roster in the view: live (shared) or the sample raid's
-function R.Get()
-    if not D.live then return SampleRoster() end
-    return FT.db.shared.roster
+local function Rosters()
+    FT.db.shared.rosters = FT.db.shared.rosters or {}
+    return FT.db.shared.rosters
 end
 
--- where a raider is: 1, 2, 0 (bench), or nil (no roster, or not on it)
-function R.Where(name)
-    local r = R.Get()
+function R.Get(key)
+    key = key or R.Key()
+    if not D.live then
+        if not samples[key] then samples[key] = { ts = 0, g = R.Suggest(key), sample = true } end
+        return samples[key]
+    end
+    return Rosters()[key]
+end
+function R.ResetSample() samples = {} end
+
+function R.Where(name, key)
+    local r = R.Get(key)
     return r and r.g and r.g[name]
 end
 
--- the names in a group (0 = bench), by role then name
-function R.Members(k)
-    local r = R.Get()
+function R.Members(k, key)
+    local r = R.Get(key)
     local out = {}
     for name, x in pairs(r and r.g or {}) do if x == k then out[#out + 1] = name end end
     local rank = { tank = 1, healer = 2, phys = 3, caster = 4 }
@@ -399,28 +467,25 @@ function R.Members(k)
     return out
 end
 
--- "2 tanks · 3 healers · 5 damage"
-function R.Mix(k)
+function R.Mix(k, key)
     local t, h, d = 0, 0, 0
-    for _, n in ipairs(R.Members(k)) do
+    for _, n in ipairs(R.Members(k, key)) do
         local role = RoleOf(n)
         if role == "tank" then t = t + 1 elseif role == "healer" then h = h + 1 else d = d + 1 end
     end
     return string.format(L["%d tanks · %d healers · %d damage"], t, h, d)
 end
 
--- the officers in a group
-function R.Leads(k)
+function R.Leads(k, key)
     local out = {}
-    for _, n in ipairs(R.Members(k)) do if R.IsOfficer(n) then out[#out + 1] = n end end
+    for _, n in ipairs(R.Members(k, key)) do if R.IsOfficer(n) then out[#out + 1] = n end end
     return out
 end
 
--- sending: G ts size part count name:k,name:k (in parts)
 local function Parts(items)
     local parts, cur, len = {}, {}, 0
     for _, v in ipairs(items) do
-        if len + #v + 1 > 180 and #cur > 0 then parts[#parts + 1] = cur; cur, len = {}, 0 end
+        if len + #v + 1 > 170 and #cur > 0 then parts[#parts + 1] = cur; cur, len = {}, 0 end
         cur[#cur + 1] = v
         len = len + #v + 1
     end
@@ -428,94 +493,346 @@ local function Parts(items)
     return parts
 end
 
-local function SendRoster(channel, target)
-    local r = FT.db.shared.roster
+-- G ts size part count raid name:k,name:k
+local function SendRoster(key, channel, target)
+    local r = Rosters()[key]
     if not r then return end
     local items = {}
     for name, k in pairs(r.g or {}) do items[#items + 1] = name .. ":" .. k end
     table.sort(items)
     local parts = Parts(items)
     for i, part in ipairs(parts) do
-        Comm.Send(table.concat({ "G", tostring(r.ts), tostring(r.size or 10), tostring(i), tostring(#parts), table.concat(part, ",") }, "\t"), channel, target)
+        Comm.Send(table.concat({ "G", tostring(r.ts), tostring(R.Size(key)), tostring(i), tostring(#parts), key, table.concat(part, ",") }, "\t"), channel, target)
     end
 end
 
-local sendSoon
-local function Save(g, size)
+local sendSoon = {}
+local function Save(g, key)
+    key = key or R.Key()
     if not D.live then
-        local s = SampleRoster()
-        s.g, s.size = g, size or s.size
+        local s = R.Get(key)
+        s.g = g
         FT.Fire("FT_ROSTER_SET")
         return true
     end
     if not FT.Officers.IsMe() then return false end
-    local cur = FT.db.shared.roster
+    local cur = Rosters()[key]
     local ts = math.max(time(), (cur and cur.ts or 0) + 1)
-    FT.db.shared.roster = { ts = ts, by = Me(), size = size or R.Size(), g = g }
+    Rosters()[key] = { ts = ts, by = Me(), g = g }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
-    if not sendSoon then
-        sendSoon = true
-        C_Timer.After(2, function() sendSoon = false; SendRoster("GUILD") end)
+    if not sendSoon[key] then
+        sendSoon[key] = true
+        C_Timer.After(2, function() sendSoon[key] = nil; SendRoster(key, "GUILD") end)
     end
     FT.Fire("FT_ROSTER_SET")
     return true
 end
 
--- an officer puts one raider somewhere (k = 1, 2 or 0; nil takes them off the roster)
-function R.Set(name, k)
-    local r = R.Get()
+function R.Set(name, k, key)
+    local r = R.Get(key)
     local g = {}
     for n, x in pairs(r and r.g or {}) do g[n] = x end
     g[name] = k
-    return Save(g, r and r.size)
+    return Save(g, key)
 end
-function R.SetAll(g, size) return Save(g, size) end
-function R.Clear() return Save({}, R.Size()) end
+function R.SetAll(g, key) return Save(g, key) end
+function R.Clear(key) return Save({}, key) end
 
 local pendingG = {}
 Comm.On("G", function(f, sender)
     if not FT.Officers.Is(sender) then return end
-    local ts, size, part, count = tonumber(f[2]), tonumber(f[3]), tonumber(f[4]), tonumber(f[5])
+    local ts, part, count = tonumber(f[2]), tonumber(f[4]), tonumber(f[5])
     if not (ts and part and count) then return end
-    local cur = FT.db.shared.roster
+    -- v1.0 sent no raid: its names sit where the raid is now
+    local key, list = f[6], f[7]
+    if key and key:find(":") then key, list = "bd", f[6] end
+    key = key or "bd"
+    local cur = Rosters()[key]
     if cur and cur.ts >= ts then return end
-    local p = pendingG
-    if p.ts ~= ts then pendingG = { ts = ts, got = {}, n = 0 }; p = pendingG end
-    if not p.got[part] then
-        p.got[part] = f[6] or ""
-        p.n = p.n + 1
-    end
+    local p = pendingG[key]
+    if not p or p.ts ~= ts then p = { ts = ts, got = {}, n = 0 }; pendingG[key] = p end
+    if not p.got[part] then p.got[part] = list or ""; p.n = p.n + 1 end
     if p.n < count then return end
     local g = {}
-    for i = 1, count do
-        for name, k in (p.got[i] or ""):gmatch("([^:,]+):(%d)") do g[name] = tonumber(k) end
-    end
-    pendingG = {}
-    FT.db.shared.roster = { ts = ts, by = FT.Roster.Short(sender), size = size or 10, g = g }
+    for i = 1, count do for name, k in (p.got[i] or ""):gmatch("([^:,]+):(%d)") do g[name] = tonumber(k) end end
+    pendingG[key] = nil
+    Rosters()[key] = { ts = ts, by = FT.Roster.Short(sender), g = g }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
+    FT.Fire("FT_ROSTER_SET")
+end)
+
+-- raid roles officers hand out: enchanter, skinner, gatherer, crafter. shared.roles[name] = { ts, r = "a,b" }
+R.ROLES = { { "enchanter", L["Enchanter"] }, { "skinner", L["Skinner"] }, { "gatherer", L["Gatherer"] }, { "crafter", L["Crafter"] } }
+local sampleRoles = { Hexxa = { enchanter = true }, Gutsnare = { skinner = true }, Bloomz = { gatherer = true }, Brakk = { crafter = true } }
+local function RolesDB() FT.db.shared.roles = FT.db.shared.roles or {}; return FT.db.shared.roles end
+function R.Roles(name)
+    if not D.live then return sampleRoles[name] or {} end
+    local e = RolesDB()[name]
+    local out = {}
+    for r in tostring(e and e.r or ""):gmatch("[^,]+") do out[r] = true end
+    return out
+end
+function R.RoleWords(name)
+    local t = {}
+    for _, r in ipairs(R.ROLES) do if R.Roles(name)[r[1]] then t[#t + 1] = r[2] end end
+    return table.concat(t, ", ")
+end
+-- who has a role (the first one: the raid's enchanter)
+function R.WhoIs(role)
+    for _, n in ipairs(R.Pool()) do if R.Roles(n)[role] and FT.Here.Is(n) then return n end end
+    for _, n in ipairs(R.Pool()) do if R.Roles(n)[role] then return n end end
+end
+function R.SetRole(name, role, on)
+    if not D.live then
+        sampleRoles[name] = sampleRoles[name] or {}
+        sampleRoles[name][role] = on or nil
+        FT.Fire("FT_ROSTER_SET")
+        return true
+    end
+    if not FT.Officers.IsMe() then return false end
+    local cur = R.Roles(name)
+    cur[role] = on or nil
+    local t = {}
+    for r in pairs(cur) do t[#t + 1] = r end
+    table.sort(t)
+    local old = RolesDB()[name]
+    local ts = math.max(time(), (old and old.ts or 0) + 1)
+    RolesDB()[name] = { ts = ts, r = table.concat(t, ",") }
+    if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
+    Comm.Send(table.concat({ "E", tostring(ts), name, RolesDB()[name].r }, "\t"), "GUILD")
+    FT.Fire("FT_ROSTER_SET")
+    return true
+end
+Comm.On("E", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local ts, name = tonumber(f[2]), f[3]
+    if not (ts and name) then return end
+    local cur = RolesDB()[name]
+    if cur and cur.ts >= ts then return end
+    RolesDB()[name] = { ts = ts, r = f[4] or "" }
     FT.Fire("FT_ROSTER_SET")
 end)
 
 local catchMore = Team.CatchUpMore
 function Team.CatchUpMore(name, theirStamp)
     if catchMore then catchMore(name, theirStamp) end
-    local r = FT.db.shared.roster
-    if r and r.ts > theirStamp then SendRoster("WHISPER", name) end
+    for key, r in pairs(Rosters()) do if r.ts > theirStamp then SendRoster(key, "WHISPER", name) end end
+    for n, e in pairs(RolesDB()) do if e.ts > theirStamp then Comm.Send(table.concat({ "E", tostring(e.ts), n, e.r }, "\t"), "WHISPER", name) end end
 end
 
--- your line for Home: "Group 2 · with Sarge", "On the bench", "Not on the roster yet" (nil: there's no roster)
-function R.MyLine(name)
-    name = name or D.me
-    local r = R.Get()
+-- your line for Home: "Group 2 · with Sarge", "On the bench", "Not on the roster yet" (nil: no roster)
+function R.MyLine(name, key)
+    name, key = name or D.me, key or R.NextKey()
+    local r = R.Get(key)
     if not (r and r.g and next(r.g)) then return nil end
     local k = r.g[name]
     if k == nil then return L["Not on the roster yet"] end
     if k == 0 then return L["On the bench this time"] end
     local leads = {}
-    for _, n in ipairs(R.Leads(k)) do if n ~= name then leads[#leads + 1] = n end end
-    local where = R.Groups(r.size) == 2 and string.format(L["Group %d"], k) or L["On the roster"]
+    for _, n in ipairs(R.Leads(k, key)) do if n ~= name then leads[#leads + 1] = n end end
+    local where = R.Groups(key) == 2 and string.format(L["Group %d"], k) or L["In the raid"]
     return where .. (#leads > 0 and ("  ·  " .. string.format(L["with %s"], table.concat(leads, ", "))) or "")
 end
 
 FT.On("FT_ROSTER_SET", function() Team.Dirty() end)
-FT.On("FT_VIEW_CHANGED", function() if D.live then sample = nil end end)
+FT.On("FT_VIEW_CHANGED", function() if D.live then samples = {} end end)
+
+---------------------------------------------------------------------------
+-- Raid modes: Core (the star system) or Open (pug raids: track everything, no loot calls, soft reserves instead).
+-- Open by itself when someone outside the guild is in the raid; officers can force either on the Officer tab.
+---------------------------------------------------------------------------
+local Modes = {}
+FT.Modes = Modes
+local cacheOpen, openAt, told = nil, 0, false
+function Modes.Open()
+    if FT.Test and FT.Test.on then return Modes.testOpen == true end
+    local force = FT.S and FT.S.raidMode
+    if force == "core" then return false end
+    if force == "open" then return true end
+    if not (IsInRaid and IsInRaid()) then return false end
+    if GetTime() - openAt < 5 and cacheOpen ~= nil then return cacheOpen end
+    openAt = GetTime()
+    cacheOpen = false
+    for _, n in ipairs(FT.Loot.GroupNames()) do
+        if not FT.Officers.InGuild(n) then cacheOpen = true break end
+    end
+    if cacheOpen and not told and FT.Officers.IsMe() then
+        told = true
+        FT.Print(L["players from outside the guild are in this raid: GHCLabs is in Open mode (tracking only, soft reserves, no gold calls)."])
+    end
+    return cacheOpen
+end
+FT.On("GROUP_ROSTER_UPDATE", function() openAt = 0 end)
+---------------------------------------------------------------------------
+-- The advisor's brain (v1.1): the list's rotation first, then the layers.
+--   Only the top 3 eligible raiders on the list are in line (nobody jumps from #8); the higher one starts ahead.
+--   Inside those three: how big an upgrade (stats learned from the spec's own pre-raid BiS items, hit under the
+--   cap counts more), what they've won lately, and how they play (parses judged against their gear).
+--   It explains in plain words; it asks officers when a house rule keeps costing one group.
+---------------------------------------------------------------------------
+local Advisor = FT.Advisor
+
+-- stat weights a spec's pre-raid BiS items carry (read from the game; nil until enough items are cached)
+local learned, learnedTried = {}, {}
+local STATS = { "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_STAMINA_SHORT", "ITEM_MOD_INTELLECT_SHORT",
+    "ITEM_MOD_SPIRIT_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", "ITEM_MOD_CRIT_RATING_SHORT",
+    "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_HASTE_RATING_SHORT", "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_HEALING_DONE_SHORT",
+    "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_DODGE_RATING_SHORT", "ITEM_MOD_PARRY_RATING_SHORT", "ITEM_MOD_MANA_REGENERATION_SHORT" }
+function Advisor.Learned(slug)
+    if not slug then return nil end
+    if learned[slug] ~= nil then return learned[slug] or nil end
+    if learnedTried[slug] and GetTime() - learnedTried[slug] < 60 then return nil end
+    learnedTried[slug] = GetTime()
+    local lists = FT.BiSData and FT.BiSData.lists[slug]
+    local ph = lists and lists[FT.BiSData.phases[1]]
+    local f = (C_Item and C_Item.GetItemStats) or GetItemStats
+    if not (ph and f) then learned[slug] = false return nil end
+    local sum, n = {}, 0
+    for _, g in pairs(ph) do
+        local id = g[1] and g[1][1]
+        local ok, st = pcall(f, "item:" .. tostring(id))
+        if ok and type(st) == "table" and next(st) then
+            n = n + 1
+            for _, k in ipairs(STATS) do if type(st[k]) == "number" then sum[k] = (sum[k] or 0) + st[k] end end
+        end
+    end
+    if n < 5 then return nil end
+    local max = 0
+    for _, v in pairs(sum) do if v > max then max = v end end
+    if max <= 0 then learned[slug] = false return nil end
+    local w = {}
+    for k, v in pairs(sum) do w[k] = v / max end
+    learned[slug] = w
+    if Advisor.ResetWeightsCache then Advisor.ResetWeightsCache() end
+    return w
+end
+
+-- the hit a raider needs against a raid boss (Forever: 8% melee and ranged, 17% spells) and what they have
+local CASTER = { caster = true, healer = true }
+function Advisor.HitCap(who)
+    local role = R.RoleOf(who)
+    return (role == "caster") and 17 or 8
+end
+local function HitOf(who)
+    local g = Advisor.Gear(who)
+    return g and g.hit
+end
+local function ItemHasHit(id)
+    local f = (C_Item and C_Item.GetItemStats) or GetItemStats
+    local ok, st = pcall(f or function() end, "item:" .. tostring(id))
+    return ok and type(st) == "table" and (st.ITEM_MOD_HIT_RATING_SHORT or st.ITEM_MOD_HIT_SPELL_RATING_SHORT) and true or false
+end
+local function ItemHasSpell(id)
+    local f = (C_Item and C_Item.GetItemStats) or GetItemStats
+    local ok, st = pcall(f or function() end, "item:" .. tostring(id))
+    return ok and type(st) == "table" and (st.ITEM_MOD_SPELL_POWER_SHORT or st.ITEM_MOD_SPELL_DAMAGE_DONE_SHORT) and true or false
+end
+
+-- an average item level of what they wear (to judge parses against gear)
+local lvlCache = {}
+local function GearLevel(who)
+    local g = Advisor.Gear(who)
+    if not g then return nil end
+    local key = who .. ":" .. tostring(g.ts or 0)
+    if lvlCache[key] ~= nil then return lvlCache[key] or nil end
+    local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local sum, n = 0, 0
+    for _, id in pairs(g.slots or {}) do
+        local ok, _, _, _, lvl = pcall(f, id)
+        if ok and tonumber(lvl) then sum, n = sum + lvl, n + 1 end
+    end
+    lvlCache[key] = n >= 5 and (sum / n) or false
+    return lvlCache[key] or nil
+end
+
+-- what they've won in the last three weeks (gold counts double)
+local function RecentWins(who)
+    local n = 0
+    for _, d in ipairs(FT.Loot.Drops()) do
+        if d.winner == who and time() - (d.time or 0) < 21 * 86400 then
+            n = n + ((FT.Share.Star(d.itemID) == "GOLD") and 2 or 1)
+        end
+    end
+    return n
+end
+
+local rankV2 = Advisor.Rank
+function Advisor.Rank(id)
+    local rows = rankV2(id)
+    -- the rotation window: the top 3 eligible by list place
+    local inLine = {}
+    for _, r in ipairs(rows) do if not r.excluded then inLine[#inLine + 1] = r end end
+    table.sort(inLine, function(a, b) return (a.place or 99) < (b.place or 99) end)
+    local window = {}
+    for i, r in ipairs(inLine) do
+        if i <= 3 then window[r] = i else
+            r.excluded = L["not in the top 3 of the list"]
+            r.reasons = { FT.C("dim", r.excluded), r.reasons[2] }
+        end
+    end
+    -- the guild's gear level (for parses)
+    local lvls, nl = 0, 0
+    for r in pairs(window) do local l = GearLevel(r.who); if l then lvls, nl = lvls + l, nl + 1 end end
+    local avg = nl > 0 and lvls / nl or nil
+    local hasHit = ItemHasHit(id)
+    for r, pos in pairs(window) do
+        local bonus = ({ 12, 6, 0 })[pos]
+        r.score = r.score + bonus
+        -- what they've won lately
+        local wins = RecentWins(r.who)
+        if wins > 0 then
+            r.score = r.score - math.min(16, wins * 4)
+            table.insert(r.reasons, FT.C("down", string.format(wins == 1 and L["won %d item lately"] or L["won %d items lately"], wins)))
+        end
+        -- parses against gear: less gear, the same parse counts more
+        local mine = GearLevel(r.who)
+        if avg and mine and mine < avg - 2 then
+            r.score = r.score + math.min(8, (avg - mine) * 0.8)
+            table.insert(r.reasons, L["parses well for their gear"])
+        end
+        -- hit under the cap
+        local hit = HitOf(r.who)
+        if hasHit and hit and hit < Advisor.HitCap(r.who) then
+            r.score = r.score + 8
+            table.insert(r.reasons, 2, FT.C("up", string.format(L["under the hit cap (%d%%)"], hit)))
+        end
+        r.score = math.floor(r.score + 0.5)
+        r.pos = pos
+    end
+    table.sort(rows, function(a, b)
+        if (a.excluded ~= nil) ~= (b.excluded ~= nil) then return b.excluded ~= nil end
+        if a.score ~= b.score then return a.score > b.score end
+        return (a.place or 99) < (b.place or 99)
+    end)
+    return rows
+end
+
+-- the tank's call: a tank's spell-power item a caster could use too. { tank, caster } or nil
+function Advisor.TankCall(id, rank)
+    local top = rank and rank[1]
+    if not (top and not top.excluded and R.RoleOf(top.who) == "tank" and ItemHasSpell(id)) then return nil end
+    for _, n in ipairs(D.lists.caster or {}) do
+        if Here.Is(n) and Classes.Fits(n, id) then return { tank = top.who, caster = n } end
+    end
+    return { tank = top.who }
+end
+
+-- a house rule that keeps costing one group: ask the officers (rule 3)
+function Advisor.Question(id, e)
+    if not (e and e.tank and e.tank.caster) then return nil end
+    local f = FT.db.fair or {}
+    if (f.tankSpell or 0) >= 3 then
+        return string.format(L["Casters lost the last %d spell items to tanks. Give this one to %s?"], f.tankSpell, e.tank.caster)
+    end
+end
+FT.On("FT_CALLS_CHANGED", function()
+    if not FT.db then return end
+    FT.db.fair = FT.db.fair or {}
+    for _, e in ipairs(FT.Calls.list) do
+        if e.status == "called" and e.tank and not e.fairDone then
+            e.fairDone = true
+            if e.who == e.tank.tank then FT.db.fair.tankSpell = (FT.db.fair.tankSpell or 0) + 1
+            elseif e.who == e.tank.caster then FT.db.fair.tankSpell = 0 end
+        end
+    end
+end)

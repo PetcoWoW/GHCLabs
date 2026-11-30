@@ -94,11 +94,48 @@ end
 Host("loot", { { "tonight", L["Tonight"] }, { "history", L["Past nights"] }, { "rules", L["How it works"] } }, nil,
     { resolve = { tonight = NightPage }, alias = { next = "tonight" } })
 Host("gear", { { "profile", L["Profile"] }, { "bis", L["BiS"] } })
-local officer = Host("officer", { { "now", L["Now"] }, { "oraiders", L["Raiders"] }, { "table", L["Loot table"] }, { "bank", L["Bank"] } })
-local lastCount
-function FT.Pages.officer.SetCount(n)
-    if n == lastCount then return end
-    lastCount = n
-    officer.Relabel("now", n and n > 0 and string.format(L["Now  ·  %d"], n) or L["Now"])
+-- Officer: in the order officers use them (the roster before the raid, stars ahead of time, then the raiders and
+-- the bank); a plain line on top only when something went wrong
+local officer = Host("officer", { { "oroster", L["Roster"] }, { "table", L["Loot table"] }, { "oraiders", L["Raiders"] }, { "bank", L["Bank"] } })
+local fixAt = 1
+local build = officer.Build
+function officer.Build(p)
+    build(p)
+    local bar = UI.Panel(p, "bg2", "line")
+    bar:SetPoint("TOPLEFT", PAD, -(PAD + 32))
+    bar:SetPoint("RIGHT", -PAD, 0)
+    bar:SetHeight(UI.RowH(40))
+    UI.SetTexColor(bar.bg, "gold", 0.16)
+    bar.fix = UI.Button(bar, "", nil, 28, "primary")
+    bar.fix:SetPoint("RIGHT", -8, 0)
+    bar.more = UI.Button(bar, ">", 28, 28, "default", function() fixAt = fixAt + 1; officer.ShowFix() end)
+    bar.more:SetPoint("RIGHT", bar.fix, "LEFT", -6, 0)
+    bar.text = UI.Text(bar, 13, "text")
+    bar.text:SetPoint("LEFT", 12, 0)
+    bar.text:SetPoint("RIGHT", bar.more, "LEFT", -10, 0)
+    officer.bar = bar
+    bar:Hide()
 end
-function officer.OnShown() FT.Pages.officer.SetCount(FT.Now.Count()) end
+function officer.ShowFix()
+    local bar = officer.bar
+    if not bar then return end
+    local rows = FT.Now.Rows()
+    local n = #rows
+    bar:SetShown(n > 0)
+    officer.body:ClearAllPoints()
+    officer.body:SetPoint("TOPLEFT", 0, -(PAD + 30 + (n > 0 and (UI.RowH(40) + 8) or 0)))
+    officer.body:SetPoint("BOTTOMRIGHT")
+    if n == 0 then return end
+    if fixAt > n then fixAt = 1 end
+    local r = rows[fixAt]
+    bar.more:SetShown(n > 1)
+    UI.FitBits(bar.text, (n > 1 and FT.C("gold", string.format(L["%d of %d to fix"], fixAt, n)) .. "  ·  " or FT.C("gold", L["To fix"]) .. "  ·  ") .. (r.text or ""))
+    bar.fix:SetShown(r.fix ~= nil)
+    if r.fix then
+        bar.fix:SetLabel(r.fix[1]); bar.fix:FitText(24)
+        bar.fix.onClick = function() r.fix[2](); FT.Fire("FT_NOW_CHANGED"); officer.ShowFix() end
+    end
+end
+function officer.OnShown() officer.ShowFix() end
+function FT.Pages.officer.SetCount() if officer.bar and officer.bar:IsVisible() then officer.ShowFix() end end
+FT.On("FT_NOW_CHANGED", function() if officer.bar and officer.bar:GetParent():IsVisible() then officer.ShowFix() end end)

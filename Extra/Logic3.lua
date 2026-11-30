@@ -38,14 +38,18 @@ function Auto.Expect(id)
     if kind ~= "GOLD" or not (D.items[id] or Team.ItemInfo(id)) then return nil end
     local d = decided[id]
     if d and time() - d.t < 3 * 3600 then return d.who end
-    if FT.Advisor and FT.Advisor.On() then return (FT.Advisor.Pick(id)) end
-    local o = Lab.GoldOrder(id)
-    return o[1] and o[1].who
+    -- an officers' copy: the advisor's pick (what it will most likely be); raiders' copies wait for the decision
+    if FT.Officers.IsMe() or (FT.Test and FT.Test.on) then
+        if FT.Advisor and FT.Advisor.On() then return (FT.Advisor.Pick(id)) end
+        local o = Lab.GoldOrder(id)
+        return o[1] and o[1].who
+    end
+    return nil
 end
 
 -- the call for a gold item, settled once: tonight's drop expects that raider (and an officer can change it)
-local function Decide(id, who, by)
-    decided[id] = { who = who, t = time(), by = by }
+local function Decide(id, who, by, how)
+    decided[id] = { who = who, t = time(), by = by, how = how }
     local all = Loot.AllDrops()
     for i = #all, math.max(1, #all - 40), -1 do
         local d = all[i]
@@ -58,20 +62,33 @@ local function Decide(id, who, by)
 end
 
 -- an officer gives a gold item to someone (the advisor's pick or anyone else): every copy in the raid hears it
-function Auto.Give(id, who, practice)
+function Auto.Give(id, who, practice, how)
     if not (id and who) then return end
     if FT.Officers.IsMe() and not practice then
-        Decide(id, who, UnitName("player"))
-        Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who }, "\t"), "RAID")
+        Decide(id, who, UnitName("player"), how)
+        Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who, how or "officer" }, "\t"), "RAID")
     else
-        decided[id] = { who = who, t = time() }
+        decided[id] = { who = who, t = time(), how = how, by = UnitName("player") }
     end
+end
+
+-- the list's own pick (the advisor off): the first on its list, here and of its classes, who wants it
+function Auto.ListPick(id)
+    local o = Lab.GoldOrder(id)
+    return o[1] and o[1].who
+end
+
+-- the decision in raid chat: who, and who decided; nothing else
+function Auto.DecisionText(id, link, who, how)
+    link = LinkOf(id, link)
+    if not who then return string.format(L["GHC: %s: nobody on its list can use it. Main spec roll."], link) end
+    return string.format(L["GHC: %s goes to %s (%s)."], link, who, FT.Calls.Words(how) or L["advisor's call"])
 end
 
 Comm.On("K", function(f, sender)
     if not FT.Officers.Is(sender) then return end
     local id, who = tonumber(f[3]), f[4]
-    if id and who and who ~= "" then Decide(id, who, FT.Roster.Short(sender)) end
+    if id and who and who ~= "" then Decide(id, who, FT.Roster.Short(sender), f[5] ~= "" and f[5] or "officer") end
 end)
 
 -- the loot call's words (nil for an item without a star)
@@ -110,12 +127,12 @@ function Auto.Say(text, practice)
 end
 
 local called = {}
-local function Call(id, link, key)
+local function Call(id, link, key, ends)
     if not id or called[key] then return end
     called[key] = time()
     if not Team.IsLead("raid") then return end
-    -- the calls (Extra/Logic6): a sure pick goes out now, a close one waits for an officer
-    if FT.Calls then FT.Calls.Open(id, link) return end
+    -- the calls (Extra/Logic6): every gold item waits for an officer, until 10 seconds before the roll ends
+    if FT.Calls then FT.Calls.Open(id, link, nil, { ends = ends }) return end
     local text, who = Auto.CallText(id, link)
     -- the pick goes to every copy in the raid, so they all expect the same raider
     if who then Auto.Give(id, who) end
@@ -124,12 +141,12 @@ end
 Auto.Call = Call
 
 -- group loot: the roll starts
-FT.On("START_LOOT_ROLL", function(rollID)
+FT.On("START_LOOT_ROLL", function(rollID, rollTime)
     if not Loot.Recording() then return end
     local ok, link = pcall(GetLootRollItemLink, rollID)
     if not ok or not link then return end
     local id = Loot.ItemID(link)
-    Call(id, link, "roll:" .. tostring(rollID))
+    Call(id, link, "roll:" .. tostring(rollID), time() + (tonumber(rollTime) or 60000) / 1000)
 end)
 
 -- master loot: the master looter opens the boss

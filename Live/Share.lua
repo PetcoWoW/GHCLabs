@@ -113,7 +113,7 @@ end
 local function SendStar(itemID, channel, target)
     local t = DB().stars[itemID]
     if not t then return end
-    Comm.Send(table.concat({ "T", tostring(t.ts), tostring(itemID), t.star, t.role or "", t.classes or "" }, "\t"), channel, target)
+    Comm.Send(table.concat({ "T", tostring(t.ts), tostring(itemID), t.star, t.role or "", t.classes or "", t.specs or "" }, "\t"), channel, target)
 end
 
 -- the classes a gold item is for ("WARRIOR,PALADIN"), nil = anyone on its list (Extra/Logic8.lua)
@@ -123,18 +123,26 @@ function Share.Classes(itemID)
     return t and t.classes ~= "" and t.classes or nil
 end
 
+-- the specs a gold item is for ("fury-warrior,enhancement-shaman"), nil = every spec of its classes
+function Share.Specs(itemID)
+    local s = DB()
+    local t = s and itemID and s.stars[itemID]
+    return t and t.specs ~= "" and t.specs or nil
+end
+
 -- is there an officers' decision on this item at all (none counts)
 function Share.Decided(itemID)
     local s = DB()
     return (s and itemID and s.stars[itemID]) ~= nil
 end
 
-function Share.SetStar(itemID, star, role, classes)
+function Share.SetStar(itemID, star, role, classes, specs)
     if not (itemID and FT.Officers.IsMe()) then return false end
     local cur = DB().stars[itemID]
     local ts = math.max(time(), (cur and cur.ts or 0) + 1)
     if classes == nil and cur and star == "GOLD" then classes = cur.classes end
-    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, ts = ts, by = UnitName("player") }
+    if specs == nil and cur and star == "GOLD" then specs = cur.specs end
+    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, specs = (specs ~= "" and specs) or nil, ts = ts, by = UnitName("player") }
     Bump(ts)
     SendStar(itemID, "GUILD")
     FT.Fire("FT_SHARED_CHANGED", "stars", itemID)
@@ -147,7 +155,7 @@ Comm.On("T", function(f, sender)
     if not (ts and id) then return end
     local cur = DB().stars[id]
     if cur and cur.ts >= ts then return end
-    DB().stars[id] = { star = f[4], role = f[5] ~= "" and f[5] or nil, classes = (f[6] and f[6] ~= "") and f[6] or nil, ts = ts, by = FT.Roster.Short(sender) }
+    DB().stars[id] = { star = f[4], role = f[5] ~= "" and f[5] or nil, classes = (f[6] and f[6] ~= "") and f[6] or nil, specs = (f[7] and f[7] ~= "") and f[7] or nil, ts = ts, by = FT.Roster.Short(sender) }
     Bump(ts)
     FT.Fire("FT_SHARED_CHANGED", "stars", id)
 end)

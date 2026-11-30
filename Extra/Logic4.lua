@@ -334,13 +334,28 @@ local function SendGear(force)
     for _, s in ipairs(SLOTS) do parts[#parts + 1] = tostring(slots[s] or 0) end
     local sig = table.concat(parts, ",") .. "|" .. table.concat(bag, ",")
     local me = UnitName("player")
-    FT.db.gear[me] = { ts = time(), slug = Team.MySpec(), slots = slots, bag = bag }
+    FT.db.gear[me] = { ts = time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit() }
     if sig == lastGear and not force then return end
     lastGear = sig
     -- two parts: the 17 slots, then the BiS items in the bags
     local ts = tostring(time())
     Comm.Send(table.concat({ "Q", ts, "1", Team.MySpec() or "", table.concat(parts, ",") }, "\t"), "GUILD")
     Comm.Send(table.concat({ "Q", ts, "2", Team.MySpec() or "", table.concat(bag, ",", 1, math.min(#bag, 25)) }, "\t"), "GUILD")
+    -- your hit chance from gear (Forever: one Hit for melee, ranged and spells), for the advisor's hit cap check
+    Comm.Send(table.concat({ "Q", ts, "3", Team.MySpec() or "", tostring(Advisor.MyHit() or "") }, "\t"), "GUILD")
+end
+
+-- your own hit from gear and talents: spell hit for casters, melee/ranged hit for everyone else
+function Advisor.MyHit()
+    local role = FT.RaidRoster and FT.RaidRoster.RoleOf and FT.RaidRoster.RoleOf(D.me)
+    local order = (role == "caster") and { "GetSpellHitModifier", "GetHitModifier" } or { "GetHitModifier", "GetSpellHitModifier" }
+    for _, fn in ipairs(order) do
+        local f = _G[fn]
+        if f then
+            local ok, v = pcall(f)
+            if ok and type(v) == "number" then return math.floor(v + 0.5) end
+        end
+    end
 end
 Advisor.SendGear = SendGear
 
@@ -353,6 +368,11 @@ Comm.On("Q", function(f, sender)
     if cur and cur.ts > ts then return end
     local p = pendingQ[who]
     if not p or p.ts ~= ts then p = { ts = ts, slug = f[4] ~= "" and f[4] or nil }; pendingQ[who] = p end
+    if part == "3" then
+        p.hit = tonumber(f[5])
+        if FT.db.gear[who] and FT.db.gear[who].ts == ts then FT.db.gear[who].hit = p.hit end
+        return
+    end
     if part == "1" then
         p.slots = {}
         local i = 0
@@ -366,7 +386,7 @@ Comm.On("Q", function(f, sender)
         for n in (f[5] or ""):gmatch("%d+") do p.bag[#p.bag + 1] = tonumber(n) end
     end
     if p.slots then
-        FT.db.gear[who] = { ts = ts, slug = p.slug, slots = p.slots, bag = p.bag or {} }
+        FT.db.gear[who] = { ts = ts, slug = p.slug, slots = p.slots, bag = p.bag or {}, hit = p.hit }
         Team.Dirty()
     end
 end)
@@ -397,7 +417,7 @@ local function SampleGear(name)
             end
         end
     end
-    sampleGear[name] = { slots = slots, bag = {}, sample = true }
+    sampleGear[name] = { slots = slots, bag = {}, sample = true, hit = 2 + Hash(name .. "hit") % 9 }
     return sampleGear[name]
 end
 

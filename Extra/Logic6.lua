@@ -87,7 +87,7 @@ local W = {
     tanks = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 1.2, ITEM_MOD_DODGE_RATING_SHORT = 1, ITEM_MOD_PARRY_RATING_SHORT = 0.9, ITEM_MOD_BLOCK_RATING_SHORT = 0.5, ITEM_MOD_AGILITY_SHORT = 0.6, ITEM_MOD_STRENGTH_SHORT = 0.4, RESISTANCE0_NAME = 0.04, ITEM_MOD_HIT_RATING_SHORT = 0.4 },
 }
 
-local function Template(slug)
+local function Base(slug)
     local s = FT.PREP.specs[slug or ""]
     local tags = {}
     for _, t in ipairs(s and s[1] or {}) do tags[t] = true end
@@ -99,7 +99,21 @@ local function Template(slug)
     return W.strength
 end
 
-local statCache = {}
+-- the guide weights, blended half and half with what the spec's own pre-raid BiS items carry (Extra/Logic8)
+local blended, statCache = {}, {}
+local function Template(slug)
+    if blended[slug or ""] then return blended[slug or ""] end
+    local base = Base(slug)
+    local learned = Advisor.Learned and Advisor.Learned(slug)
+    if not learned then return base end
+    local w = {}
+    for k, v in pairs(base) do w[k] = v * 0.5 end
+    for k, v in pairs(learned) do w[k] = (w[k] or 0) + v * 0.5 end
+    blended[slug or ""] = w
+    return w
+end
+function Advisor.ResetWeightsCache() blended = {}; statCache = {} end
+
 local function StatScore(id, slug)
     if not id then return nil end
     local key = id .. "|" .. (slug or "")
@@ -239,13 +253,14 @@ function Advisor.Pick(id)
 end
 
 ---------------------------------------------------------------------------
--- The calls: every starred drop tonight, with the advisor's pick and where it stands
+-- The calls (v1.1): every gold drop waits for an officer. The loot window shows officers the advisor's pick and
+-- why; raiders see "the officers are deciding". An officer approves it or picks someone else; if nobody clicks,
+-- the advisor's pick goes out 10 seconds before the roll ends. Raid chat names who and who decided, nothing more.
 ---------------------------------------------------------------------------
 local Calls = { list = {} }
 FT.Calls = Calls
-Calls.WAIT = 30
+Calls.WAIT, Calls.EARLY = 50, 10
 
--- the newest call for an item tonight
 local function Find(id)
     for i = #Calls.list, 1, -1 do
         local e = Calls.list[i]
@@ -256,54 +271,66 @@ Calls.Find = Find
 
 local function Changed() FT.Fire("FT_CALLS_CHANGED") end
 
--- the call goes out (the raid line names who), on the lead officer's copy (or only on your screen in practice)
-local function Finish(e, who, how)
-    e.status, e.who, e.how = "called", who, how
-    if who then Auto.Give(e.id, who, e.practice) end
-    if e.practice or Team.IsLead("raid") then
-        local text = Auto.CallText(e.id, e.link)
-        Auto.Say(text, e.practice)
-    end
-    Changed()
+-- "advisor's call" / "officers' call"
+function Calls.Words(how)
+    if how == "officer" then return L["officers' call"] end
+    if how == "advisor" or how == "default" then return L["advisor's call"] end
+    return nil
 end
 
--- a starred item dropped (the lead's copy, or a practice drop on yours)
+-- the call goes out: the lead's copy (or yours, practising) says it in raid chat and writes it in the log
+local function Finish(e, who, how, by)
+    e.status, e.who, e.how, e.by = "called", who, how, by
+    e.deadline = nil
+    if who then Auto.Give(e.id, who, e.practice, how) end
+    if e.practice or Team.IsLead("raid") then Auto.Say(Auto.DecisionText(e.id, e.link, who, how), e.practice) end
+    if FT.LootLog then FT.LootLog.Note(e) end
+    Changed()
+end
+Calls.Finish = Finish
+
+-- a starred item dropped; opts = { ends = when the roll ends, group = test group, close = (old, ignored) }
 function Calls.Open(id, link, practice, opts)
     local kind = Lab.StarOf(id)
     if not kind then return end
+    if not practice and FT.Modes and FT.Modes.Open() then return end
     if Find(id) and not practice then return end
     local e = { id = id, link = link, kind = kind, t = time(), practice = practice, group = opts and opts.group }
     Calls.list[#Calls.list + 1] = e
-    if kind ~= "GOLD" then Finish(e, nil, "silver") return e end
-    local who, why, _, sure = Advisor.Pick(id)
-    e.pick, e.why, e.sure = who, why, sure
-    if Auto.decided[id] and time() - Auto.decided[id].t < 3 * 3600 then sure, e.pick = true, Auto.decided[id].who end
-    if not FT.Advisor.On() then e.pick, e.sure = Auto.Expect(id), true; sure = true end
-    -- the test mode's close call
-    if opts and opts.close and e.pick then sure, e.sure = false, false end
-    if sure or not e.pick then
-        Finish(e, e.pick, "sure")
-    else
-        e.status, e.deadline = "waiting", time() + Calls.WAIT
-        if not practice then
-            Comm.Send(table.concat({ "C", tostring(e.t), tostring(id), e.pick or "", tostring(e.deadline) }, "\t"), "RAID")
-        end
+    if kind ~= "GOLD" then
+        e.status, e.how = "called", "rule"
+        if practice or Team.IsLead("raid") then Auto.Say(Auto.CallText(id, link), practice) end
         Changed()
+        return e
     end
+    local who, why, rank, sure = Advisor.Pick(id)
+    if not FT.Advisor.On() then who, why = Auto.ListPick(id), L["first on the list who wants it"] end
+    e.pick, e.why, e.rank, e.sure = who, why, rank, sure
+    e.tank = Advisor.TankCall and Advisor.TankCall(id, rank)
+    e.question = Advisor.Question and Advisor.Question(id, e)
+    local d = Auto.decided[id]
+    if d and time() - d.t < 3 * 3600 and d.who then Finish(e, d.who, d.how or "officer", d.by) return e end
+    if not who then Finish(e, nil, "nobody") return e end
+    local ends = (opts and opts.ends) or (time() + Calls.WAIT + Calls.EARLY)
+    e.status, e.deadline = "waiting", math.max(time() + 5, ends - Calls.EARLY)
+    if not practice then
+        Comm.Send(table.concat({ "C", tostring(e.t), tostring(id), who or "", tostring(e.deadline) }, "\t"), "RAID")
+    end
+    Changed()
     return e
 end
 
--- an officer approves the pick or picks someone else: final
+-- an officer decides: the advisor's pick (Approve) or someone else
 function Calls.Approve(id, who, note)
     if not who then return end
     local e = Find(id)
-    -- an officer who isn't running the raid, before the lead's word arrived: their call still goes out
     if not e then
-        e = { id = id, kind = "GOLD", t = time(), status = "called", pick = (Advisor.Pick(id)) }
+        e = { id = id, kind = "GOLD", t = time(), status = "waiting", pick = (Advisor.Pick(id)) }
         Calls.list[#Calls.list + 1] = e
     end
+    local how = (who == e.pick) and "advisor" or "officer"
     local stats = FT.db.advStats
-    if e.pick and who ~= e.pick then
+    if how == "officer" then
         stats.changed = (stats.changed or 0) + 1
         stats.notes = stats.notes or {}
         table.insert(stats.notes, { t = time(), id = id, pick = e.pick, who = who, note = note })
@@ -311,66 +338,74 @@ function Calls.Approve(id, who, note)
     else
         stats.agree = (stats.agree or 0) + 1
     end
-    if e.practice then Finish(e, who, "officer") return end
-    if e.status == "waiting" and Team.IsLead("raid") then
-        Finish(e, who, "officer")
+    stats.recent = stats.recent or {}
+    table.insert(stats.recent, how == "officer")
+    while #stats.recent > 8 do table.remove(stats.recent, 1) end
+    e.note = note
+    if e.practice or Team.IsLead("raid") then
+        if e.status == "called" and e.who and e.who ~= who and not e.practice then
+            Auto.Say(L["GHC: change of call."] .. " " .. (Auto.DecisionText(id, e.link, who, how) or ""))
+            e.status = "waiting"
+        end
+        Finish(e, who, how, UnitName("player"))
     else
-        -- an officer who isn't the lead: the lead's copy hears it and calls it
-        Auto.Give(id, who)
-        e.status, e.who, e.how = "called", who, "officer"
+        -- an officer who isn't running the raid: the lead's copy hears it and calls it
+        Auto.Give(id, who, nil, how)
+        e.status, e.who, e.how, e.by = "called", who, how, UnitName("player")
         Changed()
     end
 end
 
--- hold: the call waits for an officer, no clock
-function Calls.Hold(id)
-    local e = Find(id)
-    if e and e.status == "waiting" then e.deadline = nil; e.held = true; Changed() end
-end
+function Calls.Hold() end
 
--- the clock on close calls
+-- nobody clicked: the advisor's pick, 10 seconds before the roll ends
 C_Timer.NewTicker(1, function()
     for _, e in ipairs(Calls.list) do
         if e.status == "waiting" and e.deadline and time() >= e.deadline then
-            if e.practice or Team.IsLead("raid") then Finish(e, e.pick, "auto") else e.status = "called"; e.who = e.pick; Changed() end
+            if e.practice or Team.IsLead("raid") then Finish(e, e.pick, "default")
+            else e.status, e.who, e.how = "called", e.pick, "default"; Changed() end
         end
     end
 end)
 
--- other officers' copies: a close call waiting, and the decision when it comes
+-- every copy in the raid: a gold call waiting (raiders see "deciding"), and the decision when it comes
 Comm.On("C", function(f, sender)
     if not FT.Officers.Is(sender) then return end
     local id = tonumber(f[3])
     if not id or Find(id) then return end
-    Calls.list[#Calls.list + 1] = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = f[4] ~= "" and f[4] or nil,
-        status = "waiting", deadline = tonumber(f[5]), why = select(2, Advisor.Pick(id)) }
+    local e = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = f[4] ~= "" and f[4] or nil,
+        status = "waiting", deadline = tonumber(f[5]) }
+    if FT.Officers.IsMe() then
+        local _, why, rank = Advisor.Pick(id)
+        e.why, e.rank = why, rank
+        e.tank = Advisor.TankCall and Advisor.TankCall(id, rank)
+    end
+    Calls.list[#Calls.list + 1] = e
     Changed()
 end)
 Comm.On("K", function(f, sender)
     if not FT.Officers.Is(sender) then return end
-    local id, who = tonumber(f[3]), f[4]
-    if not id then return end
+    local id, who, how = tonumber(f[3]), f[4], f[5] ~= "" and f[5] or "officer"
+    if not (id and who and who ~= "") then return end
+    local by = FT.Roster.Short(sender)
     local e = Find(id)
-    -- a call the lead made by itself: every officer's Calls shows it too
     if not e then
-        Calls.list[#Calls.list + 1] = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = who, who = who, status = "called", how = "sure" }
-        Changed()
-        return
+        e = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = who, status = "waiting" }
+        Calls.list[#Calls.list + 1] = e
     end
-    if e.status == "waiting" and Team.IsLead("raid") then Finish(e, who, "officer")
+    if e.status == "waiting" and Team.IsLead("raid") then Finish(e, who, how, by)
     else
-        -- an officer changed a call that already went out: the raid hears the new one (from the lead's copy)
-        if e.status == "called" and e.who and e.who ~= who and Team.IsLead("raid") and not e.practice then
-            Auto.Say(L["GHC: change of call."] .. " " .. (Auto.CallText(id, e.link) or ""))
+        if e.status == "called" and e.who and e.who ~= who and Team.IsLead("raid") then
+            Auto.Say(L["GHC: change of call."] .. " " .. (Auto.DecisionText(id, e.link, who, how) or ""))
         end
-        e.status, e.who = "called", who
+        e.status, e.who, e.how, e.by = "called", who, how, by
+        if FT.LootLog then FT.LootLog.Note(e) end
         Changed()
     end
 end)
 
--- what the officers' scorecard says
 function Calls.Scorecard()
     local s = FT.db.advStats
     local agree, changed = s.agree or 0, s.changed or 0
-    return agree, agree + changed, s.notes or {}
+    return agree, agree + changed, s.notes or {}, s.recent or {}
 end

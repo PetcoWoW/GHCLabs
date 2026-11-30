@@ -11,7 +11,7 @@ local PAD, GAP = 14, 12
 -- inside Loot (How it works): the title sits under the tab's row of buttons
 
 local CARDS = {
-    { "GOLD", L["Gold"], L["The addon picks from its list, among the classes it's for: the biggest upgrade, your standing and your place. The winner drops to the bottom."] },
+    { "GOLD", L["Gold"], L["The officers decide, with the addon's help: the top of its list, the biggest upgrade, how you raid. The winner drops to the bottom."] },
     { "SILVER", L["Silver"], L["A roll, main spec first. Officers may give it to whoever has waited longest."] },
     { nil, L["No star"], L["Main spec over off spec, then the highest roll."] },
 }
@@ -20,12 +20,13 @@ local LINES = {
     { L["Your standing"], L["Attendance, coming prepared, performance and time waiting for loot, out of 100 (My gear, Profile). It counts for gold."] },
     { L["The lists"], L["Tank, Physical DPS, Caster DPS, Healer, shared by every raid group. New raiders start at the bottom."] },
     { L["Your wishlist"], L["Mark I want it under Loot. Everyone sees it; officers decide."] },
-    { L["Loot night"], L["A small window shows each starred drop and who it goes to; raid chat says it too. Won someone else's gold? Trade it to them (two hours)."] },
+    { L["Loot night"], L["For gold, wait: the officers decide and raid chat says who it goes to. Won someone else's gold? Trade it to them."] },
     { L["Gold you own"], L["A gold item from anywhere (a pug, a soft-res) counts."] },
-    { L["Roster and mats"], L["Raiders, Roster: your group for the next raid. Crafting mats you loot in a raid go where the officers say (your profile shows it)."] },
+    { L["Roster and mats"], L["Raiders, Roster: your group for each raid. Raid mats go where the officers say (your profile shows it)."] },
+    { L["Pug raids"], L["With players from outside the guild: no gold calls, soft reserves (softres.it) plus our hard reserves."] },
     { L["Prep"], L["My gear, Profile: what to bring. It ticks itself off from your bags."] },
     { L["Officers"], L["The top two guild ranks. They can change any call, and their call is final."] },
-    { L["What it sends"], L["Hidden messages only: your hello, wishlist, prep, gear and boss-kill numbers. Officers can see your gear and bags, to sort out loot and trades."] },
+    { L["What it sends"], L["Hidden messages only: hello, wishlist, prep, gear and boss numbers. Officers see your gear and bags."] },
 }
 
 function P.Build(p)

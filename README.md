@@ -2,25 +2,34 @@
 
 **Get Some Help**'s raid loot addon for WoW Forever, while its look is decided. Everyone in the guild installs it.
 
-Built around one thing: Get Some Help's star system, run by itself. Four tabs for everyone, and one more for
+Built around one thing: Get Some Help's star system, run by itself. Five tabs for everyone, and one more for
 officers.
 
 - **Home:** three tiles (your place on your list and your standing; the next raid, your prep and where you're
-  rostered; your wishlist) and the last raid's loot. Officers see what needs them.
+  rostered; your wishlist) and the last raid's loot. Asks your spec once, in the tile (not a pop-up).
 - **Loot:** Tonight (on a raid night the drops; before it, who's next for every star item, with "I want it"),
-  Past nights (by raid week, and attendance), How it works (the rules, short).
-- **Raiders:** the four role lists, the roster (who's in Group 1, Group 2 or on the bench), the leaderboard.
-- **My gear:** your profile (standing out of 100, your raid prep, raid mats you hold for the guild), your BiS panel.
-- **Officer** (officers only): Now (everything that needs an officer, with its buttons on it: close calls,
-  unstarred items, new raiders, mats not handed over, the week's flags), Raiders (lists and cards with gear and
-  bags; the roster with Suggest groups), Loot table (click an item: its star, its list and the classes it's for),
-  Bank (raid mats and the guild bank). The advisor's four sliders are in Settings.
-- **The loot window:** a small window above the game's roll window when a starred item drops in a raid.
-  Officers: the advisor's pick, why, who's next, Approve and Change (or Gold / Silver / None on an item nobody
-  has starred yet). Raiders: who it goes to and their own place. Several drops stack. No sound; Settings can
-  switch it off.
-- **Classes:** a gold item goes down its role list, but only for the classes it's tagged for (pre-ticked from
-  the BiS lists, then the armour, then the role).
+  Past nights (by raid week, the loot log, attendance), How it works (the rules, short).
+- **Raiders:** the four role lists and the roster (where everyone is for each raid).
+- **Leaderboard:** its own tab, the fun one.
+- **My gear:** your profile (standing out of 100, your raid prep list grouped by kind, your hit against the cap,
+  the raid's prep notes, raid mats you hold for the guild), your BiS panel.
+- **Officer** (officers only): Roster, Loot table, Raiders, Bank. A fix line shows at the top only when something
+  went wrong (a flag, mats not handed over).
+  - **Roster:** per raid: Barrow Deeps is two 10s, Hyjal one 20, Onyxia one 40 with pugs. Suggest groups, click
+    someone to move them, missing buffs per group, raid roles (enchanter, skinner, gatherer, crafter), the
+    resistance line, and on Onyxia the soft-reserve paste box (softres.it export).
+  - **Loot table:** click an item: its star, its list, the classes and specs it's for, hard reserves.
+- **The loot window** (officers only decide): when a starred item drops, officers see the advisor's pick and why,
+  who's next, **Approve** or **Pick someone else**. On a spell item a tank could use it says the tank decides and
+  shows the caster who could use it too. If nobody clicks, the advisor's pick goes out 10 seconds before the roll
+  ends. Raiders see "The officers are deciding", then who it goes to. Raid chat gets one line:
+  `GHC: [item] goes to X (advisor's call)` or `(officers' call)`, no explanation. No sound; Settings can switch it off.
+- **Core and Open:** a guild raid runs the star system (Core). With anyone from outside the guild in the raid it's
+  Open by itself: no gold calls, everything tracked, soft reserves and hard reserves shown on the drops.
+- **Loot log:** every decision, trade, move and disenchant. Everyone sees who got what and how; officers also see
+  who decided and who the advisor had. In Past nights.
+- **Disenchant:** an item everyone passed goes to the raid's enchanter (a chat line says so).
+- **Classes and specs:** a gold item goes down its role list, but only for the classes and specs it's tagged for.
 - **Raid groups:** two 10-mans share the lists; each group's officer calls its own loot, and only for the
   raiders in that group. Gold won in either sends you to the bottom (sent as a single step, so two groups never
   undo each other's moves).
@@ -28,13 +37,16 @@ officers.
   goes; a trade (or a guild-bank deposit) marks it handed over.
 - **Guild bank:** an officer opening the bank shares what's in it with the other officers.
 - **Test mode** (the Test button, or `/ghc test`): a made-up raid on every screen, and buttons that play a gold
-  drop, a close call, a new item, three drops at once, a silver drop, a ready check, a boss kill, a new raider,
-  two 10-man groups, raid mats, or a whole raid night in about two minutes; officers can see it as a raider.
-  Nothing reaches the guild or the raid, and End test puts all your real data back.
-- **The gold advisor:** picks who gets each gold item from how big an upgrade it is (item stats weighed for the
-  spec; BiS list place and item level as backup), attendance, performance, prep, time waiting for loot and the
-  list, minus gold already owned. Never someone it isn't an upgrade for or someone under the attendance minimum.
-  A clear winner is called by itself; a close call waits 30 seconds for an officer.
+  drop, three drops at once, a silver drop, an all-pass disenchant, a ready check, a boss kill, two 10-man groups,
+  a pug raid with soft reserves, a fix line, raid mats, or a whole raid night; **Show me every screen** walks
+  through every page by itself. Officers can see it as a raider. Nothing reaches the guild or the raid, and End
+  test puts all your real data back.
+- **The gold advisor:** the list's rotation first: only the top 3 who can use it are in line, the higher one
+  starts ahead. Inside those three: how big an upgrade (stat weights learned from the spec's own pre-raid BiS
+  items), hit under the cap (8% melee and ranged, 17% spells), what they've won lately (gold counts double), and
+  parses judged against their gear. Legendaries and tier are the officers' call with the advisor's input. When
+  officers keep changing its calls, it says so in Settings; when a house rule keeps costing one group (casters
+  losing spell items to tanks), it asks.
 - **The raid's memory:** after every boss kill each copy reads its own DPS/HPS from the game's meter (guild
   parses: 100 = the guild's best on that boss); every ready check notes whether you came prepared.
 - **What runs by itself:** new raiders join the bottom of their spec's list; when a starred item drops, one
@@ -72,8 +84,8 @@ officers.
 that clicks through every page as a raider and as an officer, plays a fake raid (hellos, a boss fight that holds
 messages, a kill, group loot through the loot history and through chat), and then the live team (lists, wishlists,
 the loot call, a wrong winner and the trade that fixes it, master loot, raid-only recording, practice, prep), then
-the loot window, Now, the roster, classes, raid mats, the bank and every test-mode scene (checking nothing is sent
-and everything comes back). It fails on any error, overlapping or cut text, or a
+the loot window, Open mode with a pug, the fix line, the roster for each raid, soft reserves, classes, raid mats, the
+bank, every test-mode scene and the screen tour (checking nothing is sent and everything comes back). It fails on any error, overlapping or cut text, or a
 click over its time budget. Every push to main runs it, then publishes a release WowUp picks up.
 
 The raid prep consumables come from Wolf's pre-raid study (26 Nov 2026); the stand-in loot tables' item lists from

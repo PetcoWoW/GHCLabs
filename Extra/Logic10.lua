@@ -128,6 +128,7 @@ function Test.Stop()
     Test.on = false
     token = token + 1
     FT.Here.test = nil
+    FT.Modes.testOpen = false
     Restore(Test.snap)
     Test.snap = nil
     Calls.list = Test.calls or {}
@@ -278,26 +279,13 @@ Test.SCENES = SCENES
 function SCENES.gold()
     local id = Fresh(Items("GOLD", true))
     if not id then id = Fresh(Items("GOLD")) end
-    Say(L["a gold item drops. The advisor is sure, so its pick goes out by itself."])
-    Drop(id)
-end
-
-function SCENES.close()
-    local id = Fresh(Items("GOLD"))
-    Say(L["a gold item drops and it's a close call: 30 seconds for an officer to approve or change it, then it goes out anyway."])
-    Drop(id, { close = true })
-end
-
-function SCENES.new()
-    local id = NewItem()
-    if not id then Say(L["no unstarred item to drop."]) return end
-    Say(L["an item nobody has starred drops. Officers: Gold, Silver or None right on the loot window (or on Now)."])
+    Say(L["a gold item drops. Officers see the advisor's pick and click Approve (or pick someone else); raiders see 'the officers are deciding' until then. Nobody clicks: the pick goes out 10 seconds before the roll ends."])
     Drop(id)
 end
 
 function SCENES.silver()
     local id = Fresh(Items("SILVER"))
-    Say(L["a silver item drops: main spec roll."])
+    Say(L["a silver item drops: everyone who wants it rolls. Nothing for officers to do."])
     Drop(id)
 end
 
@@ -305,7 +293,18 @@ function SCENES.three()
     Say(L["three items drop off one boss: the loot window stacks them (1 of 3)."])
     Drop(Fresh(Items("GOLD", true)) or Fresh(Items("GOLD")))
     Drop(Fresh(Items("SILVER")))
-    Drop(NewItem())
+    Drop(Fresh(Items("GOLD")))
+end
+
+-- nobody needs it: the raid's enchanter disenchants it
+function SCENES.pass()
+    local ids = {}
+    for id, it in pairs(FT.Sample.items) do if it.star ~= "GOLD" then ids[#ids + 1] = id end end
+    table.sort(ids)
+    local id = Fresh(ids)
+    Say(L["an item drops and everyone passes: the raid's enchanter (Officer, Roster, Raid role) is asked to disenchant it, and the Loot log writes it down."])
+    local d = { practice = true, test = true, itemID = id, link = Link(id), time = time(), boss = L["Test boss"], zone = L["Test"], rolls = {}, allPassed = true }
+    Loot.Add(d)
 end
 
 function SCENES.ready()
@@ -315,7 +314,7 @@ function SCENES.ready()
         if b.r.done >= b.r.total then ready = ready + 1
         else short[#short + 1] = FT.Name(b.name, D.players[b.name] and D.players[b.name].class) .. FT.C("dim", string.format(" (%d of %d)", b.r.done, b.r.total)) end
     end
-    Say(string.format(L["ready check. %d of %d came prepared."], ready, #rows) .. (#short > 0 and (" " .. L["Short:"] .. " " .. table.concat(short, ", ", 1, math.min(#short, 6))) or ""))
+    Say(string.format(L["ready check. %d of %d came prepared."], ready, #rows) .. (#short > 0 and (" " .. L["Short:"] .. " " .. table.concat(short, ", ", 1, math.min(#short, 6))) or "") .. " " .. L["Nobody is told off; it quietly counts toward standing."])
     FT.Fire("FT_READY_CHANGED")
 end
 
@@ -328,21 +327,7 @@ function SCENES.boss()
         for i = 1, math.min(3, #rows) do t[i] = FT.Name(rows[i].name) .. " " .. FT.Board.Text(rows[i].parse) end
         return table.concat(t, ", ")
     end
-    Say(string.format(L["%s is down. Best damage: %s. Best healing: %s. The Leaderboard has it all."], boss, Top("dps"), Top("hps")))
-end
-
-function SCENES.newraider()
-    local S = FT.Sample
-    local name = "Mossbeard"
-    if not S.players[name] then
-        S.players[name] = { class = "DRUID", spec = "Restoration", slug = "restoration-druid", role = "healer", att = 1 }
-        local l = S.lists.healer
-        l[#l + 1] = name
-    end
-    FT.db.placed[name] = { t = time(), role = "healer" }
-    FT.Fire("FT_PLACED", name)
-    Team.Dirty()
-    Say(string.format(L["%s logs in with GHCLabs for the first time. The addon puts them at the bottom of %s; Now asks an officer to check."], name, D.roleName.healer))
+    Say(string.format(L["%s is down. Best damage: %s. Best healing: %s. The Leaderboard tab has it all."], boss, Top("dps"), Top("hps")))
 end
 
 -- two 10-man groups: each calls its own loot, only for who's in it
@@ -350,8 +335,8 @@ function SCENES.split()
     local R = FT.RaidRoster
     local function Set(k)
         local set = {}
-        for _, n in ipairs(R.Members(k)) do set[n] = true end
-        return set, R.Leads(k)
+        for _, n in ipairs(R.Members(k, "bd")) do set[n] = true end
+        return set, R.Leads(k, "bd")
     end
     local g1, l1 = Set(1)
     Say(string.format(L["two 10-man groups. Group 1 (with %s) gets a drop: only its raiders are in line."], table.concat(l1, ", ")))
@@ -359,11 +344,32 @@ function SCENES.split()
     Drop(Fresh(Items("GOLD", true)) or Fresh(Items("GOLD")), { group = 1 })
     After(8, function()
         local g2, l2 = Set(2)
-        Say(string.format(L["Group 2 (with %s) gets one too: its own officer calls it, from its own raiders. Gold won in either group sends you to the bottom of the shared list."], table.concat(l2, ", ")))
+        Say(string.format(L["Group 2 (with %s) gets one too: its own officer decides, from its own raiders. Gold won in either group sends you to the bottom of the shared list."], table.concat(l2, ", ")))
         FT.Here.test = g2
         Drop(Fresh(Items("GOLD")), { group = 2 })
         After(10, function() FT.Here.test = nil end)
     end)
+end
+
+-- a pug Onyxia: soft reserves instead of gold calls
+function SCENES.pugs()
+    local ids = Items("GOLD")
+    local a, b = ids[1], ids[2]
+    local list = {}
+    if a then list[a] = { "Kragg", "Shivv" } end
+    if b then list[b] = { "Hexxa" } end
+    FT.db.softres = { ts = time(), list = list }
+    FT.Fire("FT_SOFTRES_CHANGED")
+    FT.Modes.testOpen = true
+    Say(L["a pug raid (someone from outside the guild joined): no gold calls. Officers pasted softres.it's soft reserves; the loot window tells everyone who may roll."])
+    if a then LW.Add(a, Link(a), { test = true, ends = time() + 40 }) end
+    if b then LW.Add(b, Link(b), { test = true, ends = time() + 40 }) end
+    After(30, function() FT.Modes.testOpen = false end)
+end
+
+function SCENES.fix()
+    Say(L["when something goes wrong (a gold winner not at the bottom, gold on the wrong raider, mats not handed in), one line shows at the top of the Officer tab with a button to fix it. Nothing wrong: nothing shows."])
+    if FT.Officers.IsMe() then FT.Show("oroster") end
 end
 
 function SCENES.mats()
@@ -372,21 +378,49 @@ function SCENES.mats()
     local who = { "Kragg", "Totemz" }
     for i = 1, 2 do list[#list + 1] = { t = time(), week = Loot.Week(), who = who[i], id = ids[i], n = i, zone = L["Test"] } end
     FT.Fire("FT_MATS_CHANGED")
-    Say(L["two raiders loot crafting mats. They show on Bank, Raid mats, and on each raider's own profile until they hand them over."])
+    Say(L["two raiders loot crafting mats. They show on Officer, Bank, and on each raider's own profile until they hand them over."])
 end
 
--- a whole raid night, about two minutes
+-- a whole raid night, about two and a half minutes
 function Test.Night()
     if not Test.on and not Test.Start() then return end
     token = token + 1
-    Say(L["a whole raid night, about two minutes. Watch the loot window and chat."])
-    local steps = {
-        { 1, "ready" }, { 8, "boss" }, { 12, "gold" }, { 26, "close" }, { 62, "new" }, { 76, "silver" },
-        { 86, "three" }, { 100, "newraider" }, { 106, "mats" }, { 112, "split" },
-    }
+    Say(L["a whole raid night. Watch the loot window and chat."])
+    local steps = { { 1, "ready" }, { 8, "boss" }, { 12, "gold" }, { 70, "silver" }, { 80, "three" }, { 92, "pass" }, { 100, "mats" }, { 108, "split" }, { 132, "pugs" } }
     for _, s in ipairs(steps) do After(s[1], function() SCENES[s[2]]() end) end
-    After(136, function() Say(L["that's the night. Officer, Now has what's left for you; Past nights has every drop."]) end)
+    After(165, function() Say(L["that's the night. Loot, Past nights has every drop and the Loot log every decision."]) end)
 end
+
+-- every screen, one at a time, with a line on what it's for
+local TOUR = {
+    { "home", L["Home: your place in line, the next raid and your group, and your wishlist."] },
+    { "tonight", L["Loot, Tonight: on a raid night, every drop and who got it."] },
+    { "history", L["Loot, Past nights: every drop; Loot log: every decision (advisor's or officers')."] },
+    { "rules", L["Loot, How it works: the rules in a few lines."] },
+    { "lists", L["Raiders, Role lists: the order gold goes in. Win gold, go to the bottom."] },
+    { "roster", L["Raiders, Roster: who's in which group for each raid."] },
+    { "board", L["Leaderboard: the fun one. Best parses, prizes for the top."] },
+    { "profile", L["My gear, Profile: your standing, your raid prep list, mats you hold."] },
+    { "bis", L["My gear, BiS: your spec's best items."] },
+    { "oroster", L["Officer, Roster: set the groups before the raid. Suggest groups does it in one click."], true },
+    { "table", L["Officer, Loot table: star items gold or silver ahead of time, and who they're for."], true },
+    { "oraiders", L["Officer, Raiders: move people on the lists, see their gear and bags."], true },
+    { "bank", L["Officer, Bank: raid mats and the guild bank."], true },
+    { "settings", L["Settings: the look, text size, the loot window, and (officers) how the advisor decides."] },
+}
+function Test.Tour()
+    if not Test.on and not Test.Start() then return end
+    token = token + 1
+    local t = 0
+    for _, step in ipairs(TOUR) do
+        if not step[3] or Lab.Officer() then
+            After(t, function() FT.Show(step[1]); Say(step[2]) end)
+            t = t + 5
+        end
+    end
+    After(t, function() Say(L["that's every screen. Play a scene, or End test."]) end)
+end
+Test.TOUR = TOUR
 
 function Test.Play(scene)
     if not Test.on and not Test.Start() then return end

@@ -23,109 +23,7 @@ local function Head(p, title)
 end
 
 ---------------------------------------------------------------------------
--- Now
----------------------------------------------------------------------------
-local N = {}
-FT.Pages.now = N
-
-function N.Build(p)
-    N.title, N.lead = Head(p, L["Now"])
-    N.test = UI.Button(p, L["Test mode"], nil, 26, "default", function() FT.TestPanel.Show() end)
-    N.test:FitText(30)
-    N.test:SetPoint("TOPRIGHT", -PAD, -PAD)
-    N.list = UI.List(p, {
-        rowHeight = UI.RowH(54) + 2 * TS(),
-        setup = function(row)
-            row.icon = UI.Icon(row, 30)
-            row.icon:SetPoint("LEFT", 10, 0)
-            row.star = Lab.Star(row, 18)
-            row.star:SetPoint("CENTER", row.icon, "TOPRIGHT", -2, -2)
-            row.btns = {}
-            for i = 1, 3 do
-                local b = UI.Button(row, "", 88, 28, "default")
-                row.btns[i] = b
-            end
-            row.btns[3]:SetPoint("RIGHT", -10, 0)
-            row.btns[2]:SetPoint("RIGHT", row.btns[3], "LEFT", -6, 0)
-            row.btns[1]:SetPoint("RIGHT", row.btns[2], "LEFT", -6, 0)
-            row.head = UI.Text(row, 12, "accent")
-            row.head:SetPoint("BOTTOMLEFT", 10, 6)
-            row.head:SetPoint("RIGHT", -10, 0)
-            row.text = UI.Text(row, 14, "text")
-            row.sub = UI.Text(row, 12, "muted")
-        end,
-        update = function(row, r)
-            local head = r.head ~= nil
-            row.head:SetShown(head)
-            row.text:SetShown(not head)
-            row.sub:SetShown(not head)
-            if head then
-                row.icon:Hide(); row.star:Hide()
-                for _, b in ipairs(row.btns) do b:Hide() end
-                row.head:SetText(string.upper(r.head))
-                return
-            end
-            row.icon:SetShown(r.id ~= nil)
-            if r.id then row.icon:SetItem(r.id) end
-            row.star:SetStar(r.id and Lab.StarOf(r.id) or nil)
-            -- the buttons, right to left
-            local list = {}
-            for _, b in ipairs(r.btns or {}) do if b then list[#list + 1] = b end end
-            local shown = {}
-            for i = 1, 3 do
-                local spec = list[i - (3 - #list)]
-                local b = row.btns[i]
-                b:SetShown(spec ~= nil)
-                if spec then
-                    b:SetLabel(spec[1])
-                    b:FitText(24)
-                    if b:GetWidth() < 70 then b:SetWidth(70) end
-                    b.onClick = function(self) spec[2](self); if N.list:IsVisible() then N.Show() end end
-                    shown[#shown + 1] = b
-                end
-            end
-            local left = r.id and 50 or 12
-            local rightOf = shown[1]
-            row.text:ClearAllPoints()
-            row.text:SetPoint("TOPLEFT", left, -8)
-            if rightOf then row.text:SetPoint("RIGHT", rightOf, "LEFT", -10, 0) else row.text:SetPoint("RIGHT", -10, 0) end
-            row.sub:ClearAllPoints()
-            row.sub:SetPoint("BOTTOMLEFT", left, 8)
-            if rightOf then row.sub:SetPoint("RIGHT", rightOf, "LEFT", -10, 0) else row.sub:SetPoint("RIGHT", -10, 0) end
-            UI.FitBits(row.text, r.text or "")
-            UI.FitBits(row.sub, r.sub or "")
-            if not r.sub then
-                row.text:ClearAllPoints()
-                row.text:SetPoint("LEFT", left, 0)
-                row.text:SetPoint("RIGHT", rightOf or row, rightOf and "LEFT" or "RIGHT", -10, 0)
-            end
-        end,
-        onEnter = function(row, r)
-            if r.id then Lab.ItemTip(row, r.id) end
-            if r.who then Lab.PlayerTip(row, r.who) end
-        end,
-    })
-    N.list:SetPoint("TOPLEFT", N.lead, "BOTTOMLEFT", -2, -14)
-    N.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-end
-
-function N.Show()
-    N.lead:SetText(L["What needs an officer right now, with its buttons on it. Everything else runs by itself."])
-    local rows, n = FT.Now.Rows()
-    N.list:SetItems(rows, true)
-    FT.Pages.officer.SetCount(n)
-end
-FT.On("FT_NOW_CHANGED", function()
-    if N.list and N.list:IsVisible() then N.Show()
-    elseif FT.Pages.officer.SetCount then FT.Pages.officer.SetCount(FT.Now.Count()) end
-end)
-C_Timer.NewTicker(1, function()
-    if not (N.list and N.list:IsVisible()) then return end
-    for _, e in ipairs(FT.Calls.list) do if e.status == "waiting" then N.Show() return end end
-end)
-
----------------------------------------------------------------------------
--- The roster view (officers set it; raiders read it)
+-- The roster view (officers set it on Officer, Roster; raiders read it on Raiders, Roster)
 ---------------------------------------------------------------------------
 local RV = {}
 FT.RosterView = RV
@@ -138,26 +36,30 @@ local function Column(parent, f)
     c.mix = UI.Text(c, 12, "muted")
     c.mix:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -4)
     c.mix:SetPoint("RIGHT", -14, 0)
+    c.miss = UI.Text(c, 12, "gold")
+    c.miss:SetPoint("TOPLEFT", c.mix, "BOTTOMLEFT", 0, -3)
+    c.miss:SetPoint("RIGHT", -14, 0)
     c.list = UI.List(c, {
         rowHeight = UI.RowH(28),
         setup = function(row)
             row.role = UI.Text(row, 12, "dim", "RIGHT")
             row.role:SetPoint("RIGHT", -10, 0)
-            row.role:SetWidth(UI.Size(12) * 7)
+            row.role:SetWidth(UI.Size(12) * 8)
             row.text = UI.Text(row, 14, "text")
             row.text:SetPoint("LEFT", 10, 0)
             row.text:SetPoint("RIGHT", row.role, "LEFT", -6, 0)
         end,
         update = function(row, name)
             local me = name == D.me
-            row.text:SetText(Lab.Who(name) .. (R.IsOfficer(name) and FT.C("gold", "  " .. L["officer"]) or "") .. (me and FT.C("dim", "  " .. L["(you)"]) or ""))
-            row.role:SetText(D.roleName[R.RoleOf(name) or ""] and FT.C("dim", D.roleName[R.RoleOf(name)]) or "")
+            UI.FitBits(row.text, Lab.Who(name) .. (R.IsOfficer(name) and FT.C("gold", "  " .. L["officer"]) or "") .. (me and FT.C("dim", "  " .. L["(you)"]) or ""))
+            local roles = R.RoleWords(name)
+            row.role:SetText(roles ~= "" and FT.C("blue", roles) or (D.roleName[R.RoleOf(name) or ""] and FT.C("dim", D.roleName[R.RoleOf(name)]) or ""))
         end,
         onClick = function(name) if f.editable then f.selected = name; RV.Show(f) end end,
         isSelected = function(name) return name == f.selected or (not f.editable and name == D.me) end,
         onEnter = function(row, name) Lab.PlayerTip(row, name) end,
     })
-    c.list:SetPoint("TOPLEFT", c.mix, "BOTTOMLEFT", -4, -10)
+    c.list:SetPoint("TOPLEFT", c.miss, "BOTTOMLEFT", -4, -8)
     c.list:SetPoint("BOTTOMRIGHT", -6, 6)
     return c
 end
@@ -168,27 +70,31 @@ function RV.Build(p, top, editable)
     f:SetPoint("TOPLEFT", top, "BOTTOMLEFT", -2, -12)
     f:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     f.editable = editable
-    f.info = UI.Text(f, 13, "text")
-    f.info:SetPoint("TOPLEFT", 2, 0)
+    local opts = {}
+    for _, k in ipairs(D.raidOrder) do opts[#opts + 1] = { k, FT.Sample.raidInfo[k].name .. " (" .. FT.Sample.raidInfo[k].size .. ")" } end
+    f.raid = UI.Segmented(f, opts, function(v) R.key = v; f.selected = nil; RV.Show(f) end, 24)
+    f.raid:SetPoint("TOPLEFT", 0, 0)
+    f.info = UI.Text(f, 12, "muted")
+    f.info:SetPoint("TOPLEFT", f.raid, "BOTTOMLEFT", 2, -8)
+    f.info:SetPoint("RIGHT", 0, 0)
     if editable then
         f.suggest = UI.Button(f, L["Suggest groups"], nil, 26, "primary", function()
-            R.SetAll(R.Suggest(), R.Size())
-            FT.Print(L["groups suggested: an officer, tanks and healers in each, raiders who need the same drops split up. Swap anyone you like."])
+            R.SetAll(R.Suggest(), R.Key())
+            FT.Print(L["groups suggested: an officer, tanks and healers in each, the raid buffs covered, raiders who need the same drops split up. Swap anyone you like."])
             RV.Show(f)
         end)
         f.suggest:FitText(30)
-        f.suggest:SetPoint("TOPRIGHT", 0, 4)
-        f.clear = UI.Button(f, L["Clear"], nil, 26, "default", function() R.Clear(); f.selected = nil; RV.Show(f) end)
+        f.suggest:SetPoint("TOPRIGHT", 0, 2)
+        f.clear = UI.Button(f, L["Clear"], nil, 26, "default", function() R.Clear(R.Key()); f.selected = nil; RV.Show(f) end)
         f.clear:FitText(30)
         f.clear:SetPoint("RIGHT", f.suggest, "LEFT", -8, 0)
-        f.info:SetPoint("RIGHT", f.clear, "LEFT", -12, 0)
-        -- the move bar: the chosen raider, then where they go
+        -- the move bar: the chosen raider, where they go, and their raid role
         f.bar = UI.Panel(f, "bg2", "line")
         f.bar:SetPoint("BOTTOMLEFT", 0, 0)
         f.bar:SetPoint("BOTTOMRIGHT", 0, 0)
-        f.bar:SetHeight(UI.RowH(46))
+        f.bar:SetHeight(UI.RowH(84))
         f.who = UI.Text(f.bar, 14, "text")
-        f.who:SetPoint("LEFT", 14, 0)
+        f.who:SetPoint("TOPLEFT", 14, -12)
         f.moves = {}
         local moves = { { 1, L["Group 1"] }, { 2, L["Group 2"] }, { 0, L["Bench"] }, { false, L["Off the roster"] } }
         local prev
@@ -196,96 +102,191 @@ function RV.Build(p, top, editable)
             local m = moves[i]
             local b = UI.Button(f.bar, m[2], nil, 30, "default", function()
                 if not f.selected then return end
-                R.Set(f.selected, m[1] ~= false and m[1] or nil)
+                R.Set(f.selected, m[1] ~= false and m[1] or nil, R.Key())
                 RV.Show(f)
             end)
             b:FitText(28)
             if b:GetWidth() < 96 then b:SetWidth(96) end
-            if prev then b:SetPoint("RIGHT", prev, "LEFT", -8, 0) else b:SetPoint("RIGHT", -10, 0) end
+            if prev then b:SetPoint("RIGHT", prev, "LEFT", -8, 0) else b:SetPoint("TOPRIGHT", -10, -8) end
             b.k = m[1]
             f.moves[i] = b
             prev = b
         end
         f.who:SetPoint("RIGHT", prev, "LEFT", -12, 0)
-    else
-        f.info:SetPoint("RIGHT", 0, 0)
+        f.roleLabel = UI.Text(f.bar, 12, "muted")
+        f.roleLabel:SetPoint("BOTTOMLEFT", 14, 14)
+        f.roleLabel:SetText(L["Raid role:"])
+        f.roles = {}
+        local rprev = f.roleLabel
+        for i, r in ipairs(R.ROLES) do
+            local b = UI.Button(f.bar, r[2], nil, 26, "default", function()
+                if not f.selected then return end
+                R.SetRole(f.selected, r[1], not R.Roles(f.selected)[r[1]])
+                RV.Show(f)
+            end)
+            b:FitText(24)
+            b:SetPoint("LEFT", rprev, "RIGHT", 10, 0)
+            b.role = r[1]
+            f.roles[i] = b
+            rprev = b
+        end
     end
     f.cols = {}
     for i = 1, 3 do f.cols[i] = Column(f, f) end
-    UI.OnSize(f, function(_, w, h)
+    local function Layout(w, h)
         local n = f.n or 3
         local cw = (w - GAP * (n - 1)) / n
-        local top = UI.RowH(30)
-        local bottom = editable and (UI.RowH(46) + GAP) or 0
+        local top = UI.RowH(56)
+        local bottom = editable and (UI.RowH(84) + GAP) or 0
         for i, c in ipairs(f.cols) do
             c:ClearAllPoints()
             c:SetShown(i <= n)
             c:SetPoint("TOPLEFT", (i - 1) * (cw + GAP), -top)
             c:SetSize(cw, math.max(60, h - top - bottom))
         end
-    end)
+    end
+    f.Layout = Layout
+    UI.OnSize(f, function(_, w, h) Layout(w, h) end)
     return f
 end
 
 function RV.Show(f)
-    local size = R.Size()
-    local groups = R.Groups(size)
+    local key = R.Key()
+    f.raid:SetValue(key)
+    local size, groups = R.Size(key), R.Groups(key)
     local n = groups + 1
-    if f.n ~= n then
-        f.n = n
-        local w, h = f:GetWidth() or 0, f:GetHeight() or 0
-        if w > 0 then
-            local cw = (w - GAP * (n - 1)) / n
-            local top = UI.RowH(30)
-            local bottom = f.editable and (UI.RowH(46) + GAP) or 0
-            for i, c in ipairs(f.cols) do
-                c:ClearAllPoints()
-                c:SetShown(i <= n)
-                c:SetPoint("TOPLEFT", (i - 1) * (cw + GAP), -top)
-                c:SetSize(cw, math.max(60, h - top - bottom))
-            end
-        end
-    end
-    local r = R.Get()
+    if f.n ~= n then f.n = n; local w, h = f:GetWidth() or 0, f:GetHeight() or 0; if w > 0 then f.Layout(w, h) end end
+    local r = R.Get(key)
     local has = r and r.g and next(r.g) ~= nil
-    local raid = select(2, FT.Share.NextRaid())
-    local what = (raid or (D.live and L["The next raid"] or L["Barrow Deeps"])) .. "  ·  " .. string.format(L["%d players"], size)
+    local line
     if f.editable then
-        UI.FitBits(f.info, what .. "  ·  " .. (has and L["Click a raider, then where they go. Everyone sees it."] or L["No roster yet: Suggest groups fills it in one click."]))
+        local mode = FT.S.raidMode or "auto"
+        line = has and L["Click a raider, then where they go. Everyone sees it."] or L["No roster yet: Suggest groups fills it in one click."]
+        if key == "ony" then line = L["Pug raid: GHCLabs tracks everything, no gold calls. Soft reserves on the Loot table."] end
     else
-        UI.FitBits(f.info, what .. "  ·  " .. (has and (FT.C("accent", L["You:"]) .. " " .. (R.MyLine() or "")) or L["The officers haven't made the roster yet."]))
+        line = has and (FT.C("accent", L["You:"]) .. " " .. (R.MyLine(D.me, key) or "")) or L["The officers haven't made this roster yet."]
     end
+    UI.FitBits(f.info, line)
     for i = 1, n do
         local c = f.cols[i]
         local k = i <= groups and (groups == 2 and i or 1) or 0
-        local names = R.Members(k)
+        local names = R.Members(k, key)
         if k == 0 and f.editable then
-            -- everyone on a list who isn't placed yet goes with the bench
             for _, name in ipairs(R.Pool()) do if r == nil or r.g == nil or r.g[name] == nil then names[#names + 1] = name end end
         end
         c:Show()
-        c.title:SetText(k == 0 and L["Bench"] or (groups == 2 and string.format(L["Group %d"], k) or L["Roster"]))
-        local leads = k > 0 and R.Leads(k) or {}
+        c.title:SetText(k == 0 and L["Bench"] or (groups == 2 and string.format(L["Group %d"], k) or L["In the raid"]))
+        local leads = k > 0 and R.Leads(k, key) or {}
         UI.FitBits(c.mix, k == 0 and string.format(L["%d raiders"], #names)
-            or (R.Mix(k) .. (#leads > 0 and ("  ·  " .. L["led by"] .. " " .. table.concat(leads, ", ")) or ("  ·  " .. FT.C("down", L["no officer"])))))
+            or (R.Mix(k, key) .. (#leads > 0 and ("  ·  " .. L["led by"] .. " " .. table.concat(leads, ", ")) or ("  ·  " .. FT.C("down", L["no officer"])))))
+        -- the raid buffs this group is missing (officers)
+        local miss = (k > 0 and f.editable and #names > 0) and R.Missing(names) or {}
+        UI.FitBits(c.miss, #miss > 0 and (L["Missing:"] .. " " .. table.concat(miss, "  ·  ")) or ((k > 0 and f.editable and #names > 0) and FT.C("up", L["Every raid buff covered"]) or ""))
         c.list:SetItems(names, true)
         c.list:SetEmptyText(k == 0 and L["Nobody on the bench."] or L["Nobody here yet."])
     end
     for i = n + 1, #f.cols do f.cols[i]:Hide() end
     if f.editable then
         local sel = f.selected
-        f.who:SetText(sel and (Lab.Who(sel) .. FT.C("muted", "  ·  " .. (R.Where(sel) == nil and L["not placed"] or (R.Where(sel) == 0 and L["bench"] or string.format(L["Group %d"], R.Where(sel)))))) or FT.C("dim", L["Pick a raider"]))
+        local where = sel and R.Where(sel, key)
+        UI.FitBits(f.who, sel and (Lab.Who(sel) .. FT.C("muted", "  ·  " .. (where == nil and L["not placed"] or (where == 0 and L["bench"] or (groups == 2 and string.format(L["Group %d"], where) or L["in the raid"]))))) or FT.C("dim", L["Pick a raider"]))
         for _, b in ipairs(f.moves) do
-            local show = not (groups == 1 and b.k == 2)
-            b:SetShown(show)
+            b:SetShown(not (groups == 1 and b.k == 2))
             b:SetUsable(sel ~= nil)
-            b:SetActive(sel ~= nil and R.Where(sel) == (b.k ~= false and b.k or nil))
-            if b.k == 1 then b:SetLabel(groups == 2 and L["Group 1"] or L["Roster"]) end
+            b:SetActive(sel ~= nil and where == (b.k ~= false and b.k or nil))
+            if b.k == 1 then b:SetLabel(groups == 2 and L["Group 1"] or L["In the raid"]) end
+        end
+        for _, b in ipairs(f.roles) do
+            b:SetUsable(sel ~= nil)
+            b:SetActive(sel ~= nil and R.Roles(sel)[b.role] == true)
         end
         f.suggest:SetShown(Lab.Officer())
         f.clear:SetShown(Lab.Officer() and has)
     end
 end
+
+---------------------------------------------------------------------------
+-- Officer: Roster (first: set it up before the raid)
+---------------------------------------------------------------------------
+local RO = {}
+FT.Pages.oroster = RO
+function RO.Build(p)
+    RO.title, RO.lead = Head(p, L["Roster"])
+    RO.test = UI.Button(p, L["Test mode"], nil, 26, "default", function() FT.TestPanel.Show() end)
+    RO.test:FitText(30)
+    RO.test:SetPoint("TOPRIGHT", -PAD, -PAD)
+    RO.sr = UI.Button(p, L["Soft reserves"], nil, 26, "default", function() FT.OpenSoftRes() end)
+    RO.sr:FitText(30)
+    RO.sr:SetPoint("RIGHT", RO.test, "LEFT", -8, 0)
+    RO.view = RV.Build(p, RO.lead, true)
+end
+function RO.Show()
+    -- the resistance line before a raid that needs it (from everyone's prep)
+    local line = L["Who's in each group. Gold won in any group sends you to the bottom of the shared list."]
+    local board, key = FT.Prep.Board()
+    local st = key and FT.Prep.Settings(key)
+    if st and st.target and st.school then
+        local ok, n = 0, 0
+        for _, b in ipairs(board) do if b.r then n = n + 1; if (b.r.resist or 0) >= st.target then ok = ok + 1 end end end
+        line = string.format(L["%s resistance: %d of %d raiders have %d."], st.school:sub(1, 1):upper() .. st.school:sub(2), ok, n, st.target)
+    end
+    RO.lead:SetText(line)
+    RO.sr:SetShown(R.Key() == "ony")
+    if R.Key() == "ony" then RO.sr:SetLabel(string.format(L["Soft reserves (%d)"], FT.SoftRes.Count())); RO.sr:FitText(30) end
+    RV.Show(RO.view)
+end
+FT.On("FT_SOFTRES_CHANGED", function() if RO.view and RO.view:IsVisible() then RO.Show() end end)
+
+-- the soft reserve paste box (softres.it: Export, then paste here)
+local srBox
+function FT.OpenSoftRes()
+    if not srBox then
+        srBox = CreateFrame("Frame", "GHCLabsSoftRes", UIParent, UI.EdgeTemplate())
+        srBox:SetSize(560, 330)
+        srBox:SetPoint("CENTER", 0, 60)
+        srBox:SetFrameStrata("DIALOG")
+        srBox:EnableMouse(true)
+        UI.Skin(srBox, "popup", "bg1")
+        table.insert(UISpecialFrames, "GHCLabsSoftRes")
+        srBox.title = UI.Title(srBox, 16, "text")
+        srBox.title:SetPoint("TOPLEFT", 16, -14)
+        srBox.title:SetText(L["Soft reserves"])
+        local x = UI.CloseButton(srBox, function() srBox:Hide() end, 26)
+        x:SetPoint("TOPRIGHT", -4, -4)
+        srBox.hint = UI.Text(srBox, 12, "muted")
+        srBox.hint:SetPoint("TOPLEFT", srBox.title, "BOTTOMLEFT", 0, -6)
+        srBox.hint:SetPoint("RIGHT", -16, 0)
+        srBox.hint:SetText(L["On softres.it: Export, copy it all, then paste it here (Ctrl+V)."])
+        srBox.area = UI.Panel(srBox, "bg2", "line")
+        srBox.area:SetPoint("TOPLEFT", srBox.hint, "BOTTOMLEFT", 0, -10)
+        srBox.area:SetPoint("BOTTOMRIGHT", -16, 56)
+        srBox.edit = CreateFrame("EditBox", nil, srBox.area)
+        if srBox.edit.SetMultiLine then pcall(srBox.edit.SetMultiLine, srBox.edit, true) end
+        srBox.edit:SetPoint("TOPLEFT", 8, -8)
+        srBox.edit:SetPoint("BOTTOMRIGHT", -8, 8)
+        srBox.edit:SetFont(UI.FONT, UI.Size(12), "")
+        srBox.edit:SetAutoFocus(false)
+        srBox.edit:SetScript("OnEscapePressed", function() srBox:Hide() end)
+        srBox.count = UI.Text(srBox, 12, "text")
+        srBox.count:SetPoint("BOTTOMLEFT", 16, 22)
+        srBox.save = UI.Button(srBox, L["Save and share"], nil, 28, "primary", function()
+            local list, n = FT.SoftRes.Parse(srBox.edit:GetText())
+            FT.SoftRes.Set(list)
+            FT.Print(string.format(L["%d soft reserves saved and sent to the raid."], n))
+            srBox:Hide()
+        end)
+        srBox.save:FitText(30)
+        srBox.save:SetPoint("BOTTOMRIGHT", -16, 14)
+        srBox.clear = UI.Button(srBox, L["Clear them"], nil, 28, "default", function() FT.SoftRes.Clear(); srBox:Hide() end)
+        srBox.clear:FitText(30)
+        srBox.clear:SetPoint("RIGHT", srBox.save, "LEFT", -8, 0)
+    end
+    srBox.edit:SetText("")
+    srBox.count:SetText(string.format(L["Now: %d soft reserves"], FT.SoftRes.Count()))
+    srBox:Show()
+    srBox.edit:SetFocus()
+end
+FT.On("FT_ROSTER_SET", function() if RO.view and RO.view:IsVisible() then RV.Show(RO.view) end end)
 
 ---------------------------------------------------------------------------
 -- Officer: Raiders (lists and cards, or the roster)
@@ -296,8 +297,6 @@ local orView = "lists"
 
 function OR.Build(p)
     OR.title, OR.lead = Head(p, L["Raiders"])
-    OR.seg = UI.Segmented(p, { { "lists", L["Lists and cards"] }, { "roster", L["Roster"] } }, function(v) orView = v; OR.Show() end, 26)
-    OR.seg:SetPoint("TOPRIGHT", -PAD, -PAD)
 
     OR.left = CreateFrame("Frame", nil, p)
     OR.left:SetPoint("TOPLEFT", OR.lead, "BOTTOMLEFT", -2, -14)
@@ -368,20 +367,9 @@ function OR.Build(p)
     OR.card:SetPoint("TOPLEFT", OR.left, "TOPRIGHT", GAP, 0)
     OR.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 
-    OR.roster = RV.Build(p, OR.lead, true)
 end
 
 function OR.Show()
-    OR.seg:SetValue(orView)
-    local lists = orView == "lists"
-    OR.left:SetShown(lists)
-    OR.card:SetShown(lists)
-    OR.roster:SetShown(not lists)
-    if not lists then
-        OR.lead:SetText(L["Who's in each group for the next raid. Gold won in any group sends you to the bottom of the shared list."])
-        RV.Show(OR.roster)
-        return
-    end
     OR.lead:SetText(L["Every raider by their list. Click one: move them, and see their card, gear and bags."])
     local rows, placed = {}, {}
     for _, r in ipairs(D.roles) do
@@ -411,12 +399,10 @@ function OR.Show()
     if name then FT.Profile.Fill(OR.card, name, name ~= D.me) end
 end
 FT.On("FT_BAGS_CHANGED", function() if OR.card and OR.card:IsVisible() then OR.Show() end end)
-FT.On("FT_ROSTER_SET", function() if OR.roster and OR.roster:IsVisible() then RV.Show(OR.roster) end end)
 
 -- a raider's card, from anywhere (officers)
 function FT.OpenRaider(who)
     OR.selected = who
-    orView = "lists"
     FT.Show("oraiders")
 end
 
@@ -527,9 +513,9 @@ FT.TestPanel = TP
 local panel
 
 local SCENES = {
-    { "gold", L["Gold drop"] }, { "close", L["Close call"] }, { "new", L["New item"] }, { "three", L["3 drops at once"] },
-    { "silver", L["Silver drop"] }, { "ready", L["Ready check"] }, { "boss", L["Boss kill"] }, { "newraider", L["New raider"] },
-    { "split", L["Two 10-man groups"] }, { "mats", L["Raid mats"] },
+    { "gold", L["Gold drop"] }, { "three", L["3 drops at once"] }, { "silver", L["Silver drop"] }, { "pass", L["Everyone passes"] },
+    { "ready", L["Ready check"] }, { "boss", L["Boss kill"] }, { "split", L["Two 10-man groups"] }, { "pugs", L["Pug raid (2SR)"] },
+    { "fix", L["Something to fix"] }, { "mats", L["Raid mats"] },
 }
 
 local function BuildPanel()
@@ -557,6 +543,7 @@ local function BuildPanel()
     panel.tag:SetText(L["Only you see this"])
     panel.view = UI.Segmented(panel, { { "officer", L["See as officer"] }, { "raider", L["See as raider"] } }, function(v) Test.SetView(v) end, 28)
     panel.night = UI.Button(panel, L["Play a full raid night"], 298, 34, "primary", function() Test.Night() end)
+    panel.tour = UI.Button(panel, L["Show me every screen"], 298, 30, "default", function() Test.Tour() end)
     panel.btns = {}
     for i, s in ipairs(SCENES) do
         panel.btns[i] = UI.Button(panel, s[2], 145, 30, "default", function() Test.Play(s[1]) end)
@@ -578,7 +565,10 @@ function TP.Draw()
     end
     panel.night:ClearAllPoints()
     panel.night:SetPoint("TOPLEFT", 16, -y)
-    y = y + 34 + 10
+    y = y + 34 + 8
+    panel.tour:ClearAllPoints()
+    panel.tour:SetPoint("TOPLEFT", 16, -y)
+    y = y + 30 + 10
     for i, b in ipairs(panel.btns) do
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", 16 + ((i - 1) % 2) * 153, -(y + math.floor((i - 1) / 2) * 36))

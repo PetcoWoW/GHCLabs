@@ -159,7 +159,7 @@ function P.Build(p)
     P.who = UI.Text(p, 14, "muted")
     P.who:SetPoint("TOPLEFT", P.hello, "BOTTOMLEFT", 0, -6)
     -- your standing, one click to your profile; officers: what needs them
-    P.needs = UI.Button(p, "", nil, 24, "primary", function() FT.Show("now") end)
+    P.needs = UI.Button(p, "", nil, 24, "primary", function() FT.Show("officer") end)
     P.needs:SetPoint("LEFT", P.hello, "RIGHT", 18, 2)
 
     -- three tiles (your place, the next raid, your wishlist) and the last raid under them
@@ -358,17 +358,55 @@ local function ShowTop()
             if r.head then inNeeds = r.head == L["Needs an officer"] elseif inNeeds and r.fix then flags = flags + 1 end
         end
     end
-    local n = waiting + flags
-    P.needs:SetShown(Lab.Officer() and n > 0)
+    local n = 0
+    P.needs:SetShown(false)
     if n > 0 then
         P.needs:SetLabel(string.format(n == 1 and L["%d thing needs you"] or L["%d things need you"], n))
         P.needs:FitText(28)
-        P.needs.onClick = function() FT.Show("now") end
+        P.needs.onClick = function() FT.Show("officer") end
     end
+end
+
+-- the first time: pick your spec (it decides your BiS list, your prep list and the loot you're in line for)
+local function SpecPrompt(c)
+    local _, class = UnitClass("player")
+    local need = not (FT.S and FT.S.mySpec) and class and not (FT.Test and FT.Test.on)
+    if not c.specBtns then
+        c.specBtns = {}
+        c.specLead = UI.Text(c, 13, "muted")
+        c.specLead:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -10)
+        c.specLead:SetPoint("RIGHT", -16, 0)
+        for i = 1, 5 do
+            local b = UI.Button(c, "", 150, 30, i == 1 and "primary" or "default")
+            c.specBtns[i] = b
+        end
+    end
+    local list = {}
+    for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do if sp[2] == class then list[#list + 1] = sp end end
+    for _, x in ipairs({ c.big, c.of, c.why, P.me }) do x:SetShown(not need) end
+    c.specLead:SetShown(need and true or false)
+    for i, b in ipairs(c.specBtns) do
+        local sp = need and list[i]
+        b:SetShown(sp ~= nil and sp ~= false)
+        if sp then
+            b:SetLabel(sp[3])
+            b.onClick = function() FT.Team.SetMySpec(sp[1]); FT.Print(string.format(L["your spec is %s. Change it any time under My gear, BiS."], sp[3])); P.Show() end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", c.specLead, "BOTTOMLEFT", ((i - 1) % 2) * 158, -10 - math.floor((i - 1) / 2) * 36)
+        end
+    end
+    if need then
+        UI.Wrap(c.specLead, L["Pick your spec once. It decides your BiS list, your raid prep and the loot you're in line for."], math.max(100, (c:GetWidth() or 300) - 32))
+        c.title:SetText(string.upper(L["Your spec"]))
+    else
+        c.title:SetText(string.upper(L["Your place"]))
+    end
+    return need
 end
 
 local function ShowPlace()
     local c = P.place
+    if SpecPrompt(c) then return end
     local function Why(t) UI.Wrap(c.why, t, math.max(100, (c:GetWidth() or 300) - 32)) end
     local pl = D.players[D.me] or {}
     local list = D.lists[pl.role or ""] or {}

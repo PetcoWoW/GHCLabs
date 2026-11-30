@@ -148,7 +148,7 @@ local function AttRows()
 end
 
 function P.Build(p)
-    P.seg = UI.Segmented(p, { { "loot", L["Loot"] }, { "att", L["Attendance"] } }, function(v) view = v; P.Show() end, 24)
+    P.seg = UI.Segmented(p, { { "loot", L["Loot"] }, { "log", L["Loot log"] }, { "att", L["Attendance"] } }, function(v) view = v; P.Show() end, 24)
     P.seg:SetPoint("TOPLEFT", PAD, -PAD)
     P.sample = Lab.SampleTag(p)
     P.sample:SetPoint("TOPRIGHT", -PAD, -PAD - 2)
@@ -247,6 +247,46 @@ function P.Build(p)
         t:SetPoint("TOPLEFT", 6, -6)
         t:SetPoint("BOTTOMRIGHT", -6, 6)
     end
+    -- the loot log: every decision, trade, list move and disenchant
+    P.log = UI.List(box, {
+        rowHeight = UI.RowH(42) + 2 * (tonumber(FT.S and FT.S.textSize) or 0),
+        setup = function(row)
+            row.when = UI.Text(row, 12, "muted")
+            row.when:SetPoint("TOPLEFT", 12, -6)
+            row.when:SetWidth(UI.Size(12) * 7)
+            row.text = UI.Text(row, 14, "text")
+            row.text:SetPoint("TOPLEFT", row.when, "TOPRIGHT", 8, 0)
+            row.text:SetPoint("RIGHT", -12, 0)
+            row.sub = UI.Text(row, 12, "dim")
+            row.sub:SetPoint("BOTTOMLEFT", row.text, "BOTTOMLEFT", 0, -16 - (tonumber(FT.S and FT.S.textSize) or 0))
+            row.sub:SetPoint("RIGHT", -12, 0)
+        end,
+        update = function(row, e)
+            row.when:SetText(date("%a %H:%M", e.t or time()))
+            local t, sub = FT.LootLog.Text(e, Lab.Officer())
+            UI.FitBits(row.text, t or "")
+            UI.FitBits(row.sub, sub or "")
+        end,
+        onEnter = function(row, e) if e.id then Lab.ItemTip(row, e.id) end end,
+    })
+    P.log:SetPoint("TOPLEFT", 6, -6)
+    P.log:SetPoint("BOTTOMRIGHT", -6, 6)
+end
+
+-- the sample raid's log: made up
+local sampleLog
+local function SampleLog()
+    if sampleLog then return sampleLog end
+    local t = time() - 2 * 86400
+    sampleLog = {
+        { t = t, kind = "call", id = 12590, who = "Shivv", how = "advisor", by = "Brakk", pick = "Shivv", next = "Shivv 84, Kragg 71, Bladewyn 66" },
+        { t = t + 600, kind = "move", who = "Shivv", role = "phys" },
+        { t = t + 1500, kind = "call", id = 19019, who = "Kragg", how = "officer", by = "Mendi", pick = "Bladewyn", next = "Bladewyn 79, Kragg 77", note = "Kragg's been waiting longest" },
+        { t = t + 1600, kind = "move", who = "Kragg", role = "phys" },
+        { t = t + 2400, kind = "disenchant", id = 13340, who = "Hexxa" },
+        { t = t + 3000, kind = "trade", id = 22403, from = "Umbra", who = "Moonfyre" },
+    }
+    return sampleLog
 end
 
 function P.Pick(v) view = v; P.Show() end
@@ -256,6 +296,23 @@ function P.Show()
     P.sample:SetShown((view == "loot" and not Live()) or (view == "att" and select(2, FT.Loot.Attendance()) == 0))
     P.loot:SetShown(view == "loot")
     P.att:SetShown(view == "att")
+    P.log:SetShown(view == "log")
+    if view == "log" then
+        local list = FT.LootLog.List()
+        local rows = {}
+        local test = FT.Test and FT.Test.on
+        for i = #list, 1, -1 do
+            local e = list[i]
+            if test or not e.practice then rows[#rows + 1] = e end
+        end
+        if #rows == 0 and not Live() then rows = {} for i = #SampleLog(), 1, -1 do rows[#rows + 1] = SampleLog()[i] end end
+        P.sample:SetShown(#FT.LootLog.List() == 0 and not Live())
+        P.lead:SetText(L["Every gold decision, trade, list move and disenchant, newest first."])
+        P.note:SetText(Lab.Officer() and L["Officers also see who decided and who the advisor had."] or L["Each call says whether it was the advisor's or the officers'."])
+        P.log:SetEmptyText(L["Nothing yet: the first raid night fills it."])
+        P.log:SetItems(rows, true)
+        return
+    end
     if view == "loot" then
         local rows = LootRows()
         if Live() then
@@ -286,6 +343,8 @@ function P.Dirty()
 end
 
 -- new loot or a kill: the page follows if it's open
-FT.On("FT_LOOT_CHANGED", function()
-    if P.loot and P.loot:GetParent():IsVisible() then P.Show() end
-end)
+for _, ev in ipairs({ "FT_LOOT_CHANGED", "FT_LOG_CHANGED" }) do
+    FT.On(ev, function()
+        if P.loot and P.loot:GetParent():IsVisible() then P.Show() end
+    end)
+end

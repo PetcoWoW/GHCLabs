@@ -29,6 +29,7 @@ end
 function IsInGuild() return true end
 mock.rank = 1
 mock.guild = { { "Jay-Doomhowl", 1, true }, { "Kragg-Doomhowl", 0, true }, { "Shivv-Doomhowl", 4, true }, { "Mendi-Doomhowl", 4, false } }
+for _, n in ipairs({ "Brakk", "Hexxa", "Arrowyn", "Totemz", "Frostbyte", "Bloomz" }) do table.insert(mock.guild, { n .. "-Doomhowl", 4, true }) end
 function GetGuildInfo(u) if u == "player" then return "Get Some Help", "Officer", mock.rank end end
 function GetNumGuildMembers() return #mock.guild end
 function GetGuildRosterInfo(i) local g = mock.guild[i] if g then return g[1], "Rank", g[2], 60, "Warrior", "", "", "", g[3] end end
@@ -37,6 +38,8 @@ function GetInventoryItemID(_, slot) if slot == 1 then return 20000 end end
 function IsModifiedClick() return mock.mod or false end
 function IsInRaid() return mock.inRaid end
 function IsInGroup() return mock.inRaid end
+function GetHitModifier() return 6 end
+function GetSpellHitModifier() return 9 end
 function GetNumGroupMembers() return mock.inRaid and #mock.raid or 0 end
 function GetRaidRosterInfo(i) return mock.raid[i], 0, 1, 60, "Rogue", "ROGUE" end
 function GetInstanceInfo() if mock.inRaid then return "Barrow Deeps", "raid", 9, "10 Player", 10 end return "Stormwind", "none", 0, "", 5 end
@@ -575,6 +578,14 @@ local advPick = FT.Advisor.Pick(19019)
 if not advPick then mock.err("advisor", "no pick for a gold item three raiders want") end
 local wrong
 for _, n in ipairs({ "Kragg", "Shivv", "Mendi" }) do if n ~= advPick then wrong = wrong or n end end
+step("team: a pug joins", function()
+  table.insert(mock.raid, "Randompug")
+  mock.fire("GROUP_ROSTER_UPDATE")
+  if not FT.Modes.Open() then mock.err("modes", "a player from outside the guild didn't put the raid in Open mode") end
+  table.remove(mock.raid)
+  mock.fire("GROUP_ROSTER_UPDATE")
+  if FT.Modes.Open() then mock.err("modes", "the raid stayed in Open mode after the pug left") end
+end)
 step("team: the loot call", function()
   mock.chat = {}
   local link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
@@ -583,9 +594,10 @@ step("team: the loot call", function()
   mock.run(2)
   -- a close call waits for an officer: approve the advisor's pick
   local e = FT.Calls.Find(19019)
+  if not e then mock.err("loot call", "no call opened (open mode: " .. tostring(FT.Modes.Open()) .. ", lead: " .. tostring(FT.Team.IsLead("raid")) .. ")") end
   if e and e.status == "waiting" then FT.Calls.Approve(19019, advPick); mock.run(2) end
   local said
-  for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find(tostring(advPick) .. " needs") then said = true end end
+  for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find("goes to " .. tostring(advPick)) then said = true end end
   if not said then mock.err("loot call", "no raid line naming the advisor's pick " .. tostring(advPick) .. ": " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
   local k
   for _, m in ipairs(mock.sent) do if m.text:find("^K\t") and m.channel == "RAID" then k = true end end
@@ -829,7 +841,7 @@ step("team: officer tab hidden for raiders", function() role("raider") end)
 for _, b in ipairs(GHCLabsFrame and {} or {}) do end
 step("team: officer page as a raider", function() FT.Show("calls") end)
 do
-  local f, shown = FT.Pages.now.list, true
+  local f, shown = FT.Pages.oroster.view, true
   while f do if not f:IsShown() then shown = false end f = f:GetParent() end
   if shown then mock.err("officer tab", "a raider reached Calls") end
 end
@@ -909,25 +921,13 @@ check("loot window raider", GHCLabsLoot)
 step("v1: loot window goes", function() mock.run(70) end)
 if GHCLabsLoot:IsShown() then mock.err("loot window", "it didn't go when the roll ended") end
 step("v1: officer again", function() role("officer") end)
--- Now
-step("v1: now", function()
-  FT.db.placed.Kragg = { t = mock.now, role = "phys" }
-  FT.Fire("FT_PLACED", "Kragg")
-  FT.Show("now")
-end)
-check("now", GHCLabsFrame)
-do
-  local found
-  for _, r in ipairs(FT.Pages.now.list.items) do if r.text and r.text:find("New raider") and r.text:find("Kragg") and r.btns then found = r end end
-  if not found then mock.err("now", "a new raider isn't on Now") else
-    step("v1: now ok", function() found.btns[1][2]() end)
-    if not FT.db.placed.Kragg.ok then mock.err("now", "OK didn't clear the new raider") end
-  end
-end
--- the roster: suggest, move someone, everyone sees it
-step("v1: roster", function() FT.Show("oraiders"); pick(FT.Pages.oraiders.seg, "roster") end)
-check("roster empty", GHCLabsFrame)
-step("v1: roster suggest", function() FT.Pages.oraiders.roster.suggest.onClick(FT.Pages.oraiders.roster.suggest) end)
+-- the fix line on the Officer tab: only when something went wrong
+step("v1: fix line", function() FT.Show("officer") end)
+check("officer fix line", GHCLabsFrame)
+-- the roster: per raid, suggest, move someone, a raid role, everyone sees it
+step("v1: roster", function() FT.Show("oroster") end)
+check("roster", GHCLabsFrame)
+step("v1: roster suggest", function() FT.Pages.oroster.view.suggest.onClick(FT.Pages.oroster.view.suggest) end)
 check("roster suggested", GHCLabsFrame)
 do
   local r = FT.RaidRoster.Get()
@@ -941,13 +941,27 @@ do
   if not g then mock.err("roster", "the roster wasn't shared") end
 end
 step("v1: roster move", function()
-  local f = FT.Pages.oraiders.roster
+  local f = FT.Pages.oroster.view
   f.selected = "Kragg"
   FT.RosterView.Show(f)
   f.moves[3].onClick(f.moves[3])
   if FT.RaidRoster.Where("Kragg") ~= 0 then mock.err("roster", "Kragg didn't go to the bench") end
+  f.roles[1].onClick(f.roles[1])
+  if not FT.RaidRoster.Roles("Kragg").enchanter then mock.err("roster", "Kragg isn't the enchanter") end
 end)
-step("v1: roster raider", function() role("raider"); FT.Show("raiders"); pick(FT.Pages.raiders.seg, "roster") end)
+for _, k in ipairs({ "hyjal", "ony" }) do
+  step("v1: roster " .. k, function() pick(FT.Pages.oroster.view.raid, k); FT.Pages.oroster.Show() end)
+  check("roster " .. k, GHCLabsFrame)
+end
+step("v1: soft reserves", function()
+  FT.OpenSoftRes()
+  GHCLabsSoftRes.edit:SetText("ItemId,Name,Class\n18832,Kragg,Warrior\n18813,Shivv,Rogue\n18832,Bladewyn,Warrior")
+  GHCLabsSoftRes.save.onClick(GHCLabsSoftRes.save)
+  local n = FT.SoftRes.Names(18832)
+  if not (n and #n == 2) then mock.err("softres", "the paste didn't read two reserves on 18832") end
+end)
+check("soft reserves", GHCLabsFrame)
+step("v1: roster raider", function() pick(FT.Pages.oroster.view.raid, "bd"); role("raider"); FT.Show("raiders"); pick(FT.Pages.raiders.seg, "roster") end)
 check("roster raider", GHCLabsFrame)
 step("v1: home with a roster", function() FT.Show("home") end)
 check("home roster", GHCLabsFrame)
@@ -977,16 +991,18 @@ check("test panel", GHCLabsTest)
 if not FT.Test.on then mock.err("test", "the test panel didn't start test mode") end
 if D.live then mock.err("test", "test mode isn't on the made-up raid") end
 local sentTest = #mock.sent
-for _, sc in ipairs({ "gold", "close", "new", "three", "silver", "ready", "boss", "newraider", "split", "mats" }) do
+for _, sc in ipairs({ "gold", "three", "silver", "pass", "ready", "boss", "split", "pugs", "fix", "mats" }) do
   step("v1: test " .. sc, function() FT.Test.Play(sc); mock.run(1) end)
-  if sc ~= "ready" and sc ~= "boss" and sc ~= "newraider" and sc ~= "mats" then check("test window " .. sc, GHCLabsLoot) end
+  if sc == "gold" or sc == "three" or sc == "split" or sc == "pugs" then check("test window " .. sc, GHCLabsLoot) end
 end
-step("v1: test star a new item", function()
-  FT.Test.Play("new")
-  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Gold" then b.onClick(b) break end end
+step("v1: test approve", function()
+  FT.Test.Play("gold")
+  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Approve" then b.onClick(b) break end end
 end)
-check("test new starred", GHCLabsLoot)
-for _, key in ipairs({ "home", "tonight", "now", "oraiders", "table", "bank", "profile", "prep", "raiders", "board", "history" }) do
+check("test approved", GHCLabsLoot)
+step("v1: test tour", function() FT.Test.Tour(); mock.run(80) end)
+check("test tour end", GHCLabsFrame)
+for _, key in ipairs({ "home", "tonight", "oroster", "oraiders", "table", "bank", "profile", "prep", "raiders", "board", "history" }) do
   step("v1: test page " .. key, function() FT.Show(key) end)
   check("test " .. key, GHCLabsFrame)
 end
@@ -1005,7 +1021,7 @@ do
   if n ~= starsBefore then mock.err("test", "the stars changed: " .. starsBefore .. " before, " .. n .. " after") end
   if table.concat(FT.Team.LiveList("phys"), ",") ~= listsBefore then mock.err("test", "the lists changed") end
   if FT.db.testSnap then mock.err("test", "the saved copy wasn't cleared") end
-  if FT.db.placed.Mossbeard then mock.err("test", "the test's new raider stayed") end
+  if FT.db.softres and FT.db.softres.list and FT.db.softres.list[12590] then mock.err("test", "the test's soft reserves stayed") end
 end
 step("v1: /ghc test", function() SlashCmdList["GHCLABS"]("test"); SlashCmdList["GHCLABS"]("test off") end)
 if FT.Test.on then mock.err("test", "/ghc test off didn't end it") end
@@ -1039,6 +1055,10 @@ step("ms test", function()
   Check("open the week", 50, function() FT.Show("week") end)
   Check("open the leaderboard", 50, function() FT.Show("board") end)
   Check("open your profile", 50, function() FT.Show("profile") end)
+  do
+    local t = FT.Pages.profile.card.prepNote:GetText() or ""
+    if not t:find("Hit %d+%% of %d+%%") then mock.err("prep", "no hit line on your prep list: " .. t) end
+  end
   Check("switch Who's next to gold", 25, function() FT.Show("next"); pick(FT.Pages.next.filter, "gold"); pick(FT.Pages.next.filter, "all") end)
   Check("switch a raid", 25, function() FT.Show("table"); pick(FT.Pages.table.seg, "hyjal") end)
   Check("officer tools off and on", 50, function() FT.SetView("raider"); FT.SetView("officer") end)

@@ -157,51 +157,46 @@ local function Draw()
 
     -- the box: who it goes to
     local label, big, why, tint, nextLine, btns, mine
-    if officer then
+    if e.open then
+        local v = LW.RaiderView(e)
+        label, big, why, tint = L["Pug raid"], FT.SoftRes.Hard(e.id) and L["Hard reserve"] or L["Soft reserves"], v.line, "gold"
+    elseif officer and kind == "GOLD" then
         local v = LW.OfficerView(e)
-        if kind == "GOLD" then
-            local who = v.who or v.pick
-            if v.who then label, tint = L["Called"], "up"
-            elseif v.waiting then
-                label, tint = v.held and L["Held for you"] or string.format(L["Close call  ·  %d s left"], v.left or 0), "gold"
-            else label, tint = v.sure and L["The advisor picks  ·  sure"] or L["The advisor picks"], "up" end
-            big = who and Lab.Who(who) or FT.C("muted", L["Nobody it's an upgrade for"])
-            why = v.why
+        if v.who then
+            label, tint = string.format(L["Done  ·  %s"], FT.Calls.Words(v.how) or ""), "up"
+            big = Lab.Who(v.who)
+            why = v.by and string.format(L["Decided by %s."], v.by) or nil
+        elseif v.pick then
+            label = v.tank and (v.tank.caster and string.format(L["Tank's call: %s decides"], v.tank.tank) or L["The advisor's pick"]) or L["The advisor's pick"]
+            tint = "gold"
+            big = Lab.Who(v.pick)
+            why = v.question or v.why
+            if v.tank and v.tank.caster then why = (why and (why .. "\n") or "") .. string.format(L["%s could use it too."], v.tank.caster) end
             local t = {}
-            for _, r in ipairs(v.next or {}) do t[#t + 1] = FT.Name(r.who) .. FT.C("dim", " (" .. r.score .. ")") end
-            nextLine = #t > 0 and (L["Next:"] .. " " .. table.concat(t, "  ·  ")) or nil
-            btns = {}
-            if v.waiting and v.pick then btns[#btns + 1] = { L["Approve"], function() FT.Calls.Approve(e.id, v.pick); Draw() end } end
-            btns[#btns + 1] = { L["Change"], function(self)
-                -- practice and test drops have their own call; a real one is the lead officer's (or made on Approve)
-                if (e.practice or e.test) and not FT.Calls.Find(e.id) then FT.Calls.Open(e.id, e.link, true) end
-                FT.Pages.calls.PickMenu(self, e.id)
-            end }
-        elseif kind == "SILVER" then
-            label, big, why, tint = L["Silver"], L["Main spec roll"], L["Everyone who wants it rolls, main spec first."], "silver"
-        elseif Star.Undecided(e.id) then
-            local sk = FT.Week.Suggest(e.id)
-            label, big, tint = L["Not starred yet"], L["Set it now"], "gold"
-            why = (sk and (L["The addon suggests"] .. " " .. Lab.StarWord(sk) .. ". ") or "") .. L["Gold picks its list and classes for you; change them any time on the Loot table."]
-            local practice = e.practice or e.test
+            for _, r in ipairs(v.next or {}) do t[#t + 1] = FT.Name(r.who) end
+            nextLine = #t > 0 and (L["Next in line:"] .. " " .. table.concat(t, ", ")) or nil
             btns = {
-                { L["Gold"], function() Star.AndCall(e.id, "GOLD", e.link, practice); Draw() end },
-                { L["Silver"], function() Star.AndCall(e.id, "SILVER", e.link, practice); Draw() end },
-                { L["None"], function() Star.AndCall(e.id, "NONE", e.link, practice); Draw() end },
+                { L["Approve"], function() FT.Calls.Approve(e.id, v.pick); Draw() end },
+                { L["Pick someone else"], function(self)
+                    if (e.practice or e.test) and not FT.Calls.Find(e.id) then FT.Calls.Open(e.id, e.link, true) end
+                    FT.Pages.calls.PickMenu(self, e.id)
+                end },
             }
+            mine = v.left and FT.C("muted", string.format(L["If nobody clicks, the advisor's pick goes out in %d s."], v.left)) or nil
         else
-            label, big, why = L["No star"], L["Main spec over off spec"], nil
+            label, big, why = L["Gold"], FT.C("muted", L["Nobody on its list"]), L["Main spec roll."]
         end
     else
         local v = LW.RaiderView(e)
         if kind == "GOLD" then
-            if v.state == "going" then label, big, tint = L["Going to"], Lab.Who(v.who), "up"
-            elseif v.state == "deciding" then label, big, tint = L["The officers are deciding"], FT.C("muted", L["One moment"]), "gold"
-            else label, big = L["Gold"], L["Main spec roll"] end
+            if v.state == "going" then
+                label, big, tint = string.format(L["Going to  ·  %s"], FT.Calls.Words(v.how) or ""), Lab.Who(v.who), "up"
+            elseif v.state == "deciding" then label, big, tint = L["Gold item"], L["The officers are deciding"], "gold"
+            else label, big = L["Gold item"], L["Main spec roll"] end
         elseif kind == "SILVER" then
-            label, big, tint = L["Silver"], L["Main spec roll"], "silver"
+            label, big, tint = L["Silver item"], L["Roll for it"], "silver"
         else
-            label, big = L["No star"], L["Main spec over off spec"]
+            label, big = L["No star"], L["Roll for it"]
         end
         why, mine = v.line, v.mine
     end
@@ -224,8 +219,7 @@ local function Draw()
     if h > 0 then y = y + h + 10 end
     h = Stack(win.mine, mine, y)
     if h > 0 then y = y + h + 8 end
-    local foot = officer and (kind and L["Called in raid chat by the officer running the raid. Goes when the roll ends."] or L["Goes when the roll ends."])
-        or L["Goes when the roll ends. Hover any star for what it means."]
+    local foot = officer and L["Only officers see the advisor. Raiders see the decision."] or L["This window closes when the roll ends."]
     y = y + Stack(win.foot, foot, y) + 14
     win:SetHeight(y)
     win:Show()
@@ -278,6 +272,8 @@ local function BuildEditor()
         ed.state.role = v
         ed.state.classes = {}
         for _, c in ipairs(Classes.Suggest(ed.state.id, v) or {}) do ed.state.classes[c] = true end
+        ed.state.specs = {}
+        for _, x in ipairs(Classes.SuggestSpecs(ed.state.id, Classes.Suggest(ed.state.id, v) or {})) do ed.state.specs[x] = true end
         ed.Draw()
     end, 26)
     ed.role:SetPoint("TOPLEFT", ed.roleLabel, "BOTTOMLEFT", 0, -6)
@@ -289,17 +285,36 @@ local function BuildEditor()
     for i, c in ipairs(Classes.ALL) do
         local b = UI.Button(ed, Lab.ClassIcon(c, 14) .. Classes.Name(c), 122, 26, "default", function()
             ed.state.classes[c] = not ed.state.classes[c] or nil
+            -- the class's specs follow it
+            for _, sp in ipairs(Classes.SpecsOfClasses({ c })) do ed.state.specs[sp[1]] = ed.state.classes[c] and (Classes.SuggestSpecs(ed.state.id, { c })[1] and true) or nil end
+            local keep = Classes.SuggestSpecs(ed.state.id, { c })
+            for _, sp in ipairs(Classes.SpecsOfClasses({ c })) do ed.state.specs[sp[1]] = nil end
+            if ed.state.classes[c] then for _, x in ipairs(keep) do ed.state.specs[x] = true end end
             ed.Draw()
         end)
         b:SetPoint("TOPLEFT", ed.clsLabel, "BOTTOMLEFT", ((i - 1) % 3) * 128, -6 - math.floor((i - 1) / 3) * 30)
         b.class = c
         ed.cls[i] = b
     end
+    -- the specs of the ticked classes (pre-ticked from the BiS lists)
+    ed.specLabel = UI.Text(ed, 12, "muted")
+    ed.specLabel:SetText(L["For these specs"])
+    ed.specs = {}
+    for i = 1, 16 do
+        local b = UI.Button(ed, "", 122, 24, "default", function(self)
+            if self.slug then ed.state.specs[self.slug] = not ed.state.specs[self.slug] or nil; ed.Draw() end
+        end)
+        ed.specs[i] = b
+    end
+    ed.hr = UI.Check(ed, L["Hard reserve in pug raids (the guild keeps it)"], function(on) ed.state.hr = on end)
     ed.save = UI.Button(ed, L["Save and share"], nil, 28, "primary", function()
         local s = ed.state
-        local list = {}
+        local list, specs = {}, {}
         for c in pairs(s.classes or {}) do list[#list + 1] = c end
-        Star.Set(s.id, s.kind, s.kind == "GOLD" and s.role or nil, s.kind == "GOLD" and (#list > 0 and list or "") or nil)
+        for x in pairs(s.specs or {}) do specs[#specs + 1] = x end
+        table.sort(specs)
+        Star.Set(s.id, s.kind, s.kind == "GOLD" and s.role or nil, s.kind == "GOLD" and (#list > 0 and list or "") or nil, s.kind == "GOLD" and specs or nil)
+        if FT.SoftRes and (s.hr or false) ~= FT.SoftRes.Hard(s.id) and D.live then FT.SoftRes.SetHard(s.id, s.hr) end
         ed:Hide()
         if ed.onDone then ed.onDone() end
     end)
@@ -322,11 +337,36 @@ local function BuildEditor()
             b:SetShown(gold)
             b:SetActive(s.classes[b.class] == true)
         end
+        -- the spec chips under the classes
+        local cls = {}
+        for c in pairs(s.classes) do cls[#cls + 1] = c end
+        local list = gold and Classes.SpecsOfClasses(cls) or {}
+        ed.specLabel:ClearAllPoints()
+        ed.specLabel:SetPoint("TOPLEFT", ed.cls[7], "BOTTOMLEFT", 0, -12)
+        ed.specLabel:SetShown(gold and #list > 0)
+        for i, b in ipairs(ed.specs) do
+            local sp = list[i]
+            b:SetShown(sp ~= nil)
+            if sp then
+                b.slug = sp[1]
+                b:SetLabel(Lab.ClassIcon(sp[2], 12) .. sp[3])
+                b:SetActive(s.specs[sp[1]] == true)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", ed.specLabel, "BOTTOMLEFT", ((i - 1) % 3) * 128, -6 - math.floor((i - 1) / 3) * 28)
+            end
+        end
+        local rows = math.ceil(math.min(#list, 16) / 3)
+        ed.hr:ClearAllPoints()
+        if gold and #list > 0 then ed.hr:SetPoint("TOPLEFT", ed.specLabel, "BOTTOMLEFT", 0, -12 - rows * 28)
+        elseif gold then ed.hr:SetPoint("TOPLEFT", ed.cls[7], "BOTTOMLEFT", 0, -12)
+        else ed.hr:SetPoint("TOPLEFT", ed.kind, "BOTTOMLEFT", 0, -14) end
+        if ed.hr.SetChecked then ed.hr:SetChecked(s.hr and true or false) end
         local n = 0
         for _ in pairs(s.classes) do n = n + 1 end
         UI.FitBits(ed.hint, gold and (n == 0 and L["No class ticked: anyone on the list."] or string.format(L["%d classes"], n))
             or (s.kind == "SILVER" and L["A roll, main spec first."] or L["Main spec over off spec."]))
-        ed:SetHeight(gold and UI.RowH(350) + 8 * (tonumber(FT.S.textSize) or 0) or UI.RowH(190))
+        local ts = tonumber(FT.S.textSize) or 0
+        ed:SetHeight(gold and (UI.RowH(390) + 10 * ts + rows * (28 + 2 * ts)) or UI.RowH(220))
     end
 end
 
@@ -338,9 +378,13 @@ function FT.OpenStarEditor(id, onDone)
     local kind, role = Lab.StarOf(id)
     kind = kind or "GOLD"
     role = role or Classes.SuggestRole(id)
-    local classes = {}
-    for _, c in ipairs(Classes.Of(id) or Classes.Suggest(id, role) or {}) do classes[c] = true end
-    ed.state = { id = id, kind = kind, role = role, classes = classes }
+    local classes, clist = {}, Classes.Of(id) or Classes.Suggest(id, role) or {}
+    for _, c in ipairs(clist) do classes[c] = true end
+    local specs = {}
+    local have = Classes.SpecsOf(id)
+    if have then for x in pairs(have) do specs[x] = true end
+    else for _, x in ipairs(Classes.SuggestSpecs(id, clist)) do specs[x] = true end end
+    ed.state = { id = id, kind = kind, role = role, classes = classes, specs = specs, hr = FT.SoftRes and FT.SoftRes.Hard(id) }
     ed.onDone = onDone
     ed.icon:SetItem(id)
     ed.name:SetText(FT.ItemText(id))

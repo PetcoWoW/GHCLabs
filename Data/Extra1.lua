@@ -106,3 +106,10 @@ function P.ForSpec(slug)
     cache[slug] = out
     return out
 end
+
+-- each raid's prep note (from the advisor knowledge base, Nov 29 2026): one plain line on the prep list
+P.notes = {
+    ony = "Onyxia: a fire fight. Bring 2 Greater Fire Protection Potions; tanks wear fire resistance. Keep the Drakefire Amulet in your bags.",
+    bd = "Barrow Deeps: bring Nature and Shadow Protection Potions (not confirmed yet).",
+    hyjal = "Hyjal Summit: your normal raid-night consumables.",
+}

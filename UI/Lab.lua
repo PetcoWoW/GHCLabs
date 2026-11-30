@@ -21,15 +21,15 @@ FT.state = { tools = true }
 
 -- four tabs for everyone (Home; Loot: tonight, past nights, how it works; Raiders: lists, roster, leaderboard;
 -- My gear: profile, BiS) and Officer for officers (now, raiders, loot table, bank)
-local ORDER = { "home", "loot", "raiders", "gear", "officer" }
-local LABELS = { home = L["Home"], loot = L["Loot"], raiders = L["Raiders"], gear = L["My gear"], officer = L["Officer"], settings = L["Settings"] }
+local ORDER = { "home", "loot", "raiders", "board", "gear", "officer" }
+local LABELS = { home = L["Home"], loot = L["Loot"], raiders = L["Raiders"], board = L["Leaderboard"], gear = L["My gear"], officer = L["Officer"], settings = L["Settings"] }
 -- the pages that live inside another one
 local INSIDE = { next = "loot", tonight = "loot", history = "loot", rules = "loot",
-    lists = "raiders", roster = "raiders", everyone = "raiders", board = "raiders",
+    lists = "raiders", roster = "raiders", everyone = "raiders",
     profile = "gear", bis = "gear",
-    now = "officer", oraiders = "officer", table = "officer", bank = "officer" }
--- older names for pages that moved (the officers' Calls and Week are on Now, their Lists on Raiders)
-local MOVED = { calls = "now", week = "now", olists = "oraiders" }
+    oroster = "officer", oraiders = "officer", table = "officer", bank = "officer" }
+-- older names for pages that moved
+local MOVED = { calls = "oroster", week = "oroster", olists = "oraiders", now = "oroster" }
 -- pages of their own, and the tab that stays lit for them
 local PARENT = { prep = "gear", advisor = "settings" }
 local OFFICER_ONLY = { advisor = true }
