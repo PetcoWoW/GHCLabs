@@ -49,6 +49,14 @@ local function DragLabel()
         drag.text:SetPoint("LEFT", 6, 0)
         drag:Hide()
         drag:SetScript("OnUpdate", function(self)
+            -- the button let go: drop it where the cursor is (the game doesn't always tell the button that
+            -- started the drag, so we watch for it ourselves)
+            if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") and self.view then
+                local f = self.view
+                self.view = nil
+                RV.StopDrag(f)
+                return
+            end
             if not GetCursorPosition then return end
             local x, y = GetCursorPosition()
             local sc = UIParent:GetEffectiveScale()
@@ -62,21 +70,45 @@ local function StartDrag(f, name)
     f.dragging = name
     local d = DragLabel()
     d.text:SetText(FT.Name(name))
+    d.view = f
     d:Show()
 end
-local function Over(frame) return frame and frame:IsVisible() and MouseIsOver and MouseIsOver(frame) end
+-- is the cursor over this frame (by its own edges, so nothing on top of it gets in the way)
+local function Over(frame)
+    if not (frame and frame:IsVisible()) then return false end
+    if frame.IsMouseOver then
+        local ok, yes = pcall(frame.IsMouseOver, frame)
+        if ok then return yes and true or false end
+    end
+    if not GetCursorPosition then return false end
+    local x, y = GetCursorPosition()
+    local sc = frame:GetEffectiveScale()
+    x, y = x / sc, y / sc
+    local l, r, t, b = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
+    return l and r and t and b and x >= l and x <= r and y >= b and y <= t or false
+end
 local function StopDrag(f)
     local name = f.dragging
     f.dragging = nil
-    if drag then drag:Hide() end
+    if drag then drag:Hide(); drag.view = nil end
     if not name then return end
+    -- the slot under the cursor; else the group under it (its first open slot); else the class list: out
     for _, cell in ipairs(f.cells) do
         for s, slot in ipairs(cell.slots) do
             if Over(slot) then RV.Drop(f, name, cell.party, s) return end
         end
     end
+    for _, cell in ipairs(f.cells) do
+        if Over(cell) then
+            local cells = R.Cells(R.Key())
+            for s = 1, 5 do if not (cells[cell.party] and cells[cell.party][s]) then RV.Drop(f, name, cell.party, s) return end end
+            RV.Drop(f, name, cell.party, 5)
+            return
+        end
+    end
     if Over(f.palette) then R.Unplace(name, R.Key()); RV.Show(f) end
 end
+RV.StopDrag = StopDrag
 function RV.Drop(f, name, party, slot)
     if not f.editable or not Lab.Officer() then return end
     R.Place(name, party, slot, R.Key())

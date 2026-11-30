@@ -22,8 +22,10 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   points (what you bring to every purple, out of 55: waiting, attendance, prep and parses, each with a bar and
   what it's made of, and what changed since last raid), what to bring (every item with what you have, and your
   hit against the cap), your last calls, the next raid and your group, your talents against MythicSim's build
-  (split, key talents, what the spec wants, a string to copy), and the last raid. **BiS** (wowtbc.gg's lists with
-  MythicSim's pick marked) sits beside it.
+  (split, key talents, what the spec wants), and the last raid. **BiS** (wowtbc.gg's lists with MythicSim's pick
+  marked) and **Talents** sit beside it: every spec of your class with a sim build, drawn as the game's own talent
+  trees (your class's icons where they sit, the build's points on them, the empty ones dim), its key talents and
+  what it wants from loot.
 - **Loot:** **My loot** (the raider's own corner: every call you were in, with your score and the winner's and
   your six parts against theirs; the purples our raids drop that you could use, with your score on each; what you
   bring to every purple), **Past nights** (every drop and the loot log), **How it works** (three steps, the six
@@ -54,8 +56,7 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   taken from a leader).
 - **Core and Open:** with anyone from outside the guild in the raid it's Open by itself: no calls, everything
   tracked, soft reserves (softres.it paste) and hard reserves.
-- **Parked** (in the code, switched off): Tonight (the loot window does raid night), the Bring and Talents pages
-  (both on Me now), the old role lines (a spot in line), stars and silver, the star editor and
+- **Parked** (in the code, switched off): Tonight (the loot window does raid night), the Bring page (on Me now), the old role lines (a spot in line), stars and silver, the star editor and
   Loot table, class and spec chips, wishlists, the advisor's fairness questions and learning hint, the profile
   card, Who's next.
 - **Raid mats, the guild bank, disenchant on all-pass, raid roles:** each a switch, on.

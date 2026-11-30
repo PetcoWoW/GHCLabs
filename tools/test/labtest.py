@@ -1272,24 +1272,65 @@ step("v14: sims data", function()
   GetItemStats = stats0
   A.ResetWeightsCache()
 end)
-step("v14: talents", function()
+-- v1.5 Talents: the game's own trees (a made-up rogue's, MythicSim's talent names), the sim build's points on them
+do
+  local TREES = {
+    { "Assassination", { { "Improved Gouge", 3 }, { "Remorseless Attacks", 2 }, { "Malice", 5 }, { "Ruthlessness", 3 }, { "Improved Expose Armor", 2 },
+      { "Improved Slice and Dice", 3 }, { "Vigor", 2 }, { "Blood Splatter", 1 }, { "Lethality", 2 }, { "Vile Poisons", 5 }, { "Cold Blood", 1 },
+      { "Improved Poisons", 5 }, { "Relentless Strikes", 5 }, { "Venom", 1 }, { "Improved Kidney Shot", 2 }, { "Seal Fate", 3 }, { "Mutilate", 1 } } },
+    { "Combat", { { "Coup de Grace", 3 }, { "Efficient Strikes", 2 }, { "Lightning Reflexes", 5 }, { "Puncturing Wounds", 3 }, { "Deflection", 3 },
+      { "Precision", 3 }, { "Improved Sprint", 2 }, { "Endurance", 2 }, { "Riposte", 1 }, { "Composure", 2 }, { "Improved Kick", 2 },
+      { "Flawless Execution", 1 }, { "Weapon Expertise", 2 }, { "Aggression", 3 }, { "Dual Wield Specialization", 2 }, { "Blade Flurry", 1 },
+      { "Hack and Slash", 5 }, { "Flash of Steel", 5 }, { "Adrenaline Rush", 1 } } },
+    { "Subtlety", { { "Setup", 3 }, { "Master of Deception", 3 }, { "Opportunity", 5 }, { "Dirty Deeds", 2 }, { "Camouflage", 3 },
+      { "Improved Ambush", 3 }, { "Dirty Tricks", 2 }, { "Initiative", 3 }, { "Premeditation", 1 }, { "Serrated Blades", 3 }, { "Elusiveness", 2 },
+      { "Ghostly Strike", 1 }, { "Quick Getaway", 2 }, { "Heightened Senses", 2 }, { "Preparation", 1 }, { "Hemorrhage", 1 }, { "Boot Knife", 5 }, { "Death Mark", 1 } } },
+  }
+  function GetNumTalentTabs() return 3 end
+  function GetTalentTabInfo(t) return TREES[t] and TREES[t][1], 132292, 0, "tree" .. t end
+  function GetNumTalents(t) return TREES[t] and #TREES[t][2] or 0 end
+  -- the game lists them in its own order, not row by row: reversed here, so the page has to sort
+  function GetTalentInfo(t, i)
+    local list = TREES[t] and TREES[t][2]
+    if not list then return nil end
+    local j = #list - i + 1
+    local x = list[j]
+    return x[1], 132292, math.floor((j - 1) / 3) + 1, (j - 1) % 3 + 1, 0, x[2]
+  end
+end
+step("v15: talents", function()
   role("raider")
   FT.Team.SetMySpec("combat-rogue")
+  FT.Pages.talents.spec = nil
   FT.Show("talents")
   local T = FT.Pages.talents
   if (T.split:GetText() or "") ~= "21/30/0" then mock.err("talents", "the split isn't the sim's: " .. tostring(T.split:GetText())) end
-  if not (T.copy:GetText() or ""):find("^00530320") then mock.err("talents", "no talent string to copy") end
-  if not (T.lines[2].text:GetText() or ""):find("Expertise") then mock.err("talents", "it doesn't say what the spec wants") end
+  if not (T.wants:GetText() or ""):find("Expertise") then mock.err("talents", "it doesn't say what the spec wants") end
+  local shown = 0
+  for _, c in ipairs(T.trees[1].cells) do if c:IsShown() then shown = shown + 1 end end
+  if shown ~= 17 then mock.err("talents", "the first tree shows " .. shown .. " talents, not 17") end
+  -- "00530320250001": Malice (the third, row by row) has 5 of 5
+  local malice
+  for _, c in ipairs(T.trees[1].cells) do if c:IsShown() and c.tal and c.tal.name == "Malice" then malice = c end end
+  if not (malice and malice.pts == 5 and (malice.rank:GetText() or ""):find("5/5")) then mock.err("talents", "Malice doesn't show the build's 5 of 5") end
+  local cold
+  for _, c in ipairs(T.trees[1].cells) do if c:IsShown() and c.tal and c.tal.name == "Cold Blood" then cold = c end end
+  if not (cold and cold.pts == 0 and (cold.icon.__alpha or 1) < 1) then mock.err("talents", "a talent with no points isn't dim") end
+  if (T.note:GetText() or ""):find("doesn't fit") then mock.err("talents", "a fitting build says it doesn't fit") end
 end)
 check("talents", GHCLabsFrame)
-step("v14: talents, a hybrid", function()
-  local my = FT.Team.MySpec
-  FT.Team.MySpec = function() return "frostfire-mage" end
-  FT.Pages.talents.Show()
-  if (FT.Pages.talents.split:GetText() or "") ~= "0/29/22" then mock.err("talents", "Frostfire's split is wrong") end
-  FT.Team.MySpec = my
+step("v15: talents, another spec", function()
+  local T = FT.Pages.talents
+  pick(T.seg, "assassination-rogue")
+  if (T.split:GetText() or "") ~= "31/20/0" then mock.err("talents", "Assassination's split is wrong: " .. tostring(T.split:GetText())) end
+  if not (T.mine:GetText() or ""):find("Not your spec") then mock.err("talents", "another spec's build doesn't say it isn't yours") end
+  local _, fits = T.Points("9-", T.Trees())
+  if fits then mock.err("talents", "a build that can't fit the trees says it fits") end
+  -- Me's talent card: no string, a button to the builds
+  FT.Show("home")
+  if not FT.Pages.home.talents.all:IsShown() then mock.err("talents", "Me's talent card has no way to the builds") end
 end)
-check("talents hybrid", GHCLabsFrame)
+check("talents other spec", GHCLabsFrame)
 step("v14: bis, sim pick", function()
   FT.Show("bis")
   local P = FT.Pages.bis
@@ -1594,6 +1635,33 @@ step("v1: roster move", function()
   if not (at2.Kragg and at2.Kragg < 30 and at2.Shivv and at2.Shivv > 30) then mock.err("roster", "an older roster didn't lay into Raid 1 and Raid 2") end
   if at2.Bloomz then mock.err("roster", "the bench landed in a group") end
   R.SetAll(old)
+end)
+-- v1.5: drag and drop (the game doesn't always tell the button the drag ended: the label watches the mouse)
+step("v15: drag", function()
+  local f = FT.Pages.oroster.view
+  local R = FT.RaidRoster
+  FT.RosterView.Show(f)
+  local from = f.cells[1].slots[2]
+  local who = from.name
+  local target = f.cells[2].slots[3]
+  local was = target.name
+  if not who then mock.err("drag", "nobody in Raid 1 Group 1, slot 2") return end
+  from:GetScript("OnDragStart")(from)
+  local gc, down = GetCursorPosition, IsMouseButtonDown
+  GetCursorPosition = function() return -999, -999 end
+  IsMouseButtonDown = function() return false end
+  target.IsMouseOver = function() return true end
+  local lbl
+  for _, k in ipairs({ UIParent.__kids or {} }) do end
+  -- the label's OnUpdate sees the button up and drops it on the slot under the cursor
+  local d
+  for _, k in ipairs(UIParent.__kids or {}) do if k.view == f then d = k end end
+  if not d then mock.err("drag", "no drag label") else d:GetScript("OnUpdate")(d, 0.02) end
+  target.IsMouseOver = nil
+  GetCursorPosition, IsMouseButtonDown = gc, down
+  local _, at = R.Cells()
+  if at[who] ~= 23 then mock.err("drag", who .. " wasn't dropped in Raid 1 Group 2, slot 3 (at " .. tostring(at[who]) .. ")") end
+  if was and at[was] ~= 12 then mock.err("drag", tostring(was) .. " didn't swap into the slot " .. who .. " left") end
 end)
 -- v1.5: the planner's numbers go out and come back (two-digit places, a spec for the comp)
 step("v15: roster message", function()

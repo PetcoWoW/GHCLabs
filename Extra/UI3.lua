@@ -878,7 +878,10 @@ for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "FT_SHARED_CHANGED" }) do
 end
 
 ---------------------------------------------------------------------------
--- Talents (v1.4): the build MythicSim's sims run for your spec, what it values, and your own split against it
+-- Talents (v1.5): the builds MythicSim's sims run, drawn as the game's own talent trees. Pick any spec of your
+-- class and see its build the way the talent window shows it: every talent's icon where it sits, the points in
+-- it, the empty ones dim. The trees come from your game (your class's real trees, icons and places); the points
+-- from the sim build's string, read in the game's order (row by row, left to right), as MythicSim reads it.
 ---------------------------------------------------------------------------
 local TL = {}
 FT.Pages.talents = TL
@@ -901,6 +904,59 @@ function TL.MySplit()
     return table.concat(pts, "/"), total
 end
 
+-- your class's trees from the game: { { name, talents = { { name, icon, tier, column, max, index } } } } in the
+-- game's order (row, then column); nil when the game hasn't got them
+function TL.Trees()
+    if not (GetNumTalentTabs and GetTalentTabInfo and GetNumTalents and GetTalentInfo) then return nil end
+    local ok, n = pcall(GetNumTalentTabs)
+    if not ok or not n or n < 1 then return nil end
+    local trees = {}
+    for tab = 1, math.min(3, n) do
+        local okT, tname = pcall(GetTalentTabInfo, tab)
+        local okN, count = pcall(GetNumTalents, tab)
+        local list = {}
+        for i = 1, (okN and count or 0) do
+            local okI, name, icon, tier, column, _, max = pcall(GetTalentInfo, tab, i)
+            if okI and name then list[#list + 1] = { name = name, icon = icon, tier = tier or 1, column = column or 1, max = max or 1, index = i } end
+        end
+        table.sort(list, function(a, b) if a.tier ~= b.tier then return a.tier < b.tier end if a.column ~= b.column then return a.column < b.column end return a.index < b.index end)
+        trees[tab] = { name = okT and tname or "", talents = list }
+    end
+    return trees
+end
+
+-- the sim build's points on each talent ({ [tree] = { [i] = points } }), and whether it fits the game's trees
+function TL.Points(str, trees)
+    local out, fits = {}, true
+    local t = 0
+    for part in ((str or "") .. "-"):gmatch("([^%-]*)%-") do
+        t = t + 1
+        out[t] = {}
+        local tree = trees and trees[t]
+        local i = 0
+        for d in part:gmatch("%d") do
+            i = i + 1
+            local v = tonumber(d)
+            out[t][i] = v
+            local tal = tree and tree.talents[i]
+            if v > 0 and (not tal or v > (tal.max or 5)) then fits = false end
+        end
+    end
+    return out, fits
+end
+
+-- the specs of your class that have a sim build
+local function MySpecs()
+    local _, class = UnitClass("player")
+    local out = {}
+    for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do
+        local t = FT.SimData and FT.SimData.talents and FT.SimData.talents[sp[1]]
+        if sp[2] == class and t then out[#out + 1] = { sp[1], sp[3] } end
+    end
+    return out
+end
+
+local CELL = 40
 function TL.Build(p)
     TL.title = UI.Title(p, 20, "text")
     TL.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
@@ -908,73 +964,124 @@ function TL.Build(p)
     TL.lead = UI.Text(p, 13, "muted")
     TL.lead:SetPoint("LEFT", TL.title, "RIGHT", 14, -1)
     TL.lead:SetPoint("RIGHT", -PAD, 0)
-    TL.box = UI.Panel(p, "bg1", "line")
-    TL.box:SetPoint("TOPLEFT", PAD, -PAD - UI.RowH(40))
-    TL.box:SetPoint("BOTTOMRIGHT", -PAD, PAD + UI.RowH(20))
-    TL.split = UI.Title(TL.box, 40, "accent")
-    TL.split:SetPoint("TOPLEFT", 18, -16)
-    TL.mine = UI.Text(TL.box, 15, "text")
-    TL.mine:SetPoint("BOTTOMLEFT", TL.split, "BOTTOMRIGHT", 14, 6)
-    TL.mine:SetPoint("RIGHT", -18, 0)
-    TL.lines = {}
-    local prev = TL.split
-    for i = 1, 3 do
-        local head = UI.Title(TL.box, 14, "accent")
-        head:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -16)
-        local text = UI.Text(TL.box, 14, "text")
-        text:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
-        text:SetPoint("RIGHT", TL.box, "RIGHT", -18, 0)
-        TL.lines[i] = { head = head, text = text }
-        prev = text
+    TL.lead:SetText(L["The builds MythicSim's sims run. Pick a spec to see its build."])
+    TL.seg = UI.Segmented(p, MySpecs(), function(v) TL.spec = v; TL.Show() end, 26)
+    TL.seg:SetPoint("TOPLEFT", PAD, -PAD - UI.RowH(40))
+    -- the build in a line: its split, yours, the key talents, what it wants from loot
+    TL.split = UI.Title(p, 22, "accent")
+    TL.split:SetPoint("TOPLEFT", TL.seg, "BOTTOMLEFT", 2, -12)
+    TL.mine = UI.Text(p, 13, "text")
+    TL.mine:SetPoint("BOTTOMLEFT", TL.split, "BOTTOMRIGHT", 12, 3)
+    TL.mine:SetPoint("RIGHT", -PAD, 0)
+    TL.key = UI.Text(p, 13, "text")
+    TL.key:SetPoint("TOPLEFT", TL.split, "BOTTOMLEFT", 0, -8)
+    TL.key:SetPoint("RIGHT", -PAD, 0)
+    TL.wants = UI.Text(p, 13, "muted")
+    TL.wants:SetPoint("TOPLEFT", TL.key, "BOTTOMLEFT", 0, -4)
+    TL.wants:SetPoint("RIGHT", -PAD, 0)
+    -- the three trees
+    TL.trees = {}
+    for t = 1, 3 do
+        local box = UI.Panel(p, "bg1", "line")
+        box.head = UI.Title(box, 14, "text")
+        box.head:SetPoint("TOPLEFT", 12, -10)
+        box.pts = UI.Title(box, 14, "accent", "RIGHT")
+        box.pts:SetPoint("TOPRIGHT", -12, -10)
+        box.cells = {}
+        for i = 1, 30 do
+            local c = CreateFrame("Button", nil, box)
+            c:SetSize(CELL, CELL)
+            c.icon = UI.Icon(c, CELL - 4)
+            c.icon:SetPoint("CENTER")
+            c.rank = UI.Text(c, 11, "text", "RIGHT")
+            c.rank:SetPoint("BOTTOMRIGHT", -1, 1)
+            c:SetScript("OnEnter", function(self)
+                if not self.tal then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(self.tal.name)
+                GameTooltip:AddLine(string.format(L["This build: %d of %d"], self.pts or 0, self.tal.max or 1), 1, 1, 1)
+                GameTooltip:Show()
+            end)
+            c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            box.cells[i] = c
+        end
+        -- no trees from the game (shouldn't happen): the build as a list
+        box.list = UI.Text(box, 12, "text")
+        box.list:SetPoint("TOPLEFT", 12, -36)
+        TL.trees[t] = box
     end
-    TL.copyHead = UI.Title(TL.box, 14, "accent")
-    TL.copyHead:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -16)
-    TL.copyHead:SetText(L["Talent string"])
-    TL.copy = UI.Input(TL.box, 360, 26, "", nil, function(self) self:ClearFocus() end)
-    TL.copy:SetPoint("TOPLEFT", TL.copyHead, "BOTTOMLEFT", 0, -6)
-    TL.copy:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-    TL.copy:SetScript("OnTextChanged", function(self, user) if user and TL.string then self:SetText(TL.string); self:HighlightText() end end)
-    TL.copyNote = UI.Text(TL.box, 12, "dim")
-    TL.copyNote:SetPoint("LEFT", TL.copy, "RIGHT", 10, 0)
-    TL.copyNote:SetPoint("RIGHT", TL.box, "RIGHT", -18, 0)
-    TL.copyNote:SetText(L["Click, then Ctrl+C. Paste it into a talent calculator."])
-    TL.foot = UI.Text(p, 12, "dim")
-    TL.foot:SetPoint("BOTTOMLEFT", PAD + 2, PAD)
-    TL.foot:SetPoint("RIGHT", -PAD, 0)
-    TL.empty = UI.EmptyState(p, L["No sim build for this spec"], L["Pick your spec on Me. MythicSim has a build for every Forever spec."])
+    TL.note = UI.Text(p, 12, "dim")
+    TL.note:SetPoint("BOTTOMLEFT", PAD + 2, PAD)
+    TL.note:SetPoint("RIGHT", -PAD, 0)
+    TL.empty = UI.EmptyState(p, L["No sim build for your class yet"], L["MythicSim has builds for every Forever spec; they show here."])
     TL.empty:SetPoint("CENTER")
+    UI.OnSize(p, function() if TL.shown then TL.Show() end end)
 end
 
 function TL.Show()
-    local slug = Team.MySpec()
-    local S = FT.SimData
-    local t = S and S.talents and S.talents[slug or ""]
-    TL.box:SetShown(t ~= nil)
+    TL.shown = true
+    local specs = MySpecs()
+    if not TL.spec then TL.spec = FT.Team.MySpec() end
+    local ok = false
+    for _, s in ipairs(specs) do if s[1] == TL.spec then ok = true end end
+    if not ok then TL.spec = specs[1] and specs[1][1] end
+    local t = TL.spec and FT.SimData.talents[TL.spec]
     TL.empty:SetShown(t == nil)
-    TL.foot:SetShown(t ~= nil)
-    if not t then TL.lead:SetText(""); return end
-    UI.FitBits(TL.lead, string.format(L["%s: the build MythicSim's sims run."], Team.SpecName(slug) or slug))
+    for _, x in ipairs({ TL.seg, TL.split, TL.mine, TL.key, TL.wants, TL.note }) do x:SetShown(t ~= nil) end
+    for _, box in ipairs(TL.trees) do box:SetShown(t ~= nil) end
+    if not t then return end
+    TL.seg:SetValue(TL.spec)
     TL.split:SetText(t.split)
     local mine, total = TL.MySplit()
-    if not mine or (total or 0) == 0 then
-        UI.FitBits(TL.mine, FT.C("dim", L["You haven't spent any talent points yet."]))
-    elseif mine == t.split then
-        UI.FitBits(TL.mine, FT.C("up", string.format(L["You: %s. Same as the sim build."], mine)))
-    else
-        UI.FitBits(TL.mine, FT.C("gold", string.format(L["You: %s. Different from the sim build."], mine)))
+    if TL.spec ~= FT.Team.MySpec() then UI.FitBits(TL.mine, FT.C("dim", L["Not your spec: a look at another build for your class."]))
+    elseif not mine or (total or 0) == 0 then UI.FitBits(TL.mine, FT.C("dim", L["You: no points spent yet."]))
+    elseif mine == t.split then UI.FitBits(TL.mine, FT.C("up", string.format(L["You: %s. Same as the sim build."], mine)))
+    else UI.FitBits(TL.mine, FT.C("gold", string.format(L["You: %s. Different from the sim build."], mine))) end
+    UI.FitBits(TL.key, (#(t.key or {}) > 0) and (FT.C("accent", L["Key talents:"]) .. " " .. table.concat(t.key, "  ·  ")) or FT.C("dim", L["Key talents not listed for this spec."]))
+    UI.FitBits(TL.wants, (#(t.priority or {}) > 0) and (L["What it wants from loot:"] .. " " .. table.concat(t.priority, "  ·  ")) or L["Healers: no sim weights yet."])
+    -- the trees, side by side, filling the page
+    local p = TL.seg:GetParent()
+    local w, h = (p:GetWidth() or 1000) - PAD * 2, (p:GetHeight() or 600)
+    local top = PAD + UI.RowH(40) + UI.RowH(26) + 12 + UI.Size(22) + 8 + (UI.Size(13) + 6) * 2 + 10
+    local bw = (w - GAP * 2) / 3
+    local bh = h - top - PAD - UI.RowH(22)
+    local trees = TL.Trees()
+    local pts, fits = TL.Points(t.string, trees)
+    local split = {}
+    for s0 in tostring(t.split):gmatch("%d+") do split[#split + 1] = s0 end
+    local rows = 7
+    for _, tr in ipairs(trees or {}) do for _, tal in ipairs(tr.talents) do rows = math.max(rows, tal.tier) end end
+    local cell = math.floor(math.max(28, math.min(48, (bh - 44) / rows - 6)))
+    for ti, box in ipairs(TL.trees) do
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + (ti - 1) * (bw + GAP), -top)
+        box:SetSize(bw, bh)
+        local tree = trees and trees[ti]
+        box.head:SetText(tree and tree.name ~= "" and tree.name or string.format(L["Tree %d"], ti))
+        box.pts:SetText(split[ti] or "0")
+        local gapX = (bw - 24 - 4 * cell) / 3
+        for i, c in ipairs(box.cells) do
+            local tal = tree and tree.talents[i]
+            if tal and t.string then
+                c:Show()
+                c:SetSize(cell, cell)
+                c.icon:SetSize(cell - 4, cell - 4)
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", box, "TOPLEFT", 12 + (tal.column - 1) * (cell + gapX), -(36 + (tal.tier - 1) * (cell + 6)))
+                c.icon:SetIcon(tal.icon)
+                local n = pts[ti] and pts[ti][i] or 0
+                c.tal, c.pts = tal, n
+                c.icon:SetAlpha(n > 0 and 1 or 0.25)
+                c.rank:SetText(n > 0 and FT.C(n >= tal.max and "gold" or "up", n .. "/" .. tal.max) or "")
+            else
+                c:Hide()
+            end
+        end
+        -- no trees from the game, or no string: the key talents as a list
+        local list = not (trees and t.string)
+        box.list:SetShown(list)
+        if list then UI.Wrap(box.list, ti == 1 and (#(t.key or {}) > 0 and table.concat(t.key, "\n") or L["No talent build listed for this spec yet."]) or "", bw - 24) end
     end
-    local w = math.max(100, (TL.box:GetWidth() or 600) - 36)
-    local function Line(i, head, text)
-        TL.lines[i].head:SetText(head)
-        UI.Wrap(TL.lines[i].text, text, w)
-    end
-    Line(1, L["Key talents"], (#(t.key or {}) > 0) and table.concat(t.key, "  ·  ") or FT.C("dim", L["Not listed for this spec."]))
-    Line(2, L["What it wants from loot"], (#(t.priority or {}) > 0) and table.concat(t.priority, "  >  ") or FT.C("dim", L["Healers: no sim weights yet. The advisor uses the guide weights."]))
-    Line(3, L["Sim race"], t.race or "?")
-    TL.string = t.string
-    TL.copy:SetText(t.string or "")
-    TL.copy:SetShown(t.string ~= nil)
-    TL.copyNote:SetShown(t.string ~= nil)
-    TL.copyHead:SetText(t.string and L["Talent string"] or FT.C("dim", L["No talent string for this spec yet."]))
-    UI.FitBits(TL.foot, string.format(L["From MythicSim (mythicsim.com/wow-forever), %s. Provisional: Forever's numbers are still being checked."], S.updated or "?"))
+    UI.FitBits(TL.note, (fits and "" or (FT.C("gold", L["This build doesn't fit your game's trees: Forever may have changed them since."]) .. "  ·  "))
+        .. string.format(L["From MythicSim (mythicsim.com/wow-forever), %s. Sim race: %s."], FT.SimData.updated or "?", t.race or "?"))
 end

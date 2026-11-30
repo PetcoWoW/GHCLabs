@@ -155,9 +155,17 @@ function FT.QualityHex(q)
     return "ffffffff"
 end
 
+-- items the game hadn't loaded when we drew them: when it has, the open page draws again (FT_ITEMS_LOADED)
+local waiting, firing = {}, false
 function FT.ItemText(itemID)
     local name, quality = FT.Item(itemID)
-    if not name then return "|cff5e6673#" .. tostring(itemID) .. "|r" end
+    if not name then
+        if itemID then
+            waiting[itemID] = true
+            if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+        end
+        return "|cff5e6673#" .. tostring(itemID) .. "|r"
+    end
     return "|c" .. FT.QualityHex(quality) .. name .. "|r"
 end
 
@@ -222,3 +230,12 @@ SlashCmdList["GHCLABS"] = function(msg)
     end
     if FT.Toggle then FT.Toggle(msg ~= "" and msg or nil) end
 end
+
+-- the game has loaded an item we drew as a number: draw the open page again (once, a moment later)
+FT.On("GET_ITEM_INFO_RECEIVED", function(itemID)
+    if not (itemID and waiting[itemID]) then return end
+    waiting[itemID] = nil
+    if firing then return end
+    firing = true
+    C_Timer.After(0.3, function() firing = false; FT.Fire("FT_ITEMS_LOADED") end)
+end)

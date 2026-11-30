@@ -268,7 +268,7 @@ function P.Build(p)
         local bottom = PAD + UI.RowH(26)
         local m0 = FT.Factors and FT.Factors.Mine(D.me)
         local ph = UI.RowH(40) + UI.Size(40) + 12 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
-        local rh, th = UI.RowH(128), UI.RowH(150)
+        local rh, th = UI.RowH(128), UI.RowH(118)
         -- bring: as tall as its items (two to a row)
         local m = FT.Prep and FT.Prep.Mine()
         local brows = math.max(1, math.ceil(#(m and m.items or {}) / 2))
@@ -406,11 +406,9 @@ function P.Build(p)
     c.mine:SetPoint("RIGHT", -16, 0)
     c.key = Line(c, 12, "text", c.split, -6)
     c.wants = Line(c, 12, "muted", c.key, -4)
-    c.copy = UI.Input(c, 200, 22, "", nil, function(self) self:ClearFocus() end)
-    c.copy:SetPoint("TOPLEFT", c.wants, "BOTTOMLEFT", 0, -8)
-    c.copy:SetPoint("RIGHT", -16, 0)
-    c.copy:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-    c.copy:SetScript("OnTextChanged", function(self, user) if user and c.string then self:SetText(c.string); self:HighlightText() end end)
+    c.all = UI.Button(c, L["See the builds"], nil, 22, "default", function() FT.Pages.talents.spec = nil; FT.Show("talents") end)
+    c.all:FitText(24)
+    c.all:SetPoint("TOPRIGHT", -12, -8)
 
     -- last raid
     c = P.last
@@ -612,7 +610,7 @@ local function ShowTalents()
         c.split:SetText(FT.C("dim", "-"))
         UI.FitBits(c.mine, "")
         UI.FitBits(c.key, FT.C("dim", L["No sim build for this spec yet."]))
-        UI.FitBits(c.wants, ""); c.copy:Hide()
+        UI.FitBits(c.wants, "")
         return
     end
     c.split:SetText(t.split)
@@ -626,9 +624,6 @@ local function ShowTalents()
     end
     UI.FitBits(c.key, (#(t.key or {}) > 0) and table.concat(t.key, "  ·  ") or FT.C("dim", L["Key talents not listed for this spec."]))
     UI.FitBits(c.wants, (#(t.priority or {}) > 0) and (L["Wants:"] .. " " .. table.concat(t.priority, "  ·  ")) or L["Healers: no sim weights yet."])
-    c.string = t.string
-    c.copy:SetText(t.string or "")
-    c.copy:SetShown(t.string ~= nil)
 end
 
 local function ShowTop()
@@ -739,6 +734,6 @@ end
 
 -- the countdown, and new data while Me is open
 C_Timer.NewTicker(30, function() if P.raid and P.raid:IsVisible() then ShowRaid() end end)
-for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED", "BAG_UPDATE_DELAYED", "FT_SPEC_LOCK" }) do
+for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED", "BAG_UPDATE_DELAYED", "FT_SPEC_LOCK", "FT_ITEMS_LOADED" }) do
     FT.On(ev, function() if P.raid and P.raid:IsVisible() then P.Show() end end)
 end

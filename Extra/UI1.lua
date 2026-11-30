@@ -450,6 +450,6 @@ function M.Show()
     M.tip:SetPoint("TOPLEFT", M.stand, "TOPLEFT", 16, y - 6)
     UI.Wrap(M.tip, L["Come to raids, come ready, and wait your turn: those are the parts you control. Me shows what each is made of."], rw - 32)
 end
-for _, ev in ipairs({ "FT_EXPLAIN", "FT_LOOT_CHANGED", "FT_SPEC_LOCK" }) do
+for _, ev in ipairs({ "FT_EXPLAIN", "FT_LOOT_CHANGED", "FT_SPEC_LOCK", "FT_ITEMS_LOADED" }) do
     FT.On(ev, function() if M.calls and M.calls:IsVisible() then M.Show() end end)
 end
