@@ -98,6 +98,73 @@ local function Refresh()
     FT.Fire("FT_TEST_CHANGED")
 end
 
+-- a full guild's worth of data for the squares the sample book doesn't fill, all inside FT.db (End test puts the
+-- real data back): raid times, your spot before the last raid, the last raid's drops, the leaderboard's
+-- highlights, the advisor's scorecard, two made officers, raid mats
+local LAST_RAID = {
+    { 19321, "Ironhide", "Amethrax" }, { 19325, "Thornak", "Amethrax" }, { 13142, "Brakk", "Amethrax" },
+    { 272438, "Hexxa", "Khalith the Dreadspinner" }, { 226945, "Faithe", "Khalith the Dreadspinner" },
+    { 13340, "Arrowyn", "Khalith the Dreadspinner" }, { 12590, "Shivv", "Deepscar Matriarch" },
+    { 15063, "Nightshiv", "Deepscar Matriarch" }, { 22403, "Sparkwyn", "Deepscar Matriarch" },
+    { 226829, "Kragg", "Ravus and Darlissa" }, { 19108, "Umbra", "Ravus and Darlissa" },
+    { 13360, "Bloomz", "Elder Tangleclaw" }, { 6622, "Bladewyn", "Sonya Darkhallow" },
+}
+local function Fill()
+    local now = time()
+    local sh = FT.db.shared
+    -- raid times: Tuesday and Thursday, 7 pm your time, Barrow Deeps
+    sh.schedule = { ts = now, by = "Test", slots = { FT.Share.ToUTC(3, 19, 0), FT.Share.ToUTC(5, 19, 0) }, raid = L["Barrow Deeps"], size = 10 }
+    -- two officers made in the addon
+    sh.officers = { ts = now, names = { "Hexxa", "Mendi" } }
+    -- your spot when you walked into the last raid: two further back
+    Team.Sync(true)
+    local pl = D.players[D.me] or {}
+    local last = now - 6 * 86400
+    FT.db.spot = { day = date("%Y-%m-%d", last), place = Lab.Place(D.me) + 2, role = pl.role }
+    -- the last raid's drops, and who got them (only these: your real ones come back with End test)
+    FT.db.drops = {}
+    for i, x in ipairs(LAST_RAID) do
+        local t = last + i * 420
+        local d = { kind = "raid", itemID = x[1], link = nil, winner = x[2], time = t, boss = L[x[3]], zone = L["Barrow Deeps"],
+            rolls = { { name = x[2], state = 0, roll = 40 + (i * 7) % 59 } }, settled = true, noExpect = true, test = true,
+            key = "test:last:" .. i, week = Loot.Week(t) }
+        local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+        local ok, _, lk = pcall(GetInfo, x[1])
+        d.link = ok and lk or ("[" .. (FT.Item(x[1]) or ("#" .. x[1])) .. "]")
+        Loot.Add(d)
+    end
+    -- the leaderboard's biggest upgrades this week
+    FT.db.ups = { { t = now - 2 * 86400, who = "Hexxa", id = 272438, up = 31 }, { t = now - 2 * 86400, who = "Ironhide", id = 19321, up = 24 },
+        { t = now - 86400, who = "Shivv", id = 12590, up = 19 } }
+    -- the advisor's scorecard: officers kept 23 of its 25 calls
+    FT.db.advStats = { agree = 23, changed = 2, recent = { false, false, true, false, false, false, false, false },
+        notes = { { t = now - 6 * 86400, id = 19321, pick = "Brakk", who = "Ironhide", note = "Brakk is swapping to DPS" },
+            { t = now - 13 * 86400, id = 6622, pick = "Kragg", who = "Bladewyn", note = "Kragg already has a better one" } } }
+    -- raid mats looted, waiting to be handed over
+    FT.db.mats = {}
+    for i, m in ipairs({ { "Gutsnare", 12809, 2 }, { "Bloomz", 7076, 4 }, { "Brakk", 12360, 1 }, { "Totemz", 7078, 3 }, { "Kragg", 12803, 5 } }) do
+        FT.Mats.Note(m[1], m[2], m[3], last + i * 300)
+    end
+    Loot.dirty = true
+end
+Test.Fill = Fill
+
+-- your raid prep in test mode: your spec's list, two things short
+local prepMine = FT.Prep.Mine
+function FT.Prep.Mine(key)
+    if not Test.on then return prepMine(key) end
+    local p = D.players[D.me] or {}
+    local out = { key = key or "bd", items = {} }
+    for i, c in ipairs(FT.PREP.ForSpec(p.slug or "")) do
+        local short = (i == 2 or i == 5)
+        out.items[#out.items + 1] = { id = c.id, need = c.need, have = short and math.max(0, c.need - 2) or c.need, kind = c.kind }
+    end
+    local done = 0
+    for _, it in ipairs(out.items) do if it.have >= it.need then done = done + 1 end end
+    out.done, out.total = done, #out.items
+    return out
+end
+
 function Test.CanStart()
     if InCombatLockdown and InCombatLockdown() then return false, L["Not during a fight."] end
     local _, kind = GetInstanceInfo and GetInstanceInfo()
@@ -118,6 +185,8 @@ function Test.Start()
     Test.on = true
     token = token + 1
     LW.Clear()
+    local ok, err = pcall(Fill)
+    if not ok then geterrorhandler()(err) end
     Refresh()
     FT.Print(FT.C("orange", L["Test mode on."]) .. " " .. L["Made-up raiders on every screen. Nothing you do reaches anyone; End test puts everything back."])
     return true

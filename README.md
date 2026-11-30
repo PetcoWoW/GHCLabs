@@ -25,6 +25,11 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   3. Only the top 3 in line of those left are in play.
   4. The biggest upgrade wins; two within 3 points roll off.
   5. An item it can't read (a token, a trinket that's only an effect): the front of the line.
+- **Why** (officers, on the loot window): click **Why?** or the pick itself and the window widens to show one
+  sentence on the call ("Bb gains the most (+18%) of the top 3 in line. Next: Cc (+10%).", or why two roll off)
+  and every candidate: their line and spot, how it ended for them (gets it, roll-off, in play, or out and why),
+  their upgrade, what they wear in that slot now, hit against the cap, raids attended, days since an item.
+  Raiders never see it.
 - **The loot window:** officers see "Going out in 20 s: Kragg" and **Change**; nobody clicks, it goes out 10 seconds
   before the roll ends. Raiders see "Wait a moment", then "Going to Kragg" or "Roll-off". Raid chat: one line,
   `GHC: [item] goes to Kragg.` or `GHC: [item]: Kragg and Shivv roll Need, everyone else pass.` Someone else wins
@@ -36,7 +41,9 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Parked** (in the code, switched off): stars and silver, the star editor and Loot table, class and spec chips,
   wishlists, the advisor's fairness questions and learning hint, the profile card, Who's next.
 - **Raid mats, the guild bank, disenchant on all-pass, raid roles:** each a switch, on.
-- **Test mode** (the Test button, or `/ghc test`): a made-up raid on every screen, and buttons that play a purple,
+- **Test mode** (the Test button, or `/ghc test`): a made-up guild on every screen: 25 raiders on four lines over
+  8 raid nights, their gear, hit, prep, parses and attendance, raid times, the last raid's drops, all three
+  rosters, raid roles, raid mats, two made officers and the advisor's scorecard; and buttons that play a purple,
   a roll-off, three drops at once, a blue, an all-pass disenchant, a ready check, a boss kill, two 10-man groups,
   a pug raid with soft reserves, a fix line, raid mats, or a whole raid night; **Show me every screen** walks
   through every page by itself. Nothing reaches the guild or the raid; End test puts your real data back.
@@ -71,7 +78,9 @@ the loot window, Open mode with a pug, the fix line, the roster for each raid, s
 every test-mode scene and the screen tour; then v1.2: the purple rule, the advisor's recipe (biggest upgrade of the
 top 3, too close rolls off, not an upgrade is out, unreadable goes to the front, armour), a roll-off end to end
 with the trade line, Make officer (and that only a leader's list is taken), Me, Bring, that the rules stay short,
-the clicks to every common task (printed as CLICKS lines), and the switches. Parked features keep their tests,
+the clicks to every common task (printed as CLICKS lines), and the switches; then v1.3: test mode's full guild
+(25 raiders, the last raid, raid times, officers, and that End test puts it all back) and the Why (it opens and
+shuts, every candidate has numbers, a roll-off says so, raiders never see it). Parked features keep their tests,
 run with their switch on. It fails on any error, overlapping or cut text, or a
 click over its time budget. Every push to main runs it, then publishes a release WowUp picks up.
 

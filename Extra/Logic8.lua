@@ -783,8 +783,19 @@ local function Has(st, ...)
     return false
 end
 
+local function SHash(s)
+    local h = 5381
+    for i = 1, #s do h = (h * 33 + s:byte(i)) % 2147483647 end
+    return h
+end
+
 -- the lines an item is for, from its stats ({ caster = true, tank = true }); nil = it can't tell
+-- (the sample raid and test mode: the sample book says whose line an item is for)
 function Advisor.RolesFor(id)
+    if not D.live then
+        local it = D.items[id] or (FT.Sample and FT.Sample.items[id])
+        if it and it.role then return { [it.role] = true } end
+    end
     local st = Stats(id)
     if not st then return nil end
     local r = {}
@@ -839,27 +850,33 @@ function Advisor.CanWear(who, id)
     return true
 end
 
--- how big an upgrade, in percent (nil: can't tell), against the worst of what it would replace
+-- how big an upgrade, in percent (nil: can't tell), against the worst of what it would replace; and that item
 local function UpgradePct(who, id, slug)
-    local new = Advisor.StatScore(id, slug)
-    if not new then return nil end
     local g = Advisor.Gear(who)
     local _, inv = Advisor.InvFor(id)
+    -- the sample raid and test mode: made-up upgrades, the same every time (most of them real, some not)
+    if not D.live then
+        local wears
+        for _, s in ipairs(inv or { 5 }) do wears = wears or (g and g.slots and g.slots[s]) end
+        return (SHash(who .. ":" .. id) % 56) - 10, wears
+    end
+    local new = Advisor.StatScore(id, slug)
+    if not new then return nil end
     if not (g and inv) then return nil end
     -- hit under the cap counts extra
     if ItemHasHit(id) then
         local hit = HitOf(who)
         if hit and hit < Advisor.HitCap(who) then new = new * 1.15 end
     end
-    local cur
+    local cur, wears
     for _, s in ipairs(inv) do
         local have = g.slots and g.slots[s]
         local sc = have and Advisor.StatScore(have, slug) or 0
-        if cur == nil or sc < cur then cur = sc end
+        if cur == nil or sc < cur then cur, wears = sc, have end
     end
     if cur == nil then return nil end
-    if cur <= 0 then return 100 end
-    return math.floor(100 * (new - cur) / cur + 0.5)
+    if cur <= 0 then return 100, wears end
+    return math.floor(100 * (new - cur) / cur + 0.5), wears
 end
 
 local ROLE_ORDER = { tank = 1, phys = 2, caster = 3, healer = 4 }
@@ -878,14 +895,17 @@ function Advisor.Rank(id)
             if not seen[who] then
                 seen[who] = true
                 local p = D.players[who] or {}
-                local row = { who = who, place = place, role = role, reasons = {} }
+                local row = { who = who, place = place, role = role, reasons = {}, total = total, att = math.min(p.att or 0, total),
+                    lineSize = #(D.lists[role] or {}) }
+                local g = Advisor.Gear(who)
+                row.hit, row.cap = g and g.hit, Advisor.HitCap(who)
                 row.reasons[1] = string.format(L["#%d in the %s line"], place, D.roleName[role] or role)
                 local att = math.min(p.att or 0, total) / total
                 if not Here.Is(who) then row.excluded = L["not in this raid"]
                 elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then row.excluded = L["can't use it"]
                 elseif total >= 2 and att * 100 < (w.minAtt or 0) then row.excluded = string.format(L["under %d%% attendance"], w.minAtt)
                 elseif roles then
-                    row.up = UpgradePct(who, id, p.slug)
+                    row.up, row.wears = UpgradePct(who, id, p.slug)
                     if row.up and row.up <= 0 then row.excluded = L["not an upgrade"] end
                 end
                 if row.up and row.up > 0 then table.insert(row.reasons, 1, FT.C("up", string.format(L["%d%% upgrade"], math.min(row.up, 999))))
@@ -913,11 +933,11 @@ function Advisor.Rank(id)
         end
     end
     -- the house rule: a spell item a tank in play gains from goes to the tank
-    local pool = window
+    local pool, rows0tank = window, false
     if roles and roles.tank and roles.caster and FT.Feature("tankFirst") then
         local tanks = {}
         for _, r in ipairs(window) do if r.role == "tank" and r.up and r.up > 0 then tanks[#tanks + 1] = r end end
-        if #tanks > 0 then pool = tanks end
+        if #tanks > 0 then pool = tanks; rows0tank = true end
     end
     -- the biggest upgrade wins (gear not known: a small one); the order in line breaks a tie
     local function Up(r) return r.up or 5 end
@@ -938,6 +958,8 @@ function Advisor.Rank(id)
     for _, r in ipairs(out) do r.score = -1; rows[#rows + 1] = r end
     rows.readable = roles ~= nil
     rows.front = inPlay[1] and inPlay[1].who
+    rows.tankRule = rows0tank
+    rows.lines = lines
     -- a close call: the two biggest upgrades within a few points roll off
     local a, b = ordered[1], ordered[2]
     if roles and FT.Feature("rolloff") and a and b and a.up and b.up and inPool[b]
@@ -948,6 +970,48 @@ function Advisor.Rank(id)
     if Advisor.testRoll and a and b then rows.roll = { a.who, b.who } end
     if not roles and a then a.reasons[#a.reasons + 1] = FT.C("dim", L["can't read it: the front of the line"]) end
     return rows
+end
+
+-- why: one sentence for the call, and every candidate in plain words (officers only; the loot window's Why)
+--   { summary, rows = { { who, status, statusColor, line, detail = { bits } } } }
+function Advisor.Explain(id, rank)
+    rank = rank or Advisor.Rank(id)
+    local top = rank[1]
+    local n = FT.FEATURES.inLine or 3
+    local function Line(r) return string.format(L["#%d of %d, %s line"], r.place, r.lineSize or 0, D.roleName[r.role] or r.role) end
+    local summary
+    if not top or top.excluded then
+        summary = L["Nobody can use it, so it's a main spec roll. Why each one is out is below."]
+    elseif rank.roll then
+        local a, b = rank[1], rank[2]
+        summary = string.format(L["%s (+%d%%) and %s (+%d%%) gain almost the same, within %d points, so they roll off."],
+            a.who, a.up or 0, b.who, b.up or 0, FT.FEATURES.closeCall or 3)
+    elseif not rank.readable then
+        summary = string.format(L["It can't read this item's stats (a token or a special effect), so the front of the line gets it: %s, %s."], top.who, Line(top))
+    elseif rank.tankRule then
+        summary = string.format(L["A tank gains from this spell item, and tanks go first: %s (+%d%%)."], top.who, top.up or 0)
+    else
+        local second = rank[2] and not rank[2].excluded and rank[2] or nil
+        summary = string.format(L["%s gains the most (+%d%%) of the top %d in line."], top.who, top.up or 0, n)
+        if second then summary = summary .. " " .. string.format(L["Next: %s (+%d%%)."], second.who, second.up or 0) end
+    end
+    local rows = {}
+    for i, r in ipairs(rank) do
+        if i > 8 then break end
+        local status, color
+        if rank.roll and (r.who == rank.roll[1] or r.who == rank.roll[2]) then status, color = L["Roll-off"], "gold"
+        elseif i == 1 and not r.excluded then status, color = L["Gets it"], "up"
+        elseif r.excluded then status, color = string.format(L["Out: %s"], r.excluded), "dim"
+        else status, color = string.format(L["In play, #%d"], i), "muted" end
+        local d = {}
+        d[#d + 1] = r.up and (r.up > 0 and FT.C("up", string.format(L["+%d%% upgrade"], r.up)) or FT.C("down", string.format(L["%d%%: not an upgrade"], r.up))) or FT.C("dim", L["upgrade unknown"])
+        if r.wears then d[#d + 1] = L["wears"] .. " " .. FT.ItemText(r.wears) end
+        if r.hit then d[#d + 1] = FT.C(r.hit >= (r.cap or 8) and "up" or "gold", string.format(L["hit %d%% of %d%%"], r.hit, r.cap or 8)) end
+        d[#d + 1] = string.format(L["%d of %d raids"], r.att or 0, r.total or 0)
+        d[#d + 1] = (r.wait and r.wait < 99) and string.format(L["%d days since an item"], r.wait) or L["no item yet"]
+        rows[#rows + 1] = { who = r.who, status = status, color = color, line = Line(r), detail = d }
+    end
+    return { summary = summary, rows = rows }
 end
 
 -- who it goes to, one line why, the ranking, and whether it's sure (not a roll-off)

@@ -706,7 +706,22 @@ function AD.Show()
     local changed = 0
     for _, x in ipairs(recent or {}) do if x then changed = changed + 1 end end
     local tip = FT.Feature("learnHint") and (#(recent or {}) >= 6 and changed >= 5) and (FT.C("gold", string.format(L["You changed the advisor's pick %d of the last %d times. Something it weighs may be off: try the sliders, or tell it why when you change a pick."], changed, #recent)) .. "\n\n") or ""
-    AD.notes:SetText(tip .. (#t > 0 and (FT.C("muted", L["Your last changes:"]) .. "\n" .. table.concat(t, "\n")) or ""))
+    local lines = {}
+    if tip ~= "" then lines[#lines + 1] = tip:gsub("\n+$", "") end
+    if #t > 0 then lines[#lines + 1] = FT.C("muted", L["Your last changes:"]) end
+    for _, x in ipairs(t) do lines[#lines + 1] = x end
+    local nw = math.max(120, (AD.card:GetWidth() or 300) - 32)
+    local _, size = AD.notes:GetFont()
+    local n = 0
+    for _, line in ipairs(lines) do
+        AD.notes:SetText(line)
+        n = n + math.max(1, math.ceil(((AD.notes:GetStringWidth() or 0) + 1) / nw))
+    end
+    if AD.notes.SetWordWrap then AD.notes:SetWordWrap(true) end
+    AD.notes:SetJustifyV("TOP")
+    AD.notes:SetWidth(nw)
+    AD.notes:SetText(table.concat(lines, "\n"))
+    AD.notes:SetHeight(n * ((size or 12) + 3))
 end
 
 ---------------------------------------------------------------------------

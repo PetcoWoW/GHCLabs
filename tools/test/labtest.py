@@ -1112,6 +1112,74 @@ step("v12: switches", function()
   if FT.Mats.Is(12345) then mock.err("switches", "mats off, but a mat is tracked") end
   FT.FEATURES.mats = true
 end)
+-- v1.3: test mode's full guild, and the loot window's Why
+local drops0 = #FT.Loot.AllDrops()
+step("v13: test mode, a full guild", function() role("officer"); FT.Test.Start() end)
+do
+  local n = 0
+  for _ in pairs(D.players) do n = n + 1 end
+  if n < 25 then mock.err("full", "the made-up guild has " .. n .. " raiders, not 25") end
+  if #FT.Loot.Drops() < 10 then mock.err("full", "the last raid has only " .. #FT.Loot.Drops() .. " drops") end
+  if not FT.Share.NextRaid() then mock.err("full", "no raid times in test mode") end
+  local found
+  for _, o in ipairs(FT.Officers.List()) do if o.name == "Hexxa" then found = true end end
+  if not found then mock.err("full", "Hexxa isn't a made officer in test mode") end
+end
+step("v13: me, full", function() FT.Show("home") end)
+check("v13 me full", GHCLabsFrame)
+do
+  local P = FT.Pages.home
+  if not (P.place.why:GetText() or ""):find("Up 2") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.why:GetText())) end
+  local shown = 0
+  for _, r in ipairs(P.last.rows) do if r:IsShown() then shown = shown + 1 end end
+  if shown < 3 then mock.err("full", "the last raid card shows " .. shown .. " drops") end
+  if not (P.bring.big:GetText() or ""):find("missing") then mock.err("full", "Bring doesn't say what's missing: " .. tostring(P.bring.big:GetText())) end
+end
+for _, key in ipairs({ "bring", "bis", "tonight", "history", "rules", "lists", "roster", "board", "oroster", "people", "bank", "advisor" }) do
+  step("v13: full " .. key, function() FT.Show(key) end)
+  check("v13 full " .. key, GHCLabsFrame)
+end
+-- the Why: click it, every candidate with their numbers, one sentence on top
+step("v13: why", function()
+  FT.Test.Play("gold"); mock.run(1)
+  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Why?" then b.onClick(b) break end end
+end)
+check("v13 why", GHCLabsLoot)
+do
+  local w = GHCLabsLoot
+  if not (w.whyBox and w.whyBox:IsShown()) then mock.err("why", "Why didn't open")
+  else
+    local rows = 0
+    for _, r in ipairs(w.whyRows or {}) do if r.name:IsShown() then rows = rows + 1 end end
+    if rows < 3 then mock.err("why", "the Why shows " .. rows .. " candidates") end
+    local t = w.whySum:GetText() or ""
+    if not (t:find("gains the most") or t:find("roll off") or t:find("front of the line") or t:find("Nobody")) then mock.err("why", "the Why's sentence says nothing: " .. t) end
+    if not (w.whyRows[1].detail:GetText() or ""):find("raids") then mock.err("why", "a candidate's numbers are missing") end
+  end
+end
+step("v13: why shut", function() FT.LootWindow.Draw(); for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Hide why" then b.onClick(b) break end end end)
+if GHCLabsLoot.whyBox:IsShown() then mock.err("why", "Hide why didn't close it") end
+-- a roll-off's Why says so
+do
+  local id = 12590
+  FT.Advisor.testRoll = true
+  local ex = FT.Advisor.Explain(id)
+  FT.Advisor.testRoll = nil
+  if not ex.summary:find("roll off") then mock.err("why", "a roll-off's Why doesn't say they roll off: " .. ex.summary) end
+  local rolls = 0
+  for _, r in ipairs(ex.rows) do if r.status == "Roll-off" then rolls = rolls + 1 end end
+  if rolls ~= 2 then mock.err("why", "a roll-off shows " .. rolls .. " rolling, not 2") end
+end
+-- raiders never see the advisor's reasons
+step("v13: why as a raider", function() FT.Test.SetView("raider"); FT.Test.Play("gold"); mock.run(1); FT.LootWindow.Draw() end)
+check("v13 raider window", GHCLabsLoot)
+do
+  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and (b.label:GetText() == "Why?" or b.label:GetText() == "Hide why") then mock.err("why", "a raider sees Why") end end
+  if GHCLabsLoot.whyBox:IsShown() then mock.err("why", "a raider sees the advisor's reasons") end
+end
+step("v13: test off", function() FT.Test.SetView("officer"); FT.Test.Stop(); mock.run(1) end)
+if #FT.Loot.AllDrops() ~= drops0 then mock.err("full", "the made-up drops stayed after End test (" .. #FT.Loot.AllDrops() .. " vs " .. drops0 .. ")") end
+
 step("v12: officer again", function() role("officer") end)
 
 -- v1.0: the loot window, Now, the roster, raid mats, the bank, classes, gold moves as single steps, the test mode
@@ -1171,9 +1239,11 @@ end)
 check("loot window officer", GHCLabsLoot)
 if not (GHCLabsLoot and GHCLabsLoot:IsShown()) then mock.err("loot window", "it didn't show for a starred drop") end
 step("v1: loot window approve", function()
-  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Approve" then b.onClick(b) end end
+  -- Change, then the advisor's own pick (the first in the menu) is an approve
+  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Change" then b.onClick(b) break end end
+  if GHCLabsPick and GHCLabsPick:IsShown() then GHCLabsPick.btns[1].onClick(GHCLabsPick.btns[1]) end
   local e = FT.Calls.Find(18832)
-  if e and e.status ~= "called" then mock.err("loot window", "Approve didn't make the call") end
+  if e and e.status ~= "called" then mock.err("loot window", "Change didn't make the call") end
 end)
 check("loot window called", GHCLabsLoot)
 step("v1: loot window stack", function()

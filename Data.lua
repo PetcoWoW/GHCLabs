@@ -22,46 +22,51 @@ for _, r in ipairs(D.roles) do D.roleName[r.key] = r.name end
 
 ---------------------------------------------------------------------------
 -- The core raiders. gold = gold-list items they already have, wherever they came from (the addon finds them in
--- each raider's own gear and bags). last = their last item and how many days ago. att = raids attended of the 4 so far.
+-- each raider's own gear and bags). last = their last item and how many days ago. att = raids attended of the 8 so far.
 ---------------------------------------------------------------------------
 D.players = {
-    Brakk = { class = "WARRIOR", spec = "Protection", slug = "protection-warrior", role = "tank", att = 4, last = { 19325, 14 } },
-    Barkhide = { class = "DRUID", spec = "Feral (tank)", slug = "feral-tank-druid", role = "tank", att = 3 },
+    Brakk = { class = "WARRIOR", spec = "Protection", slug = "protection-warrior", role = "tank", att = 8, last = { 19325, 14 } },
+    Barkhide = { class = "DRUID", spec = "Feral (tank)", slug = "feral-tank-druid", role = "tank", att = 6 },
+    Ironhide = { class = "WARRIOR", spec = "Protection", slug = "protection-warrior", role = "tank", att = 7, last = { 13142, 21 } },
 
-    Kragg = { class = "WARRIOR", spec = "Fury", slug = "fury-warrior", role = "phys", att = 4 },
-    Shivv = { class = "ROGUE", spec = "Assassination", slug = "assassination-rogue", role = "phys", att = 4, last = { 15063, 14 } },
-    Bladewyn = { class = "WARRIOR", spec = "Arms", slug = "arms-warrior", role = "phys", att = 3, last = { 226829, 12 } },
-    Vexx = { class = "ROGUE", spec = "Combat", slug = "combat-rogue", role = "phys", att = 4, last = { 226830, 12 } },
-    Arrowyn = { class = "HUNTER", spec = "Marksmanship", slug = "marksmanship-hunter", role = "phys", att = 3, last = { 13340, 7 } },
-    Stormfist = { class = "SHAMAN", spec = "Enhancement", slug = "enhancement-shaman", role = "phys", att = 4,
+    Kragg = { class = "WARRIOR", spec = "Fury", slug = "fury-warrior", role = "phys", att = 8 },
+    Shivv = { class = "ROGUE", spec = "Assassination", slug = "assassination-rogue", role = "phys", att = 8, last = { 15063, 14 } },
+    Bladewyn = { class = "WARRIOR", spec = "Arms", slug = "arms-warrior", role = "phys", att = 6, last = { 226829, 12 } },
+    Vexx = { class = "ROGUE", spec = "Combat", slug = "combat-rogue", role = "phys", att = 8, last = { 226830, 12 } },
+    Arrowyn = { class = "HUNTER", spec = "Marksmanship", slug = "marksmanship-hunter", role = "phys", att = 6, last = { 13340, 7 } },
+    Stormfist = { class = "SHAMAN", spec = "Enhancement", slug = "enhancement-shaman", role = "phys", att = 8,
         gold = { { 12590, L["Soft-res in a pug"] } } },
-    Gutsnare = { class = "HUNTER", spec = "Survival", slug = "survival-hunter", role = "phys", att = 4, last = { 6622, 7 },
+    Gutsnare = { class = "HUNTER", spec = "Survival", slug = "survival-hunter", role = "phys", att = 8, last = { 6622, 7 },
         gold = { { 6622, L["Barrow Deeps, week 2"] } } },
+    Thornak = { class = "WARRIOR", spec = "Fury", slug = "fury-warrior", role = "phys", att = 8, last = { 19325, 5 } },
+    Nightshiv = { class = "ROGUE", spec = "Combat", slug = "combat-rogue", role = "phys", att = 6 },
 
-    Hexxa = { class = "WARLOCK", spec = "Affliction", slug = "affliction-warlock", role = "caster", att = 4, last = { 19108, 12 } },
-    Frostbyte = { class = "MAGE", spec = "Frost", slug = "frost-mage", role = "caster", att = 4, last = { 15063, 7 } },
-    Moonfyre = { class = "DRUID", spec = "Balance", slug = "balance-druid", role = "caster", att = 3, last = { 22403, 7 } },
-    Cinder = { class = "MAGE", spec = "Fire", slug = "fire-mage", role = "caster", att = 2, last = { 226936, 12 } },
-    Umbra = { class = "PRIEST", spec = "Shadow", slug = "shadow-priest", role = "caster", att = 4, last = { 22339, 7 } },
-    Gloomz = { class = "WARLOCK", spec = "Destruction", slug = "destruction-warlock", role = "caster", att = 4, last = { 272438, 7 },
+    Hexxa = { class = "WARLOCK", spec = "Affliction", slug = "affliction-warlock", role = "caster", att = 8, last = { 19108, 12 } },
+    Frostbyte = { class = "MAGE", spec = "Frost", slug = "frost-mage", role = "caster", att = 8, last = { 15063, 7 } },
+    Moonfyre = { class = "DRUID", spec = "Balance", slug = "balance-druid", role = "caster", att = 6, last = { 22403, 7 } },
+    Cinder = { class = "MAGE", spec = "Fire", slug = "fire-mage", role = "caster", att = 4, last = { 226936, 12 } },
+    Umbra = { class = "PRIEST", spec = "Shadow", slug = "shadow-priest", role = "caster", att = 8, last = { 22339, 7 } },
+    Gloomz = { class = "WARLOCK", spec = "Destruction", slug = "destruction-warlock", role = "caster", att = 8, last = { 272438, 7 },
         gold = { { 272438, L["Barrow Deeps, week 2"] } } },
+    Sparkwyn = { class = "MAGE", spec = "Arcane", slug = "arcane-mage", role = "caster", att = 7, last = { 226935, 9 } },
 
-    Mendi = { class = "PRIEST", spec = "Holy", slug = "holy-priest", role = "healer", att = 4, last = { 226946, 14 } },
-    Totemz = { class = "SHAMAN", spec = "Restoration", slug = "restoration-shaman", role = "healer", att = 3, last = { 226952, 7 } },
-    Lightwell = { class = "PALADIN", spec = "Holy", slug = "holy-paladin", role = "healer", att = 4, last = { 226945, 14 } },
-    Bloomz = { class = "DRUID", spec = "Restoration", slug = "restoration-druid", role = "healer", att = 4, last = { 13360, 7 },
+    Mendi = { class = "PRIEST", spec = "Holy", slug = "holy-priest", role = "healer", att = 8, last = { 226946, 14 } },
+    Totemz = { class = "SHAMAN", spec = "Restoration", slug = "restoration-shaman", role = "healer", att = 6, last = { 226952, 7 } },
+    Lightwell = { class = "PALADIN", spec = "Holy", slug = "holy-paladin", role = "healer", att = 8, last = { 226945, 14 } },
+    Bloomz = { class = "DRUID", spec = "Restoration", slug = "restoration-druid", role = "healer", att = 8, last = { 13360, 7 },
         gold = { { 13360, L["Barrow Deeps, week 2"] } } },
-    Dawnmend = { class = "PALADIN", spec = "Holy", slug = "holy-paladin", role = "healer", att = 2 },
+    Dawnmend = { class = "PALADIN", spec = "Holy", slug = "holy-paladin", role = "healer", att = 4 },
+    Faithe = { class = "PRIEST", spec = "Holy", slug = "holy-priest", role = "healer", att = 8, last = { 18371, 3 } },
 }
-D.raids = 4
-D.tonightLabel = L["Week 3, Tuesday"]
+D.raids = 8
+D.tonightLabel = L["Week 5, Tuesday"]
 
 -- each role's list, top first: officers set the order; a gold win sends you to the bottom
 D.lists = {
-    tank = { "Brakk", "Barkhide" },
-    phys = { "Kragg", "Shivv", "Bladewyn", "Vexx", "Arrowyn", "Stormfist", "Gutsnare" },
-    caster = { "Hexxa", "Frostbyte", "Moonfyre", "Cinder", "Umbra", "Gloomz" },
-    healer = { "Mendi", "Totemz", "Lightwell", "Dawnmend", "Bloomz" },
+    tank = { "Brakk", "Barkhide", "Ironhide" },
+    phys = { "Kragg", "Shivv", "Bladewyn", "Vexx", "Nightshiv", "Arrowyn", "Stormfist", "Thornak", "Gutsnare" },
+    caster = { "Hexxa", "Frostbyte", "Moonfyre", "Sparkwyn", "Cinder", "Umbra", "Gloomz" },
+    healer = { "Mendi", "Totemz", "Lightwell", "Faithe", "Dawnmend", "Bloomz" },
 }
 
 -- what each raider marked as the gold items they're going for

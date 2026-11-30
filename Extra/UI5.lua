@@ -8,7 +8,8 @@ local ADDON, FT = ...
 local UI, L, D = FT.UI, FT.L, FT.Data
 local Lab, LW, Classes, Star = FT.Lab, FT.LootWin, FT.Classes, FT.StarIt
 
-local W = 360
+local W = 360            -- wider while an officer reads the Why
+local W_SMALL, W_WHY = 360, 560
 
 local win
 
@@ -82,6 +83,15 @@ local function Build()
     end
     win.mine = UI.Text(win, 13, "text")
     win.foot = UI.Text(win, 11, "dim")
+    -- officers: why the advisor thinks so (click the pick, or Why)
+    win.whyBox = UI.Panel(win, "bg2", "line")
+    win.whySum = UI.Text(win.whyBox, 13, "text")
+    win.whyRows = {}
+    win.box:EnableMouse(true)
+    win.box:SetScript("OnMouseUp", function()
+        local e = LW.Shown()
+        if e and Lab.Officer() and Lab.StarOf(e.id) == "GOLD" then win.whyOpen = not win.whyOpen; FT.LootWindow.Draw() end
+    end)
     win:Hide()
 end
 
@@ -117,11 +127,59 @@ local function Buttons(list, y)
     return win.btns[1]:GetHeight()
 end
 
+-- one candidate in the Why list: their name and line, how it ended for them, and their numbers
+local function WhyRow(i)
+    local r = win.whyRows[i]
+    if r then return r end
+    r = {}
+    r.name = UI.Text(win.whyBox, 13, "text")
+    r.status = UI.Text(win.whyBox, 12, "muted", "RIGHT")
+    r.detail = UI.Text(win.whyBox, 12, "muted")
+    win.whyRows[i] = r
+    return r
+end
+
+-- the Why list under the buttons; returns its height
+local function DrawWhy(e, rank, y)
+    local box = win.whyBox
+    local ex = FT.Advisor.Explain(e.id, rank)
+    box:ClearAllPoints()
+    box:SetPoint("TOPLEFT", 12, -y)
+    box:SetPoint("RIGHT", win, "RIGHT", -12, 0)
+    box:Show()
+    local w = W - 48
+    local by = 10
+    by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. ex.summary, by, 12, w) + 8
+    local rowW = w
+    for i, x in ipairs(ex.rows) do
+        local r = WhyRow(i)
+        for _, fs in pairs(r) do fs:Show() end
+        r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 12, -by)
+        r.status:ClearAllPoints(); r.status:SetPoint("TOPRIGHT", box, "TOPRIGHT", -12, -by)
+        r.status:SetWidth(math.floor(rowW * 0.42))
+        r.name:SetPoint("RIGHT", r.status, "LEFT", -8, 0)
+        UI.FitBits(r.name, Lab.Who(x.who) .. FT.C("muted", "  ·  " .. x.line))
+        UI.FitBits(r.status, FT.C(x.color, x.status))
+        by = by + UI.Size(13) + 4
+        r.detail:ClearAllPoints(); r.detail:SetPoint("TOPLEFT", 12, -by)
+        r.detail:SetWidth(rowW)
+        UI.FitBits(r.detail, table.concat(x.detail, "  ·  "))
+        by = by + UI.Size(12) + 10
+    end
+    for i = #ex.rows + 1, #win.whyRows do for _, fs in pairs(win.whyRows[i]) do fs:Hide() end end
+    box:SetHeight(by)
+    return by
+end
+
 local function Draw()
     local e, i, n = LW.Shown()
     if not e then if win then win:Hide() end return end
     if not win then Build() end
     local officer = Lab.Officer()
+    local whyOpen = officer and win.whyOpen and Lab.StarOf(e.id) == "GOLD" and not e.open
+    W = whyOpen and W_WHY or W_SMALL
+    win:SetWidth(W)
+    win.whyBox:Hide()
     win.prev:SetShown(n > 1)
     win.next:SetShown(n > 1)
     win.page:SetShown(n > 1)
@@ -162,13 +220,15 @@ local function Draw()
             label, tint = L["Done"], "up"
             big = roll and Names(roll) or Lab.Who(v.who)
             why = (v.how == "officer" and v.by) and string.format(L["Changed by %s."], v.by) or nil
-            btns = { { L["Change"], function(self) FT.Pages.calls.PickMenu(self, e.id) end } }
+            btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; Draw() end },
+                { L["Change"], function(self) FT.Pages.calls.PickMenu(self, e.id) end } }
         elseif v.pick then
             label = v.left and string.format(L["Going out in %d s"], v.left) or L["The advisor's call"]
             tint = "gold"
             big = roll and Names(roll) or Lab.Who(v.pick)
             why = v.why
-            btns = { { L["Change"], function(self)
+            btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; Draw() end },
+                { L["Change"], function(self)
                 if (e.practice or e.test) and not FT.Calls.Find(e.id) then FT.Calls.Open(e.id, e.link, true) end
                 FT.Pages.calls.PickMenu(self, e.id)
             end } }
@@ -204,6 +264,10 @@ local function Draw()
     if h > 0 then y = y + h + 8 end
     h = Buttons(btns, y)
     if h > 0 then y = y + h + 10 end
+    if whyOpen then
+        local v = LW.OfficerView(e)
+        y = y + DrawWhy(e, v.rank, y) + 10
+    end
     h = Stack(win.mine, mine, y)
     if h > 0 then y = y + h + 8 end
     local foot = officer and L["Raiders only see who it goes to."] or L["This window closes when the roll ends."]
