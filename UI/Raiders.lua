@@ -257,7 +257,7 @@ function P.Show()
     P.sample:SetShown(lists or view == "roster")
     if view == "roster" then
         P.title:SetText(L["Roster"])
-        P.lead:SetText(L["Who's in which group. You're highlighted."])
+        P.lead:SetText(L["Who's going, group by group."])
         FT.RosterView.Show(P.roster)
     elseif view == "board" then
         P.title:SetText(L["Leaderboard"])

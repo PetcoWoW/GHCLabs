@@ -25,7 +25,9 @@ local function MyHello()
     -- the last field: how fresh our copy of the officers' settings is (Live/Share.lua), so an officer can catch us up
     -- v0.5: your spec (the one you picked on BiS, or your class's usual one), so officers' copies place you
     local spec = FT.Team and FT.Team.MySpec() or ""
-    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0), spec or "" }, "\t")
+    -- v1.5: when you locked your spec in ("" if not)
+    local lock = FT.S and FT.S.specLock
+    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0), spec or "", lock and tostring(lock) or "" }, "\t")
 end
 
 -- say hello on a channel, at most once a minute there
@@ -40,7 +42,7 @@ end
 -- heard from this session (their copy is running right now)
 function Roster.Heard(name) return seenThisSession[Short(name)] or Short(name) == UnitName("player") end
 
-function Roster.Note(name, class, level, ver, how, spec)
+function Roster.Note(name, class, level, ver, how, spec, lock)
     if not (FT.db and name) then return end
     local short = Short(name)
     local r = FT.db.roster[short] or { first = time() }
@@ -50,6 +52,8 @@ function Roster.Note(name, class, level, ver, how, spec)
     r.seen = time()
     r.how = how or r.how
     if spec and spec ~= "" then r.spec = spec end
+    -- v1.5: their spec lock, from their hello (false: not locked)
+    if lock ~= nil then r.locked = lock or nil end
     FT.db.roster[short] = r
     FT.Fire("FT_ROSTER_CHANGED", short)
     return r
@@ -90,7 +94,7 @@ Roster.Newer = Newer
 Comm.On("H", function(f, sender, channel)
     local short = Short(sender)
     if not short or short == UnitName("player") then return end
-    Roster.Note(short, f[3], f[4], f[2], "addon", f[6])
+    Roster.Note(short, f[3], f[4], f[2], "addon", f[6], tonumber(f[7] or "") or false)
     -- an older copy of the officers' settings: an officer online whispers what's newer (a little later, after the
     -- hello's own answer)
     if FT.Share and FT.Officers.IsMe() and (tonumber(f[5]) or 0) < FT.Share.Stamp() then

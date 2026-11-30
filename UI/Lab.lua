@@ -65,7 +65,10 @@ end
 -- what a star means, for its tooltip (hover any star)
 function Lab.StarTip(owner, kind)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    if kind == "GOLD" then
+    if kind == "GOLD" and not FT.Feature("lines") then
+        GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["Scored"]))
+        GameTooltip:AddLine(L["Everyone who can use it is scored out of 100. The highest score gets it."], 1, 1, 1, true)
+    elseif kind == "GOLD" then
         GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["In line"]))
         GameTooltip:AddLine(L["Whoever near the front of the line gains most gets it, then goes to the back."], 1, 1, 1, true)
     else
@@ -176,9 +179,36 @@ function Lab.StarWord(kind)
 end
 
 -- who's next for an item, in a line or two: "Next in line: Shivv, then you" and "If you take it: #4 -> #7"
+-- your score on a purple, kept for 30 seconds (tooltips ask often)
+local scoreCache = {}
+function Lab.MyScore(id)
+    local c = scoreCache[id]
+    if c and GetTime() - c.t < 30 then return c.mine, c.place, c.n end
+    local ok, rank = pcall(FT.Advisor.Rank, id)
+    local mine, place, n = nil, nil, 0
+    if ok and rank then
+        for _, r in ipairs(rank) do
+            if not r.excluded then n = n + 1 end
+            if r.who == D.me then mine = r; if not r.excluded then place = n end end
+        end
+    end
+    scoreCache[id] = { t = GetTime(), mine = mine, place = place, n = n }
+    return mine, place, n
+end
 function Lab.Lineup(id)
     local kind, role = Lab.StarOf(id)
     local out = {}
+    if kind == "GOLD" and not FT.Feature("lines") then
+        -- the score: officers see the addon's pick; everyone sees their own score on it
+        if FT.Advisor and FT.Advisor.On() and Lab.Officer() then
+            local who, why = FT.Advisor.Pick(id)
+            if who then out[#out + 1] = string.format(L["The addon picks %s: %s"], Lab.Who(who), why) end
+        end
+        local mine = Lab.MyScore(id)
+        if mine and mine.excluded then out[#out + 1] = FT.C("dim", string.format(L["You: out (%s)"], mine.excluded))
+        elseif mine and mine.total then out[#out + 1] = string.format(L["Your score on it: %s of 100"], tostring(mine.total)) end
+        return out
+    end
     if kind == "GOLD" and D.lists[role or ""] then
         local names = {}
         for i, o in ipairs(Lab.GoldOrder(id)) do

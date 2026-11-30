@@ -13,11 +13,15 @@ node tools/test/audit.js . >"$T/au.txt" 2>&1 && line "audit" ok || { line "audit
 python3 tools/sim/run.py . --runs 1000 --quiet >"$T/sim.txt" 2>&1 && line "fairness simulator" ok || { line "fairness simulator" FAIL; tail -12 "$T/sim.txt"; fail=1; }
 # both looks, every text size: no errors, no overlapping or cut text, no step over its time budget
 for look in cozy classic dark; do for t in 0 1 2; do
-  GHC_LOOK=$look GHC_TEXT=$t python3 tools/test/labtest.py . >"$T/lt.txt" 2>&1
+  shots=""; [[ $look == cozy && $t == 0 ]] && shots="$T/shots.json"
+  GHC_SHOTS=$shots GHC_LOOK=$look GHC_TEXT=$t python3 tools/test/labtest.py . >"$T/lt.txt" 2>&1
   e=$(grep -E "errors, " "$T/lt.txt" | tail -1); l=$(grep -E "^layout:" "$T/lt.txt" | tail -1); s=$(grep -E "^time:" "$T/lt.txt" | tail -1)
   if [[ "$e" == "0 errors, 0 distinct" && "$l" == *"0 overlapping text pairs, 0 texts"* && "$s" == "time: 0 steps"* ]]; then line "load test $look, text $t" ok
   else line "load test $look, text $t" FAIL; grep -E "^ERROR|^(OVERLAP|CUT|SPILL|OUT)|MS OVER" "$T/lt.txt" | head -25; fail=1; fi
 done; done
+# dead space: how much of each main screen is empty once filled (tools/test/shots.py; draw them with it too)
+python3 -c "import PIL" 2>/dev/null || pip install -q pillow --break-system-packages >/dev/null 2>&1 || pip install -q pillow >/dev/null 2>&1
+python3 tools/test/shots.py --check "$T/shots.json" >"$T/dead.txt" 2>&1 && line "dead space (35% at most)" ok || { line "dead space (35% at most)" FAIL; cat "$T/dead.txt"; fail=1; }
 rm -rf "$T"
 [[ $fail == 0 ]] && echo "ALL GOOD" || echo "SOMETHING FAILED"
 exit $fail

@@ -34,12 +34,13 @@ FT.LAYOUT = {
     tabs = { "me", "loot", "raiders", "board", "officer" },
     labels = { me = L["Me"], loot = L["Loot"], raiders = L["Raid"], board = L["Leaderboard"], officer = L["Officer"] },
     hosts = {
-        me = { { "home", L["Me"] }, { "bring", L["Bring"] }, { "bis", L["BiS"] }, { "talents", L["Talents"] } },
-        loot = { { "tonight", L["Tonight"] }, { "history", L["Past nights"] }, { "rules", L["Rules"] } },
+        me = { { "home", L["Me"] }, { "bis", L["BiS"] } },
+        loot = { { "mine", L["My loot"] }, { "history", L["Past nights"] }, { "rules", L["How it works"] } },
         officer = { { "oroster", L["Roster"] }, { "people", L["People"] }, { "bank", L["Bank"] } },
     },
     -- a page that needs a switch on (off: it leaves its tab)
     needs = { bank = "bank" },
     -- parked pages, and the tab that stays lit if code opens one
-    parked = { table = "officer", oraiders = "officer", profile = "me", next = "loot", prep = "officer" },
+    parked = { table = "officer", oraiders = "officer", profile = "me", next = "loot", prep = "officer",
+        tonight = "loot", bring = "me", talents = "me" },
 }

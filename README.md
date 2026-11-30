@@ -18,19 +18,28 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Stat weights:** MythicSim's sim weights for every DPS spec (`Data/Sims.lua`); tanks half the sims' threat
   weights, half survival (the sims don't score staying alive); healers the guide weights. Hit is worth nothing
   past the cap.
-- **Me:** your points (what you bring to every purple, out of 55, and each part out of 10) and what changed since
-  last raid, the next raid and your group, what to bring (with your hit against the cap), the last raid.
-  **Bring**, **BiS** (wowtbc.gg's lists with MythicSim's pick marked) and **Talents** (MythicSim's build for your
-  spec: split, key talents, what it wants from loot, a talent string to copy, your own split against it) sit
-  beside it.
-- **Loot:** Tonight (the drops on a raid night), Past nights (every drop and the loot log), Rules (three cards,
-  seven short lines).
-- **Raid:** the roster for each raid.
+- **Me:** your spec at the top (pick it, then **Lock in**; locked, it stays until an officer unlocks it), your
+  points (what you bring to every purple, out of 55: waiting, attendance, prep and parses, each with a bar and
+  what it's made of, and what changed since last raid), what to bring (every item with what you have, and your
+  hit against the cap), your last calls, the next raid and your group, your talents against MythicSim's build
+  (split, key talents, what the spec wants, a string to copy), and the last raid. **BiS** (wowtbc.gg's lists with
+  MythicSim's pick marked) sits beside it.
+- **Loot:** **My loot** (the raider's own corner: every call you were in, with your score and the winner's and
+  your six parts against theirs; the purples our raids drop that you could use, with your score on each; what you
+  bring to every purple), **Past nights** (every drop and the loot log), **How it works** (three steps, the six
+  parts of the score with their weights, a worked example ending in a roll-off, and eight questions answered in a
+  line each).
+- **Raid:** a lobby: "You're in: Raid 1 · Group 2", "You're not on this roster" or "No roster yet", then the
+  groups everyone sees, and what the raid brings.
 - **Leaderboard:** this week's highlights (most prepared, most raids, biggest upgrade) and the best parses.
-- **Officer** (officers only): Roster, the comp planner (per raid: Barrow Deeps two 10s, Hyjal a 20, Onyxia a 40
-  with pugs; tanks, healers and DPS; the raid's buffs, raid-wide as in Forever, ticked or missing; Suggest groups;
-  presets saved by name and applied later, shared with officers; raid roles; soft reserves for Onyxia), People
-  (who the officers are; **Make officer**), Bank. A fix line shows at the top only when something went wrong.
+- **Officer** (officers only): **Roster**, the comp planner, as wowtbc.gg's: the guild's raiders by class along the
+  top, groups of five below (Barrow Deeps two raids of two groups, Hyjal four, Onyxia eight), each group's buffs
+  under it, and the raid's buffs and debuffs at the side (wowtbc.gg's list: lit if someone brings it, hover for
+  who). Click a name to put it in the first open slot, click it in a group to take it out, drag it onto any slot
+  (whoever's there swaps); click a spec to change it for this comp. Save (presets by name, shared with officers),
+  Share, Reset, Suggest; soft reserves for Onyxia. **People** (everyone's spec and whether it's locked, with
+  **Unlock spec**; their raid job; who the officers are and **Make officer**), **Bank**. A fix line shows at the
+  top only when something went wrong.
 - **Why** (officers, on the loot window): click **Why?** and the window widens: one line on the call, a colour key,
   and every candidate with their total, how it ended for them (gets it, roll-off, or out and why), a bar of their
   six factors and each grade.
@@ -45,7 +54,8 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   taken from a leader).
 - **Core and Open:** with anyone from outside the guild in the raid it's Open by itself: no calls, everything
   tracked, soft reserves (softres.it paste) and hard reserves.
-- **Parked** (in the code, switched off): the old role lines (a spot in line), stars and silver, the star editor and
+- **Parked** (in the code, switched off): Tonight (the loot window does raid night), the Bring and Talents pages
+  (both on Me now), the old role lines (a spot in line), stars and silver, the star editor and
   Loot table, class and spec chips, wishlists, the advisor's fairness questions and learning hint, the profile
   card, Who's next.
 - **Raid mats, the guild bank, disenchant on all-pass, raid roles:** each a switch, on.
@@ -86,7 +96,9 @@ eight. `--weights upgrade=35,wait=20` tries other weights.
 
 ## Checks
 
-`bash tools/test/run.sh`: Lua syntax, an audit, and a load test in a fake WoW in all three looks and every text size
+`bash tools/test/run.sh`: Lua syntax, an audit, the fairness simulator, a dead-space check (every main screen,
+filled with test mode's guild, at most 35% empty: `tools/test/shots.py` measures it and draws wireframes of any
+screen), and a load test in a fake WoW in all three looks and every text size
 that clicks through every page as a raider and as an officer, plays a fake raid (hellos, a boss fight that holds
 messages, a kill, group loot through the loot history and through chat), and then the live team (lists, wishlists,
 the loot call, a wrong winner and the trade that fixes it, master loot, raid-only recording, practice, prep), then

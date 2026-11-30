@@ -134,6 +134,27 @@ local function Fill()
         d.link = ok and lk or ("[" .. (FT.Item(x[1]) or ("#" .. x[1])) .. "]")
         Loot.Add(d)
     end
+    -- your calls (Loot > My loot): every purple of the raids' loot you'd have been in the running for, scored
+    -- as the addon scores it, over the last two raid weeks (the winner is the addon's pick)
+    FT.db.explain = {}
+    local n = 0
+    local loot = {}
+    for _, key in ipairs(D.raidOrder) do for _, boss in ipairs(FT.Sample.raidInfo[key].bosses or {}) do loot[#loot + 1] = boss end end
+    for b, boss in ipairs(loot) do
+        for j, id in ipairs(boss[2]) do
+            local ok, rank = pcall(FT.Advisor.Rank, id)
+            local top = ok and rank and rank[1]
+            if top and not top.excluded then
+                local mine
+                for _, r in ipairs(rank) do if r.who == D.me then mine = r end end
+                if mine and not mine.excluded then
+                    n = n + 1
+                    FT.db.explain[id] = { id = id, winner = top.who, winTotal = top.total, winPoints = top.points or {},
+                        myTotal = mine.total, myPoints = mine.points or {}, t = last - (n % 2) * 7 * 86400 + b * 420 + j * 60 }
+                end
+            end
+        end
+    end
     -- the leaderboard's biggest upgrades this week
     FT.db.ups = { { t = now - 2 * 86400, who = "Hexxa", id = 272438, up = 31 }, { t = now - 2 * 86400, who = "Ironhide", id = 19321, up = 24 },
         { t = now - 86400, who = "Shivv", id = 12590, up = 19 } }

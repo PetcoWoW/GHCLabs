@@ -449,15 +449,123 @@ function R.Get(key)
 end
 function R.ResetSample() samples = {} end
 
+-- which raid team someone's in: 1 (or 2 for the second Barrow Deeps 10), 0 bench, nil not on it
 function R.Where(name, key)
     local r = R.Get(key)
-    return r and r.g and r.g[name]
+    local x = r and r.g and r.g[name]
+    if x == nil then return nil end
+    return R.RaidOf(x, key)
+end
+
+---------------------------------------------------------------------------
+-- Groups of five (v1.5, the comp planner): a place is group * 10 + slot (11 .. 85). Barrow Deeps has two raids of
+-- two groups (groups 1-2 are Raid 1, 3-4 Raid 2), Hyjal four groups, Onyxia eight. Older rosters said only the
+-- raid (1, 2) or the bench (0): they're laid into the first open slots of that raid when read.
+---------------------------------------------------------------------------
+function R.Parties(key) local s = R.Size(key); return s <= 10 and 4 or math.floor(s / 5) end
+function R.RaidOf(x, key)
+    if not x or x == 0 then return x end
+    if x < 10 then return x end
+    local party = math.floor(x / 10)
+    if R.Size(key) <= 10 then return party <= 2 and 1 or 2 end
+    return 1
+end
+function R.PartyLabel(party, key)
+    if R.Size(key) <= 10 then return string.format(L["Raid %d · Group %d"], party <= 2 and 1 or 2, (party - 1) % 2 + 1) end
+    return string.format(L["Group %d"], party)
+end
+-- the groups: cells[party][slot] = name; and where everyone sits (older entries laid in)
+function R.Cells(key)
+    key = key or R.Key()
+    local r = R.Get(key)
+    local cells, at = {}, {}
+    local P = R.Parties(key)
+    for p = 1, P do cells[p] = {} end
+    local later = {}
+    local names = {}
+    for n in pairs(r and r.g or {}) do names[#names + 1] = n end
+    table.sort(names)
+    for _, n in ipairs(names) do
+        local x = r.g[n]
+        local p, s = math.floor(x / 10), x % 10
+        if x >= 11 and p <= P and s >= 1 and s <= 5 and not cells[p][s] then cells[p][s] = n; at[n] = x
+        elseif x ~= 0 then later[#later + 1] = n end
+    end
+    -- older ones: by raid, into the first open slot
+    local rank = { tank = 1, healer = 2, phys = 3, caster = 4 }
+    table.sort(later, function(a, b)
+        local ra, rb = rank[RoleOf(a) or ""] or 9, rank[RoleOf(b) or ""] or 9
+        if ra ~= rb then return ra < rb end
+        return a < b
+    end)
+    for _, n in ipairs(later) do
+        local raid = R.RaidOf(r.g[n], key)
+        for p = 1, P do
+            if (R.Size(key) > 10 or (p <= 2 and 1 or 2) == raid) and not at[n] then
+                for s = 1, 5 do if not cells[p][s] and not at[n] then cells[p][s] = n; at[n] = p * 10 + s end end
+            end
+        end
+    end
+    return cells, at
+end
+local function Positions(key)
+    local _, at = R.Cells(key)
+    local g = {}
+    for n, x in pairs(at) do g[n] = x end
+    return g
+end
+-- put someone in a slot: whoever's there swaps to where they came from (or off the roster)
+function R.Place(name, party, slot, key)
+    key = key or R.Key()
+    local g = Positions(key)
+    local x = party * 10 + slot
+    local from = g[name]
+    for n, y in pairs(g) do if y == x and n ~= name then g[n] = from end end
+    g[name] = x
+    return R.SaveCells(g, key)
+end
+-- the first open slot (from the first group): clicking a name in the class list
+function R.AddFirst(name, key)
+    key = key or R.Key()
+    local cells = R.Cells(key)
+    for p = 1, R.Parties(key) do
+        for s = 1, 5 do if not cells[p][s] then return R.Place(name, p, s, key), p, s end end
+    end
+    return false
+end
+function R.Unplace(name, key)
+    key = key or R.Key()
+    local g = Positions(key)
+    g[name] = nil
+    return R.SaveCells(g, key)
+end
+-- the spec someone plays in this comp: an officer's pick for it, else theirs
+function R.SpecIn(name, key)
+    local r = R.Get(key)
+    local s = r and r.specs and r.specs[name]
+    if s then return s, true end
+    return (Team.SpecOf and Team.SpecOf(name)) or (D.players[name] and D.players[name].slug), false
+end
+function R.CycleSpec(name, key)
+    key = key or R.Key()
+    local cur = R.SpecIn(name, key)
+    local class = Team.SpecClass(cur or "") or (D.players[name] and D.players[name].class)
+    local specs = {}
+    for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do if sp[2] == class then specs[#specs + 1] = sp[1] end end
+    if #specs == 0 then return false end
+    local i = 0
+    for j, s in ipairs(specs) do if s == cur then i = j end end
+    local r = R.Get(key)
+    local sp = {}
+    for n, s in pairs(r and r.specs or {}) do sp[n] = s end
+    sp[name] = specs[i % #specs + 1]
+    return R.SaveCells(Positions(key), key, sp)
 end
 
 function R.Members(k, key)
     local r = R.Get(key)
     local out = {}
-    for name, x in pairs(r and r.g or {}) do if x == k then out[#out + 1] = name end end
+    for name, x in pairs(r and r.g or {}) do if R.RaidOf(x, key) == k then out[#out + 1] = name end end
     local rank = { tank = 1, healer = 2, phys = 3, caster = 4 }
     table.sort(out, function(a, b)
         local ra, rb = rank[RoleOf(a) or ""] or 9, rank[RoleOf(b) or ""] or 9
@@ -498,7 +606,10 @@ local function SendRoster(key, channel, target)
     local r = Rosters()[key]
     if not r then return end
     local items = {}
-    for name, k in pairs(r.g or {}) do items[#items + 1] = name .. ":" .. k end
+    for name, k in pairs(r.g or {}) do
+        local sp = r.specs and r.specs[name]
+        items[#items + 1] = name .. ":" .. k .. (sp and (":" .. sp) or "")
+    end
     table.sort(items)
     local parts = Parts(items)
     for i, part in ipairs(parts) do
@@ -507,18 +618,24 @@ local function SendRoster(key, channel, target)
 end
 
 local sendSoon = {}
-local function Save(g, key)
+local function Save(g, key, specs)
     key = key or R.Key()
+    local old = R.Get(key)
+    -- the comp's specs stay with whoever's still on it
+    if specs == nil then
+        specs = {}
+        for n, s in pairs(old and old.specs or {}) do if g[n] then specs[n] = s end end
+    end
     if not D.live then
         local s = R.Get(key)
-        s.g = g
+        s.g, s.specs = g, specs
         FT.Fire("FT_ROSTER_SET")
         return true
     end
     if not FT.Officers.IsMe() then return false end
     local cur = Rosters()[key]
     local ts = math.max(time(), (cur and cur.ts or 0) + 1)
-    Rosters()[key] = { ts = ts, by = Me(), g = g }
+    Rosters()[key] = { ts = ts, by = Me(), g = g, specs = specs }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     if not sendSoon[key] then
         sendSoon[key] = true
@@ -536,6 +653,7 @@ function R.Set(name, k, key)
     return Save(g, key)
 end
 function R.SetAll(g, key) return Save(g, key) end
+function R.SaveCells(g, key, specs) return Save(g, key, specs) end
 function R.Clear(key) return Save({}, key) end
 
 ---------------------------------------------------------------------------
@@ -567,6 +685,77 @@ function R.RaidBuffs(key)
     end
     return out
 end
+-- the buffs and debuffs a comp brings (the list wowtbc.gg's planner shows): { label, kind, class, specs (any of
+-- these slugs; nil: any spec), need (how many raiders it takes), short (the word on a group's line) }
+local ANY_PRIEST_HEAL = { "discipline-priest", "holy-priest" }
+R.COMP = {
+    { L["Power Word: Fortitude"], "buff", "PRIEST", nil, 1, L["Fort"] },
+    { L["Shadow Protection"], "buff", "PRIEST", nil, 1, L["Shadow Prot"] },
+    { L["Divine Spirit"], "buff", "PRIEST", { "discipline-priest" }, 1, L["Spirit"] },
+    { L["Power Infusion"], "buff", "PRIEST", { "discipline-priest" }, 1, L["PI"] },
+    { L["Inspiration"], "buff", "PRIEST", ANY_PRIEST_HEAL, 1, L["Inspiration"] },
+    { L["Arcane Intellect"], "buff", "MAGE", nil, 1, L["Int"] },
+    { L["Mark of the Wild"], "buff", "DRUID", nil, 1, L["MotW"] },
+    { L["Innervate"], "buff", "DRUID", nil, 1, L["Innervate"] },
+    { L["Leader of the Pack"], "buff", "DRUID", { "feral-dps-druid", "feral-tank-druid" }, 1, L["LotP"] },
+    { L["Moonkin Form"], "buff", "DRUID", { "balance-druid" }, 1, L["Moonkin"] },
+    { L["Blessing of Kings"], "buff", "PALADIN", nil, 1, L["Kings"] },
+    { L["Blessing of Might"], "buff", "PALADIN", nil, 2, L["Might"] },
+    { L["Blessing of Wisdom"], "buff", "PALADIN", nil, 3, L["Wisdom"] },
+    { L["Battle Shout"], "buff", "WARRIOR", nil, 1, L["Shout"] },
+    { L["Trueshot Aura"], "buff", "HUNTER", { "marksmanship-hunter" }, 1, L["Trueshot"] },
+    { L["Windfury Totem"], "buff", "SHAMAN", nil, 1, L["Windfury"] },
+    { L["Grace of Air Totem"], "buff", "SHAMAN", nil, 2, L["Grace"] },
+    { L["Strength of Earth Totem"], "buff", "SHAMAN", nil, 1, L["SoE"] },
+    { L["Flametongue Totem"], "buff", "SHAMAN", nil, 1, L["Flametongue"] },
+    { L["Ancestral Healing"], "buff", "SHAMAN", { "restoration-shaman" }, 1, L["Ancestral"] },
+    { L["Sunder Armor"], "debuff", "WARRIOR", nil, 1, L["Sunder"] },
+    { L["Demoralizing Shout"], "debuff", "WARRIOR", nil, 1, L["Demo"] },
+    { L["Thunder Clap"], "debuff", "WARRIOR", nil, 1, L["Clap"] },
+    { L["Expose Armor"], "debuff", "ROGUE", nil, 1, L["Expose"] },
+    { L["Faerie Fire"], "debuff", "DRUID", nil, 1, L["FF"] },
+    { L["Insect Swarm"], "debuff", "DRUID", { "balance-druid" }, 1, L["Swarm"] },
+    { L["Demoralizing Roar"], "debuff", "DRUID", { "feral-tank-druid" }, 1, L["Roar"] },
+    { L["Curse of Recklessness"], "debuff", "WARLOCK", nil, 1, L["CoR"] },
+    { L["Curse of the Elements"], "debuff", "WARLOCK", nil, 1, L["CoE"] },
+    { L["Scorpid Sting"], "debuff", "HUNTER", nil, 1, L["Scorpid"] },
+    { L["Demoralizing Screech"], "debuff", "HUNTER", nil, 1, L["Screech"] },
+    { L["Vindication"], "debuff", "PALADIN", { "retribution-paladin", "ret-protection-paladin" }, 1, L["Vindication"] },
+}
+local function ClassOf(name)
+    local p = D.players[name]
+    if p and p.class then return p.class end
+    local r = FT.db and FT.db.roster and FT.db.roster[name]
+    return r and r.class
+end
+R.ClassOf = ClassOf
+local function Gives(e, class, slug)
+    if e[3] ~= class then return false end
+    if not e[4] then return true end
+    for _, s in ipairs(e[4]) do if s == slug then return true end end
+    return false
+end
+-- what a list of raiders brings: { { label, kind, have, need, ok, who = {...}, short } } (every entry)
+function R.CompOf(names, key)
+    local out = {}
+    for _, e in ipairs(R.COMP) do
+        local who = {}
+        for _, n in ipairs(names) do
+            if Gives(e, ClassOf(n), (R.SpecIn(n, key))) then who[#who + 1] = n end
+        end
+        out[#out + 1] = { label = e[1], kind = e[2], have = #who, need = e[5], ok = #who >= e[5], who = who, short = e[6] }
+    end
+    return out
+end
+-- everyone placed in the raid's groups
+function R.Placed(key)
+    local _, at = R.Cells(key)
+    local out = {}
+    for n in pairs(at) do out[#out + 1] = n end
+    table.sort(out)
+    return out
+end
+
 -- tanks, healers and DPS in the raid's groups
 function R.Counts(key)
     local t, h, d = 0, 0, 0
@@ -657,7 +846,7 @@ Comm.On("PS", function(f, sender)
     local g
     if p.got[1] ~= "-" then
         g = {}
-        for i = 1, count do for n, k in (p.got[i] or ""):gmatch("([^:,]+):(%d)") do g[n] = tonumber(k) end end
+        for i = 1, count do for n, k in (p.got[i] or ""):gmatch("([^:,]+):(%d+)") do g[n] = tonumber(k) end end
     end
     Presets()[key] = Presets()[key] or {}
     Presets()[key][name] = { ts = ts, g = g, by = FT.Roster.Short(sender) }
@@ -679,10 +868,15 @@ Comm.On("G", function(f, sender)
     if not p or p.ts ~= ts then p = { ts = ts, got = {}, n = 0 }; pendingG[key] = p end
     if not p.got[part] then p.got[part] = list or ""; p.n = p.n + 1 end
     if p.n < count then return end
-    local g = {}
-    for i = 1, count do for name, k in (p.got[i] or ""):gmatch("([^:,]+):(%d)") do g[name] = tonumber(k) end end
+    local g, specs = {}, {}
+    for i = 1, count do
+        for item in (p.got[i] or ""):gmatch("[^,]+") do
+            local name, k, sp = item:match("^([^:]+):(%d+):?([%w%-]*)$")
+            if name then g[name] = tonumber(k); if sp ~= "" then specs[name] = sp end end
+        end
+    end
     pendingG[key] = nil
-    Rosters()[key] = { ts = ts, by = FT.Roster.Short(sender), g = g }
+    Rosters()[key] = { ts = ts, by = FT.Roster.Short(sender), g = g, specs = specs }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     FT.Fire("FT_ROSTER_SET")
 end)
@@ -752,12 +946,14 @@ function R.MyLine(name, key)
     name, key = name or D.me, key or R.NextKey()
     local r = R.Get(key)
     if not (r and r.g and next(r.g)) then return nil end
-    local k = r.g[name]
-    if k == nil then return L["Not on the roster yet"] end
-    if k == 0 then return L["On the bench this time"] end
+    local _, at = R.Cells(key)
+    local x = at[name]
+    if r.g[name] == nil then return L["Not on the roster yet"] end
+    if r.g[name] == 0 or not x then return L["On the bench this time"] end
+    local k = R.RaidOf(x, key)
     local leads = {}
     for _, n in ipairs(R.Leads(k, key)) do if n ~= name then leads[#leads + 1] = n end end
-    local where = R.Groups(key) == 2 and string.format(L["Group %d"], k) or L["In the raid"]
+    local where = R.PartyLabel(math.floor(x / 10), key)
     return where .. (#leads > 0 and ("  ·  " .. string.format(L["with %s"], table.concat(leads, ", "))) or "")
 end
 

@@ -1,6 +1,6 @@
--- GHCLabs: Me, the first thing a raider sees, answering "where do I stand?": your spot in line and what changed
--- since last raid, the next raid and your group, what to bring, and the last raid. One question per card, the
--- detail in tooltips. (The page key stays "home".)
+-- GHCLabs: Me, the first thing a raider sees, answering "where do I stand?": your spec (picked, then locked in),
+-- your points and what each part is made of, what to bring, the next raid and your group, your talents against
+-- the sims' build, and the last raid. (The page key stays "home".)
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local D, Lab = FT.Data, FT.Lab
@@ -205,46 +205,95 @@ function P.Change()
     return L["Same spot as last raid: you kept it."], "muted"
 end
 
+-- a bar of a grade out of 10
+local function Bar(parent)
+    local b = CreateFrame("Frame", nil, parent)
+    b.ink = true
+    b:SetHeight(8)
+    b.bg = UI.Tex(b, "BACKGROUND", "bg2", 1)
+    b.bg:SetAllPoints()
+    b.fill = UI.Tex(b, "ARTWORK", "accent", 0.9)
+    b.fill:SetPoint("TOPLEFT")
+    b.fill:SetPoint("BOTTOMLEFT")
+    function b:SetValue(v, col)
+        local w = math.max(1, (self:GetWidth() or 100) * math.max(0, math.min(1, (v or 0) / 10)))
+        self.fill:SetWidth(w)
+        self.fill:SetColorTexture(UI.RGB(col or "accent"))
+    end
+    return b
+end
+
+-- the four parts of your points that are about you
+local FACTORS = { { "wait", L["Waiting"] }, { "att", L["Attendance"] }, { "prep", L["Prep"] }, { "parse", L["Parses"] } }
+
 function P.Build(p)
     P.hello = UI.Title(p, 20, "text")
     P.hello:SetPoint("TOPLEFT", PAD + 4, -PAD - 2)
-    P.tonight = UI.Button(p, "", nil, 24, "primary", function() FT.Show("tonight") end)
+    P.tonight = UI.Button(p, "", nil, 24, "primary", function() FT.Show("history") end)
     P.tonight:SetPoint("LEFT", P.hello, "RIGHT", 18, 0)
     P.tonight:Hide()
 
-    P.place = Card(p, L["Your spot"])
+    -- your spec: pick it, then lock it in (an officer unlocks it)
+    P.lock = UI.Button(p, L["Lock in"], nil, 26, "primary", function()
+        if FT.Team.LockSpec() then FT.Print(string.format(L["%s locked in. An officer can unlock it if you change."], FT.Team.SpecName(FT.Team.MySpec()) or "")) end
+        P.Show()
+    end)
+    P.lock:FitText(28)
+    P.lock:SetPoint("TOPRIGHT", -PAD, -PAD)
+    P.spec = UI.Dropdown(p, 190, {}, function(v)
+        FT.Team.SetMySpec(v)
+        P.Show()
+    end)
+    P.spec:SetPoint("RIGHT", P.lock, "LEFT", -8, 0)
+    P.specNote = UI.Text(p, 12, "muted", "RIGHT")
+    P.specNote:SetPoint("RIGHT", P.spec, "LEFT", -10, 0)
+
+    P.place = Card(p, L["Your points"])
     P.raid = Card(p, L["Next raid"])
     P.bring = Card(p, L["Bring"])
+    P.talents = Card(p, L["Talents"])
     P.last = Card(p, L["Last raid"])
+    P.calls = Card(p, L["Your last calls"])
     P.foot = UI.Text(p, 12, "dim")
     P.foot:SetPoint("BOTTOMLEFT", PAD + 4, PAD)
     P.foot:SetPoint("RIGHT", -PAD, 0)
     P.people = CreateFrame("Frame", nil, p) -- (kept for the tests)
 
+    -- two columns: you (points, bring) on the left, the raid (next, talents, last) on the right; heights follow
+    -- what's in them, the last card in each column takes what's left
     UI.OnSize(p, function(_, w, h)
-        local cw = (w - PAD * 2 - GAP) / 2
-        local top = PAD + UI.RowH(40)
-        local bottom = PAD + UI.RowH(22)
-        local rowH = (h - top - bottom - GAP) / 2
-        P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD, -top); P.place:SetSize(cw, rowH)
-        P.raid:ClearAllPoints(); P.raid:SetPoint("TOPLEFT", PAD + cw + GAP, -top); P.raid:SetSize(cw, rowH)
-        P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", PAD, -(top + rowH + GAP)); P.bring:SetSize(cw, rowH)
-        P.last:ClearAllPoints(); P.last:SetPoint("TOPLEFT", PAD + cw + GAP, -(top + rowH + GAP)); P.last:SetSize(cw, rowH)
+        local lw = math.floor((w - PAD * 2 - GAP) * 0.56)
+        local rw = w - PAD * 2 - GAP - lw
+        local top = PAD + UI.RowH(42)
+        local bottom = PAD + UI.RowH(26)
+        local m0 = FT.Factors and FT.Factors.Mine(D.me)
+        local ph = UI.RowH(40) + UI.Size(40) + 12 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
+        local rh, th = UI.RowH(128), UI.RowH(150)
+        -- bring: as tall as its items (two to a row)
+        local m = FT.Prep and FT.Prep.Mine()
+        local brows = math.max(1, math.ceil(#(m and m.items or {}) / 2))
+        local bh = UI.RowH(40) + brows * (UI.RowH(26) + 4) + 8
+        P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD, -top); P.place:SetSize(lw, ph)
+        P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(lw, bh)
+        P.calls:ClearAllPoints(); P.calls:SetPoint("TOPLEFT", P.bring, "BOTTOMLEFT", 0, -GAP)
+        local ch = h - top - bottom - ph - bh - GAP * 2
+        P.calls:SetSize(lw, math.max(10, ch))
+        P.calls:SetShown(ch >= UI.RowH(64))
+        P.raid:ClearAllPoints(); P.raid:SetPoint("TOPLEFT", PAD + lw + GAP, -top); P.raid:SetSize(rw, rh)
+        P.talents:ClearAllPoints(); P.talents:SetPoint("TOPLEFT", P.raid, "BOTTOMLEFT", 0, -GAP); P.talents:SetSize(rw, th)
+        P.last:ClearAllPoints(); P.last:SetPoint("TOPLEFT", P.talents, "BOTTOMLEFT", 0, -GAP); P.last:SetPoint("BOTTOMRIGHT", P.talents, "BOTTOMRIGHT", 0, -(h - top - bottom - rh - th - GAP))
         if P.raid.when and P.raid:IsVisible() then P.Show() end
     end)
 
-    -- your spot
+    -- your points: the total, then each part with a bar and what it's made of
     local c = P.place
     c.sample = Lab.SampleTag(c)
     c.sample:SetPoint("TOPRIGHT", -12, -10)
     c.big = UI.Title(c, 40, "accent")
-    c.big:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
+    c.big:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -8)
     c.of = UI.Text(c, 15, "text")
     c.of:SetPoint("BOTTOMLEFT", c.big, "BOTTOMRIGHT", 10, 6)
     c.of:SetPoint("RIGHT", -16, 0)
-    c.why = UI.Text(c, 14, "text")
-    c.why:SetPoint("TOPLEFT", c.big, "BOTTOMLEFT", 0, -12)
-    c.why:SetPoint("RIGHT", -16, 0)
     c.tip = CreateFrame("Frame", nil, c)
     c.tip:SetAllPoints(c.big)
     c.tip:EnableMouse(true)
@@ -253,47 +302,136 @@ function P.Build(p)
         else UI.TipText(self, L["Your points"], L["Every purple is scored out of 100. These are the points you bring to every one. The rest comes from how much the item helps you."]) end
     end)
     c.tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    c.rows = {}
+    local prev = c.big
+    for i, f in ipairs(FACTORS) do
+        local r = CreateFrame("Frame", nil, c)
+        r:SetHeight(UI.RowH(22))
+        r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -12 or -4)
+        r:SetPoint("RIGHT", c, "RIGHT", -16, 0)
+        r.name = UI.Text(r, 13, "text")
+        r.name:SetPoint("LEFT")
+        r.name:SetWidth(UI.Size(13) * 6.5)
+        r.name:SetText(f[2])
+        r.val = UI.Text(r, 13, "accent", "RIGHT")
+        r.val:SetPoint("LEFT", r.name, "RIGHT", 0, 0)
+        r.val:SetWidth(UI.Size(13) * 2.4)
+        r.bar = Bar(r)
+        r.bar:SetPoint("LEFT", r.val, "RIGHT", 10, 0)
+        r.bar:SetWidth(UI.Size(13) * 9)
+        r.note = UI.Text(r, 12, "muted")
+        r.note:SetPoint("LEFT", r.bar, "RIGHT", 12, 0)
+        r.note:SetPoint("RIGHT")
+        c.rows[i] = r
+        prev = r
+    end
+    -- (the change since last raid and the regulars line; "why" keeps its name for the tests)
+    c.why = UI.Text(c, 13, "text")
+    c.why:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -10)
+    c.why:SetPoint("RIGHT", -16, 0)
+    -- the first time: pick your spec
+    c.prompt = UI.Text(c, 14, "text")
+    c.prompt:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
+    c.prompt:SetPoint("RIGHT", -16, 0)
 
     -- next raid
     c = P.raid
     c.when = UI.Title(c, 20, "text")
-    c.when:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
+    c.when:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -8)
     c.when:SetPoint("RIGHT", -16, 0)
-    c.what = Line(c, 14, "text", c.when, -8)
-    c.roster = Line(c, 14, "text", c.what, -10)
+    c.what = Line(c, 14, "text", c.when, -6)
+    c.roster = Line(c, 14, "text", c.what, -6)
     c.set = UI.Button(c, L["Set raid times"], nil, 24, "default", OpenEditor)
     c.set:FitText(28)
-    c.set:SetPoint("BOTTOMLEFT", 16, 14)
+    c.set:SetPoint("TOPRIGHT", -12, -10)
 
-    -- what to bring
+    -- what to bring: every item, with what you have
     c = P.bring
-    c.big = UI.Title(c, 20, "text")
-    c.big:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
-    c.big:SetPoint("RIGHT", -16, 0)
-    c.hit = Line(c, 14, "text", c.big, -10)
-    c.missing = Line(c, 13, "muted", c.hit, -8)
-    c.all = UI.Button(c, L["See the list"], nil, 24, "default", function() FT.Show("bring") end)
-    c.all:FitText(28)
-    c.all:SetPoint("BOTTOMLEFT", 16, 14)
+    c.big = UI.Text(c, 13, "text")
+    c.big:SetPoint("LEFT", c.title, "RIGHT", 10, 0)
+    c.hit = UI.Text(c, 13, "text", "RIGHT")
+    c.hit:SetPoint("TOPRIGHT", -16, -12)
+    c.hit:SetPoint("LEFT", c.big, "RIGHT", 10, 0)
+    c.missing = UI.Text(c, 12, "muted") -- (kept for the tests)
+    c.missing:Hide()
+    c.tiles = {}
+    for i = 1, 12 do
+        local t = CreateFrame("Button", nil, c)
+        t:SetHeight(UI.RowH(26))
+        t.icon = UI.Icon(t, 20)
+        t.icon:SetPoint("LEFT")
+        t.icon.ink = true
+        t.count = UI.Text(t, 13, "text", "RIGHT")
+        t.count:SetPoint("RIGHT", -4, 0)
+        t.count:SetWidth(UI.Size(13) * 3.4)
+        t.name = UI.Text(t, 13, "text")
+        t.name:SetPoint("LEFT", t.icon, "RIGHT", 8, 0)
+        t.name:SetPoint("RIGHT", t.count, "LEFT", -6, 0)
+        t:SetScript("OnEnter", function(self)
+            if self.id then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); pcall(GameTooltip.SetItemByID, GameTooltip, self.id); GameTooltip:Show() end
+        end)
+        t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        c.tiles[i] = t
+    end
+    c.all = UI.Button(c, L["See the list"], nil, 24, "default", function() FT.Show("bring") end) -- (parked page)
+    c.all:Hide()
+
+    -- your last purple calls (all of them: Loot > My loot)
+    c = P.calls
+    c.all = UI.Button(c, L["My loot"], nil, 22, "default", function() FT.Show("mine") end)
+    c.all:FitText(24)
+    c.all:SetPoint("TOPRIGHT", -12, -8)
+    c.rows = {}
+    for i = 1, 8 do
+        local r = CreateFrame("Button", nil, c)
+        r:SetHeight(UI.RowH(22))
+        r.icon = UI.Icon(r, 18)
+        r.icon:SetPoint("LEFT")
+        r.text = UI.Text(r, 13, "text")
+        r.text:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+        r.text:SetPoint("RIGHT")
+        r:SetScript("OnClick", function() FT.Show("mine") end)
+        c.rows[i] = r
+    end
+    c.empty = UI.Text(c, 13, "dim")
+    c.empty:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -10)
+    c.empty:SetPoint("RIGHT", -16, 0)
+
+    -- talents: the build MythicSim's sims run for your spec, and yours against it
+    c = P.talents
+    c.split = UI.Title(c, 28, "accent")
+    c.split:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -6)
+    c.mine = UI.Text(c, 13, "text")
+    c.mine:SetPoint("BOTTOMLEFT", c.split, "BOTTOMRIGHT", 12, 4)
+    c.mine:SetPoint("RIGHT", -16, 0)
+    c.key = Line(c, 12, "text", c.split, -6)
+    c.wants = Line(c, 12, "muted", c.key, -4)
+    c.copy = UI.Input(c, 200, 22, "", nil, function(self) self:ClearFocus() end)
+    c.copy:SetPoint("TOPLEFT", c.wants, "BOTTOMLEFT", 0, -8)
+    c.copy:SetPoint("RIGHT", -16, 0)
+    c.copy:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    c.copy:SetScript("OnTextChanged", function(self, user) if user and c.string then self:SetText(c.string); self:HighlightText() end end)
 
     -- last raid
     c = P.last
-    c.when = Line(c, 12, "muted", c.title, -6)
+    c.when = UI.Text(c, 12, "muted")
+    c.when:SetPoint("LEFT", c.title, "RIGHT", 10, 0)
+    c.when:SetPoint("RIGHT", -16, 0)
     c.rows = {}
-    local prev = c.when
-    for i = 1, 8 do
+    prev = c.title
+    for i = 1, 12 do
         local r = CreateFrame("Button", nil, c)
-        r:SetHeight(UI.RowH(24))
-        r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -10 or -4)
+        r:SetHeight(UI.RowH(22))
+        r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -8 or -2)
         r:SetPoint("RIGHT", c, "RIGHT", -16, 0)
-        r.star = Lab.Star(r, 18)
+        r.star = Lab.Star(r, 16)
         r.star:SetPoint("LEFT")
-        r.icon = UI.Icon(r, 20)
-        r.icon:SetPoint("LEFT", 24, 0)
-        r.who = UI.Text(r, 14, "text", "RIGHT")
+        r.icon = UI.Icon(r, 18)
+        r.icon:SetPoint("LEFT", 20, 0)
+        r.who = UI.Text(r, 13, "text", "RIGHT")
         r.who:SetPoint("RIGHT")
-        r.who:SetWidth(UI.Size(14) * 8)
-        r.item = UI.Text(r, 14, "text")
+        r.who:SetWidth(UI.Size(13) * 8)
+        r.item = UI.Text(r, 13, "text")
         r.item:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
         r.item:SetPoint("RIGHT", r.who, "LEFT", -8, 0)
         r:SetScript("OnEnter", function(self)
@@ -306,13 +444,14 @@ function P.Build(p)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         r:SetScript("OnClick", function(self)
             if self.link and HandleModifiedItemClick then HandleModifiedItemClick(self.link) end
+            if not self.link and self.more then FT.Show("history") end
         end)
         c.rows[i] = r
         prev = r
     end
-    c.all = UI.Button(c, L["Every drop"], nil, 24, "default", function() FT.Show("history") end)
-    c.all:FitText(28)
-    c.all:SetPoint("BOTTOMLEFT", 16, 14)
+    c.all = UI.Button(c, L["Every drop"], nil, 22, "default", function() FT.Show("history") end)
+    c.all:FitText(24)
+    c.all:SetPoint("TOPRIGHT", -12, -8)
 end
 
 local function ShowRaid()
@@ -338,97 +477,158 @@ local function ShowBring()
     local m = FT.Prep and FT.Prep.Mine()
     if not m or m.total == 0 then
         c.big:SetText(FT.C("dim", L["Pick your spec first"]))
-        c.missing:SetText("")
     elseif m.done >= m.total then
         c.big:SetText(FT.C("up", L["All ready"]))
-        c.missing:SetText("")
     else
         c.big:SetText(string.format(L["%d missing"], m.total - m.done))
-        local names = {}
-        for _, it in ipairs(m.items) do if it.have < it.need and #names < 3 then names[#names + 1] = FT.ItemText(it.id) end end
-        UI.FitBits(c.missing, table.concat(names, ", ") .. ((m.total - m.done > #names) and " ..." or ""))
     end
     local hit = FT.Advisor.MyHit and FT.Advisor.MyHit()
     local role = FT.RaidRoster.RoleOf(D.me)
     if hit and role ~= "healer" then
         local cap = FT.Advisor.HitCap(D.me)
-        UI.FitBits(c.hit, FT.C(hit >= cap and "up" or "gold", string.format(L["Hit %d%% of %d%%"], hit, cap)) .. (hit < cap and FT.C("muted", "  ·  " .. L["gear with hit counts extra for you"]) or ""))
+        UI.FitBits(c.hit, FT.C(hit >= cap and "up" or "gold", string.format(L["Hit %d%% of %d%%"], hit, cap)))
     else
-        c.hit:SetText("")
+        UI.FitBits(c.hit, "")
+    end
+    -- the items, two columns, missing ones first
+    local items = {}
+    for _, it in ipairs(m and m.items or {}) do if it.have < it.need then items[#items + 1] = it end end
+    for _, it in ipairs(m and m.items or {}) do if it.have >= it.need then items[#items + 1] = it end end
+    local w = math.max(200, (c:GetWidth() or 400) - 32)
+    local cw = (w - 16) / 2
+    local rowH = UI.RowH(26)
+    local fit = math.max(1, math.floor(((c:GetHeight() or 200) - UI.RowH(44)) / (rowH + 4)))
+    for i, t in ipairs(c.tiles) do
+        local it = items[i]
+        local row = math.floor((i - 1) / 2)
+        if it and row < fit then
+            t:Show()
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", c, "TOPLEFT", 16 + ((i - 1) % 2) * (cw + 16), -(UI.RowH(40) + row * (rowH + 4)))
+            t:SetWidth(cw)
+            t.id = it.id
+            t.icon:SetItem(it.id)
+            local ok = it.have >= it.need
+            UI.FitBits(t.name, FT.C(ok and "muted" or "text", FT.ItemText(it.id)))
+            t.count:SetText(FT.C(ok and "up" or "gold", string.format("%d/%d", it.have, it.need)))
+        else
+            t:Hide()
+        end
     end
 end
 
--- the first time: pick your spec (it decides your BiS list, your prep list and the loot you're in line for)
-local function SpecPrompt(c)
+-- your spec, top right: pick it, then lock it in; locked, it says so
+local function ShowSpec()
     local _, class = UnitClass("player")
-    local need = not (FT.S and FT.S.mySpec) and class and not (FT.Test and FT.Test.on)
-    if not c.specBtns then
-        c.specBtns = {}
-        c.specLead = UI.Text(c, 13, "muted")
-        c.specLead:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -10)
-        c.specLead:SetPoint("RIGHT", -16, 0)
-        for i = 1, 5 do
-            local b = UI.Button(c, "", 150, 30, i == 1 and "primary" or "default")
-            c.specBtns[i] = b
-        end
-    end
-    local list = {}
-    for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do if sp[2] == class then list[#list + 1] = sp end end
-    for _, x in ipairs({ c.big, c.of, c.why }) do x:SetShown(not need) end
-    c.specLead:SetShown(need and true or false)
-    for i, b in ipairs(c.specBtns) do
-        local sp = need and list[i]
-        b:SetShown(sp ~= nil and sp ~= false)
-        if sp then
-            b:SetLabel(sp[3])
-            b.onClick = function() FT.Team.SetMySpec(sp[1]); FT.Print(string.format(L["your spec is %s. Change it any time under Me, BiS."], sp[3])); P.Show() end
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", c.specLead, "BOTTOMLEFT", ((i - 1) % 2) * 158, -10 - math.floor((i - 1) / 2) * 36)
-        end
-    end
-    if need then
-        UI.Wrap(c.specLead, L["Pick your spec once. It decides your loot, your BiS list and what to bring."], math.max(100, (c:GetWidth() or 300) - 32))
-        c.title:SetText(string.upper(L["Your spec"]))
+    local opts = {}
+    for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do if sp[2] == class then opts[#opts + 1] = { sp[1], sp[3] } end end
+    P.spec:SetOptions(opts)
+    local picked = FT.S and FT.S.mySpec
+    local locked = FT.Team.MyLock() ~= nil
+    if picked then P.spec:SetValue(FT.Team.MySpec()) else P.spec.label:SetText(L["Pick your spec"]) end
+    P.spec:SetUsable(not locked and #opts > 0)
+    P.lock:SetShown(picked ~= nil and not locked)
+    if locked then
+        P.spec:ClearAllPoints(); P.spec:SetPoint("TOPRIGHT", -PAD, -PAD)
+        P.specNote:SetText(FT.C("up", L["Locked in"]) .. FT.C("dim", "  ·  " .. L["an officer can unlock it"]))
     else
-        c.title:SetText(string.upper(FT.Feature("lines") and L["Your spot"] or L["Your points"]))
+        P.spec:ClearAllPoints()
+        if picked then P.spec:SetPoint("RIGHT", P.lock, "LEFT", -8, 0) else P.spec:SetPoint("TOPRIGHT", -PAD, -PAD) end
+        P.specNote:SetText(picked and FT.C("muted", L["Lock it in when you're sure"]) or FT.C("gold", L["Your spec:"]))
     end
-    return need
+    return picked ~= nil
 end
 
 local function N1(x) x = math.floor((x or 0) * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
+-- what each part is made of, in a few words
+local function Note(k, c, g)
+    if k == "wait" then
+        return string.format((c.wait or 0) == 1 and L["%d night since your last purple"] or L["%d nights since your last purple"], c.wait or 0)
+    elseif k == "att" then
+        local denom = math.max(FT.Score.ATT_MIN, math.min(FT.Score.ATT_WINDOW, c.nights or FT.Score.ATT_WINDOW))
+        return string.format(L["%d of the last %d raid nights"], c.attended or 0, denom)
+    elseif k == "prep" then
+        return c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no pulls yet"]
+    else
+        if c.tank then return L["tanks: not graded"] end
+        if (c.kills or 0) < 3 then return L["after 3 kills"] end
+        return string.format(L["%d percentile for your role"], math.floor((c.parse or 0) + 0.5))
+    end
+end
 local function ShowPlace()
     local c = P.place
     c.sample:SetShown(not D.live)
-    if SpecPrompt(c) then return end
+    local picked = ShowSpec()
+    local need = not picked and not (FT.Test and FT.Test.on)
+    c.prompt:SetShown(need)
+    for _, x in ipairs({ c.big, c.of, c.why }) do x:SetShown(not need) end
+    for _, r in ipairs(c.rows) do r:SetShown(not need and not FT.Feature("lines")) end
+    if need then
+        c.title:SetText(string.upper(L["Your spec"]))
+        UI.Wrap(c.prompt, L["Pick your spec at the top right, then lock it in. It decides your loot, your BiS list, your talents and what to bring."], math.max(100, (c:GetWidth() or 300) - 32))
+        return
+    end
+    c.title:SetText(string.upper(FT.Feature("lines") and L["Your spot"] or L["Your points"]))
     local function Why(t, col) UI.Wrap(c.why, col and FT.C(col, t) or t, math.max(100, (c:GetWidth() or 300) - 32)) end
     local pl = D.players[D.me] or {}
     if not FT.Feature("lines") then
-        -- the score: what you bring to every purple, then each part out of 10, then what changed
+        -- the score: what you bring to every purple, then each part out of 10 with what it's made of
         local m = FT.Factors.Mine(D.me)
         c.big:SetText(tostring(m.total))
-        c.of:SetText(string.format(L["of %d, before the item"], m.max))
-        local g = m.grades
-        local bits = {
-            string.format(L["Waiting %s"], N1(g.wait)), string.format(L["Attendance %s"], N1(g.att)),
-            string.format(L["Prep %s"], N1(g.prep)), string.format(L["Parses %s"], N1(g.parse)),
-        }
+        for i, f in ipairs(FACTORS) do
+            local r = c.rows[i]
+            local g = m.grades[f[1]] or 0
+            r.val:SetText(N1(g))
+            r.bar:SetValue(g, g >= 7 and "up" or g >= 4 and "accent" or "gold")
+            UI.FitBits(r.note, Note(f[1], m.c, g))
+        end
         local change, col = P.Change()
-        local t = table.concat(bits, "  ·  ") .. FT.C("dim", "  " .. L["(out of 10)"]) .. "\n" .. FT.C(col, change)
-        if not m.regular then t = t .. "\n" .. FT.C("down", string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
-        Why(t)
+        UI.FitBits(c.of, string.format(L["of %d, before the item"], m.max) .. "   " .. FT.C(col, change))
+        local t = ""
+        if not m.regular then t = FT.C("down", string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
+        c.why:SetText(t)
         return
     end
     local list = D.lists[pl.role or ""] or {}
     local place, n = Lab.Place(D.me), #list
     if place == 0 then
         c.big:SetText("-")
-        c.of:SetText(L["not in a line yet"])
+        UI.FitBits(c.of, L["not in a line yet"])
         Why(L["An officer's copy adds you by itself, at the back of your spec's line."])
         return
     end
     c.big:SetText("#" .. place)
-    c.of:SetText(string.format(L["in the %s line, of %d"], D.roleName[pl.role] or "", n))
+    UI.FitBits(c.of, string.format(L["in the %s line, of %d"], D.roleName[pl.role] or "", n))
     Why(P.Change())
+end
+
+local function ShowTalents()
+    local c = P.talents
+    local slug = FT.Team.MySpec()
+    local t = FT.SimData and FT.SimData.talents and FT.SimData.talents[slug or ""]
+    local w = math.max(100, (c:GetWidth() or 300) - 32)
+    c.title:SetText(string.upper(L["Talents"] .. (slug and ("  ·  " .. (FT.Team.SpecName(slug) or slug)) or "")))
+    if not t then
+        c.split:SetText(FT.C("dim", "-"))
+        UI.FitBits(c.mine, "")
+        UI.FitBits(c.key, FT.C("dim", L["No sim build for this spec yet."]))
+        UI.FitBits(c.wants, ""); c.copy:Hide()
+        return
+    end
+    c.split:SetText(t.split)
+    local mine, total = FT.Pages.talents and FT.Pages.talents.MySplit and FT.Pages.talents.MySplit()
+    if not mine or (total or 0) == 0 then
+        UI.FitBits(c.mine, FT.C("dim", L["You: no points yet."]))
+    elseif mine == t.split then
+        UI.FitBits(c.mine, FT.C("up", string.format(L["You: %s, the same."], mine)))
+    else
+        UI.FitBits(c.mine, FT.C("gold", string.format(L["You: %s, different."], mine)))
+    end
+    UI.FitBits(c.key, (#(t.key or {}) > 0) and table.concat(t.key, "  ·  ") or FT.C("dim", L["Key talents not listed for this spec."]))
+    UI.FitBits(c.wants, (#(t.priority or {}) > 0) and (L["Wants:"] .. " " .. table.concat(t.priority, "  ·  ")) or L["Healers: no sim weights yet."])
+    c.string = t.string
+    c.copy:SetText(t.string or "")
+    c.copy:SetShown(t.string ~= nil)
 end
 
 local function ShowTop()
@@ -467,24 +667,24 @@ local function ShowLast()
     end
     if lastDay then
         local first = rows[1]
-        c.title:SetText(string.upper(L["Last raid"] .. "  ·  " .. date("%A", first.time)))
-        c.when:SetText((first.zone or "") .. "  ·  " .. string.format(L["%d drops"], #rows))
+        c.title:SetText(string.upper(L["Last raid"]))
+        UI.FitBits(c.when, date("%A", first.time) .. "  ·  " .. (first.zone or "") .. "  ·  " .. string.format(L["%d drops"], #rows))
     else
         c.title:SetText(string.upper(L["Last raid"]))
         c.when:SetText(FT.C("dim", L["Your first raid shows here."]))
     end
     -- as many rows as the card has room for
-    local n = math.max(1, math.min(#c.rows, math.floor(((c:GetHeight() or 200) - UI.RowH(44) - UI.RowH(48)) / (UI.RowH(24) + 4))))
+    local n = math.max(1, math.min(#c.rows, math.floor(((c:GetHeight() or 200) - UI.RowH(40)) / (UI.RowH(22) + 2))))
     for i, r in ipairs(c.rows) do
         local d = rows[i]
         if i > n then
             r:Hide()
         elseif d and i == n and #rows > n then
-            r:Show(); r.icon:Hide(); r.star:Hide(); r.link = nil
+            r:Show(); r.icon:Hide(); r.star:Hide(); r.link = nil; r.more = true
             r.item:SetText(FT.C("dim", string.format(L["and %d more"], #rows - n + 1)))
             r.who:SetText("")
         elseif d then
-            r:Show(); r.icon:Show(); r.link = d.link
+            r:Show(); r.icon:Show(); r.link = d.link; r.more = nil
             r.icon:SetItem(d.itemID)
             local kind = Lab.StarOf(d.itemID)
             r.star:SetStar(kind)
@@ -498,16 +698,47 @@ local function ShowLast()
     c.all:SetShown(lastDay ~= nil)
 end
 
+local function ShowCalls()
+    local c = P.calls
+    local calls = FT.Pages.mine and FT.Pages.mine.Calls and FT.Pages.mine.Calls() or {}
+    local fit = math.max(1, math.floor(((c:GetHeight() or 100) - UI.RowH(40)) / (UI.RowH(22) + 3)))
+    local y = -UI.RowH(36)
+    for i, r in ipairs(c.rows) do
+        local x = calls[i]
+        if x and i <= fit then
+            r:Show()
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", c, "TOPLEFT", 16, y)
+            r:SetPoint("RIGHT", c, "RIGHT", -16, 0)
+            y = y - UI.RowH(22) - 3
+            r.icon:SetItem(x.id)
+            local name = x.link and FT.LinkText(x.link) or FT.ItemText(x.id)
+            -- short: who got it and the two scores
+            local short
+            if x.out then short = FT.C("dim", string.format(L["out: %s"], x.out))
+            elseif x.winner == D.me then short = FT.C("up", string.format(L["you got it, %s"], tostring(x.myTotal)))
+            else short = FT.C("muted", string.format(L["%s %s, you %s"], x.winner or "?", tostring(x.winTotal or "-"), tostring(x.myTotal or "-"))) end
+            UI.FitBits(r.text, short .. "  " .. FT.C("dim", "·") .. "  " .. name)
+        else
+            r:Hide()
+        end
+    end
+    c.empty:SetShown(#calls == 0)
+    UI.FitBits(c.empty, L["Your purple calls show here: who got it, their score and yours."])
+end
+
 function P.Show()
+    ShowCalls()
     ShowTop()
     ShowPlace()
     ShowRaid()
     ShowBring()
+    ShowTalents()
     ShowLast()
 end
 
 -- the countdown, and new data while Me is open
 C_Timer.NewTicker(30, function() if P.raid and P.raid:IsVisible() then ShowRaid() end end)
-for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED", "BAG_UPDATE_DELAYED" }) do
+for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED", "BAG_UPDATE_DELAYED", "FT_SPEC_LOCK" }) do
     FT.On(ev, function() if P.raid and P.raid:IsVisible() then P.Show() end end)
 end

@@ -68,16 +68,88 @@ function Team.MySpec()
     return FT.PREP.classSpec[class or ""]
 end
 
--- picking a spec of your own class on BiS makes it yours
+-- your spec: picked on Me; once you lock it in, it stays until an officer unlocks it (v1.5)
 function Team.SetMySpec(slug)
     local _, class = UnitClass("player")
     if not (slug and Team.SpecClass(slug) == class) or (FT.S.mySpec == slug) then return end
+    if Team.MyLock() then return false end
     FT.S.mySpec = slug
     local r = FT.db.roster[Me()]
     if r then r.spec = slug end
     FT.Roster.Hello("GUILD", true)
     Team.Dirty()
+    return true
 end
+
+---------------------------------------------------------------------------
+-- Spec lock (v1.5): FT.S.specLock = when you locked it. Your hello carries it; officers see who's locked (People)
+-- and can unlock one (SU name ts, to the guild; kept in shared.unlocks so a raider who was away hears it later)
+---------------------------------------------------------------------------
+function Team.MyLock() return FT.S and FT.S.specLock end
+function Team.LockSpec()
+    if not (FT.S and FT.S.mySpec) or Team.MyLock() then return false end
+    FT.S.specLock = time()
+    local r = FT.db.roster[Me()]
+    if r then r.locked = FT.S.specLock end
+    FT.Roster.Hello("GUILD", true)
+    FT.Fire("FT_SPEC_LOCK")
+    return true
+end
+-- someone's spec and whether it's locked (sample mode: the made-up guild, all locked but two)
+local SAMPLE_UNLOCKED = { Cinder = true, Gutsnare = true }
+function Team.SpecOf(name)
+    if name == Me() then return Team.MySpec(), Team.MyLock() ~= nil end
+    if not D.live then
+        local p = D.players[name]
+        if p and not p.slug and p.class then p.slug = FT.PREP.classSpec[p.class] end
+        return p and p.slug, p ~= nil and not SAMPLE_UNLOCKED[name] and not (FT.db.sampleUnlocks or {})[name]
+    end
+    local r = FT.db.roster[name]
+    return r and r.spec, (r and r.locked) ~= nil
+end
+local function Unlocks() FT.db.shared.unlocks = FT.db.shared.unlocks or {}; return FT.db.shared.unlocks end
+function Team.UnlockSpec(name)
+    if D.live and not FT.Officers.IsMe() then return false end
+    if not D.live then
+        FT.db.sampleUnlocks = FT.db.sampleUnlocks or {}
+        FT.db.sampleUnlocks[name] = true
+        FT.Fire("FT_SPEC_LOCK")
+        return true
+    end
+    local ts = time()
+    Unlocks()[name] = ts
+    local r = FT.db.roster[name]
+    if r then r.locked = nil end
+    if name == Me() then FT.S.specLock = nil end
+    FT.Comm.Send(table.concat({ "SU", name, tostring(ts) }, "\t"), "GUILD")
+    FT.Fire("FT_SPEC_LOCK")
+    return true
+end
+local function HeardUnlock(name, ts)
+    Unlocks()[name] = math.max(Unlocks()[name] or 0, ts)
+    local r = FT.db.roster[name]
+    if r and (r.locked or 0) < ts then r.locked = nil end
+    if name == Me() and (FT.S.specLock or 0) < ts then
+        FT.S.specLock = nil
+        FT.Print(FT.L["an officer unlocked your spec. Pick it again on Me and lock it in."])
+        FT.Roster.Hello("GUILD", true)
+    end
+    FT.Fire("FT_SPEC_LOCK")
+end
+FT.Comm.On("SU", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local name, ts = f[2], tonumber(f[3])
+    if name and ts then HeardUnlock(name, ts) end
+end)
+-- a raider's hello still says locked from before an unlock they missed: an officer online tells them
+FT.On("FT_ROSTER_CHANGED", function(name)
+    local r = name and FT.db.roster[name]
+    local u = name and Unlocks()[name]
+    if r and r.locked and u and r.locked < u and FT.Officers.IsMe() and name ~= Me() then
+        r.locked = nil
+        FT.Comm.Send(table.concat({ "SU", name, tostring(u) }, "\t"), "WHISPER", name)
+    end
+end)
 
 ---------------------------------------------------------------------------
 -- The role lists: shared.lists[role] = { ts, by, names = {...} }; shared.lists.off = those taken off

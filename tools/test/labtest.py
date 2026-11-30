@@ -100,6 +100,24 @@ local function check(key, root)
   mock.run(0.3)
   mock.layout.Settle(root)
   local found, texts = mock.layout.Overlaps(root)
+  -- GHC_SHOTS: keep where every text and box landed, for tools/test/shots.py (wireframes and dead space)
+  if mock.shotsOn then
+    local shot = { key = key, root = mock.layout.Rect(root), texts = {}, boxes = {} }
+    for _, t in ipairs(texts) do
+      shot.texts[#shot.texts + 1] = { ink = t.ink, text = t.text, size = t.f.__fsize or 12, kind = t.f.__kind, color = t.f.__tcolor }
+    end
+    mock.layout.Reset()
+    local function walk(f)
+      if f.__shown == false then return end
+      local k = f.__kind or ""
+      if f ~= root and (k:find("Button") or k == "EditBox" or k == "ScrollFrame" or k:find("Model") or rawget(f, "bg") or rawget(f, "ink")) then
+        shot.boxes[#shot.boxes + 1] = { rect = mock.layout.Rect(f), kind = k, ink = (rawget(f, "ink") or k:find("Model")) and true or false }
+      end
+      for _, c in ipairs(f.__kids or {}) do walk(c) end
+    end
+    walk(root)
+    mock.shots[#mock.shots + 1] = shot
+  end
   for _, t in ipairs(texts) do
     for _, kind in ipairs({ "out", "spill", "cut" }) do
       if t[kind] and not seen[kind .. "|" .. t.text] then
@@ -1167,18 +1185,46 @@ step("v12: me", function()
   FT.Team.Sync(true)
   local m = FT.Factors.Mine(D.me)
   FT.db.spot = { day = "2000-01-01", place = m.total - 2, role = "points" }
+  FT.S.mySpec = nil; FT.S.specLock = nil
   FT.Show("home")
+  -- no spec yet: Me asks for one, top right
+  if not FT.Pages.home.place.prompt:IsShown() then mock.err("me", "no spec, and Me doesn't ask for one") end
+  FT.Team.SetMySpec("combat-rogue")
+  FT.Pages.home.Show()
 end)
 check("v12 me", GHCLabsFrame)
 do
   local P = FT.Pages.home
   local m = FT.Factors.Mine(D.me)
-  local t = P.place.why:GetText() or ""
+  local t = P.place.of:GetText() or ""
   if not t:find("Up 2 since") then mock.err("me", "Me didn't say you're up 2: " .. t) end
-  for _, w in ipairs({ "Waiting", "Attendance", "Prep", "Parses" }) do if not t:find(w) then mock.err("me", "Me doesn't show " .. w) end end
+  for i, w in ipairs({ "Waiting", "Attendance", "Prep", "Parses" }) do
+    local r = P.place.rows[i]
+    if not (r and r:IsShown() and (r.name:GetText() or "") == w and (r.note:GetText() or "") ~= "") then mock.err("me", "Me doesn't show " .. w .. " with what it's made of") end
+  end
+  -- the spec: lock it in, then it can't change until an officer unlocks it
+  if not P.lock:IsShown() then mock.err("spec", "no Lock in button") end
+  P.lock.onClick(P.lock)
+  if not FT.Team.MyLock() then mock.err("spec", "Lock in didn't lock") end
+  if P.lock:IsShown() then mock.err("spec", "still offering Lock in after locking") end
+  if FT.Team.SetMySpec("assassination-rogue") ~= false or FT.Team.MySpec() ~= "combat-rogue" then mock.err("spec", "a locked spec changed") end
+  local sent = false
+  mock.run(1)
+  for _, m2 in ipairs(mock.sent) do if m2.text:find("^H\t") and m2.text:find("\t[%d%.]+$") then sent = true end end
+  if not sent then
+    local last = {}
+    for i = math.max(1, #mock.sent - 3), #mock.sent do last[#last + 1] = tostring(mock.sent[i].text) end
+    mock.err("spec", "the hello doesn't carry the lock: live=" .. tostring(D.live) .. " officer(Shivv)=" .. tostring(FT.Officers.Is("Shivv")) .. " last: " .. table.concat(last, " | "))
+  end
+  -- an officer unlocks it: it hears and lets go
+  local off
+  for _, n in ipairs({ "Shivv", "Kragg", "Mendi", "Brakk", "Hexxa", "Ironhide" }) do if not off and FT.Officers.Is(n) and n ~= D.me then off = n end end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", table.concat({ "SU", D.me, tostring(time() + 5) }, "\t"), "GUILD", (off or "Shivv") .. "-Doomhowl")
+  if FT.Team.MyLock() then mock.err("spec", "an officer's unlock didn't unlock it") end
+  P.Show()
   if (P.place.big:GetText() or "") ~= tostring(m.total) then mock.err("me", "the big number isn't your points") end
   if m.max ~= 55 then mock.err("me", "the points before the item should be out of 55, not " .. m.max) end
-  if (P.place.of:GetText() or ""):find("line") then mock.err("me", "Me still talks about a line") end
+  if (P.place.of:GetText() or ""):find(" line") then mock.err("me", "Me still talks about a line") end
   if not P.bring.big:GetText() or P.bring.big:GetText() == "" then mock.err("me", "Bring says nothing") end
   if not (P.bring.hit:GetText() or ""):find("Hit") then mock.err("me", "no hit line on Me") end
 end
@@ -1189,11 +1235,13 @@ do
   local function Words(t) local n = 0 for _ in tostring(t):gmatch("%S+") do n = n + 1 end return n end
   step("v12: rules", function() FT.Show("rules") end)
   for _, c in ipairs(FT.Pages.rules.cards) do if Words(c.text) > 16 then mock.err("rules", "a card is too long: " .. c.text) end end
-  for _, r in ipairs(FT.Pages.rules.rows) do if Words((r.words:gsub("[%d,]+", ""))) > 10 then mock.err("rules", "a line is too long: " .. r.words) end end
-  if #FT.Pages.rules.rows > 8 then mock.err("rules", "too many lines") end
-  local any
-  for _, r in ipairs(FT.Pages.rules.rows) do if r.words:find("Upgrade 30") then any = true end end
-  if not any then mock.err("rules", "the rules don't show the score's weights") end
+  -- How it works: three steps, the six parts with their weights, an example, the questions; each answer short
+  local R = FT.Pages.rules
+  if #R.stepRows ~= 3 then mock.err("rules", "not three steps") end
+  local want = { upgrade = "30", bis = "15", wait = "25", parse = "10", att = "10", prep = "10" }
+  for _, r in ipairs(R.partRows) do if (r.pts:GetText() or "") ~= want[r.key] then mock.err("rules", r.key .. " doesn't show its weight") end end
+  for _, r in ipairs(R.qRows) do if Words(r.words) > 20 then mock.err("rules", "an answer is too long: " .. r.words) end end
+  if not (R.exFoot:GetText() or ""):find("roll Need") then mock.err("rules", "the example doesn't end in the call") end
 end
 -- v1.4 MythicSim: sim stat weights, either source counts as BiS, hybrid specs, the Talents page
 step("v14: sims data", function()
@@ -1283,8 +1331,8 @@ do
     return 99
   end
   local TASKS = {
-    { "where I stand", "home", 0 }, { "what to bring", "bring", 1 }, { "my BiS", "bis", 1 },
-    { "tonight's loot", "tonight", 1 }, { "who got what", "history", 2 }, { "the rules", "rules", 2 },
+    { "where I stand", "home", 0 }, { "what to bring", "home", 0 }, { "my BiS", "bis", 1 },
+    { "my loot calls", "mine", 1 }, { "who got what", "history", 2 }, { "the rules", "rules", 2 },
     { "the lines", "lists", 1 }, { "my group", "roster", 2 }, { "the leaderboard", "board", 1 },
     { "set the roster (officers)", "oroster", 1 }, { "make an officer (officers)", "people", 2 },
   }
@@ -1324,15 +1372,44 @@ step("v13: me, full", function() FT.Show("home") end)
 check("v13 me full", GHCLabsFrame)
 do
   local P = FT.Pages.home
-  if not (P.place.why:GetText() or ""):find("Up 4 since") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.why:GetText())) end
+  if not (P.place.of:GetText() or ""):find("Up 4 since") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.of:GetText())) end
   local shown = 0
   for _, r in ipairs(P.last.rows) do if r:IsShown() then shown = shown + 1 end end
   if shown < 3 then mock.err("full", "the last raid card shows " .. shown .. " drops") end
   if not (P.bring.big:GetText() or ""):find("missing") then mock.err("full", "Bring doesn't say what's missing: " .. tostring(P.bring.big:GetText())) end
 end
-for _, key in ipairs({ "bring", "bis", "tonight", "history", "rules", "lists", "roster", "board", "oroster", "people", "bank", "advisor" }) do
+for _, key in ipairs({ "mine", "bring", "bis", "tonight", "history", "rules", "lists", "roster", "board", "oroster", "people", "bank", "advisor" }) do
   step("v13: full " .. key, function() FT.Show(key) end)
   check("v13 full " .. key, GHCLabsFrame)
+end
+-- v1.5 My loot: your calls from the last raid, and the purples you'd want, with your score
+do
+  local M = FT.Pages.mine
+  if #M.Calls() < 3 then mock.err("mine", "test mode has only " .. #M.Calls() .. " of your calls") end
+  local shown = 0
+  for _, r in ipairs(M.callRows) do if r:IsShown() then shown = shown + 1 end end
+  if shown < 3 then mock.err("mine", "My loot shows " .. shown .. " calls") end
+  local sub = M.callRows[1].sub:GetText() or ""
+  if not (sub:find("got it") or sub:find("out") or sub:find("Roll%-off")) then mock.err("mine", "a call doesn't say how it went: " .. sub) end
+  local ch = M.Chances()
+  if #ch == 0 then mock.err("mine", "no purples you could want") end
+  if not (M.chanceRows[1].sub:GetText() or ""):find("#%d of %d") and not (M.chanceRows[1].sub:GetText() or ""):find("Out") then mock.err("mine", "test mode doesn't say where you'd stand: " .. tostring(M.chanceRows[1].sub:GetText())) end
+  -- People: everyone's spec and whether it's locked; officers unlock
+  FT.Show("people")
+  local P = FT.Pages.people
+  local any, unl
+  for _, row in ipairs(P.list.rows or {}) do
+    if row:IsShown() and (row.word:GetText() or ""):find("locked") then any = true end
+    if row:IsShown() and row.unlock:IsShown() then unl = unl or row end
+  end
+  if not any then mock.err("people", "People doesn't say whose spec is locked") end
+  if not unl then mock.err("people", "no Unlock spec button for an officer")
+  else
+    local who = unl.who
+    unl.unlock.onClick(unl.unlock)
+    local _, locked = FT.Team.SpecOf(who)
+    if locked then mock.err("people", "Unlock spec didn't unlock " .. tostring(who)) end
+  end
 end
 -- the Why: click it, every candidate with their numbers, one sentence on top
 step("v13: why", function()
@@ -1476,23 +1553,81 @@ do
 end
 step("v1: roster move", function()
   local f = FT.Pages.oroster.view
-  f.selected = "Kragg"
+  local R = FT.RaidRoster
+  pick(f.raid, "bd")
+  if not next((R.Get("bd") or {}).g or {}) then R.SetAll(R.Suggest("bd"), "bd") end
   FT.RosterView.Show(f)
-  f.moves[3].onClick(f.moves[3])
-  if FT.RaidRoster.Where("Kragg") ~= 0 then mock.err("roster", "Kragg didn't go to the bench") end
-  f.roles[1].onClick(f.roles[1])
-  if not FT.RaidRoster.Roles("Kragg").enchanter then mock.err("roster", "Kragg isn't the enchanter") end
+  -- click Kragg in his group: he's out; click him in the class list: back in the first open slot
+  local btn
+  for _, cell in ipairs(f.cells) do for _, b in ipairs(cell.slots) do if b.name == "Kragg" then btn = b end end end
+  if not btn then mock.err("roster", "Kragg isn't in a group after Suggest") return end
+  btn:GetScript("OnClick")(btn)
+  if R.Where("Kragg") ~= nil then mock.err("roster", "clicking Kragg in his group didn't take him out") end
+  local pal
+  for _, c in ipairs(f.cols) do for _, b in ipairs(c.btns) do if b.name == "Kragg" and b:IsShown() then pal = b end end end
+  if not pal then mock.err("roster", "Kragg isn't in the class list once he's out") return end
+  pal:GetScript("OnClick")(pal)
+  if not R.Where("Kragg") then mock.err("roster", "clicking Kragg in the class list didn't add him") end
+  -- drag him onto Raid 1, Group 1, slot 1: whoever was there swaps to his place
+  local cells = R.Cells()
+  local was = cells[1][1]
+  local _, at0 = R.Cells()
+  local from = at0["Kragg"]
+  FT.RosterView.Drop(f, "Kragg", 1, 1)
+  local _, at = R.Cells()
+  if at["Kragg"] ~= 11 then mock.err("roster", "dragging Kragg to the first slot didn't put him there") end
+  if was and was ~= "Kragg" and at[was] ~= from then mock.err("roster", "whoever was in that slot didn't swap to Kragg's place") end
+  -- his spec in this comp
+  local s0 = R.SpecIn("Kragg")
+  f.cells[1].slots[1].spec:GetScript("OnClick")()
+  local s1, picked = R.SpecIn("Kragg")
+  if s1 == s0 or not picked then mock.err("roster", "clicking Kragg's spec didn't change it for this comp") end
+  -- raid jobs moved to People
+  R.SetRole("Kragg", "enchanter", true)
+  if not R.Roles("Kragg").enchanter then mock.err("roster", "Kragg isn't the enchanter") end
+  -- an older roster (raid numbers only) lays into the groups
+  local g = R.Get().g
+  local old = {}
+  for n, x in pairs(g) do old[n] = x end
+  R.SetAll({ Kragg = 1, Shivv = 2, Bloomz = 0 })
+  local _, at2 = R.Cells()
+  if not (at2.Kragg and at2.Kragg < 30 and at2.Shivv and at2.Shivv > 30) then mock.err("roster", "an older roster didn't lay into Raid 1 and Raid 2") end
+  if at2.Bloomz then mock.err("roster", "the bench landed in a group") end
+  R.SetAll(old)
+end)
+-- v1.5: the planner's numbers go out and come back (two-digit places, a spec for the comp)
+step("v15: roster message", function()
+  local R = FT.RaidRoster
+  local before = #mock.sent
+  R.SetAll({ Kragg = 23, Shivv = 11 }, "hyjal")
+  mock.run(3)
+  local msg
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^G\t") then msg = mock.sent[i].text end end
+  if not (msg and msg:find("Kragg:23")) then mock.err("roster", "the roster message lost the slot: " .. tostring(msg)) end
+  FT.db.shared.rosters.hyjal = nil
+  local off
+  for _, n in ipairs({ "Shivv", "Kragg", "Mendi", "Brakk", "Hexxa", "Ironhide" }) do if not off and FT.Officers.Is(n) and n ~= D.me then off = n end end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", table.concat({ "G", tostring(time() + 50), "20", "1", "1", "hyjal", "Kragg:23:arms-warrior,Shivv:11" }, "\t"), "GUILD", (off or "Shivv") .. "-Doomhowl")
+  local r = FT.db.shared.rosters.hyjal
+  if not (r and r.g.Kragg == 23 and r.specs and r.specs.Kragg == "arms-warrior") then mock.err("roster", "a heard roster lost its slot or spec") end
 end)
 -- v1.4 comp planner: raid buffs, counts, presets shared with officers
 step("v14: comp", function()
   local f = FT.Pages.oroster.view
+  pick(f.raid, "bd")
   FT.RosterView.Show(f)
   local t, h, d = FT.RaidRoster.Counts()
   if t + h + d == 0 then mock.err("comp", "the counts are empty") end
-  local b = FT.RaidRoster.RaidBuffs()
-  if #b ~= 9 then mock.err("comp", "expected 9 raid buffs, got " .. #b) end
+  if #FT.RaidRoster.CompOf({}, "bd") ~= #FT.RaidRoster.COMP then mock.err("comp", "the buff list is short") end
   if not (f.buffs:GetText() or ""):find("tanks") then mock.err("comp", "the comp line is missing: " .. tostring(f.buffs:GetText())) end
-  for _, c in ipairs(f.cols or {}) do if (c.miss:GetText() or "") ~= "" then mock.err("comp", "a group still has its own Missing line") end end
+  if not (f.sideHeads[1]:GetText() or ""):find("BUFFS") then mock.err("comp", "no buffs list at the side") end
+  if not (f.sideRows[1].tip and f.sideRows[1].tip[1] == "Power Word: Fortitude") then mock.err("comp", "a buff has no full name to hover") end
+  local any
+  for _, c in ipairs(f.cells) do if c:IsShown() and (c.brings:GetText() or ""):find("%a") then any = true end end
+  if not any then mock.err("comp", "no group says what it brings") end
+  local shown = 0
+  for _, c in ipairs(f.cells) do if c:IsShown() then shown = shown + 1 end end
+  if shown ~= 4 then mock.err("comp", "Barrow Deeps should show four groups (two raids of two), not " .. shown) end
 end)
 check("roster comp", GHCLabsFrame)
 step("v14: preset", function()
@@ -1515,6 +1650,12 @@ step("v14: preset", function()
   if FT.RaidRoster.Where("Kragg") ~= before then mock.err("preset", "Apply didn't put Kragg back") end
   FT.RosterView.Show(f)
   if not (f.presets.label:GetText() or ""):find("1") then mock.err("preset", "the menu doesn't count the preset") end
+  -- Onyxia: eight groups
+  pick(f.raid, "ony")
+  local shown = 0
+  for _, c in ipairs(f.cells) do if c:IsShown() then shown = shown + 1 end end
+  if shown ~= 8 then mock.err("comp", "Onyxia should show eight groups, not " .. shown) end
+  pick(f.raid, "bd")
 end)
 check("roster preset", GHCLabsFrame)
 step("v14: preset delete", function()
@@ -1537,6 +1678,14 @@ end)
 check("soft reserves", GHCLabsFrame)
 step("v1: roster raider", function() pick(FT.Pages.oroster.view.raid, "bd"); role("raider"); FT.Show("raiders"); pick(FT.Pages.raiders.seg, "roster") end)
 check("roster raider", GHCLabsFrame)
+step("v15: lobby", function()
+  local f = FT.Pages.raiders.roster
+  local _, at = FT.RaidRoster.Cells("bd")
+  local t = f.lobbyBig:GetText() or ""
+  if at[D.me] and not t:find("You're in") then mock.err("lobby", "you're on the roster and the Raid tab doesn't say where: " .. t) end
+  if not at[D.me] and not t:find("not on this roster") and not t:find("No roster") then mock.err("lobby", "the lobby line is wrong: " .. t) end
+  if f.palette then mock.err("lobby", "raiders got the class list") end
+end)
 step("v1: home with a roster", function() FT.Show("home") end)
 check("home roster", GHCLabsFrame)
 step("v1: officer 3", function() role("officer") end)
@@ -1653,7 +1802,19 @@ step("logout", function() mock.fire("PLAYER_LOGOUT") end)
 print(string.format("layout: %d overlapping text pairs, %d texts cut short or out of their frame", overlaps, cuts))
 print(string.format("time: %d steps over budget", slow))
 '''
+if os.environ.get('GHC_SHOTS'):
+    lua.execute('mock.shotsOn = true; mock.shots = {}')
 lua.execute('return function(...) ' + script + ' end')(ns)
+if os.environ.get('GHC_SHOTS'):
+    import json
+    def py(v):
+        if L51.lua_type(v) == "table":
+            keys = list(v.keys())
+            if keys and all(isinstance(k, int) for k in keys):
+                return [py(v[k]) for k in sorted(keys)]
+            return {str(k): py(v[k]) for k in keys}
+        return v
+    json.dump(py(lua.eval('mock.shots')), open(os.environ['GHC_SHOTS'], 'w'))
 errs = list(lua.eval('mock.errors').values())
 seen = set()
 for e in errs:

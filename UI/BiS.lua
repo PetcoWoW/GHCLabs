@@ -384,12 +384,8 @@ local function BuildPicker(p)
             local opts = {}
             for _, sp in ipairs(specs) do opts[#opts + 1] = { sp[1], sp[3] } end
             local seg = UI.Segmented(p, opts, function(v)
+                -- (v1.5: browsing a list no longer changes your spec; you pick and lock it on Me)
                 spec = v; FT.S.bisSpec = v
-                -- a spec of your own class becomes yours (your prep list, BiS tags and role list follow it)
-                if FT.Team and FT.Team.SpecClass(v) == select(2, UnitClass("player")) and FT.S.mySpec ~= v then
-                    FT.Team.SetMySpec(v)
-                    FT.Print(string.format(L["your spec is now %s: your raid prep and BiS tags follow it."], FT.Team.SpecName(v) or v))
-                end
                 P.SelectSlot(slot)
             end, 26)
             seg:SetPoint("LEFT", prev, "RIGHT", 18, 0)

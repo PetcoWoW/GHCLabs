@@ -28,72 +28,112 @@ end
 local RV = {}
 FT.RosterView = RV
 
-local function Column(parent, f)
-    local c = UI.Panel(parent, "bg1", "line")
-    c.title = UI.Title(c, 15, "text")
-    c.title:SetPoint("TOPLEFT", 14, -12)
-    c.title:SetPoint("RIGHT", -14, 0)
-    c.mix = UI.Text(c, 12, "muted")
-    c.mix:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -4)
-    c.mix:SetPoint("RIGHT", -14, 0)
-    c.miss = UI.Text(c, 12, "gold")
-    c.miss:SetPoint("TOPLEFT", c.mix, "BOTTOMLEFT", 0, -3)
-    c.miss:SetPoint("RIGHT", -14, 0)
-    c.list = UI.List(c, {
-        rowHeight = UI.RowH(28),
-        setup = function(row)
-            row.role = UI.Text(row, 12, "dim", "RIGHT")
-            row.role:SetPoint("RIGHT", -10, 0)
-            row.role:SetWidth(UI.Size(12) * 8)
-            row.text = UI.Text(row, 14, "text")
-            row.text:SetPoint("LEFT", 10, 0)
-            row.text:SetPoint("RIGHT", row.role, "LEFT", -6, 0)
-        end,
-        update = function(row, name)
-            local me = name == D.me
-            UI.FitBits(row.text, Lab.Who(name) .. (R.IsOfficer(name) and FT.C("gold", "  " .. L["officer"]) or "") .. (me and FT.C("dim", "  " .. L["(you)"]) or ""))
-            local roles = R.RoleWords(name)
-            row.role:SetText(roles ~= "" and FT.C("blue", roles) or (D.roleName[R.RoleOf(name) or ""] and FT.C("dim", D.roleName[R.RoleOf(name)]) or ""))
-        end,
-        onClick = function(name) if f.editable then f.selected = name; RV.Show(f) end end,
-        isSelected = function(name) return name == f.selected or (not f.editable and name == D.me) end,
-        onEnter = function(row, name) Lab.PlayerTip(row, name) end,
-    })
-    c.list:SetPoint("TOPLEFT", c.miss, "BOTTOMLEFT", -4, -8)
-    c.list:SetPoint("BOTTOMRIGHT", -6, 6)
-    return c
+-- v1.5: the comp planner, as wowtbc.gg's: the raiders by class along the top, groups of five below, each group's
+-- buffs under it, the raid's buffs and debuffs at the side. Click a name to put it in the first open slot, click
+-- one in a group to take it out, drag a name onto any slot (whoever's there swaps). Click a spec to change it for
+-- this comp. Raiders see the same groups, read-only, under a line saying where they are.
+local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+local CLASS_WORD = { WARRIOR = L["Warrior"], PALADIN = L["Paladin"], HUNTER = L["Hunter"], ROGUE = L["Rogue"], PRIEST = L["Priest"],
+    SHAMAN = L["Shaman"], MAGE = L["Mage"], WARLOCK = L["Warlock"], DRUID = L["Druid"] }
+local SLOT_H = 20
+
+-- the name being dragged: a label at the cursor
+local drag
+local function DragLabel()
+    if not drag then
+        drag = CreateFrame("Frame", nil, UIParent)
+        drag:SetSize(140, 20)
+        drag:SetFrameStrata("TOOLTIP")
+        UI.Fill(drag, "bg2")
+        drag.text = UI.Text(drag, 13, "text")
+        drag.text:SetPoint("LEFT", 6, 0)
+        drag:Hide()
+        drag:SetScript("OnUpdate", function(self)
+            if not GetCursorPosition then return end
+            local x, y = GetCursorPosition()
+            local sc = UIParent:GetEffectiveScale()
+            self:ClearAllPoints()
+            self:SetPoint("LEFT", UIParent, "BOTTOMLEFT", x / sc + 12, y / sc)
+        end)
+    end
+    return drag
+end
+local function StartDrag(f, name)
+    f.dragging = name
+    local d = DragLabel()
+    d.text:SetText(FT.Name(name))
+    d:Show()
+end
+local function Over(frame) return frame and frame:IsVisible() and MouseIsOver and MouseIsOver(frame) end
+local function StopDrag(f)
+    local name = f.dragging
+    f.dragging = nil
+    if drag then drag:Hide() end
+    if not name then return end
+    for _, cell in ipairs(f.cells) do
+        for s, slot in ipairs(cell.slots) do
+            if Over(slot) then RV.Drop(f, name, cell.party, s) return end
+        end
+    end
+    if Over(f.palette) then R.Unplace(name, R.Key()); RV.Show(f) end
+end
+function RV.Drop(f, name, party, slot)
+    if not f.editable or not Lab.Officer() then return end
+    R.Place(name, party, slot, R.Key())
+    RV.Show(f)
 end
 
--- editable: officers' copy
+local function NameButton(parent, f, h)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(h or SLOT_H)
+    b.hl = UI.Tex(b, "BACKGROUND", "hl", 0.6)
+    b.hl:SetAllPoints()
+    b.hl:Hide()
+    b.text = UI.Text(b, 13, "text")
+    b.text:SetPoint("LEFT", 6, 0)
+    b.text:SetPoint("RIGHT", -4, 0)
+    b:SetScript("OnEnter", function(self) self.hl:Show(); if self.name then Lab.PlayerTip(self, self.name) end end)
+    b:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
+    if b.RegisterForDrag then b:RegisterForDrag("LeftButton") end
+    b:SetScript("OnDragStart", function(self) if self.name and f.editable and Lab.Officer() then StartDrag(f, self.name) end end)
+    b:SetScript("OnDragStop", function() StopDrag(f) end)
+    return b
+end
+
 function RV.Build(p, top, editable)
     local f = CreateFrame("Frame", nil, p)
-    f:SetPoint("TOPLEFT", top, "BOTTOMLEFT", -2, -12)
+    f:SetPoint("TOPLEFT", top, "BOTTOMLEFT", -2, -10)
     f:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     f.editable = editable
     local opts = {}
     for _, k in ipairs(D.raidOrder) do opts[#opts + 1] = { k, FT.Sample.raidInfo[k].name .. " (" .. FT.Sample.raidInfo[k].size .. ")" } end
-    f.raid = UI.Segmented(f, opts, function(v) R.key = v; f.selected = nil; RV.Show(f) end, 24)
+    f.raid = UI.Segmented(f, opts, function(v) R.key = v; RV.Show(f) end, 24)
     f.raid:SetPoint("TOPLEFT", 0, 0)
-    f.info = UI.Text(f, 12, "muted")
-    f.info:SetPoint("TOPLEFT", f.raid, "BOTTOMLEFT", 2, -8)
+    -- raiders: where you are (or that you're not on it)
+    f.info = UI.Text(f, 14, "text")
+    f.info:SetPoint("LEFT", f.raid, "RIGHT", 16, 0)
     f.info:SetPoint("RIGHT", 0, 0)
-    -- the comp: tanks, healers, DPS and the raid's buffs (raid-wide in Forever)
-    f.buffs = UI.Text(f, 12, "text")
-    f.buffs:SetPoint("TOPLEFT", f.info, "BOTTOMLEFT", 0, -8)
-    f.buffs:SetPoint("RIGHT", 0, 0)
+    -- the counts and the comp's line (officers)
+    f.buffs = UI.Text(f, 12, "muted")
     if editable then
-        f.suggest = UI.Button(f, L["Suggest groups"], nil, 26, "primary", function()
+        f.suggest = UI.Button(f, L["Suggest"], nil, 24, "primary", function()
             R.SetAll(R.Suggest(), R.Key())
             FT.Print(L["groups suggested: an officer, tanks and healers in each, the raid buffs covered, raiders who need the same drops split up. Swap anyone you like."])
             RV.Show(f)
         end)
-        f.suggest:FitText(30)
-        f.suggest:SetPoint("TOPRIGHT", 0, 2)
-        f.clear = UI.Button(f, L["Clear"], nil, 26, "default", function() R.Clear(R.Key()); f.selected = nil; RV.Show(f) end)
-        f.clear:FitText(30)
-        f.clear:SetPoint("RIGHT", f.suggest, "LEFT", -8, 0)
-        -- presets: save this roster by name, apply one later (shared with officers)
-        f.save = UI.Button(f, L["Save as preset"], nil, 24, "default", function()
+        f.suggest:FitText(26)
+        f.suggest:SetPoint("TOPRIGHT", 0, 0)
+        f.clear = UI.Button(f, L["Reset"], nil, 24, "default", function() R.Clear(R.Key()); RV.Show(f) end)
+        f.clear:FitText(26)
+        f.clear:SetPoint("RIGHT", f.suggest, "LEFT", -6, 0)
+        f.share = UI.Button(f, L["Share"], nil, 24, "default", function()
+            local r = R.Get(R.Key())
+            R.SetAll(r and r.g or {}, R.Key())
+            FT.Print(L["roster shared with the guild: everyone sees their group."])
+        end)
+        f.share:FitText(26)
+        f.share:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
+        f.save = UI.Button(f, L["Save"], nil, 24, "default", function()
             if f.nameBox:IsShown() then
                 local name = f.nameBox:GetText()
                 if R.SavePreset(name, R.Key()) then FT.Print(string.format(L["preset saved: %s"], name)) end
@@ -101,15 +141,11 @@ function RV.Build(p, top, editable)
                 RV.Show(f)
             else
                 f.nameBox:Show(); f.nameBox:SetFocus()
-                f.save:SetLabel(L["Save"])
             end
         end)
-        f.save:FitText(24)
-        f.save:SetPoint("TOPRIGHT", f.suggest, "BOTTOMRIGHT", 0, -6)
-        f.nameBox = UI.Input(f, 160, 24, L["Preset name"], nil, function() f.save.onClick(f.save) end)
-        f.nameBox:SetPoint("RIGHT", f.save, "LEFT", -8, 0)
-        f.nameBox:Hide()
-        f.presets = UI.Dropdown(f, 170, {}, function(v)
+        f.save:FitText(26)
+        f.save:SetPoint("RIGHT", f.share, "LEFT", -6, 0)
+        f.presets = UI.Dropdown(f, 150, {}, function(v)
             local what, name = v:match("^(%a+):(.*)$")
             if what == "apply" then
                 local gone = R.ApplyPreset(name, R.Key()) or {}
@@ -119,144 +155,333 @@ function RV.Build(p, top, editable)
             end
             RV.Show(f)
         end)
-        f.presets:SetPoint("RIGHT", f.save, "LEFT", -8, 0)
-        -- the move bar: the chosen raider, where they go, and their raid role
-        f.bar = UI.Panel(f, "bg2", "line")
-        f.bar:SetPoint("BOTTOMLEFT", 0, 0)
-        f.bar:SetPoint("BOTTOMRIGHT", 0, 0)
-        f.bar:SetHeight(UI.RowH(84))
-        f.who = UI.Text(f.bar, 14, "text")
-        f.who:SetPoint("TOPLEFT", 14, -12)
-        f.moves = {}
-        local moves = { { 1, L["Group 1"] }, { 2, L["Group 2"] }, { 0, L["Bench"] }, { false, L["Off the roster"] } }
-        local prev
-        for i = #moves, 1, -1 do
-            local m = moves[i]
-            local b = UI.Button(f.bar, m[2], nil, 30, "default", function()
-                if not f.selected then return end
-                R.Set(f.selected, m[1] ~= false and m[1] or nil, R.Key())
+        f.presets:SetPoint("RIGHT", f.save, "LEFT", -6, 0)
+        f.nameBox = UI.Input(f, 150, 24, L["Preset name"], nil, function() f.save.onClick(f.save) end)
+        f.nameBox:SetPoint("RIGHT", f.save, "LEFT", -6, 0)
+        f.nameBox:SetFrameLevel((f.presets:GetFrameLevel() or 1) + 2)
+        f.nameBox:Hide()
+        -- the raiders by class (not placed yet)
+        f.palette = UI.Panel(f, "bg1", "line")
+        f.cols = {}
+        for i, class in ipairs(CLASSES) do
+            local c = CreateFrame("Frame", nil, f.palette)
+            c.class = class
+            c.head = UI.Title(c, 12, "text")
+            c.head:SetPoint("TOPLEFT", 6, -6)
+            c.head:SetText("|cff" .. (FT.CLASS_HEX[class] or "ffffff") .. CLASS_WORD[class] .. "|r")
+            c.btns = {}
+            for k = 1, 8 do
+                local b = NameButton(c, f, SLOT_H)
+                b:SetPoint("TOPLEFT", 0, -(UI.RowH(22) + (k - 1) * (SLOT_H + 1)))
+                b:SetPoint("RIGHT", c, "RIGHT", -2, 0)
+                b:SetScript("OnClick", function(self)
+                    if not (self.name and Lab.Officer()) then return end
+                    if not R.AddFirst(self.name, R.Key()) then FT.Print(L["every slot is taken: take someone out first."]) end
+                    RV.Show(f)
+                end)
+                c.btns[k] = b
+            end
+            c.more = UI.Text(c, 11, "dim")
+            f.cols[i] = c
+        end
+        -- the raid's buffs and debuffs
+        f.side = UI.Panel(f, "bg1", "line")
+    else
+        f.lobby = UI.Panel(f, "bg1", "line")
+        f.lobbyBig = UI.Title(f.lobby, 20, "text")
+        f.lobbyBig:SetPoint("TOPLEFT", 16, -12)
+        f.lobbyBig:SetPoint("RIGHT", -16, 0)
+        f.lobbySub = UI.Text(f.lobby, 13, "muted")
+        f.lobbySub:SetPoint("TOPLEFT", f.lobbyBig, "BOTTOMLEFT", 0, -6)
+        f.lobbySub:SetPoint("RIGHT", -16, 0)
+        -- what the raid brings, under the groups
+        f.side = UI.Panel(f, "bg1", "line")
+    end
+    -- the raid's buffs and debuffs: a heading each, the names in columns (lit: someone brings it)
+    f.sideRows = {}
+    for k = 1, #R.COMP + 2 do
+        local t = CreateFrame("Frame", nil, f.side)
+        t:SetHeight(UI.Size(12) + 4)
+        t.text = UI.Text(t, 12, "text")
+        t.text:SetPoint("LEFT")
+        t.text:SetPoint("RIGHT")
+        t:EnableMouse(true)
+        t:SetScript("OnEnter", function(self) if self.tip then UI.TipText(self, self.tip[1], self.tip[2]) end end)
+        t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        f.sideRows[k] = t
+    end
+    f.sideHeads = { UI.Text(f.side, 11, "muted"), UI.Text(f.side, 11, "muted") }
+    -- the groups (up to eight)
+    f.cells = {}
+    for party = 1, 8 do
+        local cell = UI.Panel(f, "bg1", "line")
+        cell.party = party
+        cell.title = UI.Title(cell, 12, "accent")
+        cell.title:SetPoint("TOPLEFT", 8, -6)
+        cell.slots = {}
+        for s = 1, 5 do
+            local b = NameButton(cell, f, SLOT_H)
+            b:SetPoint("TOPLEFT", 4, -(UI.RowH(22) + (s - 1) * (SLOT_H + 2)))
+            b:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+            b.spec = CreateFrame("Button", nil, b)
+            b.spec:SetPoint("RIGHT", -2, 0)
+            b.spec:SetSize(UI.Size(11) * 6.5, SLOT_H)
+            b.spec.text = UI.Text(b.spec, 11, "dim", "RIGHT")
+            b.spec.text:SetPoint("RIGHT")
+            b.spec.text:SetPoint("LEFT")
+            b.text:SetPoint("RIGHT", b.spec, "LEFT", -4, 0)
+            b.spec:SetScript("OnClick", function()
+                if b.name and f.editable and Lab.Officer() then R.CycleSpec(b.name, R.Key()); RV.Show(f) end
+            end)
+            b.spec:SetScript("OnEnter", function(self)
+                if f.editable and b.name then UI.TipText(self, L["Spec in this comp"], L["Click to change it for this comp. Their own spec stays as they locked it."]) end
+            end)
+            b.spec:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            b:SetScript("OnClick", function(self)
+                if not (self.name and f.editable and Lab.Officer()) then return end
+                R.Unplace(self.name, R.Key())
                 RV.Show(f)
             end)
-            b:FitText(28)
-            if b:GetWidth() < 96 then b:SetWidth(96) end
-            if prev then b:SetPoint("RIGHT", prev, "LEFT", -8, 0) else b:SetPoint("TOPRIGHT", -10, -8) end
-            b.k = m[1]
-            f.moves[i] = b
-            prev = b
+            cell.slots[s] = b
         end
-        f.who:SetPoint("RIGHT", prev, "LEFT", -12, 0)
-        f.roleLabel = UI.Text(f.bar, 12, "muted")
-        f.roleLabel:SetPoint("BOTTOMLEFT", 14, 14)
-        f.roleLabel:SetText(L["Raid role:"])
-        f.roles = {}
-        local rprev = f.roleLabel
-        for i, r in ipairs(R.ROLES) do
-            local b = UI.Button(f.bar, r[2], nil, 26, "default", function()
-                if not f.selected then return end
-                R.SetRole(f.selected, r[1], not R.Roles(f.selected)[r[1]])
-                RV.Show(f)
-            end)
-            b:FitText(24)
-            b:SetPoint("LEFT", rprev, "RIGHT", 10, 0)
-            b.role = r[1]
-            f.roles[i] = b
-            rprev = b
+        -- this group's buffs, under it
+        cell.brings = UI.Text(cell, 11, "muted")
+        cell.brings:SetPoint("BOTTOMLEFT", 8, 6)
+        cell.brings:SetPoint("RIGHT", -6, 0)
+        f.cells[party] = cell
+    end
+    function f.Layout(w, h)
+        local key = R.Key()
+        local P = R.Parties(key)
+        local top = UI.RowH(32)
+        local sideW = f.editable and math.floor(math.max(210, w * 0.21)) or 0
+        local lw = w - (f.editable and (sideW + GAP) or 0)
+        if f.editable then
+            -- the class list: as tall as its longest column (up to 8 names)
+            local most = 1
+            for _, c in ipairs(f.cols) do most = math.max(most, c.n or 0) end
+            -- (Onyxia's eight groups need the room: four names a class, then "+N more")
+            f.palRows = P > 4 and 4 or 8
+            local ph = UI.RowH(22) + math.min(f.palRows, most) * (SLOT_H + 1) + 10
+            f.palette:ClearAllPoints()
+            f.palette:SetPoint("TOPLEFT", 0, -top)
+            f.palette:SetSize(lw, ph)
+            local cw = (lw - 8) / #CLASSES
+            for i, c in ipairs(f.cols) do
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", f.palette, "TOPLEFT", 4 + (i - 1) * cw, 0)
+                c:SetSize(cw, ph)
+            end
+            f.buffs:ClearAllPoints()
+            f.buffs:SetPoint("TOPLEFT", f.palette, "BOTTOMLEFT", 2, -8)
+            f.buffs:SetWidth(lw - 4)
+            top = top + ph + UI.RowH(30)
+            f.side:ClearAllPoints()
+            f.side:SetPoint("TOPRIGHT", 0, -UI.RowH(32))
+            f.side:SetSize(sideW, h - UI.RowH(32))
+        else
+            f.lobby:ClearAllPoints()
+            f.lobby:SetPoint("TOPLEFT", 0, -top)
+            f.lobby:SetSize(w, UI.RowH(64))
+            top = top + UI.RowH(64) + GAP
+        end
+        -- groups: four across; Onyxia's eight in two rows. Raiders get the buffs under the groups.
+        local across = math.min(4, P)
+        local rows = math.ceil(P / across)
+        local gw = (lw - GAP * (across - 1)) / across
+        local under = f.editable and 0 or (UI.RowH(30) + 4 * (UI.Size(11) + 4) + GAP)
+        local room = (h - top - under - GAP * (rows - 1)) / rows
+        -- the slots grow or shrink to fill what's there (16 to 26 high)
+        local extra = f.editable and UI.RowH(18) or 6
+        local slotH = math.floor(math.min(f.editable and 40 or 46, (room - UI.RowH(22) - extra - 6) / 5 - 2))
+        if slotH < 16 and f.editable then extra = 0; slotH = math.floor((room - UI.RowH(22) - 6) / 5 - 2) end
+        slotH = math.max(UI.Size(13) + 2, slotH)
+        f.noBrings = extra == 0
+        local gh = UI.RowH(22) + 5 * (slotH + 2) + extra + 4
+        for _, cell in ipairs(f.cells) do
+            for s, b in ipairs(cell.slots) do
+                b:SetHeight(slotH)
+                b.spec:SetHeight(slotH)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", cell, "TOPLEFT", 4, -(UI.RowH(22) + (s - 1) * (slotH + 2)))
+                b:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
+            end
+        end
+        if not f.editable then
+            f.side:ClearAllPoints()
+            f.side:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(top + rows * (gh + GAP)))
+            f.side:SetPoint("RIGHT", 0, 0)
+            f.side:SetHeight(under - GAP)
+        end
+        for party, cell in ipairs(f.cells) do
+            cell:ClearAllPoints()
+            if party <= P then
+                local r, c = math.floor((party - 1) / across), (party - 1) % across
+                cell:SetPoint("TOPLEFT", f, "TOPLEFT", c * (gw + GAP), -(top + r * (gh + GAP)))
+                cell:SetSize(gw, gh)
+                cell:Show()
+            else
+                cell:Hide()
+            end
         end
     end
-    f.cols = {}
-    for i = 1, 3 do f.cols[i] = Column(f, f) end
-    local function Layout(w, h)
-        local n = f.n or 3
-        local cw = (w - GAP * (n - 1)) / n
-        local top = UI.RowH(editable and 84 or 56)
-        local bottom = editable and (UI.RowH(84) + GAP) or 0
-        for i, c in ipairs(f.cols) do
-            c:ClearAllPoints()
-            c:SetShown(i <= n)
-            c:SetPoint("TOPLEFT", (i - 1) * (cw + GAP), -top)
-            c:SetSize(cw, math.max(60, h - top - bottom))
-        end
-    end
-    f.Layout = Layout
-    UI.OnSize(f, function(_, w, h) Layout(w, h) end)
+    UI.OnSize(f, function(_, w, h) f.Layout(w, h); if f:IsVisible() then RV.Show(f, true) end end)
     return f
 end
 
-function RV.Show(f)
+-- the raid's buffs and debuffs: officers, at the side in two columns; raiders, under the groups across
+function RV.Side(f, placed, key)
+    local comp = R.CompOf(placed, key)
+    if not f.editable then
+        -- raiders: two wrapped lines, what the raid has lit, what it lacks dim
+        for _, row in ipairs(f.sideRows) do row:Hide() end
+        local w = math.max(200, (f.side:GetWidth() or 600) - 24)
+        local y = -10
+        for hk, kind in ipairs({ "buff", "debuff" }) do
+            local bits = {}
+            for _, e in ipairs(comp) do
+                if e.kind == kind then bits[#bits + 1] = e.ok and FT.C("up", e.short) or FT.C("dim", e.short) end
+            end
+            local head = f.sideHeads[hk]
+            head:ClearAllPoints()
+            head:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12, y)
+            head:SetWidth(w)
+            local text = FT.C("muted", string.upper(kind == "buff" and L["Buffs"] or L["Debuffs"])) .. "   " .. table.concat(bits, "  ·  ")
+            y = y - UI.Wrap(head, text, w) - 8
+        end
+        return
+    end
+    local sw, sh = f.side:GetWidth() or 200, f.side:GetHeight() or 300
+    local cols = f.editable and 2 or math.max(2, math.min(7, math.floor((sw - 24) / 130)))
+    local cw = (sw - 24) / cols
+    local rowH = UI.Size(12) + 6
+    local i, y = 0, -10
+    for hk, kind in ipairs({ "buff", "debuff" }) do
+        local head = f.sideHeads[hk]
+        head:ClearAllPoints()
+        if f.editable or hk == 1 then
+            head:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12, y)
+        else
+            head:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12, y)
+        end
+        local n = 0
+        for _, e in ipairs(comp) do if e.kind == kind then n = n + 1 end end
+        head:SetText(string.upper(kind == "buff" and L["Buffs"] or L["Debuffs"]) .. "  " .. FT.C("dim", ""))
+        y = y - UI.Size(11) - 8
+        local k = 0
+        for _, e in ipairs(comp) do
+            if e.kind == kind then
+                i, k = i + 1, k + 1
+                local row = f.sideRows[i]
+                local c, r = (k - 1) % cols, math.floor((k - 1) / cols)
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", f.side, "TOPLEFT", 12 + c * cw, y - r * rowH)
+                row:SetWidth(cw - 6)
+                local label = e.need > 1 and string.format("%s %d/%d", e.short, math.min(e.have, e.need), e.need) or e.short
+                UI.FitBits(row.text, e.ok and (FT.C("up", "+ ") .. label) or FT.C("dim", "- " .. label))
+                row.tip = { e.label, #e.who > 0 and table.concat(e.who, ", ") or L["Nobody in the groups brings it."] }
+                row:Show()
+            end
+        end
+        y = y - math.ceil(k / cols) * rowH - 8
+    end
+    for k = i + 1, #f.sideRows do f.sideRows[k]:Hide() end
+end
+
+function RV.Show(f, noLayout)
     local key = R.Key()
     f.raid:SetValue(key)
-    local size, groups = R.Size(key), R.Groups(key)
-    local n = groups + 1
-    if f.n ~= n then f.n = n; local w, h = f:GetWidth() or 0, f:GetHeight() or 0; if w > 0 then f.Layout(w, h) end end
     local r = R.Get(key)
     local has = r and r.g and next(r.g) ~= nil
-    local line
+    local cells, at = R.Cells(key)
+    local officer = f.editable and Lab.Officer()
+    -- the class list: everyone not in a group
     if f.editable then
-        local mode = FT.S.raidMode or "auto"
-        line = has and L["Click a raider, then where they go. Everyone sees it."] or L["No roster yet: Suggest groups fills it in one click."]
-        if key == "ony" then line = L["Pug raid: no loot calls, soft reserves."] end
-    else
-        line = has and (FT.C("accent", L["You:"]) .. " " .. (R.MyLine(D.me, key) or "")) or L["The officers haven't made this roster yet."]
-    end
-    UI.FitBits(f.info, line)
-    for i = 1, n do
-        local c = f.cols[i]
-        local k = i <= groups and (groups == 2 and i or 1) or 0
-        local names = R.Members(k, key)
-        if k == 0 and f.editable then
-            for _, name in ipairs(R.Pool()) do if r == nil or r.g == nil or r.g[name] == nil then names[#names + 1] = name end end
+        for _, c in ipairs(f.cols) do
+            local names = {}
+            for _, n in ipairs(R.Pool()) do if not at[n] and R.ClassOf(n) == c.class then names[#names + 1] = n end end
+            c.n = #names
+            local cap = (R.Parties(key) > 4) and 4 or #c.btns
+            for k, b in ipairs(c.btns) do
+                local n = names[k]
+                b:SetShown(n ~= nil and k <= cap and (k < cap or #names <= cap))
+                b.name = n
+                if n then UI.FitBits(b.text, FT.Name(n)) end
+            end
+            c.more:ClearAllPoints()
+            c.more:SetPoint("TOPLEFT", c.btns[cap], "TOPLEFT", 6, -2)
+            c.more:SetText(#names > cap and string.format(L["+%d more"], #names - cap + 1) or "")
         end
-        c:Show()
-        c.title:SetText(k == 0 and L["Bench"] or (groups == 2 and string.format(L["Group %d"], k) or L["In the raid"]))
-        local leads = k > 0 and R.Leads(k, key) or {}
-        UI.FitBits(c.mix, k == 0 and string.format(L["%d raiders"], #names)
-            or (R.Mix(k, key) .. (#leads > 0 and ("  ·  " .. L["led by"] .. " " .. table.concat(leads, ", ")) or ("  ·  " .. FT.C("down", L["no officer"])))))
-        c.miss:SetText("")
-        c.list:SetItems(names, true)
-        c.list:SetEmptyText(k == 0 and L["Nobody on the bench."] or L["Nobody here yet."])
     end
-    for i = n + 1, #f.cols do f.cols[i]:Hide() end
-    -- the comp line (officers): counts, then each raid buff ticked or missing
+    if not noLayout then
+        local w, h = f:GetWidth() or 0, f:GetHeight() or 0
+        if w > 0 then f.Layout(w, h) end
+    end
+    -- the groups
+    for party, cell in ipairs(f.cells) do
+        if cell:IsShown() then
+            cell.title:SetText(R.PartyLabel(party, key))
+            local names = {}
+            for s, b in ipairs(cell.slots) do
+                local n = cells[party] and cells[party][s]
+                b.name = n
+                if n then
+                    names[#names + 1] = n
+                    local me = n == D.me
+                    UI.FitBits(b.text, FT.Name(n) .. (me and FT.C("accent", "  " .. L["(you)"]) or ""))
+                    local sp, picked = R.SpecIn(n, key)
+                    b.spec.text:SetText(FT.C(picked and "gold" or "dim", Team.SpecName(sp) or ""))
+                    b.spec:Show()
+                else
+                    UI.FitBits(b.text, FT.C("dim", officer and L["empty"] or "-"))
+                    b.spec:Hide()
+                end
+            end
+            if f.editable and not f.noBrings then
+                local bits = {}
+                for _, e in ipairs(R.CompOf(names, key)) do if e.have > 0 and e.kind == "buff" then bits[#bits + 1] = e.short end end
+                UI.FitBits(cell.brings, #bits > 0 and table.concat(bits, " · ") or L["No group buffs yet"])
+            else
+                UI.FitBits(cell.brings, "")
+            end
+        end
+    end
     if f.editable then
+        -- counts, and the buffs and debuffs the whole raid has
         local t, h, d = R.Counts(key)
-        local bits = { string.format(L["%d tanks · %d healers · %d DPS"], t, h, d) }
-        for _, b in ipairs(R.RaidBuffs(key)) do
-            local label = b.need > 1 and string.format("%s %d/%d", b.label, math.min(b.have, b.need), b.need) or b.label
-            bits[#bits + 1] = FT.C(b.ok and "up" or "down", (b.ok and "+" or "-") .. " " .. label)
-        end
-        UI.FitBits(f.buffs, has and table.concat(bits, "  ·  ") or "")
-        -- the presets for this raid
+        local placed = R.Placed(key)
+        UI.FitBits(f.buffs, string.format(L["%d tanks · %d healers · %d DPS"], t, h, d) .. "  ·  " .. string.format(L["%d of %d placed"], #placed, R.Parties(key) * 5)
+            .. FT.C("dim", "  ·  " .. L["click a name to add it, click it in a group to take it out, or drag it to a slot"]))
+        RV.Side(f, placed, key)
+        -- the presets
         local opts = {}
         for _, n in ipairs(R.Presets(key)) do opts[#opts + 1] = { "apply:" .. n, string.format(L["Apply: %s"], n) } end
         for _, n in ipairs(R.Presets(key)) do opts[#opts + 1] = { "del:" .. n, FT.C("dim", string.format(L["Delete: %s"], n)) } end
         f.presets:SetOptions(opts)
         f.presets.label:SetText(#opts > 0 and string.format(L["Presets (%d)"], #opts / 2) or L["No presets yet"])
         f.presets:SetUsable(#opts > 0)
-        if not f.nameBox:IsShown() then f.save:SetLabel(L["Save as preset"]) end
-        f.save:SetShown(Lab.Officer() and has)
-        f.presets:SetShown(Lab.Officer())
+        for _, b in ipairs({ f.suggest, f.clear, f.share, f.save, f.presets }) do b:SetShown(officer) end
+        f.clear:SetShown(officer and has)
+        f.share:SetShown(officer and has)
+        f.save:SetShown(officer and has)
+        f.presets:SetShown(officer and not f.nameBox:IsShown())
         f.info:SetPoint("RIGHT", f.presets, "LEFT", -8, 0)
+        UI.FitBits(f.info, "")
     else
-        f.buffs:SetText("")
-    end
-    if f.editable then
-        local sel = f.selected
-        local where = sel and R.Where(sel, key)
-        UI.FitBits(f.who, sel and (Lab.Who(sel) .. FT.C("muted", "  ·  " .. (where == nil and L["not placed"] or (where == 0 and L["bench"] or (groups == 2 and string.format(L["Group %d"], where) or L["in the raid"]))))) or FT.C("dim", L["Pick a raider"]))
-        for _, b in ipairs(f.moves) do
-            b:SetShown(not (groups == 1 and b.k == 2))
-            b:SetUsable(sel ~= nil)
-            b:SetActive(sel ~= nil and where == (b.k ~= false and b.k or nil))
-            if b.k == 1 then b:SetLabel(groups == 2 and L["Group 1"] or L["In the raid"]) end
+        RV.Side(f, R.Placed(key), key)
+        -- the lobby: where you are, in a word; nothing to see yet; or not on it this time
+        local _, atMe = nil, at[D.me]
+        if not has then
+            f.lobbyBig:SetText(FT.C("dim", L["No roster yet"]))
+            f.lobbySub:SetText(L["The officers post it before the raid. It shows here, and on Me."])
+        elseif atMe then
+            f.lobbyBig:SetText(FT.C("up", string.format(L["You're in: %s"], R.PartyLabel(math.floor(atMe / 10), key))))
+            UI.FitBits(f.lobbySub, R.MyLine(D.me, key) or "")
+        else
+            f.lobbyBig:SetText(FT.C("muted", L["You're not on this roster"]))
+            f.lobbySub:SetText(L["Not this time. Here's who's going."])
         end
-        if f.roleLabel then f.roleLabel:SetShown(FT.Feature("raidRoles")) end
-        for _, b in ipairs(f.roles) do
-            b:SetShown(FT.Feature("raidRoles"))
-            b:SetUsable(sel ~= nil)
-            b:SetActive(sel ~= nil and R.Roles(sel)[b.role] == true)
-        end
-        f.suggest:SetShown(Lab.Officer())
-        f.clear:SetShown(Lab.Officer() and has)
+        f.info:SetText("")
     end
 end
 
@@ -277,7 +502,7 @@ function RO.Build(p)
 end
 function RO.Show()
     -- the resistance line before a raid that needs it (from everyone's prep)
-    local line = L["Who's in each group, and what the raid brings. Everyone sees the groups."]
+    local line = L["Build the comp: groups of five, what each brings. Everyone sees the groups."]
     local board, key = FT.Prep.Board()
     local st = key and FT.Prep.Settings(key)
     if st and st.target and st.school then
@@ -285,7 +510,8 @@ function RO.Show()
         for _, b in ipairs(board) do if b.r then n = n + 1; if (b.r.resist or 0) >= st.target then ok = ok + 1 end end end
         line = string.format(L["%s resistance: %d of %d raiders have %d."], st.school:sub(1, 1):upper() .. st.school:sub(2), ok, n, st.target)
     end
-    RO.lead:SetText(line)
+    if R.Key() == "ony" then line = line .. "  ·  " .. L["Pug raid: no loot calls, soft reserves."] end
+    UI.FitBits(RO.lead, line)
     RO.sr:SetShown(R.Key() == "ony" and FT.Feature("softres"))
     if R.Key() == "ony" then RO.sr:SetLabel(string.format(L["Soft reserves (%d)"], FT.SoftRes.Count())); RO.sr:FitText(30) end
     RV.Show(RO.view)
@@ -677,10 +903,21 @@ function PE.Build(p)
     PE.list = UI.List(p, {
         rowHeight = UI.RowH(34),
         setup = function(row)
-            row.btn = UI.Button(row, "", 150, 26, "default")
+            row.btn = UI.Button(row, "", 130, 26, "default")
             row.btn:SetPoint("RIGHT", -10, 0)
+            -- v1.5: their raid job (enchanter, skinner...) and their spec lock
+            row.role = UI.Dropdown(row, 120, {}, function(v)
+                if not row.who then return end
+                if v == "none" then for _, r0 in ipairs(R.ROLES) do R.SetRole(row.who, r0[1], false) end
+                else R.SetRole(row.who, v, not R.Roles(row.who)[v]) end
+                PE.Show()
+            end)
+            row.role:SetPoint("RIGHT", row.btn, "LEFT", -8, 0)
+            row.unlock = UI.Button(row, L["Unlock spec"], nil, 26, "default")
+            row.unlock:FitText(26)
+            row.unlock:SetPoint("RIGHT", row.role, "LEFT", -8, 0)
             row.word = UI.Text(row, 12, "muted", "RIGHT")
-            row.word:SetPoint("RIGHT", row.btn, "LEFT", -12, 0)
+            row.word:SetPoint("RIGHT", row.unlock, "LEFT", -12, 0)
             row.word:SetWidth(UI.Size(12) * 16)
             row.text = UI.Text(row, 14, "text")
             row.text:SetPoint("LEFT", 10, 0)
@@ -693,11 +930,30 @@ function PE.Build(p)
             local role, place = R.RoleOf(n), nil
             for i, x in ipairs(D.lists[role or ""] or {}) do if x == n then place = i end end
             UI.FitBits(row.text, Lab.Who(n) .. (leader and FT.C("gold", "  " .. L["guild leader"]) or (officer and FT.C("gold", "  " .. L["officer"]) or "")))
+            row.who = n
             local bits = {}
-            if role and place then bits[#bits + 1] = string.format(L["#%d %s"], place, D.roleName[role] or role) end
+            if FT.Feature("lines") and role and place then bits[#bits + 1] = string.format(L["#%d %s"], place, D.roleName[role] or role) end
+            local spec, locked = Team.SpecOf(n)
+            bits[#bits + 1] = spec and (Team.SpecName(spec) or spec) .. (locked and FT.C("up", " " .. L["locked"]) or FT.C("gold", " " .. L["not locked"])) or FT.C("dim", L["no spec yet"])
             bits[#bits + 1] = string.format(L["%d of %d raids"], math.min(p0.att or 0, D.raids or 1), math.max(1, D.raids or 1))
             if not (FT.db.roster[n] or n == D.me) then bits[#bits + 1] = FT.C("down", L["no GHCLabs"]) end
             UI.FitBits(row.word, table.concat(bits, "  ·  "))
+            local isOff = Lab.Officer()
+            row.unlock:SetShown(isOff and locked == true)
+            row.unlock.onClick = function()
+                if Team.UnlockSpec(n) then FT.Print(string.format(L["%s's spec is unlocked: they can pick again."], n)) end
+                PE.Show()
+            end
+            -- raid jobs
+            local ropts, have = { { "none", L["No raid job"] } }, {}
+            for _, r0 in ipairs(R.ROLES) do
+                local on = R.Roles(n)[r0[1]]
+                ropts[#ropts + 1] = { r0[1], (on and "+ " or "") .. r0[2] }
+                if on then have[#have + 1] = r0[2] end
+            end
+            row.role:SetOptions(ropts)
+            row.role.label:SetText(#have > 0 and table.concat(have, ", ") or FT.C("dim", L["Raid job"]))
+            row.role:SetShown(isOff and FT.Feature("raidRoles"))
             local canSet = Off.IsLeaderMe() and not leader
             row.btn:SetShown(canSet)
             if canSet then
@@ -716,8 +972,8 @@ function PE.Build(p)
 end
 
 function PE.Show()
-    PE.lead:SetText(FT.Officers.IsLeaderMe() and L["Officers run loot and the roster. Make anyone an officer here."]
-        or L["Officers run loot and the roster. The guild's leaders make officers."])
+    PE.lead:SetText(FT.Officers.IsLeaderMe() and L["Everyone's spec (locked or not), their raid job, and who's an officer."]
+        or L["Everyone's spec (locked or not) and raid job. The guild's leaders make officers."])
     local names = {}
     for _, o in ipairs(FT.Officers.List()) do names[#names + 1] = FT.Name(o.name) end
     UI.FitBits(PE.officers, FT.C("accent", L["Officers:"]) .. " " .. (#names > 0 and table.concat(names, ", ") or FT.C("dim", L["none yet"])))

@@ -745,6 +745,7 @@ end
 
 -- Sets a wrapping text and returns the height it needs at `width`
 function UI.Wrap(fs, text, width)
+    fs.fitText = nil -- (a text fitted before: its old words don't come back on a resize)
     if fs.SetWordWrap then fs:SetWordWrap(true) end
     fs:SetJustifyV("TOP")
     fs:SetWidth(width)
@@ -797,6 +798,7 @@ end
 function UI.Icon(parent, size)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(size, size)
+    f.ink = true -- (content: tools/test/shots.py counts it)
     local bg = UI.Tex(f, "BACKGROUND", "black", 0.6)
     bg:SetAllPoints()
     f.tex = f:CreateTexture(nil, "ARTWORK")
