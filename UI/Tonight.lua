@@ -166,7 +166,7 @@ local ADV_COLS = {
     { key = "num", title = "", width = 30 },
     { key = "name", title = L["Raider"], width = 150 },
     { key = "why", title = L["Why"], width = "fill" },
-    { key = "score", title = L["Score"], width = 56, justify = "RIGHT" },
+    { key = "score", title = L["Upgrade"], width = 64, justify = "RIGHT" },
     { key = "result", title = "", width = 76, justify = "RIGHT" },
 }
 local GOLD_COLS = {
@@ -256,15 +256,15 @@ local function BuildRight(p)
         row.cells.num:SetText(idx == 1 and FT.C("accent", "1") or tostring(idx))
         row.cells.name:SetText(Lab.Who(r.who) .. Lab.BiSTag(r.who, selected))
         UI.FitBits(row.cells.why, table.concat(r.reasons, FT.C("dim", "  ·  ")))
-        row.cells.score:SetText(FT.C(idx == 1 and "accent" or "muted", tostring(r.score)))
+        row.cells.score:SetText(r.up and FT.C(idx == 1 and "accent" or "muted", "+" .. r.up .. "%") or "")
         local who = Winner(selected)
         row.cells.result:SetText(r.who == who and not given[selected] and FT.C("up", L["Gets it"]) or "")
     end, function(row, r)
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(Lab.Who(r.who) .. FT.C("muted", "  ·  " .. string.format(L["score %d"], r.score)))
+        GameTooltip:AddLine(Lab.Who(r.who))
         for _, w in ipairs(r.reasons) do GameTooltip:AddLine(w, 1, 1, 1) end
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(L["Officers only. The addon gives the most for a big upgrade, then attendance, then time without an item and the list; gold you already have counts against you."], 0.58, 0.55, 0.5, true)
+        GameTooltip:AddLine(L["Officers only. Of the top 3 in line, the biggest upgrade wins; two too close roll off."], 0.58, 0.55, 0.5, true)
         GameTooltip:Show()
     end)
 
@@ -328,8 +328,10 @@ local function Layout()
 
     -- the answer buttons: two for a gold item, three for a roll
     for _, b in pairs(R.btns) do b:Hide(); b:ClearAllPoints() end
-    local keys = gold and { "WANT", "NOWANT" } or ((T.live and not given[id]) and {} or { "MS", "OS", "PASS" })
-    if not gold and T.live then keys = { "WANT", "NOWANT" } end
+    local wish = FT.Feature("wishlist")
+    local keys = gold and (wish and { "WANT", "NOWANT" } or {}) or ((T.live and not given[id]) and {} or { "MS", "OS", "PASS" })
+    if not gold and T.live and wish then keys = { "WANT", "NOWANT" } end
+    R.yours:SetShown(#keys > 0)
     local prev
     for _, k in ipairs(keys) do
         local b = R.btns[k]
@@ -341,15 +343,15 @@ local function Layout()
     if gold then active = Wants(D.me, id) and "WANT" or "NOWANT" else active = mine[id] end
     for k, b in pairs(R.btns) do b:SetActive(k == active) end
     R.mineText:ClearAllPoints()
-    R.mineText:SetPoint("LEFT", prev, "RIGHT", 14, 0)
+    if prev then R.mineText:SetPoint("LEFT", prev, "RIGHT", 14, 0) else R.mineText:SetPoint("TOPLEFT", R.rule, "BOTTOMLEFT", 0, -16) end
     R.mineText:SetPoint("RIGHT", -16, 0)
 
     R.lineTitle:ClearAllPoints()
-    R.lineTitle:SetPoint("TOPLEFT", R.btns[keys[1]], "BOTTOMLEFT", 0, -20)
+    R.lineTitle:SetPoint("TOPLEFT", keys[1] and R.btns[keys[1]] or R.mineText, "BOTTOMLEFT", 0, -20)
     local advise = gold and officer and FT.Advisor.On()
-    R.lineTitle:SetText(advise and L["THE ADDON'S PICK, AND WHY (OFFICERS ONLY)"] or (gold and L["WHO MARKED IT, IN LIST ORDER"] or L["ROLLS"]))
+    R.lineTitle:SetText(advise and L["THE ADDON'S PICK (OFFICERS ONLY)"] or (gold and (wish and L["WHO MARKED IT, IN LIST ORDER"] or "") or L["ROLLS"]))
     R.rollList:SetShown(not gold)
-    R.goldList:SetShown(gold and not advise)
+    R.goldList:SetShown(gold and not advise and wish)
     R.adviseList:SetShown(advise and true or false)
     local list = advise and R.adviseList or (gold and R.goldList or R.rollList)
     list:ClearAllPoints()
@@ -456,26 +458,26 @@ function P.Show()
 
     local role = D.roleName[it.role or ""] or L["its role"]
     if it.star == "GOLD" then
-        R.rule:SetText(string.format(L["Gold: it goes to the highest raider on the %s list who wants it. They drop to the bottom."], role))
+        R.rule:SetText(L["In line: whoever near the front gains most gets it, then goes to the back."])
     elseif it.star == "SILVER" then
-        R.rule:SetText(L["Silver: a roll, main spec first. Officers can give it to someone instead."])
+        R.rule:SetText(L["Main spec roll. Officers can give it to someone instead."])
     else
-        R.rule:SetText(L["No star: main spec over off spec roll."])
+        R.rule:SetText(L["Main spec roll."])
     end
 
     -- your line
     local me = D.players[D.me] or {}
     if gold then
-        local place = me.role == it.role and Lab.Place(D.me) or nil
+        local place = Lab.Place(D.me)
         if place and place > 0 then
-            R.mineText:SetText(string.format(L["You're #%d of %d on %s."], place, #D.lists[it.role], role))
+            R.mineText:SetText(string.format(L["You're #%d in the %s line."], place, D.roleName[me.role or ""] or ""))
         else
-            R.mineText:SetText(string.format(L["Not your list: it goes down %s."], role))
+            R.mineText:SetText(L["You're not in a line yet."])
         end
     elseif T.live then
         local m = mine[id]
         R.mineText:SetText(m == "MS" and L["You picked main spec on the roll window."] or m == "OS" and L["You picked off spec on the roll window."]
-            or m == "PASS" and L["You passed."] or FT.C("dim", L["Roll on the game's own window. Want it later? Mark it."]))
+            or m == "PASS" and L["You passed."] or FT.C("dim", L["Roll on the game's own window."]))
     else
         local m = mine[id]
         if m == "MS" or m == "OS" then
@@ -505,8 +507,8 @@ function P.Show()
     if given[id] or done then
         UI.FitBits(R.foot, FT.C("up", done and L["Went to"] or L["Given to"]) .. " " .. FT.Name(who) .. FT.C("dim", "  ·  " .. how .. "  ·  " .. L["logged in History"]))
         if d and d.mistake then R.foot.fitText = nil; R.foot:SetText(FT.C("down", string.format(L["%s won it, but it's %s's: the addon asked for a trade."], d.winner, d.mistake))) end
-    elseif gold and me.role == it.role then
-        R.foot.fitText = nil; R.foot:SetText(string.format(L["Taking it puts you at the bottom of %s."], role))
+    elseif gold and not Lab.Officer() then
+        R.foot.fitText = nil; R.foot:SetText(L["The loot window says who it goes to."])
     elseif Lab.Officer() then
         R.foot.fitText = nil; R.foot:SetText("")
     else

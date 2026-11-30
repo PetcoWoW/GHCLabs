@@ -85,18 +85,31 @@ local function Host(key, subs, first, opts)
     return P
 end
 
--- Tonight: the drops on a raid night (or a practice or test night), else who's next
-local function NightPage()
+-- Loot opens on Tonight on a raid night (or a practice or test night), else on Past nights
+local function LiveNight()
     local t = FT.Team.Tonight()
-    if not FT.Data.live or (t and t.live and not t.empty) or (FT.Test and FT.Test.on) then return "tonight" end
-    return "next"
+    return not FT.Data.live or (t and t.live and not t.empty) or (FT.Test and FT.Test.on)
 end
-Host("loot", { { "tonight", L["Tonight"] }, { "history", L["Past nights"] }, { "rules", L["How it works"] } }, nil,
-    { resolve = { tonight = NightPage }, alias = { next = "tonight" } })
-Host("gear", { { "profile", L["Profile"] }, { "bis", L["BiS"] } })
--- Officer: in the order officers use them (the roster before the raid, stars ahead of time, then the raiders and
--- the bank); a plain line on top only when something went wrong
-local officer = Host("officer", { { "oroster", L["Roster"] }, { "table", L["Loot table"] }, { "oraiders", L["Raiders"] }, { "bank", L["Bank"] } })
+-- every tab with pages inside, from the switchboard (Data/Extra3.lua: FT.LAYOUT.hosts)
+local OPTS = {
+    loot = { first = function() return LiveNight() and "tonight" or "history" end },
+}
+local hosts = {}
+for _, key in ipairs(FT.LAYOUT.tabs) do
+    local subs0, subs = FT.LAYOUT.hosts[key], nil
+    if subs0 then
+        subs = {}
+        for _, s in ipairs(subs0) do
+            local need = FT.LAYOUT.needs and FT.LAYOUT.needs[s[1]]
+            if not need or FT.Feature(need) then subs[#subs + 1] = s end
+        end
+    end
+    if subs and #subs > 0 then
+        local o = OPTS[key] or {}
+        hosts[key] = Host(key, subs, o.first, o)
+    end
+end
+local officer = hosts.officer or Host("officer", { { "oroster", L["Roster"] } })
 local fixAt = 1
 local build = officer.Build
 function officer.Build(p)

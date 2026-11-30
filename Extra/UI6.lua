@@ -196,7 +196,9 @@ function RV.Show(f)
             b:SetActive(sel ~= nil and where == (b.k ~= false and b.k or nil))
             if b.k == 1 then b:SetLabel(groups == 2 and L["Group 1"] or L["In the raid"]) end
         end
+        if f.roleLabel then f.roleLabel:SetShown(FT.Feature("raidRoles")) end
         for _, b in ipairs(f.roles) do
+            b:SetShown(FT.Feature("raidRoles"))
             b:SetUsable(sel ~= nil)
             b:SetActive(sel ~= nil and R.Roles(sel)[b.role] == true)
         end
@@ -231,7 +233,7 @@ function RO.Show()
         line = string.format(L["%s resistance: %d of %d raiders have %d."], st.school:sub(1, 1):upper() .. st.school:sub(2), ok, n, st.target)
     end
     RO.lead:SetText(line)
-    RO.sr:SetShown(R.Key() == "ony")
+    RO.sr:SetShown(R.Key() == "ony" and FT.Feature("softres"))
     if R.Key() == "ony" then RO.sr:SetLabel(string.format(L["Soft reserves (%d)"], FT.SoftRes.Count())); RO.sr:FitText(30) end
     RV.Show(RO.view)
 end
@@ -513,7 +515,8 @@ FT.TestPanel = TP
 local panel
 
 local SCENES = {
-    { "gold", L["Gold drop"] }, { "three", L["3 drops at once"] }, { "silver", L["Silver drop"] }, { "pass", L["Everyone passes"] },
+    { "gold", L["A purple drops"] }, { "close", L["Too close: roll-off"] }, { "three", L["3 drops at once"] }, { "silver", L["A blue drops"] },
+    { "pass", L["Everyone passes"] },
     { "ready", L["Ready check"] }, { "boss", L["Boss kill"] }, { "split", L["Two 10-man groups"] }, { "pugs", L["Pug raid (2SR)"] },
     { "fix", L["Something to fix"] }, { "mats", L["Raid mats"] },
 }
@@ -595,3 +598,84 @@ function TP.Show()
 end
 function TP.Frame() return panel end
 FT.On("FT_TEST_CHANGED", function() if panel and panel:IsShown() then TP.Draw() end end)
+
+---------------------------------------------------------------------------
+-- Officer: People. Who the officers are (the guild's leaders always; anyone a leader makes one), and everyone
+-- else: their line, attendance, whether they have GHCLabs. Leaders: Make officer on any row.
+---------------------------------------------------------------------------
+local PE = {}
+FT.Pages.people = PE
+
+local function Everyone()
+    local seen, out = {}, {}
+    local function Add(n) if n and not seen[n] then seen[n] = true; out[#out + 1] = n end end
+    for n in pairs(D.players or {}) do Add(n) end
+    for _, n in ipairs(FT.Roster.List()) do Add(n) end
+    for _, o in ipairs(FT.Officers.List()) do Add(o.name) end
+    table.sort(out)
+    return out
+end
+
+function PE.Build(p)
+    PE.title, PE.lead = Head(p, L["People"])
+    PE.officers = UI.Text(p, 14, "text")
+    PE.officers:SetPoint("TOPLEFT", PE.lead, "BOTTOMLEFT", 0, -12)
+    PE.officers:SetPoint("RIGHT", -PAD, 0)
+    PE.list = UI.List(p, {
+        rowHeight = UI.RowH(34),
+        setup = function(row)
+            row.btn = UI.Button(row, "", 150, 26, "default")
+            row.btn:SetPoint("RIGHT", -10, 0)
+            row.word = UI.Text(row, 12, "muted", "RIGHT")
+            row.word:SetPoint("RIGHT", row.btn, "LEFT", -12, 0)
+            row.word:SetWidth(UI.Size(12) * 16)
+            row.text = UI.Text(row, 14, "text")
+            row.text:SetPoint("LEFT", 10, 0)
+            row.text:SetPoint("RIGHT", row.word, "LEFT", -8, 0)
+        end,
+        update = function(row, n)
+            local Off = FT.Officers
+            local leader, officer = Off.IsLeader(n), Off.Is(n)
+            local p0 = D.players[n] or {}
+            local role, place = R.RoleOf(n), nil
+            for i, x in ipairs(D.lists[role or ""] or {}) do if x == n then place = i end end
+            UI.FitBits(row.text, Lab.Who(n) .. (leader and FT.C("gold", "  " .. L["guild leader"]) or (officer and FT.C("gold", "  " .. L["officer"]) or "")))
+            local bits = {}
+            if role and place then bits[#bits + 1] = string.format(L["#%d %s"], place, D.roleName[role] or role) end
+            bits[#bits + 1] = string.format(L["%d of %d raids"], math.min(p0.att or 0, D.raids or 1), math.max(1, D.raids or 1))
+            if not (FT.db.roster[n] or n == D.me) then bits[#bits + 1] = FT.C("down", L["no GHCLabs"]) end
+            UI.FitBits(row.word, table.concat(bits, "  ·  "))
+            local canSet = Off.IsLeaderMe() and not leader
+            row.btn:SetShown(canSet)
+            if canSet then
+                row.btn:SetLabel(officer and L["Remove officer"] or L["Make officer"])
+                row.btn.onClick = function()
+                    Off.Set(n, not officer)
+                    FT.Print(string.format(officer and L["%s is no longer an officer."] or L["%s is now an officer."], n))
+                    PE.Show()
+                end
+            end
+        end,
+        onEnter = function(row, n) Lab.PlayerTip(row, n) end,
+    })
+    PE.list:SetPoint("TOPLEFT", PE.officers, "BOTTOMLEFT", -8, -12)
+    PE.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+end
+
+function PE.Show()
+    PE.lead:SetText(FT.Officers.IsLeaderMe() and L["Officers run loot and the roster. Make anyone an officer here."]
+        or L["Officers run loot and the roster. The guild's leaders make officers."])
+    local names = {}
+    for _, o in ipairs(FT.Officers.List()) do names[#names + 1] = FT.Name(o.name) end
+    UI.FitBits(PE.officers, FT.C("accent", L["Officers:"]) .. " " .. (#names > 0 and table.concat(names, ", ") or FT.C("dim", L["none yet"])))
+    PE.list:SetItems(Everyone(), true)
+end
+FT.On("FT_RANKS_CHANGED", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)
+
+-- someone new says hello: a leader's copy tells them who the officers are
+local catchOfficers = Team.CatchUpMore
+function Team.CatchUpMore(name, theirStamp)
+    if catchOfficers then catchOfficers(name, theirStamp) end
+    local o = FT.db.shared.officers
+    if FT.Officers.IsLeaderMe() and o and (o.ts or 0) > (theirStamp or 0) then FT.Officers.Send("WHISPER", name) end
+end

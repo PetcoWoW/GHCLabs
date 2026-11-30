@@ -1,3 +1,44 @@
--- GHCLabs: a spare file, empty on purpose. The game only picks up files it already knew at start-up, so
--- new code goes here and arrives with a /reload instead of a full restart.
+-- GHCLabs: the switchboard. Every feature that can be parked is a line here, and the tabs are a list here, so
+-- cutting, moving or bringing something back is a one-line change and a /reload. A parked feature's code stays
+-- in the addon, its pages and buttons hide and its events stop.
 local ADDON, FT = ...
+local L = FT.L
+
+FT.FEATURES = {
+    -- the loot system
+    stars = false,       -- officers star items (gold / silver) ahead of time. Off: every purple is in line, the rest rolls
+    classTags = false,   -- class and spec chips on items. Off: the advisor reads the item's stats and armour itself
+    wishlist = false,    -- "I want it". Off: the advisor reads the gear people wear
+    fairness = false,    -- the advisor asking officers about a house rule that keeps costing one group
+    learnHint = false,   -- the advisor's "you keep changing my calls" line in Settings
+    rolloff = true,      -- close calls: the two closest roll Need, everyone else passes
+    tankFirst = true,    -- a spell item a tank and a caster could both use goes to the tank first
+    -- raid nights
+    softres = true,      -- pug raids (Onyxia): soft reserves from softres.it and the guild's hard reserves
+    disenchant = true,   -- an item everyone passed goes to the raid's enchanter
+    raidRoles = true,    -- enchanter, skinner, gatherer, crafter on the roster
+    mats = true,         -- raid mats tracked, and who they go to
+    bank = true,         -- the guild bank on the Officer tab
+    -- the advisor's numbers
+    closeCall = 3,       -- percentage points: two upgrades this close roll off
+    inLine = 3,          -- only the top this many in line are in play
+}
+
+-- a switch: FT.Feature("stars")
+function FT.Feature(key) return FT.FEATURES[key] == true end
+
+-- the tabs, in order, and the pages inside each one (a page key, the button's words). Move a page by moving
+-- its line; a page that's on no tab is parked (FT.LAYOUT.parked), still there, reachable from the code.
+FT.LAYOUT = {
+    tabs = { "me", "loot", "raiders", "board", "officer" },
+    labels = { me = L["Me"], loot = L["Loot"], raiders = L["Raid"], board = L["Leaderboard"], officer = L["Officer"] },
+    hosts = {
+        me = { { "home", L["Me"] }, { "bring", L["Bring"] }, { "bis", L["BiS"] } },
+        loot = { { "tonight", L["Tonight"] }, { "history", L["Past nights"] }, { "rules", L["Rules"] } },
+        officer = { { "oroster", L["Roster"] }, { "people", L["People"] }, { "bank", L["Bank"] } },
+    },
+    -- a page that needs a switch on (off: it leaves its tab)
+    needs = { bank = "bank" },
+    -- parked pages, and the tab that stays lit if code opens one
+    parked = { table = "officer", oraiders = "officer", profile = "me", next = "loot", prep = "officer" },
+}

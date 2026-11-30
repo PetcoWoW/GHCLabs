@@ -204,6 +204,7 @@ FT.On("ADDON_LOADED", function(name)
     db.advStats = type(db.advStats) == "table" and db.advStats or { agree = 0, changed = 0, notes = {} }
     -- v1.0: the raid roster and gold moves as single steps (Extra/Logic8), raiders the addon put on a list
     db.shared.ops = type(db.shared.ops) == "table" and db.shared.ops or {}
+    db.shared.officers = type(db.shared.officers) == "table" and db.shared.officers or { ts = 0, names = {} }
     db.placed = type(db.placed) == "table" and db.placed or {}
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")

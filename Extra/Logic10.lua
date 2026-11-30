@@ -279,13 +279,22 @@ Test.SCENES = SCENES
 function SCENES.gold()
     local id = Fresh(Items("GOLD", true))
     if not id then id = Fresh(Items("GOLD")) end
-    Say(L["a gold item drops. Officers see the advisor's pick and click Approve (or pick someone else); raiders see 'the officers are deciding' until then. Nobody clicks: the pick goes out 10 seconds before the roll ends."])
+    Say(L["a purple drops. Officers see who it's going to and a Change button; raiders see 'wait a moment'. Nobody clicks: it goes out 10 seconds before the roll ends."])
     Drop(id)
+end
+
+-- a close call: the two biggest upgrades are too close, so they roll off
+function SCENES.close()
+    local id = Fresh(Items("GOLD", true)) or Fresh(Items("GOLD"))
+    Say(L["a purple two raiders gain almost the same from: they roll Need, everyone else passes."])
+    FT.Advisor.testRoll = true
+    Drop(id)
+    After(2, function() FT.Advisor.testRoll = nil end)
 end
 
 function SCENES.silver()
     local id = Fresh(Items("SILVER"))
-    Say(L["a silver item drops: everyone who wants it rolls. Nothing for officers to do."])
+    Say(L["a blue drops: main spec roll. Nothing for officers to do."])
     Drop(id)
 end
 
@@ -393,20 +402,19 @@ end
 
 -- every screen, one at a time, with a line on what it's for
 local TOUR = {
-    { "home", L["Home: your place in line, the next raid and your group, and your wishlist."] },
+    { "home", L["Me: your spot in line, what changed since last raid, the next raid, what to bring."] },
+    { "bring", L["Me, Bring: what to bring, ticked off from your bags."] },
+    { "bis", L["Me, BiS: your spec's best items."] },
     { "tonight", L["Loot, Tonight: on a raid night, every drop and who got it."] },
-    { "history", L["Loot, Past nights: every drop; Loot log: every decision (advisor's or officers')."] },
-    { "rules", L["Loot, How it works: the rules in a few lines."] },
-    { "lists", L["Raiders, Role lists: the order gold goes in. Win gold, go to the bottom."] },
-    { "roster", L["Raiders, Roster: who's in which group for each raid."] },
-    { "board", L["Leaderboard: the fun one. Best parses, prizes for the top."] },
-    { "profile", L["My gear, Profile: your standing, your raid prep list, mats you hold."] },
-    { "bis", L["My gear, BiS: your spec's best items."] },
-    { "oroster", L["Officer, Roster: set the groups before the raid. Suggest groups does it in one click."], true },
-    { "table", L["Officer, Loot table: star items gold or silver ahead of time, and who they're for."], true },
-    { "oraiders", L["Officer, Raiders: move people on the lists, see their gear and bags."], true },
+    { "history", L["Loot, Past nights: every drop and every decision."] },
+    { "rules", L["Loot, Rules: the whole system in a few lines."] },
+    { "lists", L["Raid, Lines: front of the line first. Win a purple, go to the back."] },
+    { "roster", L["Raid, Roster: who's in which group for each raid."] },
+    { "board", L["Leaderboard: this week's highlights and the best parses."] },
+    { "oroster", L["Officer, Roster: set the groups. Suggest groups does it in one click."], true },
+    { "people", L["Officer, People: who the officers are. Make officer is on every row."], true },
     { "bank", L["Officer, Bank: raid mats and the guild bank."], true },
-    { "settings", L["Settings: the look, text size, the loot window, and (officers) how the advisor decides."] },
+    { "settings", L["Settings: the look, text size, the loot window, and (officers) the advisor's recipe."] },
 }
 function Test.Tour()
     if not Test.on and not Test.Start() then return end

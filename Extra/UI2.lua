@@ -328,10 +328,29 @@ function Lb.Build(p, lead)
     return f
 end
 
+-- this week's highlights, on the lead line: something new every week
+function Lb.Highlights()
+    local bits = {}
+    local bestPrep, bestPrepN, mostRaids, mostN
+    for n, p in pairs(D.players or {}) do
+        local st = FT.Memory.Standing(n)
+        if st.prepN and st.prepN > 0 and (not bestPrepN or st.prep > bestPrepN) then bestPrep, bestPrepN = n, st.prep end
+        if (p.att or 0) > 0 and (not mostN or p.att > mostN) then mostRaids, mostN = n, p.att end
+    end
+    if bestPrep then bits[#bits + 1] = L["Most prepared:"] .. " " .. Lab.Who(bestPrep) end
+    if mostRaids then bits[#bits + 1] = string.format(L["Most raids: %s (%d)"], Lab.Who(mostRaids), mostN) end
+    local up
+    for _, u in ipairs(FT.db and FT.db.ups or {}) do
+        if time() - (u.t or 0) < 7 * 86400 and (not up or u.up > up.up) then up = u end
+    end
+    if up then bits[#bits + 1] = string.format(L["Biggest upgrade: %s (+%d%%)"], Lab.Who(up.who), up.up) end
+    return #bits > 0 and (FT.C("accent", L["This week"]) .. "  ·  " .. table.concat(bits, "  ·  ")) or nil
+end
+
 function Lb.Show(f, lead)
     local real = FT.Memory.HasPerf(f.raid)
-    lead:SetText(real and L["Guild parses from our boss kills: 100 is the best the guild has done on that boss. The big number is the best, then the average, then DPS or HPS."]
-        or L["No kills here yet, so these parses are made up: how the board will look."])
+    UI.FitBits(lead, Lb.Highlights() or (real and L["Guild parses: 100 is the guild's best on that boss."]
+        or L["No kills here yet: these parses are made up."]))
     f.raidSeg:SetValue(f.raid)
     local info = D.raidInfo[f.raid]
     local bopts = { { "all", L["Every boss"] } }

@@ -1,5 +1,4 @@
--- GHCLabs: Rules. How loot works in Get Some Help, short: the three kinds of item on three cards, then the rest
--- one line each. (Hovering any star anywhere says what it means, too.)
+-- GHCLabs: Rules. How loot works in Get Some Help in a few words: three cards, then five lines.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local Lab = FT.Lab
@@ -11,22 +10,17 @@ local PAD, GAP = 14, 12
 -- inside Loot (How it works): the title sits under the tab's row of buttons
 
 local CARDS = {
-    { "GOLD", L["Gold"], L["The officers decide, with the addon's help: the top of its list, the biggest upgrade, how you raid. The winner drops to the bottom."] },
-    { "SILVER", L["Silver"], L["A roll, main spec first. Officers may give it to whoever has waited longest."] },
-    { nil, L["No star"], L["Main spec over off spec, then the highest roll."] },
+    { "GOLD", L["Purple items"], L["Whoever near the front gains most gets it. Then they go to the back."] },
+    { "SILVER", L["Too close?"], L["The two closest roll Need. Everyone else passes."] },
+    { nil, L["Everything else"], L["Main spec roll."] },
 }
 
 local LINES = {
-    { L["Your standing"], L["Attendance, coming prepared, performance and time waiting for loot, out of 100 (My gear, Profile). It counts for gold."] },
-    { L["The lists"], L["Tank, Physical DPS, Caster DPS, Healer, shared by every raid group. New raiders start at the bottom."] },
-    { L["Your wishlist"], L["Mark I want it under Loot. Everyone sees it; officers decide."] },
-    { L["Loot night"], L["For gold, wait: the officers decide and raid chat says who it goes to. Won someone else's gold? Trade it to them."] },
-    { L["Gold you own"], L["A gold item from anywhere (a pug, a soft-res) counts."] },
-    { L["Roster and mats"], L["Raiders, Roster: your group for each raid. Raid mats go where the officers say (your profile shows it)."] },
-    { L["Pug raids"], L["With players from outside the guild: no gold calls, soft reserves (softres.it) plus our hard reserves."] },
-    { L["Prep"], L["My gear, Profile: what to bring. It ticks itself off from your bags."] },
-    { L["Officers"], L["The top two guild ranks. They can change any call, and their call is final."] },
-    { L["What it sends"], L["Hidden messages only: hello, wishlist, prep, gear and boss numbers. Officers see your gear and bags."] },
+    { L["Your spot"], L["On Me. When someone ahead wins, you move up."] },
+    { L["Wrong winner?"], L["Trade it to who it was for."] },
+    { L["Pug raids"], L["Soft reserves (softres.it)."] },
+    { L["Officers"], L["Can change any call."] },
+    { L["What it sends"], L["Hidden messages only. Officers see your gear."] },
 }
 
 function P.Build(p)
@@ -36,7 +30,7 @@ function P.Build(p)
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("LEFT", P.title, "RIGHT", 14, -1)
     P.lead:SetPoint("RIGHT", -PAD, 0)
-    P.lead:SetText(L["Hover any star in the addon for the short version."])
+    P.lead:SetText(L["The addon decides. Officers can change it."])
 
     -- the three kinds of item
     P.cards = {}

@@ -47,7 +47,7 @@ function P.Build(p)
 
     -- the small loot window when items drop (Extra/UI5.lua)
     y = y - step
-    Row(p, y, L["Loot window"], L["A small window when a starred item drops in a raid: who it goes to, and your place. No sound."])
+    Row(p, y, L["Loot window"], L["A small window when a purple drops in a raid: who it goes to. No sound."])
     P.lootWin = UI.Check(p, L["Show the loot window"], function(on)
         FT.S.lootWin = on and true or false
         if not on then FT.LootWin.Clear() end
@@ -70,7 +70,7 @@ function P.Build(p)
 
     -- officers: the loot call in raid chat
     y = y - step
-    P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Officers: when a starred item drops, one officer's copy says in raid chat who it goes to."])
+    P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Officers: when a purple drops, one officer's copy says in raid chat who it goes to."])
     P.call = UI.Check(p, L["Post the loot call in raid chat"], function(on) FT.S.autoCall = on and true or false end)
     P.call:SetPoint("TOPLEFT", 360, y)
 
@@ -86,8 +86,8 @@ function P.Build(p)
 
     -- officers: the gold advisor decides (shared with the whole guild)
     y = y - step
-    P.advLabel, P.advHint = Row(p, y, L["Gold advisor"], L["Officers: the addon picks who gets each gold item. Off: the list decides."])
-    P.adv = UI.Check(p, L["The addon picks who gets gold"], function(on) FT.Advisor.Set(on) end)
+    P.advLabel, P.advHint = Row(p, y, L["The advisor"], L["Officers: the addon picks who gets each purple. Off: the front of the line gets it."])
+    P.adv = UI.Check(p, L["The addon picks who gets purples"], function(on) FT.Advisor.Set(on) end)
     P.adv:SetPoint("TOPLEFT", 360, y)
     P.advBtn = UI.Button(p, L["How the advisor decides"], nil, 22, "default", function() FT.Show("advisor") end)
     P.advBtn:FitText(26)
@@ -104,7 +104,7 @@ function P.Build(p)
     about:SetJustifyV("BOTTOM")
     if about.SetWordWrap then about:SetWordWrap(true) end
     about:SetHeight(UI.RowH(50))
-    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never during a fight), and only takes raid times, stars, lists, the roster, prep and BiS picks from the top two guild ranks. The only chat lines are the loot calls on a raid night. The Rules tab explains it all."])
+    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never during a fight), and only takes raid times, lines, the roster and prep from officers. The only chat lines are the loot calls on a raid night. Loot, Rules explains it."])
 end
 
 function P.Show()
@@ -134,7 +134,7 @@ function P.Show()
     end
     local team
     if FT.S.sample then team = L["Showing the sample raid (your choice above)."]
-    elseif FT.Data.live then team = L["The team is live: real lists, stars and wishlists."]
-    else team = L["The sample raid, until an officer's copy starts the real lists or stars an item."] end
+    elseif FT.Data.live then team = L["The team is live: real lines."]
+    else team = L["The sample raid, until an officer's copy starts the real lines."] end
     P.status2:SetText(team .. "  " .. string.format(L["%d raiders with GHCLabs."], FT.Roster.Count()))
 end

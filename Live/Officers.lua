@@ -1,6 +1,7 @@
--- GHCLabs: who is an officer. The top two guild ranks (the Guild Master and the rank under it), read from the
--- game's own guild roster, never from a message: a change an officer sends (a raid time, a star, a BiS pick) is
--- only taken when the game says its sender holds one of those ranks. Everyone else is a raider.
+-- GHCLabs: who is an officer. The top two guild ranks (the Guild Master and the rank under it: the guild's
+-- leaders), read from the game's own guild roster, never from a message, are always officers. The leaders can
+-- make anyone else an officer from inside the addon (Officer, People): that list is shared, and only taken from
+-- a leader (the game's roster says so). Everyone else is a raider.
 local ADDON, FT = ...
 
 local Officers = {}
@@ -34,20 +35,86 @@ local function ReadRoster()
     end
 end
 
--- am I an officer?
-function Officers.IsMe()
+-- the officers the leaders added in the addon
+local function Added()
+    local o = FT.db and FT.db.shared and FT.db.shared.officers
+    return o and o.names or {}
+end
+local function IsAdded(s)
+    for _, n in ipairs(Added()) do if n == s then return true end end
+    return false
+end
+
+-- a guild leader: the top two ranks, by the game's guild roster
+function Officers.IsLeaderMe()
     if myRank == nil then ReadMine() end
     return myRank ~= nil and myRank < Officers.TOP_RANKS
 end
-
--- is this player an officer, by the game's guild roster?
-function Officers.Is(name)
+function Officers.IsLeader(name)
     local s = Short(name)
-    if s == UnitName("player") then return Officers.IsMe() end
+    if s == UnitName("player") then return Officers.IsLeaderMe() end
     local r = ranks[s]
     if r == nil then ReadRoster(); r = ranks[s] end
     return r ~= nil and r < Officers.TOP_RANKS
 end
+
+-- am I an officer? (a leader, or made one)
+function Officers.IsMe()
+    return Officers.IsLeaderMe() or IsAdded(UnitName("player"))
+end
+
+-- is this player an officer?
+function Officers.Is(name)
+    return Officers.IsLeader(name) or IsAdded(Short(name))
+end
+
+-- every officer: { name, leader = true or nil }, leaders first
+function Officers.List()
+    local out, seen = {}, {}
+    for s, r in pairs(ranks) do
+        if r < Officers.TOP_RANKS then out[#out + 1] = { name = s, leader = true }; seen[s] = true end
+    end
+    if Officers.IsLeaderMe() and not seen[UnitName("player")] then
+        out[#out + 1] = { name = UnitName("player"), leader = true }; seen[UnitName("player")] = true
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    local added = {}
+    for _, n in ipairs(Added()) do if not seen[n] then added[#added + 1] = { name = n } end end
+    table.sort(added, function(a, b) return a.name < b.name end)
+    for _, a in ipairs(added) do out[#out + 1] = a end
+    return out
+end
+
+-- a leader makes someone an officer, or not: shared with the guild ("F ts name,name")
+local function SendOfficers(channel, target)
+    local o = FT.db.shared.officers
+    FT.Comm.Send(table.concat({ "F", tostring(o.ts), table.concat(o.names, ",") }, "\t"), channel, target)
+end
+Officers.Send = SendOfficers
+function Officers.Set(name, on)
+    if not (FT.db and Officers.IsLeaderMe() and name and name ~= "") then return false end
+    name = Short(name)
+    if Officers.IsLeader(name) then return false end
+    local o = FT.db.shared.officers
+    local names = {}
+    for _, n in ipairs(o.names) do if n ~= name then names[#names + 1] = n end end
+    if on then names[#names + 1] = name end
+    table.sort(names)
+    o.names, o.ts = names, math.max(time(), (o.ts or 0) + 1)
+    SendOfficers("GUILD")
+    FT.Fire("FT_RANKS_CHANGED")
+    return true
+end
+FT.Comm.On("F", function(f, sender)
+    if not Officers.IsLeader(sender) then return end
+    local ts = tonumber(f[2])
+    local o = FT.db and FT.db.shared.officers
+    if not (ts and o) or ts <= (o.ts or 0) then return end
+    local names = {}
+    for n in (f[3] or ""):gmatch("[^,]+") do names[#names + 1] = n end
+    o.names, o.ts = names, ts
+    FT.Fire("FT_RANKS_CHANGED")
+end)
 
 -- in the guild at all, by the guild roster
 function Officers.InGuild(name)

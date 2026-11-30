@@ -142,61 +142,48 @@ local function Draw()
     win.name:SetPoint("TOPLEFT", textX, -y)
     win.name:SetWidth(textW)
     UI.FitBits(win.name, e.link and FT.LinkText(e.link) or FT.ItemText(e.id))
-    local cls = Classes.Of(e.id)
     local sub
-    if kind == "GOLD" then
-        sub = FT.C("gold", L["Gold"]) .. "  ·  " .. (cls and Classes.Words(cls) or string.format(L["%s list"], D.roleName[role or ""] or "?"))
-    elseif kind == "SILVER" then
-        sub = FT.C("silver", L["Silver"]) .. "  ·  " .. L["main spec roll"]
-    else
-        sub = L["No star"] .. "  ·  " .. L["main spec over off spec"]
-    end
+    if kind == "GOLD" then sub = FT.C("gold", L["In line"])
+    else sub = L["Main spec roll"] end
     if e.group then sub = sub .. "  ·  " .. string.format(L["Group %d"], e.group) end
     local sh = Stack(win.sub, sub, y + UI.Size(15) + 6, textX, textW)
     y = y + math.max(40, UI.Size(15) + 6 + sh) + 12
 
-    -- the box: who it goes to
+    -- the box: who it goes to. Officers: the advisor's call, the seconds left, and Change. Raiders: the result.
     local label, big, why, tint, nextLine, btns, mine
+    local function Names(roll) return string.format(L["%s roll off"], table.concat(roll, " and ")) end
     if e.open then
         local v = LW.RaiderView(e)
         label, big, why, tint = L["Pug raid"], FT.SoftRes.Hard(e.id) and L["Hard reserve"] or L["Soft reserves"], v.line, "gold"
     elseif officer and kind == "GOLD" then
         local v = LW.OfficerView(e)
+        local roll = v.who and FT.Calls.RollOf(v.who) or (not v.who and v.roll)
         if v.who then
-            label, tint = string.format(L["Done  ·  %s"], FT.Calls.Words(v.how) or ""), "up"
-            big = Lab.Who(v.who)
-            why = v.by and string.format(L["Decided by %s."], v.by) or nil
+            label, tint = L["Done"], "up"
+            big = roll and Names(roll) or Lab.Who(v.who)
+            why = (v.how == "officer" and v.by) and string.format(L["Changed by %s."], v.by) or nil
+            btns = { { L["Change"], function(self) FT.Pages.calls.PickMenu(self, e.id) end } }
         elseif v.pick then
-            label = v.tank and (v.tank.caster and string.format(L["Tank's call: %s decides"], v.tank.tank) or L["The advisor's pick"]) or L["The advisor's pick"]
+            label = v.left and string.format(L["Going out in %d s"], v.left) or L["The advisor's call"]
             tint = "gold"
-            big = Lab.Who(v.pick)
-            why = v.question or v.why
-            if v.tank and v.tank.caster then why = (why and (why .. "\n") or "") .. string.format(L["%s could use it too."], v.tank.caster) end
-            local t = {}
-            for _, r in ipairs(v.next or {}) do t[#t + 1] = FT.Name(r.who) end
-            nextLine = #t > 0 and (L["Next in line:"] .. " " .. table.concat(t, ", ")) or nil
-            btns = {
-                { L["Approve"], function() FT.Calls.Approve(e.id, v.pick); Draw() end },
-                { L["Pick someone else"], function(self)
-                    if (e.practice or e.test) and not FT.Calls.Find(e.id) then FT.Calls.Open(e.id, e.link, true) end
-                    FT.Pages.calls.PickMenu(self, e.id)
-                end },
-            }
-            mine = v.left and FT.C("muted", string.format(L["If nobody clicks, the advisor's pick goes out in %d s."], v.left)) or nil
+            big = roll and Names(roll) or Lab.Who(v.pick)
+            why = v.why
+            btns = { { L["Change"], function(self)
+                if (e.practice or e.test) and not FT.Calls.Find(e.id) then FT.Calls.Open(e.id, e.link, true) end
+                FT.Pages.calls.PickMenu(self, e.id)
+            end } }
         else
-            label, big, why = L["Gold"], FT.C("muted", L["Nobody on its list"]), L["Main spec roll."]
+            label, big, why = L["In line"], FT.C("muted", L["Nobody can use it"]), L["Main spec roll."]
         end
     else
         local v = LW.RaiderView(e)
         if kind == "GOLD" then
-            if v.state == "going" then
-                label, big, tint = string.format(L["Going to  ·  %s"], FT.Calls.Words(v.how) or ""), Lab.Who(v.who), "up"
-            elseif v.state == "deciding" then label, big, tint = L["Gold item"], L["The officers are deciding"], "gold"
-            else label, big = L["Gold item"], L["Main spec roll"] end
-        elseif kind == "SILVER" then
-            label, big, tint = L["Silver item"], L["Roll for it"], "silver"
+            if v.state == "going" then label, big, tint = L["Going to"], Lab.Who(v.who), "up"
+            elseif v.state == "roll-off" then label, big, tint = L["Roll-off"], Names(v.roll), "gold"
+            elseif v.state == "deciding" then label, big, tint = L["In line"], L["Wait a moment"], "gold"
+            else label, big = L["In line"], L["Main spec roll"] end
         else
-            label, big = L["No star"], L["Roll for it"]
+            label, big = L["Main spec roll"], L["Roll for it"]
         end
         why, mine = v.line, v.mine
     end
@@ -219,7 +206,7 @@ local function Draw()
     if h > 0 then y = y + h + 10 end
     h = Stack(win.mine, mine, y)
     if h > 0 then y = y + h + 8 end
-    local foot = officer and L["Only officers see the advisor. Raiders see the decision."] or L["This window closes when the roll ends."]
+    local foot = officer and L["Raiders only see who it goes to."] or L["This window closes when the roll ends."]
     y = y + Stack(win.foot, foot, y) + 14
     win:SetHeight(y)
     win:Show()

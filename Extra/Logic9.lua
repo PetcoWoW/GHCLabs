@@ -168,11 +168,13 @@ function LW.OfficerView(e)
         v.pick = call.pick or who
         v.why = call.why or why
         v.rank = call.rank or rank
+        v.roll = call.roll
         v.tank, v.question = call.tank, call.question
         v.waiting = call.status == "waiting"
         v.left = call.deadline and math.max(0, call.deadline - time()) or nil
         if call.status == "called" then v.who, v.how, v.by = call.who, call.how, call.by end
     end
+    if not call then v.roll = rank and rank.roll end
     v.next = {}
     for _, r in ipairs(v.rank or {}) do
         if #v.next >= 2 then break end
@@ -200,15 +202,23 @@ function LW.RaiderView(e)
     if kind == "GOLD" then
         local call = Calls.Find(id)
         local d = Auto.decided[id]
-        if d and time() - d.t < 3 * 3600 then v.who, v.how = d.who, d.how end
-        if not v.who and call and call.status == "called" then v.who, v.how = call.who, call.how end
-        if v.who then
+        if d and time() - d.t < 3 * 3600 then v.who, v.how, v.roll = d.who, d.how, d.names end
+        if not v.who and not v.roll and call and call.status == "called" then
+            v.who, v.how = call.who, call.how
+            v.roll = Calls.RollOf(call.who)
+            if v.roll then v.who = nil end
+        end
+        if v.roll then
+            v.state = "roll-off"
+            v.line = string.format(L["%s roll Need, everyone else passes."], table.concat(v.roll, " and "))
+            for _, n in ipairs(v.roll) do if n == D.me then v.mine = FT.C("up", L["You're in the roll-off: click Need."]) end end
+        elseif v.who then
             v.state = "going"
             v.line = string.format(L["%s needs, everyone else passes."], v.who)
             if v.who == D.me then v.mine = FT.C("up", L["It's yours: click Need."]) end
         elseif call and call.status == "called" then
             v.state = "nobody"
-            v.line = L["Nobody on its list can use it: main spec roll."]
+            v.line = L["Nobody can use it: main spec roll."]
         else
             v.state = "deciding"
             v.line = L["Wait a moment before you roll."]
@@ -231,6 +241,7 @@ FT.Mats = Mats
 
 -- crafting materials (the game's Tradeskill and Reagent kinds)
 function Mats.Is(id)
+    if FT.Feature and not FT.Feature("mats") then return false end
     local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     if not (f and id) then return false end
     local ok, _, _, _, _, _, classID = pcall(f, id)
@@ -493,6 +504,7 @@ end
 
 -- everyone passed on a raid drop: the raid's enchanter disenchants it (the lead's copy says so once)
 FT.On("FT_LOOT_CHANGED", function(d)
+    if not FT.Feature("disenchant") then return end
     if not (d and d.itemID and d.allPassed) or d.deSaid then return end
     if (d.practice and not d.test) or (FT.Modes and FT.Modes.Open()) then return end
     if (Quality(d.itemID) or 0) < 3 then return end
@@ -600,7 +612,10 @@ Comm.On("I", function(f, sender)
     local id = tonumber(f[3])
     if id then HRDB()[id] = (f[4] == "1") or nil; FT.Fire("FT_SOFTRES_CHANGED") end
 end)
-function SR.Any(id) return SR.Hard(id) or (SR.Names(id) ~= nil) end
+function SR.Any(id)
+    if not FT.Feature("softres") then return false end
+    return SR.Hard(id) or (SR.Names(id) ~= nil)
+end
 -- the raider's line for an Open-mode drop
 function SR.Line(id)
     if SR.Hard(id) then return L["Hard reserve: the guild keeps this one. Please pass."] end

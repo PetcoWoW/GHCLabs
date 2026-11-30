@@ -35,20 +35,26 @@ Auto.decided = decided
 function Auto.Expect(id)
     Team.Sync()
     local kind = Lab.StarOf(id)
-    if kind ~= "GOLD" or not (D.items[id] or Team.ItemInfo(id)) then return nil end
+    if kind ~= "GOLD" then return nil end
     local d = decided[id]
     if d and time() - d.t < 3 * 3600 then return d.who end
     -- an officers' copy: the advisor's pick (what it will most likely be); raiders' copies wait for the decision
     if FT.Officers.IsMe() or (FT.Test and FT.Test.on) then
         if FT.Advisor and FT.Advisor.On() then return (FT.Advisor.Pick(id)) end
-        local o = Lab.GoldOrder(id)
-        return o[1] and o[1].who
+        return Auto.ListPick(id)
     end
     return nil
 end
 
 -- the call for a gold item, settled once: tonight's drop expects that raider (and an officer can change it)
 local function Decide(id, who, by, how)
+    local roll = FT.Calls and FT.Calls.RollOf(who)
+    if roll then
+        local set = {}
+        for _, n in ipairs(roll) do set[n] = true end
+        decided[id] = { roll = set, names = roll, t = time(), by = by, how = "roll" }
+        return
+    end
     decided[id] = { who = who, t = time(), by = by, how = how }
     local all = Loot.AllDrops()
     for i = #all, math.max(1, #all - 40), -1 do
@@ -68,12 +74,13 @@ function Auto.Give(id, who, practice, how)
         Decide(id, who, UnitName("player"), how)
         Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who, how or "officer" }, "\t"), "RAID")
     else
-        decided[id] = { who = who, t = time(), how = how, by = UnitName("player") }
+        Decide(id, who, UnitName("player"), how)
     end
 end
 
 -- the list's own pick (the advisor off): the first on its list, here and of its classes, who wants it
 function Auto.ListPick(id)
+    if not FT.Feature("wishlist") then return FT.Advisor.Rank(id).front end
     local o = Lab.GoldOrder(id)
     return o[1] and o[1].who
 end
@@ -81,8 +88,10 @@ end
 -- the decision in raid chat: who, and who decided; nothing else
 function Auto.DecisionText(id, link, who, how)
     link = LinkOf(id, link)
-    if not who then return string.format(L["GHC: %s: nobody on its list can use it. Main spec roll."], link) end
-    return string.format(L["GHC: %s goes to %s (%s)."], link, who, FT.Calls.Words(how) or L["advisor's call"])
+    if not who then return string.format(L["GHC: %s: nobody can use it. Main spec roll."], link) end
+    local roll = FT.Calls.RollOf(who)
+    if roll then return string.format(L["GHC: %s: %s roll Need, everyone else pass."], link, table.concat(roll, " and ")) end
+    return string.format(L["GHC: %s goes to %s."], link, who)
 end
 
 Comm.On("K", function(f, sender)
@@ -176,9 +185,22 @@ local function Settle(d)
     d.settled = true
     local practice = d.practice
     local expect = d.expect
+    -- a roll-off: whichever of them won it; anyone else should trade it to the higher roller of them
+    local dd = decided[d.itemID]
+    if dd and dd.roll and time() - dd.t < 3 * 3600 then
+        if dd.roll[d.winner] then expect = d.winner
+        else
+            local best, bestRoll
+            for _, r in ipairs(d.rolls or {}) do
+                local n = r.name or r.playerName
+                if n and dd.roll[Short(n)] and (tonumber(r.roll) or 0) > (bestRoll or -1) then best, bestRoll = Short(n), tonumber(r.roll) or 0 end
+            end
+            expect = best or dd.names[1]
+        end
+    end
     if expect and expect ~= d.winner then
         d.mistake = expect
-        local text = string.format(L["GHC: %s went to %s, but it's %s's (gold list). %s, please trade it to %s: the game gives you two hours."],
+        local text = string.format(L["GHC: %s went to %s, but it's %s's. %s, please trade it to %s: the game gives you two hours."],
             LinkOf(d.itemID, d.link), d.winner, expect, d.winner, expect)
         if practice then Auto.Say(text, true) elseif Team.IsLead("raid") then Auto.Say(text) end
         return

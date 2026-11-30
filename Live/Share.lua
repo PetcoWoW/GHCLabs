@@ -103,7 +103,36 @@ end)
 ---------------------------------------------------------------------------
 -- Stars on real items: GOLD or SILVER and the role list a gold item goes down (NONE takes the star away)
 ---------------------------------------------------------------------------
+-- in line without a star (the switchboard's stars off): every purple a raider can wear or use; not recipes or
+-- trade goods (those go where the officers say)
+local qualityCache = {}
+function FT.InLine(itemID, link)
+    if not itemID then return false end
+    local q = qualityCache[itemID]
+    if q == nil then
+        local GetQ = C_Item and C_Item.GetItemQualityByID
+        local ok, v = pcall(GetQ or function() end, itemID)
+        q = ok and tonumber(v) or nil
+        if not q then
+            local ok2, _, _, v2 = pcall((C_Item and C_Item.GetItemInfo) or GetItemInfo, itemID)
+            q = ok2 and tonumber(v2) or nil
+        end
+        if not q and link then q = link:find("|cffa335ee", 1, true) and 4 or (link:find("|cffff8000", 1, true) and 5) or nil end
+        if q then qualityCache[itemID] = q end
+    end
+    if not q or q < 4 then return false end
+    local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local ok, _, _, _, _, _, classID = pcall(f or function() end, itemID)
+    if ok and (classID == 7 or classID == 9) then return false end
+    return true
+end
+function Share.ClearQualityCache() qualityCache = {} end
+
 function Share.Star(itemID)
+    if FT.Feature and not FT.Feature("stars") then
+        if FT.InLine(itemID) then return "GOLD", nil end
+        return nil
+    end
     local s = DB()
     local t = s and itemID and s.stars[itemID]
     if t and t.star ~= "NONE" then return t.star, t.role end

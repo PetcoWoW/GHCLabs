@@ -579,6 +579,7 @@ function R.RoleWords(name)
 end
 -- who has a role (the first one: the raid's enchanter)
 function R.WhoIs(role)
+    if not FT.Feature("raidRoles") then return nil end
     for _, n in ipairs(R.Pool()) do if R.Roles(n)[role] and FT.Here.Is(n) then return n end end
     for _, n in ipairs(R.Pool()) do if R.Roles(n)[role] then return n end end
 end
@@ -756,59 +757,215 @@ local function RecentWins(who)
     return n
 end
 
-local rankV2 = Advisor.Rank
+---------------------------------------------------------------------------
+-- The advisor's recipe (v1.2): one fixed recipe for every purple, so officers only click to overrule it.
+--   1. Who can use it: the item's own stats say which lines (spell power: casters, tanks first; healing: healers;
+--      strength / agility / attack power: physical and tanks; defense: tanks), then class and armour.
+--   2. Who it's an upgrade for: against what they wear in that slot now, with their spec's weights; hit counts
+--      extra under the cap. Not an upgrade: out. Under the attendance minimum: out for tonight.
+--   3. Only the top 3 in line are in play (nobody jumps from #8).
+--   4. The biggest upgrade of those wins; two within a few points roll off.
+--   5. An item it can't read (a token, a trinket that's only an effect): the front of the line.
+-- Everything older (stars, wishlists, standing, parses, recent wins) stays in the code, unused.
+---------------------------------------------------------------------------
+local statsCache = {}
+local function Stats(id)
+    if statsCache[id] ~= nil then return statsCache[id] or nil end
+    local f = (C_Item and C_Item.GetItemStats) or GetItemStats
+    local ok, st = pcall(f or function() end, "item:" .. tostring(id))
+    if ok and type(st) == "table" and next(st) then statsCache[id] = st return st end
+    return nil -- not cached yet: ask again next time
+end
+function Advisor.ClearStats() statsCache = {} end
+
+local function Has(st, ...)
+    for _, k in ipairs({ ... }) do if (tonumber(st[k]) or 0) > 0 then return true end end
+    return false
+end
+
+-- the lines an item is for, from its stats ({ caster = true, tank = true }); nil = it can't tell
+function Advisor.RolesFor(id)
+    local st = Stats(id)
+    if not st then return nil end
+    local r = {}
+    local spell = Has(st, "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT")
+    local heal = Has(st, "ITEM_MOD_SPELL_HEALING_DONE_SHORT")
+    if spell then r.caster = true; if FT.Feature("tankFirst") then r.tank = true end end
+    if heal or (spell and Has(st, "ITEM_MOD_SPELL_POWER_SHORT")) then r.healer = true end
+    if not spell and not heal and Has(st, "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPIRIT_SHORT", "ITEM_MOD_MANA_REGENERATION_SHORT") then
+        r.caster, r.healer = true, true
+    end
+    if Has(st, "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_RANGED_ATTACK_POWER_SHORT") then
+        r.phys, r.tank = true, true
+    end
+    if Has(st, "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_DODGE_RATING_SHORT", "ITEM_MOD_PARRY_RATING_SHORT", "ITEM_MOD_BLOCK_RATING_SHORT") then
+        r.tank = true
+    end
+    if not next(r) then
+        if Has(st, "ITEM_MOD_STAMINA_SHORT") then r.tank = true
+        elseif Has(st, "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_CRIT_RATING_SHORT") then r.phys, r.caster = true, true end
+    end
+    return next(r) and r or nil
+end
+
+-- armour and weapons a class wears for its main spec (the best armour it can wear; cloaks and jewellery: anyone)
+local ARMOUR = { WARRIOR = 4, PALADIN = 4, HUNTER = 3, SHAMAN = 3, ROGUE = 2, DRUID = 2, MAGE = 1, PRIEST = 1, WARLOCK = 1 }
+local SHIELD = { WARRIOR = true, PALADIN = true, SHAMAN = true }
+local RELIC = { [7] = "PALADIN", [8] = "DRUID", [9] = "SHAMAN" }
+local WEAPON = {
+    [0] = "WARRIOR PALADIN HUNTER SHAMAN", [1] = "WARRIOR PALADIN HUNTER SHAMAN", [2] = "WARRIOR HUNTER ROGUE",
+    [3] = "WARRIOR HUNTER ROGUE", [4] = "WARRIOR PALADIN ROGUE SHAMAN DRUID PRIEST", [5] = "WARRIOR PALADIN SHAMAN DRUID",
+    [6] = "WARRIOR PALADIN HUNTER DRUID", [7] = "WARRIOR PALADIN HUNTER ROGUE MAGE WARLOCK", [8] = "WARRIOR PALADIN HUNTER",
+    [10] = "WARRIOR HUNTER SHAMAN DRUID MAGE PRIEST WARLOCK", [13] = "WARRIOR HUNTER ROGUE SHAMAN DRUID",
+    [15] = "WARRIOR HUNTER ROGUE SHAMAN DRUID MAGE PRIEST WARLOCK", [16] = "WARRIOR HUNTER ROGUE", [18] = "WARRIOR HUNTER ROGUE",
+    [19] = "MAGE PRIEST WARLOCK",
+}
+function Advisor.CanWear(who, id)
+    local p = D.players[who]
+    local class = p and p.class
+    if not class then return true end
+    local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local ok, _, _, _, equip, _, classID, subID = pcall(f or function() end, id)
+    if not ok then return true end
+    if classID == 4 then
+        if equip == "INVTYPE_CLOAK" or subID == 0 then return true end
+        if subID == 6 then return SHIELD[class] == true end
+        if RELIC[subID] then return RELIC[subID] == class end
+        if ARMOUR[class] and subID and subID >= 1 and subID <= 4 then return ARMOUR[class] == subID end
+    elseif classID == 2 then
+        local w = WEAPON[subID or -1]
+        if w then return w:find(class, 1, true) ~= nil end
+    end
+    return true
+end
+
+-- how big an upgrade, in percent (nil: can't tell), against the worst of what it would replace
+local function UpgradePct(who, id, slug)
+    local new = Advisor.StatScore(id, slug)
+    if not new then return nil end
+    local g = Advisor.Gear(who)
+    local _, inv = Advisor.InvFor(id)
+    if not (g and inv) then return nil end
+    -- hit under the cap counts extra
+    if ItemHasHit(id) then
+        local hit = HitOf(who)
+        if hit and hit < Advisor.HitCap(who) then new = new * 1.15 end
+    end
+    local cur
+    for _, s in ipairs(inv) do
+        local have = g.slots and g.slots[s]
+        local sc = have and Advisor.StatScore(have, slug) or 0
+        if cur == nil or sc < cur then cur = sc end
+    end
+    if cur == nil then return nil end
+    if cur <= 0 then return 100 end
+    return math.floor(100 * (new - cur) / cur + 0.5)
+end
+
+local ROLE_ORDER = { tank = 1, phys = 2, caster = 3, healer = 4 }
+
+-- every candidate, the pick first: { who, place, role, up, score, reasons, excluded = words or nil }
+-- the list also says .roll = { a, b } (a close call: they roll off) and .readable (the advisor read its stats)
 function Advisor.Rank(id)
-    local rows = rankV2(id)
-    -- the rotation window: the top 3 eligible by list place
-    local inLine = {}
-    for _, r in ipairs(rows) do if not r.excluded then inLine[#inLine + 1] = r end end
-    table.sort(inLine, function(a, b) return (a.place or 99) < (b.place or 99) end)
-    local window = {}
-    for i, r in ipairs(inLine) do
-        if i <= 3 then window[r] = i else
-            r.excluded = L["not in the top 3 of the list"]
-            r.reasons = { FT.C("dim", r.excluded), r.reasons[2] }
+    Team.Sync()
+    local roles = Advisor.RolesFor(id)
+    local lines = roles or { tank = true, phys = true, caster = true, healer = true }
+    local w = Advisor.Weights()
+    local total = math.max(1, D.raids or 1)
+    local inPlay, out, seen = {}, {}, {}
+    for role in pairs(lines) do
+        for place, who in ipairs(D.lists[role] or {}) do
+            if not seen[who] then
+                seen[who] = true
+                local p = D.players[who] or {}
+                local row = { who = who, place = place, role = role, reasons = {} }
+                row.reasons[1] = string.format(L["#%d in the %s line"], place, D.roleName[role] or role)
+                local att = math.min(p.att or 0, total) / total
+                if not Here.Is(who) then row.excluded = L["not in this raid"]
+                elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then row.excluded = L["can't use it"]
+                elseif total >= 2 and att * 100 < (w.minAtt or 0) then row.excluded = string.format(L["under %d%% attendance"], w.minAtt)
+                elseif roles then
+                    row.up = UpgradePct(who, id, p.slug)
+                    if row.up and row.up <= 0 then row.excluded = L["not an upgrade"] end
+                end
+                if row.up and row.up > 0 then table.insert(row.reasons, 1, FT.C("up", string.format(L["%d%% upgrade"], math.min(row.up, 999))))
+                elseif roles and not row.excluded then row.reasons[#row.reasons + 1] = FT.C("dim", L["gear not shared yet"]) end
+                if row.excluded then row.reasons = { FT.C("down", row.excluded), row.reasons[#row.reasons] } end
+                local days = p.last and p.last[2] or 99
+                row.wait = days
+                if row.excluded then out[#out + 1] = row else inPlay[#inPlay + 1] = row end
+            end
         end
     end
-    -- the guild's gear level (for parses)
-    local lvls, nl = 0, 0
-    for r in pairs(window) do local l = GearLevel(r.who); if l then lvls, nl = lvls + l, nl + 1 end end
-    local avg = nl > 0 and lvls / nl or nil
-    local hasHit = ItemHasHit(id)
-    for r, pos in pairs(window) do
-        local bonus = ({ 12, 6, 0 })[pos]
-        r.score = r.score + bonus
-        -- what they've won lately
-        local wins = RecentWins(r.who)
-        if wins > 0 then
-            r.score = r.score - math.min(16, wins * 4)
-            table.insert(r.reasons, FT.C("down", string.format(wins == 1 and L["won %d item lately"] or L["won %d items lately"], wins)))
-        end
-        -- parses against gear: less gear, the same parse counts more
-        local mine = GearLevel(r.who)
-        if avg and mine and mine < avg - 2 then
-            r.score = r.score + math.min(8, (avg - mine) * 0.8)
-            table.insert(r.reasons, L["parses well for their gear"])
-        end
-        -- hit under the cap
-        local hit = HitOf(r.who)
-        if hasHit and hit and hit < Advisor.HitCap(r.who) then
-            r.score = r.score + 8
-            table.insert(r.reasons, 2, FT.C("up", string.format(L["under the hit cap (%d%%)"], hit)))
-        end
-        r.score = math.floor(r.score + 0.5)
-        r.pos = pos
-    end
-    table.sort(rows, function(a, b)
-        if (a.excluded ~= nil) ~= (b.excluded ~= nil) then return b.excluded ~= nil end
-        if a.score ~= b.score then return a.score > b.score end
-        return (a.place or 99) < (b.place or 99)
+    -- the front of the line: by place; the same place on two lines: tanks first, then whoever has waited longer
+    table.sort(inPlay, function(a, b)
+        if a.place ~= b.place then return a.place < b.place end
+        if ROLE_ORDER[a.role] ~= ROLE_ORDER[b.role] then return (ROLE_ORDER[a.role] or 9) < (ROLE_ORDER[b.role] or 9) end
+        return a.wait > b.wait
     end)
+    local n = FT.FEATURES.inLine or 3
+    local window, rest = {}, {}
+    for i, r in ipairs(inPlay) do
+        if i <= n then window[#window + 1] = r else
+            r.excluded = string.format(L["not in the top %d in line"], n)
+            r.reasons = { FT.C("dim", r.excluded), r.reasons[#r.reasons] }
+            rest[#rest + 1] = r
+        end
+    end
+    -- the house rule: a spell item a tank in play gains from goes to the tank
+    local pool = window
+    if roles and roles.tank and roles.caster and FT.Feature("tankFirst") then
+        local tanks = {}
+        for _, r in ipairs(window) do if r.role == "tank" and r.up and r.up > 0 then tanks[#tanks + 1] = r end end
+        if #tanks > 0 then pool = tanks end
+    end
+    -- the biggest upgrade wins (gear not known: a small one); the order in line breaks a tie
+    local function Up(r) return r.up or 5 end
+    local ordered = {}
+    for _, r in ipairs(pool) do ordered[#ordered + 1] = r end
+    if roles then
+        table.sort(ordered, function(a, b)
+            if Up(a) ~= Up(b) then return Up(a) > Up(b) end
+            return a.place < b.place
+        end)
+    end
+    local inPool = {}
+    for _, r in ipairs(ordered) do inPool[r] = true end
+    for _, r in ipairs(window) do if not inPool[r] then ordered[#ordered + 1] = r end end
+    local rows = {}
+    for i, r in ipairs(ordered) do r.score = Up(r); r.pos = i; rows[#rows + 1] = r end
+    for _, r in ipairs(rest) do r.score = 0; rows[#rows + 1] = r end
+    for _, r in ipairs(out) do r.score = -1; rows[#rows + 1] = r end
+    rows.readable = roles ~= nil
+    rows.front = inPlay[1] and inPlay[1].who
+    -- a close call: the two biggest upgrades within a few points roll off
+    local a, b = ordered[1], ordered[2]
+    if roles and FT.Feature("rolloff") and a and b and a.up and b.up and inPool[b]
+        and math.abs(a.up - b.up) <= (FT.FEATURES.closeCall or 3) then
+        rows.roll = { a.who, b.who }
+    end
+    -- test mode's roll-off scene
+    if Advisor.testRoll and a and b then rows.roll = { a.who, b.who } end
+    if not roles and a then a.reasons[#a.reasons + 1] = FT.C("dim", L["can't read it: the front of the line"]) end
     return rows
+end
+
+-- who it goes to, one line why, the ranking, and whether it's sure (not a roll-off)
+function Advisor.Pick(id)
+    local r = Advisor.Rank(id)
+    local top = r[1]
+    if not top or top.excluded then return nil, L["nobody can use it"], r, false end
+    if r.roll then
+        return top.who, string.format(L["%s and %s are too close: they roll off"], r.roll[1], r.roll[2]), r, false
+    end
+    local why = {}
+    for i = 1, math.min(2, #top.reasons) do why[i] = top.reasons[i] end
+    return top.who, table.concat(why, "  ·  "), r, true
 end
 
 -- the tank's call: a tank's spell-power item a caster could use too. { tank, caster } or nil
 function Advisor.TankCall(id, rank)
+    if not FT.Feature("fairness") then return nil end
     local top = rank and rank[1]
     if not (top and not top.excluded and R.RoleOf(top.who) == "tank" and ItemHasSpell(id)) then return nil end
     for _, n in ipairs(D.lists.caster or {}) do
@@ -819,6 +976,7 @@ end
 
 -- a house rule that keeps costing one group: ask the officers (rule 3)
 function Advisor.Question(id, e)
+    if not FT.Feature("fairness") then return nil end
     if not (e and e.tank and e.tank.caster) then return nil end
     local f = FT.db.fair or {}
     if (f.tankSpell or 0) >= 3 then

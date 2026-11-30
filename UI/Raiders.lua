@@ -200,7 +200,7 @@ function P.Build(p)
     P.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
     P.sample = Lab.SampleTag(p)
     P.sample:SetPoint("LEFT", P.title, "RIGHT", 12, 0)
-    P.seg = UI.Segmented(p, { { "lists", L["Role lists"] }, { "roster", L["Roster"] } }, function(v) P.Pick(v) end, 24)
+    P.seg = UI.Segmented(p, { { "lists", L["Lines"] }, { "roster", L["Roster"] } }, function(v) P.Pick(v) end, 24)
     P.seg:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("TOPLEFT", P.title, "BOTTOMLEFT", 0, -8)
@@ -254,16 +254,15 @@ function P.Show()
     P.sample:SetShown(lists or view == "roster")
     if view == "roster" then
         P.title:SetText(L["Roster"])
-        P.lead:SetText(L["Who's in which group for the next raid. The officers set it; you're highlighted."])
+        P.lead:SetText(L["Who's in which group. You're highlighted."])
         FT.RosterView.Show(P.roster)
     elseif view == "board" then
         P.title:SetText(L["Leaderboard"])
         FT.RaidersBoard.Show(P.board, P.lead)
     elseif lists then
-        P.title:SetText(L["The lists"])
-        UI.FitBits(P.lead, Strip())
-        UI.FitBits(P.key, "|T" .. FT.STAR_TEX .. ":12|t " .. L["already has a gold item"] .. "  ·  "
-            .. L["right: days since their last item"] .. "  ·  " .. L["click your name for your profile"])
+        P.title:SetText(L["The lines"])
+        UI.FitBits(P.lead, L["Front of the line first. Win a purple: you go to the back."])
+        UI.FitBits(P.key, L["right: days since their last item"])
         for _, c in ipairs(P.columns) do FillColumn(c) end
     else
         P.title:SetText(L["Everyone"])

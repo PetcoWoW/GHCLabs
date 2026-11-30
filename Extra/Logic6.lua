@@ -187,6 +187,8 @@ local function InvFor(id)
     return slot, slot and INV[slot]
 end
 
+Advisor.InvFor = InvFor
+
 -- every candidate, best first: { who, score, reasons, place, excluded = reason or nil }
 function Advisor.Rank(id)
     local first = baseRank(id)
@@ -271,18 +273,41 @@ Calls.Find = Find
 
 local function Changed() FT.Fire("FT_CALLS_CHANGED") end
 
--- "advisor's call" / "officers' call"
+-- "advisor's call" / "officers' call" (the officer log; raid chat names only who)
 function Calls.Words(how)
     if how == "officer" then return L["officers' call"] end
     if how == "advisor" or how == "default" then return L["advisor's call"] end
+    if how == "roll" then return L["roll-off"] end
     return nil
 end
 
 -- the call goes out: the lead's copy (or yours, practising) says it in raid chat and writes it in the log
+-- a roll-off's names ("Kragg+Shivv") and back
+function Calls.RollText(roll) return roll and table.concat(roll, "+") or nil end
+function Calls.RollOf(who)
+    if not (who and who:find("+", 1, true)) then return nil end
+    local t = {}
+    for n in who:gmatch("[^+]+") do t[#t + 1] = n end
+    return t
+end
+-- what the advisor would do: a name, or a roll-off's names
+function Calls.Choice(e) return e and (e.roll and Calls.RollText(e.roll) or e.pick) end
+
 local function Finish(e, who, how, by)
+    if how == "default" and who and Calls.RollOf(who) then how = "roll" end
     e.status, e.who, e.how, e.by = "called", who, how, by
     e.deadline = nil
     if who then Auto.Give(e.id, who, e.practice, how) end
+    -- the winner's upgrade, for the leaderboard's "biggest upgrade" this week
+    if who and not e.practice and FT.db then
+        for _, r in ipairs(e.rank or {}) do
+            if r.who == who and r.up and r.up > 0 then
+                FT.db.ups = FT.db.ups or {}
+                table.insert(FT.db.ups, { t = time(), who = who, id = e.id, up = r.up })
+                while #FT.db.ups > 30 do table.remove(FT.db.ups, 1) end
+            end
+        end
+    end
     if e.practice or Team.IsLead("raid") then Auto.Say(Auto.DecisionText(e.id, e.link, who, how), e.practice) end
     if FT.LootLog then FT.LootLog.Note(e) end
     Changed()
@@ -306,6 +331,7 @@ function Calls.Open(id, link, practice, opts)
     local who, why, rank, sure = Advisor.Pick(id)
     if not FT.Advisor.On() then who, why = Auto.ListPick(id), L["first on the list who wants it"] end
     e.pick, e.why, e.rank, e.sure = who, why, rank, sure
+    e.roll = rank and rank.roll
     e.tank = Advisor.TankCall and Advisor.TankCall(id, rank)
     e.question = Advisor.Question and Advisor.Question(id, e)
     local d = Auto.decided[id]
@@ -314,7 +340,7 @@ function Calls.Open(id, link, practice, opts)
     local ends = (opts and opts.ends) or (time() + Calls.WAIT + Calls.EARLY)
     e.status, e.deadline = "waiting", math.max(time() + 5, ends - Calls.EARLY)
     if not practice then
-        Comm.Send(table.concat({ "C", tostring(e.t), tostring(id), who or "", tostring(e.deadline) }, "\t"), "RAID")
+        Comm.Send(table.concat({ "C", tostring(e.t), tostring(id), Calls.Choice(e) or "", tostring(e.deadline) }, "\t"), "RAID")
     end
     Changed()
     return e
@@ -328,7 +354,8 @@ function Calls.Approve(id, who, note)
         e = { id = id, kind = "GOLD", t = time(), status = "waiting", pick = (Advisor.Pick(id)) }
         Calls.list[#Calls.list + 1] = e
     end
-    local how = (who == e.pick) and "advisor" or "officer"
+    local how = (who == Calls.Choice(e)) and "advisor" or "officer"
+    if Calls.RollOf(who) then how = (how == "advisor") and "roll" or "officer" end
     local stats = FT.db.advStats
     if how == "officer" then
         stats.changed = (stats.changed or 0) + 1
@@ -362,8 +389,10 @@ function Calls.Hold() end
 C_Timer.NewTicker(1, function()
     for _, e in ipairs(Calls.list) do
         if e.status == "waiting" and e.deadline and time() >= e.deadline then
-            if e.practice or Team.IsLead("raid") then Finish(e, e.pick, "default")
-            else e.status, e.who, e.how = "called", e.pick, "default"; Changed() end
+            local choice = Calls.Choice(e)
+            local how = e.roll and "roll" or "default"
+            if e.practice or Team.IsLead("raid") then Finish(e, choice, how)
+            else e.status, e.who, e.how = "called", choice, how; Changed() end
         end
     end
 end)
@@ -373,7 +402,9 @@ Comm.On("C", function(f, sender)
     if not FT.Officers.Is(sender) then return end
     local id = tonumber(f[3])
     if not id or Find(id) then return end
-    local e = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = f[4] ~= "" and f[4] or nil,
+    local choice = f[4] ~= "" and f[4] or nil
+    local roll = Calls.RollOf(choice)
+    local e = { id = id, kind = "GOLD", t = tonumber(f[2]) or time(), pick = roll and roll[1] or choice, roll = roll,
         status = "waiting", deadline = tonumber(f[5]) }
     if FT.Officers.IsMe() then
         local _, why, rank = Advisor.Pick(id)

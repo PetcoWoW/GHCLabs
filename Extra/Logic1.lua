@@ -379,14 +379,14 @@ local function Build()
         if d.itemID then
             local it = V.items[d.itemID]
             if not it then
-                it = { seen = 0, slot = SlotText(d.itemID), star = "NONE" }
+                it = { seen = 0, slot = SlotText(d.itemID), star = (FT.Feature("stars") and "NONE") or (FT.Share.Star(d.itemID)) or "NONE" }
                 V.items[d.itemID] = it
             end
             it.seen = it.seen + 1
             it.zone, it.boss = d.zone, d.boss
         end
     end
-    for id, t in pairs(Shared().stars) do
+    for id, t in pairs(FT.Feature("stars") and Shared().stars or {}) do
         if t.star ~= "NONE" then
             local it = V.items[id] or { seen = 0, slot = SlotText(id) }
             V.items[id] = it

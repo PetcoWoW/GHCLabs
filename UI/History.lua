@@ -71,7 +71,7 @@ end
 local function LiveHow(d)
     if d.allPassed then return L["Everyone passed"] end
     if not d.winner then return L["Rolling..."] end
-    if d.mistake then return FT.C("down", string.format(L["meant for %s: waiting for the trade"], d.mistake)) end
+    if d.mistake then return FT.C("down", string.format(L["for %s: trade it"], d.mistake)) end
     if d.tradedFrom then return string.format(L["traded from %s"], d.tradedFrom) end
     if d.how == "master" then return L["given by the master looter"] end
     local r = WinRoll(d)

@@ -325,12 +325,24 @@ local function PickMenu(anchor, id)
         table.insert(UISpecialFrames, "GHCLabsPick")
     end
     local _, _, rank = FT.Advisor.Pick(id)
+    local opts = {}
+    for _, r in ipairs(rank or {}) do
+        if #opts >= 3 then break end
+        if not r.excluded then
+            opts[#opts + 1] = { r.who .. (r.up and ("  ·  " .. string.format(L["%d%% upgrade"], r.up)) or ""), r.who }
+        end
+    end
+    if FT.Feature("rolloff") and opts[1] and opts[2] then
+        local a, b = opts[1][2], opts[2][2]
+        if #opts >= 3 then opts[3] = nil end
+        opts[#opts + 1] = { string.format(L["Roll off: %s and %s"], a, b), a .. "+" .. b }
+    end
     for i = 1, 3 do
-        local b, r = pickMenu.btns[i], rank and rank[i]
-        b:SetShown(r ~= nil)
-        if r then
-            b:SetLabel(r.who .. "  ·  " .. string.format(L["score %d"], r.score))
-            b.onClick = function() pickMenu:Hide(); FT.Calls.Approve(id, r.who) ; C.Show() end
+        local b, o = pickMenu.btns[i], opts[i]
+        b:SetShown(o ~= nil)
+        if o then
+            b:SetLabel(o[1])
+            b.onClick = function() pickMenu:Hide(); FT.Calls.Approve(id, o[2]); if C.Show then pcall(C.Show) end; if FT.LootWindow then FT.LootWindow.Draw() end end
         end
     end
     local other = pickMenu.btns[4]
@@ -561,11 +573,16 @@ local Value, Step
 
 -- four, in plain words ("Performance and prep" is the two together; the list place and gold owned keep their
 -- defaults)
+-- the recipe has one dial: the attendance cut-off (the old weights stay in the code, parked)
 local ROWS = {
-    { "upgrade", L["Upgrade"], L["How big an upgrade it is over what they wear"] },
-    { "att", L["Showing up"], L["Coming to raids. Under half of them: no gold."] },
-    { "pp", L["Performance and prep"], L["Their guild parses, and flask, elixirs and food at the ready check"] },
-    { "wait", L["Waiting for loot"], L["How long since their last item"] },
+    { "minAtt", L["Attendance cut-off"], L["Missed more raids than this: not in line that night (%)."] },
+}
+local RECIPE = {
+    L["1. Who can use it: the item's stats, class and armour."],
+    L["2. Who it's an upgrade for, against what they wear now. Hit counts extra under the cap."],
+    L["3. Only the top 3 in line are in play."],
+    L["4. The biggest upgrade wins. Too close: those two roll off."],
+    L["5. Can't read the item (a token): the front of the line."],
 }
 function Value(w, key) if key == "pp" then return (w.perf or 0) + (w.prep or 0) end return w[key] or 0 end
 function Step(key, d)
@@ -593,7 +610,7 @@ function AD.Build(p)
     AD.back = UI.Button(p, L["Back to Settings"], nil, 26, "default", function() FT.SelectPage("settings") end)
     AD.back:FitText(30)
     AD.back:SetPoint("RIGHT", AD.reset, "LEFT", -8, 0)
-    AD.on = UI.Check(p, L["The advisor picks who gets gold"], function(on) FT.Advisor.Set(on); AD.Show() end)
+    AD.on = UI.Check(p, L["The advisor picks who gets purples"], function(on) FT.Advisor.Set(on); AD.Show() end)
     AD.on:SetPoint("RIGHT", AD.back, "LEFT", -220, 0)
     AD.box = UI.Panel(p, "bg1", "line")
     AD.box:SetPoint("TOPLEFT", AD.lead, "BOTTOMLEFT", -2, -14)
@@ -627,6 +644,13 @@ function AD.Build(p)
         f.key = r[1]
         AD.rows[i] = f
     end
+    AD.recipe = UI.Text(AD.box, 13, "text")
+    AD.recipe:SetPoint("TOPLEFT", AD.rows[#AD.rows], "BOTTOMLEFT", 0, -18)
+    AD.recipe:SetPoint("RIGHT", AD.box, "RIGHT", -16, 0)
+    AD.recipe:SetJustifyV("TOP")
+    if AD.recipe.SetSpacing then AD.recipe:SetSpacing(6) end
+    AD.recipeText = FT.C("accent", L["The recipe"]) .. "\n" .. table.concat(RECIPE, "\n")
+    AD.recipe:SetText(AD.recipeText)
     -- the scorecard
     AD.card = UI.Panel(p, "bg1", "line")
     AD.card:SetPoint("TOPLEFT", AD.box, "TOPRIGHT", GAP, 0)
@@ -645,12 +669,26 @@ function AD.Build(p)
 end
 
 function AD.Show()
-    AD.lead:SetText(L["How much each thing counts when the advisor picks who gets gold. Changes go to the whole guild."])
+    AD.lead:SetText(L["How the advisor picks who gets each purple. Changes go to the whole guild."])
     if AD.on.SetChecked then AD.on:SetChecked(FT.Advisor.On()) end
+    -- the recipe, wrapped to the box: one line each, two if it must
+    local rw = math.max(120, (AD.box:GetWidth() or 620) - 32)
+    local parts = {}
+    for _, line in ipairs({ FT.C("accent", L["The recipe"]), unpack(RECIPE) }) do parts[#parts + 1] = line end
+    if AD.recipe.SetSpacing then AD.recipe:SetSpacing(0) end
+    UI.Wrap(AD.recipe, table.concat(parts, "\n"), rw)
+    local _, size = AD.recipe:GetFont()
+    local lines = 0
+    for _, line in ipairs(parts) do
+        AD.recipe:SetText(line)
+        lines = lines + math.max(1, math.ceil(((AD.recipe:GetStringWidth() or 0) + 1) / rw))
+    end
+    AD.recipe:SetText(table.concat(parts, "\n"))
+    AD.recipe:SetHeight(lines * ((size or 13) + 3))
     local w = FT.Advisor.Weights()
     for _, f in ipairs(AD.rows) do
         local v = Value(w, f.key)
-        local max = 60
+        local max = f.key == "minAtt" and 100 or 60
         f.value:SetText(tostring(v))
         f.fill:SetWidth(math.max(2, 160 * v / max))
         f.minus:SetUsable(v > 0)
@@ -658,7 +696,7 @@ function AD.Show()
     end
     local agree, total, notes = FT.Calls.Scorecard()
     AD.big:SetText(total > 0 and (math.floor(100 * agree / total + 0.5) .. "%") or "-")
-    UI.Wrap(AD.bigSub, total > 0 and string.format(L["You kept the advisor's pick %d of %d times."], agree, total) or L["Nothing to score yet: every approve and change you make on Calls counts here."], math.max(100, (AD.card:GetWidth() or 300) - 32))
+    UI.Wrap(AD.bigSub, total > 0 and string.format(L["You kept the advisor's pick %d of %d times."], agree, total) or L["Nothing to score yet: every call you change counts here."], math.max(100, (AD.card:GetWidth() or 300) - 32))
     local t = {}
     for i = #notes, math.max(1, #notes - 4), -1 do
         local n = notes[i]
@@ -667,7 +705,7 @@ function AD.Show()
     local _, _, _, recent = FT.Calls.Scorecard()
     local changed = 0
     for _, x in ipairs(recent or {}) do if x then changed = changed + 1 end end
-    local tip = (#(recent or {}) >= 6 and changed >= 5) and (FT.C("gold", string.format(L["You changed the advisor's pick %d of the last %d times. Something it weighs may be off: try the sliders, or tell it why when you change a pick."], changed, #recent)) .. "\n\n") or ""
+    local tip = FT.Feature("learnHint") and (#(recent or {}) >= 6 and changed >= 5) and (FT.C("gold", string.format(L["You changed the advisor's pick %d of the last %d times. Something it weighs may be off: try the sliders, or tell it why when you change a pick."], changed, #recent)) .. "\n\n") or ""
     AD.notes:SetText(tip .. (#t > 0 and (FT.C("muted", L["Your last changes:"]) .. "\n" .. table.concat(t, "\n")) or ""))
 end
 
@@ -725,3 +763,83 @@ function WK.Build(p)
     WK.f = FT.RaidersWeek.Build(p, WK.lead)
 end
 function WK.Show() FT.RaidersWeek.Show(WK.f, WK.lead) end
+
+---------------------------------------------------------------------------
+-- Me, Bring: what to bring to the next raid, ticked off from your bags. What you're missing first; your hit
+-- against the cap; the raid's own note (fire resistance for Onyxia...).
+---------------------------------------------------------------------------
+local BR = {}
+FT.Pages.bring = BR
+
+function BR.Build(p)
+    BR.title = UI.Title(p, 20, "text")
+    BR.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
+    BR.title:SetText(L["Bring"])
+    BR.count = UI.Text(p, 14, "text")
+    BR.count:SetPoint("LEFT", BR.title, "RIGHT", 14, -1)
+    BR.count:SetPoint("RIGHT", -PAD, 0)
+    BR.note = UI.Text(p, 13, "gold")
+    BR.note:SetPoint("TOPLEFT", BR.title, "BOTTOMLEFT", 0, -8)
+    BR.note:SetPoint("RIGHT", -PAD, 0)
+    BR.list = UI.List(p, {
+        rowHeight = UI.RowH(32),
+        setup = function(row)
+            row.icon = ItemButton(row, 24)
+            row.icon:SetPoint("LEFT", 10, 0)
+            row.count = UI.Text(row, 14, "text", "RIGHT")
+            row.count:SetPoint("RIGHT", -12, 0)
+            row.count:SetWidth(UI.Size(14) * 8)
+            row.name = UI.Text(row, 14, "text")
+            row.name:SetPoint("LEFT", row.icon, "RIGHT", 10, 0)
+            row.name:SetPoint("RIGHT", row.count, "LEFT", -8, 0)
+        end,
+        update = function(row, it)
+            if it.head then
+                row.icon:SetItem(nil)
+                row.name:SetText(FT.C("accent", string.upper(it.head)))
+                row.count:SetText("")
+                return
+            end
+            row.icon:SetItem(it.id)
+            UI.FitBits(row.name, FT.ItemText(it.id))
+            local ok = it.have >= it.need
+            row.count:SetText(FT.C(ok and "up" or "down", string.format(L["%d of %d"], math.min(it.have, 99), it.need)))
+        end,
+        onEnter = function(row, it) if it.id then Lab.ItemTip(row, it.id) end end,
+    })
+    BR.list:SetPoint("TOPLEFT", BR.note, "BOTTOMLEFT", -8, -10)
+    BR.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+end
+
+function BR.Show()
+    local m = FT.Prep and FT.Prep.Mine()
+    local bits = {}
+    if m and m.total > 0 then
+        bits[#bits + 1] = m.done >= m.total and FT.C("up", L["All ready"]) or FT.C("gold", string.format(L["%d of %d ready"], m.done, m.total))
+    end
+    local hit = FT.Advisor.MyHit and FT.Advisor.MyHit()
+    if hit and FT.RaidRoster.RoleOf(D.me) ~= "healer" then
+        local cap = FT.Advisor.HitCap(D.me)
+        bits[#bits + 1] = FT.C(hit >= cap and "up" or "gold", string.format(L["Hit %d%% of %d%%"], hit, cap))
+    end
+    if m and m.resist then
+        bits[#bits + 1] = string.format(L["%s resistance %d of %d"], m.resist.school, m.resist.have, m.resist.target)
+    end
+    UI.FitBits(BR.count, table.concat(bits, "  ·  "))
+    local key = FT.RaidRoster and FT.RaidRoster.NextKey()
+    UI.FitBits(BR.note, (FT.PREP.notes and FT.PREP.notes[key or ""]) or L["Ticked off from your bags."])
+    local missing, ready = {}, {}
+    for _, it in ipairs(m and m.items or {}) do
+        if it.have >= it.need then ready[#ready + 1] = it else missing[#missing + 1] = it end
+    end
+    local rows = {}
+    if #missing > 0 then rows[#rows + 1] = { head = L["Still to get"] } end
+    for _, it in ipairs(missing) do rows[#rows + 1] = it end
+    if #ready > 0 then rows[#rows + 1] = { head = L["Ready"] } end
+    for _, it in ipairs(ready) do rows[#rows + 1] = it end
+    BR.list:SetItems(rows, true)
+    BR.list.empty:SetText(L["Pick your spec on Me first: it decides your list."])
+end
+for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "FT_SHARED_CHANGED" }) do
+    FT.On(ev, function() if BR.list and BR.list:IsVisible() then BR.Show() end end)
+end

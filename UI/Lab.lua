@@ -19,20 +19,21 @@ FT.Pages = FT.Pages or {}
 -- officer tools on (for officers)
 FT.state = { tools = true }
 
--- four tabs for everyone (Home; Loot: tonight, past nights, how it works; Raiders: lists, roster, leaderboard;
--- My gear: profile, BiS) and Officer for officers (now, raiders, loot table, bank)
-local ORDER = { "home", "loot", "raiders", "board", "gear", "officer" }
-local LABELS = { home = L["Home"], loot = L["Loot"], raiders = L["Raiders"], board = L["Leaderboard"], gear = L["My gear"], officer = L["Officer"], settings = L["Settings"] }
+-- the tabs and the pages inside them come from the switchboard (Data/Extra3.lua: FT.LAYOUT)
+local LAYOUT = FT.LAYOUT
+local ORDER = LAYOUT.tabs
+local LABELS = { settings = L["Settings"] }
+for k, v in pairs(LAYOUT.labels) do LABELS[k] = v end
 -- the pages that live inside another one
-local INSIDE = { next = "loot", tonight = "loot", history = "loot", rules = "loot",
-    lists = "raiders", roster = "raiders", everyone = "raiders",
-    profile = "gear", bis = "gear",
-    oroster = "officer", oraiders = "officer", table = "officer", bank = "officer" }
+local INSIDE = { lists = "raiders", roster = "raiders", everyone = "raiders" }
+for host, subs in pairs(LAYOUT.hosts) do for _, s in ipairs(subs) do INSIDE[s[1]] = host end end
 -- older names for pages that moved
-local MOVED = { calls = "oroster", week = "oroster", olists = "oraiders", now = "oroster" }
--- pages of their own, and the tab that stays lit for them
-local PARENT = { prep = "gear", advisor = "settings" }
+local MOVED = { calls = "oroster", week = "oroster", olists = "oroster", now = "oroster", gear = "home" }
+-- pages of their own (parked ones too), and the tab that stays lit for them
+local PARENT = { advisor = "settings" }
+for k, host in pairs(LAYOUT.parked or {}) do PARENT[k] = host end
 local OFFICER_ONLY = { advisor = true }
+for k, host in pairs(PARENT) do if host == "officer" then OFFICER_ONLY[k] = true end end
 Lab.INSIDE = INSIDE
 local W, H = 1120, 700
 
@@ -65,14 +66,11 @@ end
 function Lab.StarTip(owner, kind)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     if kind == "GOLD" then
-        GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["Gold item"]))
-        GameTooltip:AddLine(L["The highest raider on its role's list who wants it gets it, then drops to the bottom of their list."], 1, 1, 1, true)
-        GameTooltip:AddLine(L["A gold item you got anywhere else (a pug, a soft-res) counts too."], 0.75, 0.78, 0.82, true)
+        GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["In line"]))
+        GameTooltip:AddLine(L["Whoever near the front of the line gains most gets it, then goes to the back."], 1, 1, 1, true)
     else
-        GameTooltip:AddLine(FT.C("silver", L["Silver item"]))
-        GameTooltip:AddLine(L["Everyone who wants it rolls, main spec first. Officers may give it to whoever has gone longest without an item."], 1, 1, 1, true)
+        GameTooltip:AddLine(L["Main spec roll"])
     end
-    GameTooltip:AddLine(L["Everything without a star: main spec over off spec. The Rules tab has all of it."], 0.58, 0.55, 0.5, true)
     GameTooltip:Show()
 end
 
@@ -420,8 +418,8 @@ function FT.SelectPage(key)
     key = MOVED[key] or key
     if key and INSIDE[key] then return FT.Show(key) end
     -- the Officer tab is for officers with their tools on
-    if (key == "officer" or OFFICER_ONLY[key]) and not Lab.Officer() then key = "home" end
-    if not FT.Pages[key] then key = "home" end
+    if (key == "officer" or OFFICER_ONLY[key]) and not Lab.Officer() then key = "me" end
+    if not FT.Pages[key] then key = "me" end
     current = key
     local lit = PARENT[key] or key
     if lit ~= "settings" then lastPage = key end
@@ -459,7 +457,7 @@ local function ShowTools()
     for _, b in ipairs(nav and nav.tabs or {}) do
         if b.key == "officer" then b:SetShown(Lab.Officer()) end
     end
-    if current == "officer" and not Lab.Officer() then FT.SelectPage("home") end
+    if (current == "officer" or OFFICER_ONLY[current or ""]) and not Lab.Officer() then FT.SelectPage("me") end
 end
 Lab.ShowTools = ShowTools
 
@@ -507,7 +505,7 @@ local function Build()
     local close = UI.CloseButton(header, function() win:Hide() end)
     close:SetPoint("RIGHT", UI.Classic() and -4 or -8, 0)
     gear = UI.Button(header, L["Settings"], nil, 22, "default", function()
-        if current == "settings" then FT.SelectPage(lastPage or "home") else FT.SelectPage("settings") end
+        if current == "settings" then FT.SelectPage(lastPage or "me") else FT.SelectPage("settings") end
     end)
     gear:FitText(22)
     gear:SetPoint("RIGHT", close, "LEFT", -8, 0)
@@ -533,14 +531,14 @@ local function Build()
     sl:SetPoint("TOPRIGHT")
     local left = UI.Text(status, 11, "dim")
     left:SetPoint("LEFT", 12, 0)
-    left:SetText(L["Get Some Help's loot addon. Screens marked SAMPLE show the star system's look with made-up data."])
+    left:SetText(L["Get Some Help's loot addon. Screens marked SAMPLE use made-up raiders."])
     local function Status()
         if FT.Test and FT.Test.on then
             left:SetText(FT.C("orange", L["TEST MODE"]) .. "  ·  " .. L["Made-up raiders; nothing reaches anyone. End it on the Test panel."])
             return
         end
-        left:SetText(D.live and L["Get Some Help's loot addon. Hover any star for what it means; the Rules tab has everything."]
-            or L["Get Some Help's loot addon. Screens marked SAMPLE show the star system's look with made-up data."])
+        left:SetText(D.live and L["Get Some Help's loot addon. Loot, Rules: how it works."]
+            or L["Get Some Help's loot addon. Screens marked SAMPLE use made-up raiders."])
     end
     FT.On("FT_VIEW_CHANGED", Status)
     FT.On("FT_TEST_CHANGED", Status)
@@ -562,14 +560,14 @@ function FT.Show(key)
     ShowTools()
     key = key and MOVED[key] or key
     local host = key and INSIDE[key]
-    if host == "officer" and not Lab.Officer() then FT.SelectPage("home") return end
+    if (host == "officer" or OFFICER_ONLY[key or ""]) and not Lab.Officer() then FT.SelectPage("me") return end
     if host then
         FT.SelectPage(host)
         local mod = FT.Pages[host]
         if mod and mod.Pick then mod.Pick(key) end
         return
     end
-    FT.SelectPage(key or current or "home")
+    FT.SelectPage(key or current or "me")
 end
 
 function FT.Toggle(key)
