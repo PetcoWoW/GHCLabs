@@ -616,3 +616,16 @@ end)
 FT.On("FT_RANKS_CHANGED", function()
     if win and win:IsShown() then ShowTools(); FT.RefreshAll() end
 end)
+
+-- any item's tooltip: the game's own (by link, else by ID), then a line or two of ours
+function Lab.ItemTip(owner, id, link, extra, extra2)
+    if not (id or link) then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local ok = false
+    if link and GameTooltip.SetHyperlink then ok = pcall(GameTooltip.SetHyperlink, GameTooltip, link) end
+    if not ok and id and GameTooltip.SetItemByID then ok = pcall(GameTooltip.SetItemByID, GameTooltip, id) end
+    if not ok and id then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. id) end
+    if extra then GameTooltip:AddLine(" "); GameTooltip:AddLine(extra, 0.87, 0.75, 0.42, true) end
+    if extra2 then GameTooltip:AddLine(extra2, 0.75, 0.78, 0.82, true) end
+    GameTooltip:Show()
+end

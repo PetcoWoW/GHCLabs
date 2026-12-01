@@ -13,7 +13,10 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   Parses 10, Attendance 10, Prep 10, each graded 0-10. Upgrade reads the item against what you wear (or the best you
   wore in 14 days) with your spec's stat weights; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
   Waiting is raid nights since your last purple (a small win under 10% halves it, passing resets it); Parses are
-  against the same role in similar gear; Prep is the boss pulls you came ready for. Officers change the weights
+  damage against the same role in similar gear (tanks against tanks), and for healers a duty grade instead (healing
+  parses reward sniping heals): time spent casting, mana spent on the fight, dispels and decurses (only on fights
+  where some healer dispelled) and the raid's deaths on the kill, each healer's own copy measuring it during the
+  pull; Prep is the boss pulls you came ready for. Officers change the weights
   in Settings (shared).
 - **Stat weights:** MythicSim's sim weights for every DPS spec (`Data/Sims.lua`); tanks half the sims' threat
   weights, half survival (the sims don't score staying alive); healers the guide weights. Hit is worth nothing
@@ -24,8 +27,10 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   hit against the cap), your last calls, the next raid and your group, your talents against MythicSim's build
   (split, key talents, what the spec wants), and the last raid. **BiS** (wowtbc.gg's lists with MythicSim's pick
   marked) and **Talents** sit beside it: every spec of your class with a sim build, drawn as the game's own talent
-  trees (your class's icons where they sit, the build's points on them, the empty ones dim), its key talents and
-  what it wants from loot.
+  trees (read from Forever's talent system: your class's icons where they sit, the build's points on them, the
+  empty ones dim; hover any for the game's own tooltip), its key talents and what it wants from loot. The build's
+  string is read row by row; if the game orders talents another way, the order where the build's key talents land
+  at their ranks wins.
 - **Loot:** **My loot** (the raider's own corner: every call you were in, with your score and the winner's and
   your six parts against theirs; the purples our raids drop that you could use, with your score on each; what you
   bring to every purple), **Past nights** (every drop and the loot log), **How it works** (three steps, the six
@@ -33,7 +38,9 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   line each).
 - **Raid:** a lobby: "You're in: Raid 1 · Group 2", "You're not on this roster" or "No roster yet", then the
   groups everyone sees, and what the raid brings.
-- **Leaderboard:** this week's highlights (most prepared, most raids, biggest upgrade) and the best parses.
+- **Leaderboard:** this week's highlights (most prepared, most raids, biggest upgrade), then three boards: Damage,
+  Tanks (against tanks) and Healers (by duty). Each has a podium for the top three and a bar for everyone else,
+  ranked by their average over the bosses; hover anyone for each boss (and a healer's four duty parts).
 - **Officer** (officers only): **Roster**, the comp planner, as wowtbc.gg's: the guild's raiders by class along the
   top, groups of five below (Barrow Deeps two raids of two groups, Hyjal four, Onyxia eight), each group's buffs
   under it, and the raid's buffs and debuffs at the side (wowtbc.gg's list: lit if someone brings it, hover for

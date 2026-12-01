@@ -1438,7 +1438,7 @@ end
 F.MINE = { "wait", "att", "prep", "parse" }
 function F.Mine(who)
     local p = D.players[who] or {}
-    local c = { who = who, tank = p.role == "tank" }
+    local c = { who = who, tank = p.role == "tank", healer = p.role == "healer" }
     if not D.live then
         local h = SHash2(who .. ":0")
         c.wait = p.last and math.min(10, math.floor(p.last[2] / 3.5 + 0.5)) or (6 + h % 5)

@@ -689,7 +689,16 @@ for _, k in ipairs({ "bd", "hyjal", "ony" }) do
 end
 do
   local f = FT.Pages.raiders.board
-  if #f.dps.list.items == 0 or #f.hps.list.items == 0 then mock.err("board", "an empty leaderboard: " .. #f.dps.list.items .. " / " .. #f.hps.list.items) end
+  for _, b in ipairs({ f.dps, f.tank, f.hps }) do
+    if not (b.podium[1]:IsShown() and b.podium[1].r) then mock.err("board", b.title:GetText() .. " has nobody on the podium") end
+  end
+  if #f.dps.list.items == 0 then mock.err("board", "nobody past the damage podium") end
+  -- healers by duty, with its parts on hover; tanks only against tanks
+  local h = f.hps.podium[1].r
+  if not (h and h.parts and h.parts.cast and h.parts.deaths) then mock.err("board", "a healer's duty has no parts to show") end
+  for _, r in ipairs(FT.Board.Rows("bd", "tank")) do if (D.players[r.name] or {}).role ~= "tank" then mock.err("board", r.name .. " is on the tank board") end end
+  for _, r in ipairs(FT.Board.Rows("bd", "dps")) do if (D.players[r.name] or {}).role == "tank" then mock.err("board", r.name .. ", a tank, is on the damage board") end end
+  f.hps.podium[1]:GetScript("OnEnter")(f.hps.podium[1])
   step("team: board one boss", function() f.boss = D.raidInfo.ony.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.raiders.lead) end)
   check("team board boss", GHCLabsFrame)
   step("team: board tips", function() for _, r in ipairs(f.dps.list.items) do f.dps.list.opts.onEnter(GHCLabsFrame, r) end end)
@@ -803,7 +812,7 @@ step("team: memory", function()
 end)
 step("team: board real", function() FT.Show("board"); pick(FT.Pages.raiders.board.raidSeg, "bd") end)
 check("team board real", GHCLabsFrame)
-if not (FT.Pages.raiders.board.dps.list.items[1] and FT.Pages.raiders.board.dps.list.items[1].real) then mock.err("board", "the board isn't reading real kills") end
+if not (FT.Pages.raiders.board.dps.podium[1].r and FT.Pages.raiders.board.dps.podium[1].r.real) then mock.err("board", "the board isn't reading real kills") end
 -- the profile: yours, and an officer's look at Kragg with gear and bags
 step("team: profile", function() FT.OpenProfile("Jay") end)
 check("team profile", GHCLabsFrame)
@@ -1298,6 +1307,27 @@ do
     return x[1], 132292, math.floor((j - 1) / 3) + 1, (j - 1) % 3 + 1, 0, x[2]
   end
 end
+-- v1.6 healer duty: four parts, dispels only where somebody dispelled, deaths shared
+step("v16: duty", function()
+  local M = FT.Memory
+  local a = { t = 1000, boss = "Test Boss", act = 0.9, mana = 0.4, disp = 0, deaths = 0, size = 10 }
+  local d, parts = M.Duty(a)
+  if not (d and parts.cast and parts.mana and parts.deaths == 10) then mock.err("duty", "a healer alone on a clean kill has no duty grade") end
+  if parts.disp then mock.err("duty", "dispels counted on a fight nobody dispelled") end
+  local b = { t = 1000, boss = "Test Boss", act = 0.9, mana = 0.4, disp = 4, deaths = 2, size = 10 }
+  local _, pb = M.Duty(b)
+  if not pb.disp then mock.err("duty", "dispels not counted on a fight with dispels") end
+  if not (pb.deaths and pb.deaths < 10) then mock.err("duty", "the raid's deaths didn't cost anything") end
+  -- a heard kill carries a healer's duty
+  M.Note("Faithe", { t = 5000, boss = "Duty Boss", dps = 50, hps = 900, act = 0.8, mana = 0.5, disp = 3, deaths = 1, size = 10 })
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", table.concat({ "M", "5001", "Barrow Deeps", "Duty Boss", "40", "800", "200", "holy-priest", "0.6", "0.3", "0", "1", "10" }, "\t"), "RAID", "Lightwell-Doomhowl")
+  local e
+  for _, x in ipairs(FT.db.perf["Lightwell"] or {}) do if x.boss == "Duty Boss" then e = x end end
+  if not (e and e.act == 0.6 and e.deaths == 1) then mock.err("duty", "a heard kill lost the healer's duty numbers") end
+  local d1 = M.Duty(FT.db.perf["Faithe"][#FT.db.perf["Faithe"]])
+  local d2 = e and M.Duty(e)
+  if not (d1 and d2 and d1 > d2) then mock.err("duty", "the healer who cast more and spent more isn't ahead") end
+end)
 step("v15: talents", function()
   role("raider")
   FT.Team.SetMySpec("combat-rogue")
@@ -1319,6 +1349,60 @@ step("v15: talents", function()
   if (T.note:GetText() or ""):find("doesn't fit") then mock.err("talents", "a fitting build says it doesn't fit") end
 end)
 check("talents", GHCLabsFrame)
+-- v1.6: Forever's talent window is the modern talent system: nodes with places, read into three trees
+step("v16: talents from the modern system", function()
+  local TREES = {
+    { "Improved Gouge", 3 }, { "Remorseless Attacks", 2 }, { "Malice", 5 }, { "Ruthlessness", 3 }, { "Improved Expose Armor", 2 },
+    { "Improved Slice and Dice", 3 }, { "Vigor", 2 }, { "Blood Splatter", 1 }, { "Lethality", 2 }, { "Vile Poisons", 5 }, { "Cold Blood", 1 },
+    { "Improved Poisons", 5 }, { "Relentless Strikes", 5 }, { "Venom", 1 }, { "Improved Kidney Shot", 2 }, { "Seal Fate", 3 }, { "Mutilate", 1 },
+  }
+  -- one tree in the game, three clusters across (x 0-180, 400-580, 800-980), nodes handed out shuffled
+  local nodes, defs = {}, {}
+  local SIZES = { 17, 19, 18 }
+  for t = 1, 3 do
+    for j = 1, SIZES[t] do
+      local x = (t == 1) and TREES[j] or { "Talent " .. j, 5 }
+      local id = t * 100 + j
+      local k = j - 1
+      nodes[#nodes + 1] = { ID = id, posX = (t - 1) * 400 + (k % 4) * 60, posY = 100 + math.floor(k / 4) * 60, maxRanks = x[2], currentRank = 0,
+        entryIDs = { id }, isVisible = true }
+      defs[id] = { name = (t == 1) and x[1] or ("T" .. t .. " " .. x[1]), spellID = 9000 + id }
+    end
+  end
+  local order = {}
+  for i = #nodes, 1, -1 do order[#order + 1] = nodes[i].ID end
+  local byID = {}
+  for _, n in ipairs(nodes) do byID[n.ID] = n end
+  C_ClassTalents = { GetActiveConfigID = function() return 1 end }
+  C_Traits = {
+    GetConfigInfo = function() return { treeIDs = { 77 } } end,
+    GetTreeNodes = function() return order end,
+    GetNodeInfo = function(_, id) return byID[id] end,
+    GetEntryInfo = function(_, id) return { definitionID = id } end,
+    GetDefinitionInfo = function(id) return { spellID = defs[id].spellID, overrideName = defs[id].name } end,
+  }
+  local T = FT.Pages.talents
+  local trees = T.Trees()
+  if not (trees and trees.traits and #trees[1].talents == 17 and #trees[2].talents == 19 and #trees[3].talents == 18) then mock.err("talents", "the modern trees weren't read into three") return end
+  if trees[1].name ~= "Assassination" then mock.err("talents", "the first tree isn't named Assassination: " .. tostring(trees[1].name)) end
+  local pts, fits, how = T.Points("00530320250001-320013220201232115-", trees, { "Malice 5/5" })
+  if not fits or how ~= "rows" then mock.err("talents", "the build didn't fit the modern trees row by row: " .. tostring(how)) end
+  local malice
+  for _, tal in ipairs(trees[1].talents) do if tal.name == "Malice" then malice = tal end end
+  if not (malice and pts[1][malice] == 5 and malice.tier == 1 and malice.column == 3) then mock.err("talents", "Malice isn't at row 1, column 3 with 5 points") end
+  FT.Pages.talents.spec = "combat-rogue"
+  FT.Show("talents")
+  local shown = 0
+  for _, c in ipairs(T.trees[2].cells) do if c:IsShown() then shown = shown + 1 end end
+  if shown ~= 19 then mock.err("talents", "the second modern tree shows " .. shown .. " talents") end
+  if (T.note:GetText() or ""):find("doesn't fit") then mock.err("talents", "the modern trees say the build doesn't fit") end
+  -- hover: the talent's own tooltip, then the build's points
+  local c1
+  for _, c in ipairs(T.trees[1].cells) do if c:IsShown() and c.tal.name == "Malice" then c1 = c end end
+  if c1 then c1:GetScript("OnEnter")(c1) end
+  C_ClassTalents, C_Traits = nil, nil
+end)
+check("talents modern", GHCLabsFrame)
 step("v15: talents, another spec", function()
   local T = FT.Pages.talents
   pick(T.seg, "assassination-rogue")

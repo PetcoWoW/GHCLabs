@@ -250,56 +250,117 @@ end
 local Lb = {}
 FT.RaidersBoard = Lb
 
-local function Board(parent, title)
+-- v1.6: three boards (damage, tanks, healers), each a podium for the top three and a bar for everyone else
+local MEDAL = { "ffd100", "c7c7cf", "cd7f32" }
+local function Tip(row, r, kind)
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(Lab.Who(r.name))
+    if kind == "hps" then
+        GameTooltip:AddLine(L["Healer duty: casting, mana spent, dispels (on fights with something to dispel) and the raid's deaths. Healing parses aren't used: they reward sniping heals."], 0.75, 0.78, 0.82, true)
+        if r.parts then
+            GameTooltip:AddLine(" ")
+            local names = { cast = L["Time casting"], mana = L["Mana spent"], disp = L["Dispels"], deaths = L["Raid deaths"] }
+            for _, k in ipairs({ "cast", "mana", "disp", "deaths" }) do
+                if r.parts[k] then GameTooltip:AddDoubleLine(names[k], string.format("%.1f / 10", r.parts[k]), 0.87, 0.75, 0.42, 1, 1, 1) end
+            end
+        end
+    else
+        GameTooltip:AddLine(r.real and (kind == "tank" and L["Against the guild's best tank on each boss."] or L["Against the guild's best on each boss."]) or L["Made-up numbers: how the leaderboard will look."], 0.75, 0.78, 0.82, true)
+    end
+    GameTooltip:AddLine(" ")
+    for _, x in ipairs(r.parses or {}) do
+        GameTooltip:AddDoubleLine(x.boss, FT.Board.Text(x.parse) .. ((kind ~= "hps") and FT.C("dim", "  " .. x.amount) or ""), 0.87, 0.75, 0.42, 1, 1, 1)
+    end
+    GameTooltip:Show()
+end
+
+local function Board(parent, title, kind)
     local f = UI.Panel(parent, "bg1", "line")
+    f.kind = kind
     f.title = UI.Title(f, 15, "text")
     f.title:SetPoint("TOPLEFT", 14, -12)
     f.title:SetText(title)
     f.cols = UI.Text(f, 11, "dim", "RIGHT")
-    f.cols:SetPoint("TOPRIGHT", -16, -16)
+    f.cols:SetPoint("TOPRIGHT", -14, -15)
+    -- the podium: three cards, first in the middle and tallest
+    f.podium = {}
+    for i = 1, 3 do
+        local c = CreateFrame("Button", nil, f)
+        c.ink = true
+        c.bg = UI.Tex(c, "BACKGROUND", "bg2", 1)
+        c.bg:SetAllPoints()
+        c.top = UI.Tex(c, "ARTWORK", "accent", 1)
+        c.top:SetPoint("TOPLEFT"); c.top:SetPoint("TOPRIGHT"); c.top:SetHeight(3)
+        c.top:SetColorTexture(tonumber(MEDAL[i]:sub(1, 2), 16) / 255, tonumber(MEDAL[i]:sub(3, 4), 16) / 255, tonumber(MEDAL[i]:sub(5, 6), 16) / 255, 1)
+        c.place = UI.Title(c, 13, "text")
+        c.place:SetPoint("TOP", 0, -8)
+        c.place:SetText("|cff" .. MEDAL[i] .. ({ L["1st"], L["2nd"], L["3rd"] })[i] .. "|r")
+        c.num = UI.Title(c, i == 1 and 30 or 24, "text")
+        c.num:SetPoint("TOP", c.place, "BOTTOM", 0, -4)
+        c.name = UI.Text(c, 13, "text", "CENTER")
+        c.name:SetPoint("TOP", c.num, "BOTTOM", 0, -4)
+        c.name:SetPoint("LEFT", 4, 0)
+        c.name:SetPoint("RIGHT", -4, 0)
+        c.spec = UI.Text(c, 11, "muted", "CENTER")
+        c.spec:SetPoint("TOP", c.name, "BOTTOM", 0, -2)
+        c.spec:SetPoint("LEFT", 4, 0)
+        c.spec:SetPoint("RIGHT", -4, 0)
+        c:SetScript("OnEnter", function(self) if self.r then Tip(self, self.r, kind) end end)
+        c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        f.podium[i] = c
+    end
+    -- everyone else: a bar each
     f.list = UI.List(f, {
-        rowHeight = UI.RowH(40) + 2 * (tonumber(FT.S and FT.S.textSize) or 0),
+        rowHeight = UI.RowH(26),
         setup = function(row)
-            row.num = UI.Text(row, 14, "muted")
-            row.num:SetPoint("LEFT", 8, 0)
-            row.num:SetWidth(24)
-            row.amount = UI.Text(row, 12, "muted", "RIGHT")
-            row.amount:SetPoint("RIGHT", -8, 0)
-            row.amount:SetWidth(UI.Size(12) * 6)
-            row.avg = UI.Text(row, 14, "text", "RIGHT")
-            row.avg:SetPoint("RIGHT", row.amount, "LEFT", -6, 0)
-            row.avg:SetWidth(UI.Size(14) * 3)
-            row.parse = UI.Title(row, 20, "text", "RIGHT")
-            row.parse:SetPoint("RIGHT", row.avg, "LEFT", -6, 0)
-            row.parse:SetWidth(UI.Size(20) * 2.4)
-            row.name = UI.Text(row, 14, "text")
-            row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 36, -2)
-            row.name:SetPoint("RIGHT", row.parse, "LEFT", -8, 0)
-            row.sub = UI.Text(row, 12, "muted")
-            row.sub:SetPoint("BOTTOMLEFT", 36, 3)
-            row.sub:SetPoint("RIGHT", row.parse, "LEFT", -8, 0)
+            row.num = UI.Text(row, 12, "muted", "RIGHT")
+            row.num:SetPoint("LEFT", 2, 0)
+            row.num:SetWidth(UI.Size(12) * 1.8)
+            row.val = UI.Title(row, 14, "text", "RIGHT")
+            row.val:SetPoint("RIGHT", -6, 0)
+            row.val:SetWidth(UI.Size(14) * 2.2)
+            row.name = UI.Text(row, 13, "text")
+            row.name:SetPoint("LEFT", row.num, "RIGHT", 8, 0)
+            row.name:SetWidth(UI.Size(13) * 7.5)
+            row.bar = CreateFrame("Frame", nil, row)
+            row.bar.ink = true
+            row.bar:SetHeight(8)
+            row.bar:SetPoint("LEFT", row.name, "RIGHT", 6, 0)
+            row.bar:SetPoint("RIGHT", row.val, "LEFT", -8, 0)
+            row.bar.bg = UI.Tex(row.bar, "BACKGROUND", "bg2", 1)
+            row.bar.bg:SetAllPoints()
+            row.bar.fill = UI.Tex(row.bar, "ARTWORK", "accent", 1)
+            row.bar.fill:SetPoint("TOPLEFT"); row.bar.fill:SetPoint("BOTTOMLEFT")
         end,
         update = function(row, r, idx)
-            row.num:SetText(idx <= 3 and FT.C("accent", tostring(idx)) or tostring(idx))
-            row.name:SetText(Lab.Who(r.name) .. (r.name == D.me and FT.C("dim", " " .. L["(you)"]) or ""))
-            UI.FitBits(row.sub, (r.spec ~= "" and r.spec or "") .. (r.boss and ("  ·  " .. string.format(L["best on %s"], r.boss)) or ""))
-            row.parse:SetText(FT.Board.Text(r.parse))
-            row.avg:SetText(FT.Board.Text(r.avg))
-            row.amount:SetText(FT.C("muted", tostring(r.amount)))
+            row.num:SetText(tostring(idx + 3))
+            UI.FitBits(row.name, FT.Name(r.name) .. (r.name == D.me and FT.C("dim", " " .. L["(you)"]) or ""))
+            local v = r.show or r.parse
+            row.val:SetText(FT.Board.Text(v))
+            local hex = FT.Board.Color(v)
+            row.bar.fill:SetColorTexture(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 0.85)
+            row.bar.fill:SetWidth(math.max(1, (row.bar:GetWidth() or 100) * math.min(1, v / 100)))
         end,
-        onEnter = function(row, r)
-            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(Lab.Who(r.name))
-            GameTooltip:AddLine(r.real and L["Guild parses: against the guild's best on each boss."] or L["Made-up parses: how the leaderboard will look."], 0.75, 0.78, 0.82, true)
-            GameTooltip:AddLine(" ")
-            for _, x in ipairs(r.parses) do
-                GameTooltip:AddDoubleLine(x.boss, FT.Board.Text(x.parse) .. FT.C("dim", "  " .. x.amount), 0.87, 0.75, 0.42, 1, 1, 1)
-            end
-            GameTooltip:Show()
-        end,
+        onEnter = function(row, r) Tip(row, r, kind) end,
     })
-    f.list:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", -6, -10)
-    f.list:SetPoint("BOTTOMRIGHT", -8, 8)
+    function f.Layout(w, h)
+        local pw = math.floor((w - 28 - 12) / 3)
+        local ph = 14 + UI.Size(13) + 4 + UI.Size(30) + 6 + UI.Size(13) + 2 + UI.Size(11) + 10
+        local top = UI.RowH(38)
+        -- second, first, third
+        local order = { 2, 1, 3 }
+        for slot, i in ipairs(order) do
+            local c = f.podium[i]
+            c:ClearAllPoints()
+            local lift = (i == 1) and 0 or (UI.Size(30) - UI.Size(24))
+            c:SetPoint("TOPLEFT", f, "TOPLEFT", 14 + (slot - 1) * (pw + 6), -(top + lift))
+            c:SetSize(pw, ph - lift)
+        end
+        f.list:ClearAllPoints()
+        f.list:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -(top + ph + 10))
+        f.list:SetPoint("BOTTOMRIGHT", -8, 8)
+    end
+    UI.OnSize(f, function(_, w, h) f.Layout(w, h) end)
     return f
 end
 
@@ -316,14 +377,18 @@ function Lb.Build(p, lead)
     f.bossDD:SetPoint("LEFT", f.raidSeg, "RIGHT", 12, 0)
     f.sample = Lab.SampleTag(f)
     f.sample:SetPoint("TOPRIGHT", 0, -2)
-    f.sample:SetScript("OnEnter", function(self) UI.TipText(self, L["Made-up parses"], L["How the leaderboard will look. The real parses come from Warcraft Logs once it ranks Forever's raids."]) end)
-    f.dps = Board(f, L["Damage"])
-    f.hps = Board(f, L["Healing"])
+    f.sample:SetScript("OnEnter", function(self) UI.TipText(self, L["Made-up numbers"], L["How the leaderboard will look. Real numbers come from every raid kill, read from the game's meter."]) end)
+    f.dps = Board(f, L["Damage"], "dps")
+    f.tank = Board(f, L["Tanks"], "tank")
+    f.hps = Board(f, L["Healers"], "hps")
+    -- damage on the left (it has the most people); tanks and healers stacked on the right
     UI.OnSize(f, function(_, w, h)
         local cw = math.floor((w - GAP) / 2)
         local top = UI.RowH(24) + 12
+        local hh = math.floor((h - top - GAP) / 2)
         f.dps:ClearAllPoints(); f.dps:SetPoint("TOPLEFT", 0, -top); f.dps:SetSize(cw, h - top)
-        f.hps:ClearAllPoints(); f.hps:SetPoint("TOPLEFT", cw + GAP, -top); f.hps:SetSize(w - cw - GAP, h - top)
+        f.tank:ClearAllPoints(); f.tank:SetPoint("TOPLEFT", cw + GAP, -top); f.tank:SetSize(w - cw - GAP, hh)
+        f.hps:ClearAllPoints(); f.hps:SetPoint("TOPLEFT", f.tank, "BOTTOMLEFT", 0, -GAP); f.hps:SetSize(w - cw - GAP, h - top - hh - GAP)
     end)
     return f
 end
@@ -349,8 +414,8 @@ end
 
 function Lb.Show(f, lead)
     local real = FT.Memory.HasPerf(f.raid)
-    UI.FitBits(lead, Lb.Highlights() or (real and L["Guild parses: 100 is the guild's best on that boss."]
-        or L["No kills here yet: these parses are made up."]))
+    UI.FitBits(lead, Lb.Highlights() or (real and L["100 is the guild's best on that boss. Healers by duty, not healing."]
+        or L["No kills here yet: these numbers are made up."]))
     f.raidSeg:SetValue(f.raid)
     local info = D.raidInfo[f.raid]
     local bopts = { { "all", L["Every boss"] } }
@@ -358,10 +423,32 @@ function Lb.Show(f, lead)
     f.bossDD:SetOptions(bopts)
     f.bossDD:SetValue(f.boss or "all")
     f.sample:SetShown(not real)
-    for _, b in ipairs({ { f.dps, "dps", L["best  ·  avg  ·  dps"] }, { f.hps, "hps", L["best  ·  avg  ·  hps"] } }) do
-        b[1].cols:SetText(b[3])
-        b[1].list:SetEmptyText(L["Nobody to rank yet."])
-        b[1].list:SetItems(FT.Board.Rows(f.raid, b[2], f.boss))
+    for _, b in ipairs({ { f.dps, "dps", L["average, out of 100"] }, { f.tank, "tank", L["average, out of 100"] }, { f.hps, "hps", L["duty, out of 100"] } }) do
+        local board = b[1]
+        board.cols:SetText(b[3])
+        -- ranked by their average over the bosses (a single best ties at 100 too often); best on hover
+        local rows = {}
+        for _, r in ipairs(FT.Board.Rows(f.raid, b[2], f.boss)) do rows[#rows + 1] = r end
+        if not f.boss then
+            for _, r in ipairs(rows) do r.show = r.avg or r.parse end
+            table.sort(rows, function(a, c) if a.show ~= c.show then return a.show > c.show end return a.name < c.name end)
+        else
+            for _, r in ipairs(rows) do r.show = r.parse end
+        end
+        for i, c in ipairs(board.podium) do
+            local r = rows[i]
+            c.r = r
+            c:SetShown(r ~= nil)
+            if r then
+                c.num:SetText(FT.Board.Text(r.show or r.parse))
+                UI.FitBits(c.name, FT.Name(r.name) .. (r.name == D.me and FT.C("dim", " " .. L["(you)"]) or ""))
+                UI.FitBits(c.spec, (r.spec or "") ~= "" and r.spec or "")
+            end
+        end
+        local rest = {}
+        for i = 4, #rows do rest[#rest + 1] = rows[i] end
+        board.list:SetEmptyText(#rows == 0 and L["Nobody to rank yet."] or "")
+        board.list:SetItems(rest)
     end
 end
 

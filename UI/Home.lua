@@ -367,8 +367,11 @@ function P.Build(p)
         t.name = UI.Text(t, 13, "text")
         t.name:SetPoint("LEFT", t.icon, "RIGHT", 8, 0)
         t.name:SetPoint("RIGHT", t.count, "LEFT", -6, 0)
+        t:EnableMouse(true)
         t:SetScript("OnEnter", function(self)
-            if self.id then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); pcall(GameTooltip.SetItemByID, GameTooltip, self.id); GameTooltip:Show() end
+            if not self.id then return end
+            Lab.ItemTip(self, self.id, nil, self.need and string.format(L["Bring %d. You have %d."], self.need, self.have or 0),
+                (self.have or 0) < (self.need or 0) and L["Buy or craft it before the raid: the prep check at each pull counts it."] or nil)
         end)
         t:SetScript("OnLeave", function() GameTooltip:Hide() end)
         c.tiles[i] = t
@@ -391,6 +394,8 @@ function P.Build(p)
         r.text:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
         r.text:SetPoint("RIGHT")
         r:SetScript("OnClick", function() FT.Show("mine") end)
+        r:SetScript("OnEnter", function(self) if self.x then Lab.ItemTip(self, self.x.id, self.x.link, FT.Calls.ExplainText(self.x).line, L["Click: every call on My loot."]) end end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         c.rows[i] = r
     end
     c.empty = UI.Text(c, 13, "dim")
@@ -433,11 +438,7 @@ function P.Build(p)
         r.item:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
         r.item:SetPoint("RIGHT", r.who, "LEFT", -8, 0)
         r:SetScript("OnEnter", function(self)
-            if self.link then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
-                GameTooltip:Show()
-            end
+            if self.link or self.id then Lab.ItemTip(self, self.id, self.link, self.winner and string.format(L["Went to %s."], self.winner) or nil) end
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         r:SetScript("OnClick", function(self)
@@ -504,7 +505,7 @@ local function ShowBring()
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", c, "TOPLEFT", 16 + ((i - 1) % 2) * (cw + 16), -(UI.RowH(40) + row * (rowH + 4)))
             t:SetWidth(cw)
-            t.id = it.id
+            t.id, t.have, t.need = it.id, it.have, it.need
             t.icon:SetItem(it.id)
             local ok = it.have >= it.need
             UI.FitBits(t.name, FT.C(ok and "muted" or "text", FT.ItemText(it.id)))
@@ -548,8 +549,9 @@ local function Note(k, c, g)
     elseif k == "prep" then
         return c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no pulls yet"]
     else
-        if c.tank then return L["tanks: not graded"] end
         if (c.kills or 0) < 3 then return L["after 3 kills"] end
+        if c.healer then return string.format(L["healer duty: %s of 10"], N1((c.parse or 0) / 10)) end
+        if c.tank then return string.format(L["%d percentile among tanks"], math.floor((c.parse or 0) + 0.5)) end
         return string.format(L["%d percentile for your role"], math.floor((c.parse or 0) + 0.5))
     end
 end
@@ -675,11 +677,11 @@ local function ShowLast()
         if i > n then
             r:Hide()
         elseif d and i == n and #rows > n then
-            r:Show(); r.icon:Hide(); r.star:Hide(); r.link = nil; r.more = true
+            r:Show(); r.icon:Hide(); r.star:Hide(); r.link = nil; r.more = true; r.id = nil; r.winner = nil
             r.item:SetText(FT.C("dim", string.format(L["and %d more"], #rows - n + 1)))
             r.who:SetText("")
         elseif d then
-            r:Show(); r.icon:Show(); r.link = d.link; r.more = nil
+            r:Show(); r.icon:Show(); r.link = d.link; r.more = nil; r.id = d.itemID; r.winner = d.winner
             r.icon:SetItem(d.itemID)
             local kind = Lab.StarOf(d.itemID)
             r.star:SetStar(kind)
@@ -707,6 +709,7 @@ local function ShowCalls()
             r:SetPoint("RIGHT", c, "RIGHT", -16, 0)
             y = y - UI.RowH(22) - 3
             r.icon:SetItem(x.id)
+            r.x = x
             local name = x.link and FT.LinkText(x.link) or FT.ItemText(x.id)
             -- short: who got it and the two scores
             local short

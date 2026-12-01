@@ -52,7 +52,7 @@ local PARTS = {
     { "upgrade", L["How much the item beats what you wear, with your spec's sim stat weights."] },
     { "bis", L["It's the best-in-slot pick for your spec (wowtbc.gg or MythicSim)."] },
     { "wait", L["Raid nights since your last purple. Passing on one resets it; a small upgrade halves it."] },
-    { "parse", L["Your DPS or healing against your role in similar gear. Tanks aren't graded."] },
+    { "parse", L["Damage against your role in similar gear (tanks against tanks). Healers: a duty grade from casting, mana spent, dispels and the raid's deaths."] },
     { "att", L["Raid nights you came, out of the last 8."] },
     { "prep", L["Boss pulls you came ready for: flask, food, the consumables on Me."] },
 }
@@ -234,11 +234,7 @@ local function Row(parent, h, detail)
         r.detail:SetPoint("RIGHT", r, "RIGHT", 0, 0)
     end
     r:SetScript("OnEnter", function(self)
-        if self.link or self.id then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if self.link then pcall(GameTooltip.SetHyperlink, GameTooltip, self.link) else pcall(GameTooltip.SetItemByID, GameTooltip, self.id) end
-            GameTooltip:Show()
-        end
+        if self.link or self.id then Lab.ItemTip(self, self.id, self.link) end
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return r

@@ -886,63 +886,194 @@ end
 local TL = {}
 FT.Pages.talents = TL
 
--- your points in each tree (Classic: name, icon, points spent)
-function TL.MySplit()
-    if not (GetNumTalentTabs and GetTalentTabInfo) then return nil end
+-- the classic trees' names, in the game's order
+local TREE_NAMES = {
+    WARRIOR = { L["Arms"], L["Fury"], L["Protection"] }, PALADIN = { L["Holy"], L["Protection"], L["Retribution"] },
+    HUNTER = { L["Beast Mastery"], L["Marksmanship"], L["Survival"] }, ROGUE = { L["Assassination"], L["Combat"], L["Subtlety"] },
+    PRIEST = { L["Discipline"], L["Holy"], L["Shadow"] }, SHAMAN = { L["Elemental"], L["Enhancement"], L["Restoration"] },
+    MAGE = { L["Arcane"], L["Fire"], L["Frost"] }, WARLOCK = { L["Affliction"], L["Demonology"], L["Destruction"] },
+    DRUID = { L["Balance"], L["Feral Combat"], L["Restoration"] },
+}
+local function SpellName(id)
+    if C_Spell and C_Spell.GetSpellName then local ok, n = pcall(C_Spell.GetSpellName, id); if ok and n then return n end end
+    if GetSpellInfo then local ok, n = pcall(GetSpellInfo, id); if ok then return n end end
+end
+local function SpellIcon(id)
+    if C_Spell and C_Spell.GetSpellTexture then local ok, t = pcall(C_Spell.GetSpellTexture, id); if ok and t then return t end end
+    if GetSpellTexture then local ok, t = pcall(GetSpellTexture, id); if ok then return t end end
+end
+
+-- Forever's talents are the game's modern talent system laid out as the three classic trees: every talent a node
+-- with its place (posX, posY), its ranks and its spell. Three trees: by their own tree IDs when the game has three,
+-- else by where they sit (the two widest gaps across). Then rows and columns from the places.
+local function TraitTrees()
+    if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo) then return nil end
+    local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
+    if not ok or not configID then return nil end
+    local okc, cfg = pcall(C_Traits.GetConfigInfo, configID)
+    if not (okc and cfg and cfg.treeIDs) then return nil end
+    local nodes, treeIDs = {}, {}
+    for ti, treeID in ipairs(cfg.treeIDs) do
+        treeIDs[ti] = treeID
+        local okn, ids = pcall(C_Traits.GetTreeNodes, treeID)
+        for _, nodeID in ipairs(okn and ids or {}) do
+            local oki, info = pcall(C_Traits.GetNodeInfo, configID, nodeID)
+            if oki and info and (info.ID or nodeID) ~= 0 and info.isVisible ~= false and info.entryIDs and #info.entryIDs > 0 and not info.subTreeID then
+                local entryID = (info.activeEntry and info.activeEntry.entryID) or info.entryIDs[1]
+                local oke, entry = pcall(C_Traits.GetEntryInfo, configID, entryID)
+                local def
+                if oke and entry and entry.definitionID then
+                    local okd, d = pcall(C_Traits.GetDefinitionInfo, entry.definitionID)
+                    if okd then def = d end
+                end
+                local spellID = def and (def.spellID or def.overriddenSpellID)
+                local name = (def and def.overrideName) or (spellID and SpellName(spellID))
+                if name then
+                    nodes[#nodes + 1] = { name = name, icon = (def and def.overrideIcon) or (spellID and SpellIcon(spellID)), spellID = spellID,
+                        x = info.posX or 0, y = info.posY or 0, max = info.maxRanks or 1,
+                        rank = info.currentRank or info.ranksPurchased or 0, tree = ti, order = #nodes + 1 }
+                end
+            end
+        end
+    end
+    if #nodes == 0 then return nil end
+    -- which tree: three tree IDs, or the two widest gaps across
+    local byTree = {}
+    if #treeIDs >= 3 then
+        for _, n in ipairs(nodes) do byTree[n.tree] = byTree[n.tree] or {}; table.insert(byTree[n.tree], n) end
+    else
+        local xs = {}
+        for _, n in ipairs(nodes) do xs[#xs + 1] = n.x end
+        table.sort(xs)
+        local gaps = {}
+        for k = 2, #xs do if xs[k] > xs[k - 1] then gaps[#gaps + 1] = { d = xs[k] - xs[k - 1], at = xs[k] } end end
+        table.sort(gaps, function(a, b) return a.d > b.d end)
+        local cut1, cut2 = gaps[1] and gaps[1].at, gaps[2] and gaps[2].at
+        if cut1 and cut2 and cut1 > cut2 then cut1, cut2 = cut2, cut1 end
+        for _, n in ipairs(nodes) do
+            local t = (cut1 and n.x >= cut1) and ((cut2 and n.x >= cut2) and 3 or 2) or 1
+            byTree[t] = byTree[t] or {}
+            table.insert(byTree[t], n)
+        end
+    end
+    -- rows and columns: the step between places, from the top row and each tree's left edge
+    local function Step(list, key)
+        local vals = {}
+        for _, n in ipairs(list) do vals[#vals + 1] = n[key] end
+        table.sort(vals)
+        local step
+        for k = 2, #vals do local d = vals[k] - vals[k - 1]; if d > 0.5 and (not step or d < step) then step = d end end
+        return step or 1
+    end
+    local all = {}
+    for _, n in ipairs(nodes) do all[#all + 1] = n end
+    local stepY = Step(all, "y")
+    local topY
+    for _, n in ipairs(all) do topY = topY and math.min(topY, n.y) or n.y end
+    local _, class = UnitClass("player")
+    local names = TREE_NAMES[class or ""] or {}
+    local trees = {}
+    for t = 1, 3 do
+        local list = byTree[t] or {}
+        local stepX = Step(list, "x")
+        local left
+        for _, n in ipairs(list) do left = left and math.min(left, n.x) or n.x end
+        for _, n in ipairs(list) do
+            n.tier = math.floor((n.y - topY) / stepY + 0.5) + 1
+            n.column = math.floor((n.x - (left or 0)) / stepX + 0.5) + 1
+        end
+        trees[t] = { name = names[t] or "", talents = list }
+    end
+    trees.traits = true
+    return trees
+end
+
+-- the classic way (name, icon, tier, column, rank, max per talent): older clients
+local function ClassicTrees()
+    if not (GetNumTalentTabs and GetTalentTabInfo and GetNumTalents and GetTalentInfo) then return nil end
     local ok, n = pcall(GetNumTalentTabs)
     if not ok or not n or n < 1 then return nil end
-    local pts, total = {}, 0
-    for i = 1, math.min(3, n) do
-        local r = { pcall(GetTalentTabInfo, i) }
-        local p = 0
-        if r[1] then
-            if type(r[4]) == "number" then p = r[4]
-            else for j = 3, #r do if type(r[j]) == "number" then p = r[j] break end end end
+    local _, class = UnitClass("player")
+    local names = TREE_NAMES[class or ""] or {}
+    local trees = {}
+    for tab = 1, math.min(3, n) do
+        local r = { pcall(GetTalentTabInfo, tab) }
+        -- (name, icon, points) or (id, name, description, icon, points): the first text is the name
+        local tname
+        for k = 2, #r do if type(r[k]) == "string" then tname = r[k] break end end
+        local okN, count = pcall(GetNumTalents, tab)
+        local list = {}
+        for i = 1, (okN and count or 0) do
+            local okI, name, icon, tier, column, rank, max = pcall(GetTalentInfo, tab, i)
+            if okI and name then list[#list + 1] = { name = name, icon = icon, tier = tier or 1, column = column or 1, max = max or 1, rank = rank or 0, tab = tab, index = i, order = i } end
         end
-        pts[i], total = p, total + p
+        trees[tab] = { name = tname or names[tab] or "", talents = list }
+    end
+    if not (trees[1] and #trees[1].talents > 0) then return nil end
+    return trees
+end
+
+-- your class's trees from the game, each talent with its row, column, ranks and icon
+function TL.Trees()
+    return TraitTrees() or ClassicTrees()
+end
+
+-- your points in each tree, from the same trees ("10/31/10")
+function TL.MySplit()
+    local trees = TL.Trees()
+    if not trees then return nil end
+    local pts, total = {}, 0
+    for t = 1, 3 do
+        local p = 0
+        for _, tal in ipairs(trees[t] and trees[t].talents or {}) do p = p + (tal.rank or 0) end
+        pts[t], total = p, total + p
     end
     return table.concat(pts, "/"), total
 end
 
--- your class's trees from the game: { { name, talents = { { name, icon, tier, column, max, index } } } } in the
--- game's order (row, then column); nil when the game hasn't got them
-function TL.Trees()
-    if not (GetNumTalentTabs and GetTalentTabInfo and GetNumTalents and GetTalentInfo) then return nil end
-    local ok, n = pcall(GetNumTalentTabs)
-    if not ok or not n or n < 1 then return nil end
-    local trees = {}
-    for tab = 1, math.min(3, n) do
-        local okT, tname = pcall(GetTalentTabInfo, tab)
-        local okN, count = pcall(GetNumTalents, tab)
-        local list = {}
-        for i = 1, (okN and count or 0) do
-            local okI, name, icon, tier, column, _, max = pcall(GetTalentInfo, tab, i)
-            if okI and name then list[#list + 1] = { name = name, icon = icon, tier = tier or 1, column = column or 1, max = max or 1, index = i } end
-        end
-        table.sort(list, function(a, b) if a.tier ~= b.tier then return a.tier < b.tier end if a.column ~= b.column then return a.column < b.column end return a.index < b.index end)
-        trees[tab] = { name = okT and tname or "", talents = list }
-    end
-    return trees
-end
-
--- the sim build's points on each talent ({ [tree] = { [i] = points } }), and whether it fits the game's trees
-function TL.Points(str, trees)
-    local out, fits = {}, true
-    local t = 0
+-- a sim build's points on each talent. The string reads each tree in the game's order (row by row, left to
+-- right); in case the game orders them another way, every likely order is tried and the one where the build's key
+-- talents land at their ranks wins. Returns { [tree] = { [talent] = points } }, whether it fits, and the order
+local ORDERS = {
+    rows = function(a, b) if a.tier ~= b.tier then return a.tier < b.tier end if a.column ~= b.column then return a.column < b.column end return a.order < b.order end,
+    columns = function(a, b) if a.column ~= b.column then return a.column < b.column end if a.tier ~= b.tier then return a.tier < b.tier end return a.order < b.order end,
+    game = function(a, b) return a.order < b.order end,
+}
+local function Digits(str)
+    local out, t = {}, 0
     for part in ((str or "") .. "-"):gmatch("([^%-]*)%-") do
         t = t + 1
         out[t] = {}
-        local tree = trees and trees[t]
-        local i = 0
-        for d in part:gmatch("%d") do
-            i = i + 1
-            local v = tonumber(d)
-            out[t][i] = v
-            local tal = tree and tree.talents[i]
-            if v > 0 and (not tal or v > (tal.max or 5)) then fits = false end
-        end
+        for d in part:gmatch("%d") do out[t][#out[t] + 1] = tonumber(d) end
     end
-    return out, fits
+    return out
+end
+function TL.Points(str, trees, key)
+    local digits = Digits(str)
+    local want = {}
+    for _, k in ipairs(key or {}) do
+        local name, r = tostring(k):match("^(.-)%s+(%d+)/%d+$")
+        if name then want[name] = tonumber(r) end
+    end
+    local best
+    for _, how in ipairs({ "rows", "columns", "game" }) do
+        local pts, fits, hits = {}, true, 0
+        for t = 1, 3 do
+            pts[t] = {}
+            local tree = trees and trees[t]
+            local sorted = {}
+            for _, tal in ipairs(tree and tree.talents or {}) do sorted[#sorted + 1] = tal end
+            table.sort(sorted, ORDERS[how])
+            for i, v in ipairs(digits[t] or {}) do
+                local tal = sorted[i]
+                if v > 0 and (not tal or v > (tal.max or 5)) then fits = false end
+                if tal then pts[t][tal] = v; if want[tal.name] and want[tal.name] == v then hits = hits + 1 end end
+            end
+        end
+        local score = (fits and 100 or 0) + hits
+        if not best or score > best.score then best = { score = score, pts = pts, fits = fits, how = how } end
+    end
+    return best.pts, best.fits, best.how
 end
 
 -- the specs of your class that have a sim build
@@ -998,8 +1129,14 @@ function TL.Build(p)
             c:SetScript("OnEnter", function(self)
                 if not self.tal then return end
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(self.tal.name)
-                GameTooltip:AddLine(string.format(L["This build: %d of %d"], self.pts or 0, self.tal.max or 1), 1, 1, 1)
+                -- the game's own description of the talent, then the build's points on it and yours
+                local ok = false
+                if self.tal.spellID and GameTooltip.SetSpellByID then ok = pcall(GameTooltip.SetSpellByID, GameTooltip, self.tal.spellID) end
+                if not ok and self.tal.tab and GameTooltip.SetTalent then ok = pcall(GameTooltip.SetTalent, GameTooltip, self.tal.tab, self.tal.index) end
+                if not ok then GameTooltip:AddLine(self.tal.name) end
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine(string.format(L["This build: %d of %d"], self.pts or 0, self.tal.max or 1), 0.87, 0.75, 0.42)
+                if TL.spec == FT.Team.MySpec() then GameTooltip:AddLine(string.format(L["You: %d of %d"], self.tal.rank or 0, self.tal.max or 1), 0.75, 0.78, 0.82) end
                 GameTooltip:Show()
             end)
             c:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1046,7 +1183,7 @@ function TL.Show()
     local bw = (w - GAP * 2) / 3
     local bh = h - top - PAD - UI.RowH(22)
     local trees = TL.Trees()
-    local pts, fits = TL.Points(t.string, trees)
+    local pts, fits = TL.Points(t.string, trees, t.key)
     local split = {}
     for s0 in tostring(t.split):gmatch("%d+") do split[#split + 1] = s0 end
     local rows = 7
@@ -1059,7 +1196,11 @@ function TL.Show()
         local tree = trees and trees[ti]
         box.head:SetText(tree and tree.name ~= "" and tree.name or string.format(L["Tree %d"], ti))
         box.pts:SetText(split[ti] or "0")
-        local gapX = (bw - 24 - 4 * cell) / 3
+        local cols = 4
+        for _, tal in ipairs(tree and tree.talents or {}) do cols = math.max(cols, tal.column or 1) end
+        local fitCell = math.floor((bw - 24) / (cols + (cols - 1) * 0.3))
+        if fitCell < cell then cell = math.max(20, fitCell) end
+        local gapX = (bw - 24 - cols * cell) / math.max(1, cols - 1)
         for i, c in ipairs(box.cells) do
             local tal = tree and tree.talents[i]
             if tal and t.string then
@@ -1069,7 +1210,7 @@ function TL.Show()
                 c:ClearAllPoints()
                 c:SetPoint("TOPLEFT", box, "TOPLEFT", 12 + (tal.column - 1) * (cell + gapX), -(36 + (tal.tier - 1) * (cell + 6)))
                 c.icon:SetIcon(tal.icon)
-                local n = pts[ti] and pts[ti][i] or 0
+                local n = pts[ti] and pts[ti][tal] or 0
                 c.tal, c.pts = tal, n
                 c.icon:SetAlpha(n > 0 and 1 or 0.25)
                 c.rank:SetText(n > 0 and FT.C(n >= tal.max and "gold" or "up", n .. "/" .. tal.max) or "")

@@ -27,7 +27,8 @@ local function Round1(x) return math.floor(x * 10 + 0.5) / 10 end
 --   c.up        upgrade in % (nil: their gear isn't known)      c.unreadable  the game won't describe the item
 --   c.bis       share of the gap to their BiS piece closed, 0..1 (1 = as good or better; nil: no BiS piece)
 --   c.wait      raid nights attended since their last purple
---   c.parse     0..100, against the same role in similar gear (nil, c.kills < 3 or c.tank: neutral)
+--   c.parse     0..100, against the same role in similar gear: damage for damage dealers, tanks against tanks,
+--               a healer's duty grade (v1.6) for healers (nil or c.kills < 3: neutral)
 --   c.attended  raid nights attended in the window      c.nights  raid nights in the window so far
 --   c.prep      0..1 share of boss pulls with flask or elixirs plus food (nil: none recorded yet)
 function S.Grades(c)
@@ -37,7 +38,7 @@ function S.Grades(c)
     else g.upgrade = Clamp(c.up / 2.5, 0, 10) end
     g.bis = c.bis == nil and 5 or Clamp(c.bis * 10, 0, 10)
     g.wait = Clamp(c.wait or 0, 0, S.WAIT_CAP) * 10 / S.WAIT_CAP
-    if c.tank or c.parse == nil or (c.kills or 0) < 3 then g.parse = 5 else g.parse = Clamp(c.parse / 10, 0, 10) end
+    if c.parse == nil or (c.kills or 0) < 3 then g.parse = 5 else g.parse = Clamp(c.parse / 10, 0, 10) end
     local denom = math.max(S.ATT_MIN, math.min(S.ATT_WINDOW, c.nights or S.ATT_WINDOW))
     g.att = Clamp(10 * (c.attended or 0) / denom, 0, 10)
     g.prep = c.prep == nil and 5 or Clamp(c.prep * 10, 0, 10)

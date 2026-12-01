@@ -121,7 +121,7 @@ local function NameButton(parent, f, h)
     b.hl = UI.Tex(b, "BACKGROUND", "hl", 0.6)
     b.hl:SetAllPoints()
     b.hl:Hide()
-    b.text = UI.Text(b, 13, "text")
+    b.text = UI.Text(b, 12, "text")
     b.text:SetPoint("LEFT", 6, 0)
     b.text:SetPoint("RIGHT", -4, 0)
     b:SetScript("OnEnter", function(self) self.hl:Show(); if self.name then Lab.PlayerTip(self, self.name) end end)
@@ -257,8 +257,8 @@ function RV.Build(p, top, editable)
             b:SetPoint("RIGHT", cell, "RIGHT", -4, 0)
             b.spec = CreateFrame("Button", nil, b)
             b.spec:SetPoint("RIGHT", -2, 0)
-            b.spec:SetSize(UI.Size(11) * 6.5, SLOT_H)
-            b.spec.text = UI.Text(b.spec, 11, "dim", "RIGHT")
+            b.spec:SetSize(UI.Size(12) * 6.5, SLOT_H)
+            b.spec.text = UI.Text(b.spec, 12, "muted", "RIGHT")
             b.spec.text:SetPoint("RIGHT")
             b.spec.text:SetPoint("LEFT")
             b.text:SetPoint("RIGHT", b.spec, "LEFT", -4, 0)
@@ -318,14 +318,19 @@ function RV.Build(p, top, editable)
             top = top + UI.RowH(64) + GAP
         end
         -- groups: four across; Onyxia's eight in two rows. Raiders get the buffs under the groups.
-        local across = math.min(4, P)
-        local rows = math.ceil(P / across)
-        local gw = (lw - GAP * (across - 1)) / across
+        -- (raiders: two across up to four groups, so Barrow Deeps reads as Raid 1 over Raid 2)
+        -- (two across when there's room for it; else four in a row)
         local under = f.editable and 0 or (UI.RowH(30) + 4 * (UI.Size(11) + 4) + GAP)
-        local room = (h - top - under - GAP * (rows - 1)) / rows
-        -- the slots grow or shrink to fill what's there (16 to 26 high)
         local extra = f.editable and UI.RowH(18) or 6
-        local slotH = math.floor(math.min(f.editable and 40 or 46, (room - UI.RowH(22) - extra - 6) / 5 - 2))
+        local across, rows, room, slotH
+        for _, a in ipairs((P <= 4) and { 2, 4 } or { math.min(4, P) }) do
+            across = math.min(a, P)
+            rows = math.ceil(P / across)
+            room = (h - top - under - GAP * (rows - 1)) / rows
+            slotH = math.floor(math.min(UI.RowH(f.editable and 30 or 34), (room - UI.RowH(22) - extra - 6) / 5 - 2))
+            if slotH >= UI.Size(12) + 6 then break end
+        end
+        local gw = (lw - GAP * (across - 1)) / across
         if slotH < 16 and f.editable then extra = 0; slotH = math.floor((room - UI.RowH(22) - 6) / 5 - 2) end
         slotH = math.max(UI.Size(13) + 2, slotH)
         f.noBrings = extra == 0
@@ -462,7 +467,7 @@ function RV.Show(f, noLayout)
                     local me = n == D.me
                     UI.FitBits(b.text, FT.Name(n) .. (me and FT.C("accent", "  " .. L["(you)"]) or ""))
                     local sp, picked = R.SpecIn(n, key)
-                    b.spec.text:SetText(FT.C(picked and "gold" or "dim", Team.SpecName(sp) or ""))
+                    UI.FitBits(b.spec.text, FT.C(picked and "gold" or "muted", Team.SpecName(sp) or ""))
                     b.spec:Show()
                 else
                     UI.FitBits(b.text, FT.C("dim", officer and L["empty"] or "-"))

@@ -195,7 +195,7 @@ local function Hash(s)
     return h
 end
 
-local BASE = { dps = { phys = 820, caster = 780 }, hps = { healer = 640 } }
+local BASE = { dps = { phys = 820, caster = 780 }, tank = { tank = 520 }, hps = { healer = 640 } }
 
 -- rows for one raid: kind "dps" or "hps"; boss nil = the raider's best over every boss
 function Board.Rows(raidKey, kind, boss)
@@ -218,6 +218,11 @@ function Board.Rows(raidKey, kind, boss)
             end
             if #parses > 0 then
                 local row = { name = name, spec = p.spec, parses = parses, avg = math.floor(sum / #parses + 0.5) }
+                -- healers: made-up duty parts, so the hover shows what a real one does
+                if kind == "hps" then
+                    local v = math.floor(sum / #parses + 0.5) / 10
+                    row.parts = { cast = math.min(10, v + 1), mana = math.max(0, v - 1), deaths = math.min(10, 7 + Hash(name) % 4) }
+                end
                 if boss then
                     for _, x in ipairs(parses) do if x.boss == boss then row.parse, row.amount = x.parse, x.amount end end
                 else
