@@ -918,7 +918,8 @@ local function TraitTrees()
         local okn, ids = pcall(C_Traits.GetTreeNodes, treeID)
         for _, nodeID in ipairs(okn and ids or {}) do
             local oki, info = pcall(C_Traits.GetNodeInfo, configID, nodeID)
-            if oki and info and (info.ID or nodeID) ~= 0 and info.isVisible ~= false and info.entryIDs and #info.entryIDs > 0 and not info.subTreeID then
+            -- (every talent, learned or not; Forever keeps each classic tree as a sub-tree, so those count too)
+            if oki and info and (info.ID or nodeID) ~= 0 and info.entryIDs and #info.entryIDs > 0 then
                 local entryID = (info.activeEntry and info.activeEntry.entryID) or info.entryIDs[1]
                 local oke, entry = pcall(C_Traits.GetEntryInfo, configID, entryID)
                 local def
@@ -931,15 +932,36 @@ local function TraitTrees()
                 if name then
                     nodes[#nodes + 1] = { name = name, icon = (def and def.overrideIcon) or (spellID and SpellIcon(spellID)), spellID = spellID,
                         x = info.posX or 0, y = info.posY or 0, max = info.maxRanks or 1,
-                        rank = info.currentRank or info.ranksPurchased or 0, tree = ti, order = #nodes + 1 }
+                        rank = info.currentRank or info.ranksPurchased or 0, tree = ti, sub = info.subTreeID, order = #nodes + 1 }
                 end
             end
         end
     end
     if #nodes == 0 then return nil end
-    -- which tree: three tree IDs, or the two widest gaps across
-    local byTree = {}
-    if #treeIDs >= 3 then
+    -- which tree: by sub-tree (the three biggest, left to right), else three tree IDs, else the two widest gaps
+    local byTree, subNames = {}, {}
+    local subs, subCount = {}, 0
+    for _, n in ipairs(nodes) do
+        if n.sub then
+            if not subs[n.sub] then subs[n.sub] = { id = n.sub, list = {}, left = n.x }; subCount = subCount + 1 end
+            table.insert(subs[n.sub].list, n)
+            subs[n.sub].left = math.min(subs[n.sub].left, n.x)
+        end
+    end
+    if subCount >= 3 then
+        local ordered = {}
+        for _, sb in pairs(subs) do ordered[#ordered + 1] = sb end
+        table.sort(ordered, function(a, b) return #a.list > #b.list end)
+        local three = { ordered[1], ordered[2], ordered[3] }
+        table.sort(three, function(a, b) return a.left < b.left end)
+        for t, sb in ipairs(three) do
+            byTree[t] = sb.list
+            if C_Traits.GetSubTreeInfo then
+                local okS, si = pcall(C_Traits.GetSubTreeInfo, configID, sb.id)
+                if okS and si and si.name and si.name ~= "" then subNames[t] = si.name end
+            end
+        end
+    elseif #treeIDs >= 3 then
         for _, n in ipairs(nodes) do byTree[n.tree] = byTree[n.tree] or {}; table.insert(byTree[n.tree], n) end
     else
         local xs = {}
@@ -968,23 +990,22 @@ local function TraitTrees()
     local all = {}
     for _, n in ipairs(nodes) do all[#all + 1] = n end
     local stepY = Step(all, "y")
-    local topY
-    for _, n in ipairs(all) do topY = topY and math.min(topY, n.y) or n.y end
     local _, class = UnitClass("player")
     local names = TREE_NAMES[class or ""] or {}
     local trees = {}
     for t = 1, 3 do
         local list = byTree[t] or {}
         local stepX = Step(list, "x")
-        local left
-        for _, n in ipairs(list) do left = left and math.min(left, n.x) or n.x end
+        local left, topY
+        for _, n in ipairs(list) do left = left and math.min(left, n.x) or n.x; topY = topY and math.min(topY, n.y) or n.y end
         for _, n in ipairs(list) do
-            n.tier = math.floor((n.y - topY) / stepY + 0.5) + 1
+            n.tier = math.floor((n.y - (topY or 0)) / stepY + 0.5) + 1
             n.column = math.floor((n.x - (left or 0)) / stepX + 0.5) + 1
         end
-        trees[t] = { name = names[t] or "", talents = list }
+        trees[t] = { name = subNames[t] or names[t] or "", talents = list }
     end
     trees.traits = true
+    trees.found, trees.subs = #nodes, subCount
     return trees
 end
 
@@ -1225,4 +1246,36 @@ function TL.Show()
     end
     UI.FitBits(TL.note, (fits and "" or (FT.C("gold", L["This build doesn't fit your game's trees: Forever may have changed them since."]) .. "  ·  "))
         .. string.format(L["From MythicSim (mythicsim.com/wow-forever), %s. Sim race: %s."], FT.SimData.updated or "?", t.race or "?"))
+end
+
+-- /ghc talents: one line on what the game's talent system gave us (for when a tree looks wrong)
+function TL.Report()
+    if not (C_ClassTalents and C_Traits) then
+        local t = ClassicTrees()
+        FT.Print(t and string.format("talents (classic): %d / %d / %d", #t[1].talents, #(t[2] and t[2].talents or {}), #(t[3] and t[3].talents or {})) or "talents: the game gave none")
+        return
+    end
+    local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
+    local okc, cfg = pcall(C_Traits.GetConfigInfo, configID)
+    local total, subs, noEntry, hidden = 0, {}, 0, 0
+    for _, treeID in ipairs(okc and cfg and cfg.treeIDs or {}) do
+        local okn, ids = pcall(C_Traits.GetTreeNodes, treeID)
+        for _, nodeID in ipairs(okn and ids or {}) do
+            local oki, info = pcall(C_Traits.GetNodeInfo, configID, nodeID)
+            if oki and info then
+                total = total + 1
+                if not (info.entryIDs and #info.entryIDs > 0) then noEntry = noEntry + 1 end
+                if info.isVisible == false then hidden = hidden + 1 end
+                local k = tostring(info.subTreeID or "none")
+                subs[k] = (subs[k] or 0) + 1
+            end
+        end
+    end
+    local bits = {}
+    for k, n in pairs(subs) do bits[#bits + 1] = k .. ":" .. n end
+    table.sort(bits)
+    local trees = TL.Trees()
+    FT.Print(string.format("talents: config %s, %d trees, %d nodes (%d no entry, %d hidden), sub-trees %s; read %s",
+        tostring(configID), #(okc and cfg and cfg.treeIDs or {}), total, noEntry, hidden, table.concat(bits, " "),
+        trees and string.format("%d / %d / %d", #trees[1].talents, #(trees[2] and trees[2].talents or {}), #(trees[3] and trees[3].talents or {})) or "none"))
 end

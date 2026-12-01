@@ -1400,6 +1400,31 @@ step("v16: talents from the modern system", function()
   local c1
   for _, c in ipairs(T.trees[1].cells) do if c:IsShown() and c.tal.name == "Malice" then c1 = c end end
   if c1 then c1:GetScript("OnEnter")(c1) end
+  -- the way Forever does it: each classic tree a sub-tree (at its own height), plus a few nodes of no tree
+  for _, n in ipairs(nodes) do
+    local t = math.floor(n.ID / 100)
+    n.subTreeID = 500 + t
+    n.posY = n.posY + t * 37
+  end
+  for k = 1, 3 do
+    local id = 900 + k
+    nodes[#nodes + 1] = { ID = id, posX = 1500 + k * 60, posY = 50, maxRanks = 1, currentRank = 0, entryIDs = { id }, isVisible = false }
+    defs[id] = { name = "Class node " .. k, spellID = 9900 + k }
+    byID[id] = nodes[#nodes]
+    order[#order + 1] = id
+  end
+  C_Traits.GetSubTreeInfo = function(_, id) return { name = ({ [501] = "Assassination", [502] = "Combat", [503] = "Subtlety" })[id] } end
+  local t2 = T.Trees()
+  if not (t2 and #t2[1].talents == 17 and #t2[2].talents == 19 and #t2[3].talents == 18) then mock.err("talents", "sub-trees weren't read as the three trees") end
+  if t2 and t2[2].name ~= "Combat" then mock.err("talents", "a sub-tree's name wasn't used") end
+  local _, fits2 = T.Points("00530320250001-320013220201232115-", t2, { "Malice 5/5" })
+  if not fits2 then mock.err("talents", "the build doesn't fit the sub-trees") end
+  local malice2
+  for _, tal in ipairs(t2[1].talents) do if tal.name == "Malice" then malice2 = tal end end
+  if not (malice2 and malice2.tier == 1 and malice2.column == 3) then mock.err("talents", "a sub-tree's rows start from its own top") end
+  local printed = #mock.prints
+  SlashCmdList["GHCLABS"]("talents")
+  if #mock.prints == printed then mock.err("talents", "/ghc talents said nothing") end
   C_ClassTalents, C_Traits = nil, nil
 end)
 check("talents modern", GHCLabsFrame)

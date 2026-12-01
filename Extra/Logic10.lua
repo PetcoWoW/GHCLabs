@@ -536,5 +536,6 @@ SlashCmdList["GHCLABS"] = function(msg)
         return
     end
     if m == "test off" or m == "test end" then Test.Stop() return end
+    if m == "talents" then if FT.Pages.talents and FT.Pages.talents.Report then FT.Pages.talents.Report() end return end
     return slash(msg)
 end
