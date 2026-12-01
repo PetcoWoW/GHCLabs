@@ -52,6 +52,9 @@ function Comm.Send(text, channel, target)
     Start()
 end
 
+-- the plain send, which test mode's seal doesn't touch (the message check uses it: it's meant to reach people)
+Comm.Raw = Comm.Send
+
 -- what a message starts with ("H" for hello) -> fn(fields, sender, channel)
 -- more than one handler for a kind runs each in turn (newer features listen to older messages too)
 function Comm.On(kind, fn)

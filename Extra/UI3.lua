@@ -1412,7 +1412,9 @@ function TL.Show()
         local fitCell = math.floor((bw - 24) / (cols + (cols - 1) * 0.3))
         if fitCell < cell then cell = math.max(20, fitCell) end
         local gapX = (bw - 24 - cols * cell) / math.max(1, cols - 1)
-        -- the tree's art, stretched over the panel in the game's proportions (256+64 across, 256+128 down)
+        -- the tree's art, stretched to fill the panel. The game's files carry blank edges (the right pieces are
+        -- 64 wide with 44 painted, the bottom ones 128 tall with 75 painted), so those are cut off first: the
+        -- painted picture is 256+44 across and 256+75 down
         local art = ART[class or ""] and ART[class or ""][ti]
         for _, a in ipairs(box.art) do
             a:ClearAllPoints()
@@ -1420,7 +1422,8 @@ function TL.Show()
             a:SetShown(art ~= nil and okA ~= false)
             local left, top = a.piece:find("Left") ~= nil, a.piece:find("Top") ~= nil
             local iw, ih = bw - 6, bh - 6
-            a:SetSize(left and iw * 0.8 or iw * 0.2, top and ih * 2 / 3 or ih / 3)
+            a:SetSize(left and iw * 256 / 300 or iw * 44 / 300, top and ih * 256 / 331 or ih * 75 / 331)
+            a:SetTexCoord(0, left and 1 or 44 / 64, 0, top and 1 or 75 / 128)
             a:SetPoint(top and (left and "TOPLEFT" or "TOPRIGHT") or (left and "BOTTOMLEFT" or "BOTTOMRIGHT"), box, top and (left and "TOPLEFT" or "TOPRIGHT") or (left and "BOTTOMLEFT" or "BOTTOMRIGHT"), left and 3 or -3, top and -3 or 3)
         end
         box.shade:SetShown(art ~= nil)

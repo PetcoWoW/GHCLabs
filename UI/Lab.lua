@@ -46,6 +46,10 @@ local current, lastPage
 ---------------------------------------------------------------------------
 -- an officer with their tools on (the guild rank decides; nobody else can switch it on)
 function Lab.Officer() return FT.Officers.IsMe() and FT.state.tools ~= false end
+-- who can open the Officer tab: officers with their tools on, and (while the officerForAll switch is on) everyone
+-- else to look. Every button that changes something still asks Lab.Officer(), so raiders only look.
+function Lab.SeeOfficer() return Lab.Officer() or (FT.Feature("officerForAll") and not FT.Officers.IsMe()) end
+function Lab.ViewOnly() return Lab.SeeOfficer() and not Lab.Officer() end
 
 ---------------------------------------------------------------------------
 -- Stars: a big star (the game's raid-marker star; silver = the same star greyed), a glow on the item's icon, and
@@ -448,13 +452,14 @@ function FT.SelectPage(key)
     key = MOVED[key] or key
     if key and INSIDE[key] then return FT.Show(key) end
     -- the Officer tab is for officers with their tools on
-    if (key == "officer" or OFFICER_ONLY[key]) and not Lab.Officer() then key = "me" end
+    if (key == "officer" or OFFICER_ONLY[key]) and not Lab.SeeOfficer() then key = "me" end
     if not FT.Pages[key] then key = "me" end
     current = key
     local lit = PARENT[key] or key
     if lit ~= "settings" then lastPage = key end
     nav:SetValue(lit ~= "settings" and lit or nil)
     gear:SetActive(lit == "settings")
+    if Lab.Status then Lab.Status() end
     local p = Page(key)
     for k, pg in pairs(pages) do pg:SetShown(k == key) end
     local mod = FT.Pages[key]
@@ -485,9 +490,9 @@ local function ShowTools()
     if toolsCheck then toolsCheck:SetShown(FT.Officers.IsMe()) end
     -- the Officer tab: officers with their tools on (it's the last tab, so nothing moves)
     for _, b in ipairs(nav and nav.tabs or {}) do
-        if b.key == "officer" then b:SetShown(Lab.Officer()) end
+        if b.key == "officer" then b:SetShown(Lab.SeeOfficer()) end
     end
-    if (current == "officer" or OFFICER_ONLY[current or ""]) and not Lab.Officer() then FT.SelectPage("me") end
+    if (current == "officer" or OFFICER_ONLY[current or ""]) and not Lab.SeeOfficer() then FT.SelectPage("me") end
 end
 Lab.ShowTools = ShowTools
 
@@ -561,15 +566,21 @@ local function Build()
     sl:SetPoint("TOPRIGHT")
     local left = UI.Text(status, 11, "dim")
     left:SetPoint("LEFT", 12, 0)
+    Lab.statusLeft = left
     left:SetText(L["Get Some Help's loot addon. Screens marked SAMPLE use made-up raiders."])
     local function Status()
         if FT.Test and FT.Test.on then
             left:SetText(FT.C("orange", L["TEST MODE"]) .. "  ·  " .. L["Made-up raiders; nothing reaches anyone. End it on the Test panel."])
             return
         end
+        if Lab.ViewOnly() and (current == "officer" or OFFICER_ONLY[current or ""]) then
+            left:SetText(FT.C("gold", L["VIEW ONLY"]) .. "  ·  " .. L["Open to everyone for now; only officers can change things here."])
+            return
+        end
         left:SetText(D.live and L["Get Some Help's loot addon. Loot, Rules: how it works."]
             or L["Get Some Help's loot addon. Screens marked SAMPLE use made-up raiders."])
     end
+    Lab.Status = Status
     FT.On("FT_VIEW_CHANGED", Status)
     FT.On("FT_TEST_CHANGED", Status)
     local right = UI.Text(status, 11, "dim", "RIGHT")
@@ -590,7 +601,7 @@ function FT.Show(key)
     ShowTools()
     key = key and MOVED[key] or key
     local host = key and INSIDE[key]
-    if (host == "officer" or OFFICER_ONLY[key or ""]) and not Lab.Officer() then FT.SelectPage("me") return end
+    if (host == "officer" or OFFICER_ONLY[key or ""]) and not Lab.SeeOfficer() then FT.SelectPage("me") return end
     if host then
         FT.SelectPage(host)
         local mod = FT.Pages[host]

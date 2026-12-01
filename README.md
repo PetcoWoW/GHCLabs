@@ -23,14 +23,14 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   past the cap.
 - **Me:** your spec at the top (pick it, then **Lock in**; locked, it stays until an officer unlocks it), your
   points (what you bring to every purple, out of 55: waiting, attendance, prep and parses, each with a bar and
-  what it's made of, and what changed since last raid), what to bring (every item with what you have, and your
-  hit against the cap), your last calls, the next raid and your group, your talents against MythicSim's build
+  what it's made of, and what changed since last raid), what to bring (every consumable with what you have), your last calls, the next raid and your group, your talents against MythicSim's build
   (split, key talents, what the spec wants), and the last raid. **BiS** (wowtbc.gg's lists with MythicSim's pick
   marked) and **Talents** sit beside it: every spec of your class with a sim build, drawn as the game's own talent
-  trees (read from Forever's talent system: your class's icons where they sit, the build's points on them, the
-  empty ones dim; hover any for the game's own tooltip), its key talents and what it wants from loot. The build's
-  string is read row by row; if the game orders talents another way, the order where the build's key talents land
-  at their ranks wins.
+  trees (read from Forever's talent system and matched by name to MythicSim's tree lists: each tree's art behind,
+  every talent in a slot with a gold rim when maxed, green when started, greyed when not taken, and a rank badge;
+  hover any for the game's own tooltip), its key talents, what it wants from loot, and your hit against the cap.
+  Specs MythicSim sims as one build (Survival and Survival Melee) share a tab. `/ghc talents` prints what the game
+  handed over.
 - **Loot:** **My loot** (the raider's own corner: every call you were in, with your score and the winner's and
   your six parts against theirs; the purples our raids drop that you could use, with your score on each; what you
   bring to every purple), **Past nights** (every drop and the loot log), **How it works** (three steps, the six
@@ -73,7 +73,11 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   raid mats, two made officers; and buttons that play a purple, a close call, a roll-off, three drops at once, a
   blue, an all-pass disenchant, a ready check, a boss kill, two 10-man groups, a pug raid with soft reserves, a fix
   line, raid mats, or a whole raid night; **Show me every screen** walks through every page by itself. Nothing
-  reaches the guild or the raid; End test puts your real data back.
+  reaches the guild or the raid; End test puts your real data back. One button there does reach people: **Message
+  check** (also `/ghc comms`): type a line and every GHCLabs copy in the guild shows it in chat and answers "got
+  it"; **Who has GHCLabs?** gets every copy to answer with its version.
+- **Officer tab open to everyone, for now** (the `officerForAll` switch): raiders can look at it, marked VIEW ONLY;
+  only officers' buttons do anything, and other copies only take officers' changes anyway.
 - **The raid's memory:** after every boss kill each copy reads its own DPS/HPS from the game's meter (guild
   parses); at every boss pull each copy notes whether you came prepared.
 - **Looks:** Cozy (the default: warm browns and gold), Classic, Dark.

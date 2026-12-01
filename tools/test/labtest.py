@@ -904,11 +904,13 @@ end
 step("team: stats", function() FT.Advisor.Rank(19019) end)
 step("team: officer tab hidden for raiders", function() role("raider") end)
 for _, b in ipairs(GHCLabsFrame and {} or {}) do end
-step("team: officer page as a raider", function() FT.Show("calls") end)
+-- (the Officer tab's open-to-all switch off: this checks the gate itself)
+step("team: officer page as a raider", function() FT.FEATURES.officerForAll = false; FT.Show("calls") end)
 do
   local f, shown = FT.Pages.oroster.view, true
   while f do if not f:IsShown() then shown = false end f = f:GetParent() end
   if shown then mock.err("officer tab", "a raider reached Calls") end
+  FT.FEATURES.officerForAll = true
 end
 step("team: settings", function() role("officer"); FT.Show("settings") end)
 check("team settings", GHCLabsFrame)
@@ -1182,11 +1184,12 @@ step("v12: a raider's officer list is ignored", function()
   FT.Officers.Set("Shivv", false)
   if FT.Officers.Is("Shivv") then mock.err("officers", "Remove officer didn't take") end
 end)
-step("v12: people as a raider", function() role("raider"); FT.Show("people") end)
+step("v12: people as a raider", function() role("raider"); FT.FEATURES.officerForAll = false; FT.Show("people") end)
 do
   local f, shown = FT.Pages.people.list, true
   while f do if not f:IsShown() then shown = false end f = f:GetParent() end
   if shown then mock.err("officers", "a raider reached People") end
+  FT.FEATURES.officerForAll = true
 end
 -- Me: your spot, what changed, the next raid, what to bring
 step("v12: me", function()
@@ -2097,6 +2100,61 @@ step("ms test", function()
   Check("pick a BiS spec", 25, function() FT.Show("bis"); local cb = FT.Pages.bis.classBtns[1]; cb:GetScript("OnClick")(cb) end)
   if mock.layout and mock.layout.Live then mock.layout.Live(false) end
 end)
+step("officer tab open to everyone, view only", function()
+  role("raider")
+  if not FT.Lab.SeeOfficer() then mock.err("officer", "a raider can't see the Officer tab") end
+  FT.Show("oroster")
+  local p = FT.Pages.oroster
+  local function Up(f) while f do if not f:IsShown() then return false end f = f:GetParent() end return true end
+  if not (p.view and Up(p.view)) then mock.err("officer", "a raider can't open the roster planner while it's open to all") end
+  if FT.Lab and FT.Lab.Officer and FT.Lab.Officer() then mock.err("officer", "a raider got the officer's buttons") end
+  if not (FT.Lab.statusLeft:GetText() or ""):find("VIEW ONLY") then mock.err("officer", "no VIEW ONLY note for a raider on the Officer tab") end
+  FT.FEATURES.officerForAll = false
+  FT.Show("oroster")
+  if p.view and Up(p.view) then mock.err("officer", "switch off: a raider still sees the roster planner") end
+  FT.FEATURES.officerForAll = true
+  role("officer")
+end)
+check("officer view only", GHCLabsFrame)
+step("message check", function()
+  local MC = FT.MessageCheck
+  local before = #mock.sent
+  MC.Show()
+  MC.Send("can you see this?")
+  mock.run(1)
+  local ct
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^CT\t") and mock.sent[i].channel == "GUILD" then ct = mock.sent[i] end end
+  if not (ct and ct.text:find("can you see this%?")) then mock.err("msgcheck", "the line didn't go to the guild (test mode on: " .. tostring(FT.Test and FT.Test.on) .. ")") return end
+  local id = ct.text:match("^CT\t([^\t]+)")
+  -- someone's copy gets a line: it shows in chat and answers by whisper
+  before = #mock.sent
+  local printed = #mock.prints
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "CT\tSarge123\thello from Sarge", "GUILD", "Sarge-Doomhowl")
+  mock.run(1)
+  if not (mock.prints[#mock.prints] or ""):find("hello from Sarge") then mock.err("msgcheck", "a line from Sarge didn't show in chat") end
+  local ack
+  for i = before + 1, #mock.sent do if mock.sent[i].text == "CA\tSarge123" and mock.sent[i].channel == "WHISPER" and mock.sent[i].target == "Sarge-Doomhowl" then ack = true end end
+  if not ack then mock.err("msgcheck", "no 'got it' back to Sarge") end
+  -- answers to my line and to "who has it?"
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "CA\t" .. id, "WHISPER", "Jelly-Doomhowl")
+  MC.Ping()
+  mock.run(1)
+  local cp
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^CP\t") then cp = mock.sent[i].text:match("^CP\t(.+)$") end end
+  if not cp then mock.err("msgcheck", "who-has-it didn't go out") return end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "CQ\t" .. cp .. "\t1.4.1", "WHISPER", "Vexx-Doomhowl")
+  before = #mock.sent
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "CP\tVexx1", "GUILD", "Vexx-Doomhowl")
+  mock.run(1)
+  local pong
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^CQ\tVexx1\t") and mock.sent[i].target == "Vexx-Doomhowl" then pong = true end end
+  if not pong then mock.err("msgcheck", "didn't answer Vexx's who-has-it") end
+  local all = ""
+  for _, fs in ipairs(MC.Frame().lines) do all = all .. (fs:GetText() or "") .. "\n" end
+  if not (all:find("Got it") and all:find("Jelly") and all:find("Has it") and all:find("Vexx") and all:find("not your version")) then mock.err("msgcheck", "the window doesn't list the answers:\n" .. all) end
+end)
+check("message check", GHCLabsFrame)
+step("message check closes", function() FT.MessageCheck.Frame():Hide() end)
 step("reset", function() SlashCmdList["GHCLABS"]("reset") end)
 step("toggle", function() SlashCmdList["GHCLABS"]("") end)
 step("logout", function() mock.fire("PLAYER_LOGOUT") end)

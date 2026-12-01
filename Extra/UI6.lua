@@ -870,6 +870,8 @@ local function BuildPanel()
     panel.tag:SetText(L["Only you see this"])
     panel.view = UI.Segmented(panel, { { "officer", L["See as officer"] }, { "raider", L["See as raider"] } }, function(v) Test.SetView(v) end, 28)
     panel.night = UI.Button(panel, L["Play a full raid night"], 298, 34, "primary", function() Test.Night() end)
+    -- the one thing here that does reach people: a line to every copy in the guild, to check messages get through
+    panel.msg = UI.Button(panel, L["Message check (reaches the guild)"], 298, 30, "default", function() FT.MessageCheck.Show() end)
     panel.tour = UI.Button(panel, L["Show me every screen"], 298, 30, "default", function() Test.Tour() end)
     panel.btns = {}
     for i, s in ipairs(SCENES) do
@@ -895,6 +897,9 @@ function TP.Draw()
     y = y + 34 + 8
     panel.tour:ClearAllPoints()
     panel.tour:SetPoint("TOPLEFT", 16, -y)
+    y = y + 30 + 8
+    panel.msg:ClearAllPoints()
+    panel.msg:SetPoint("TOPLEFT", 16, -y)
     y = y + 30 + 10
     for i, b in ipairs(panel.btns) do
         b:ClearAllPoints()
@@ -922,6 +927,159 @@ function TP.Show()
 end
 function TP.Frame() return panel end
 FT.On("FT_TEST_CHANGED", function() if panel and panel:IsShown() then TP.Draw() end end)
+
+---------------------------------------------------------------------------
+-- The message check: type a line, every GHCLabs copy in the guild gets it (a chat line on their screen) and
+-- answers, so you see whose copy heard it. "Who has GHCLabs?" asks every copy to answer with its version.
+-- Hidden addon messages, like everything else; it works in test mode too (it's meant to reach people).
+---------------------------------------------------------------------------
+local MC = {}
+FT.MessageCheck = MC
+local mcFrame
+local log = {}         -- newest first: { t = time, text = line }
+local sentAt = {}      -- id -> GetTime() when it went out
+local heard = {}       -- id -> { names in order }
+local function Short(n) n = tostring(n or ""); return (n:gsub("%-.*$", "")) end
+local function Me() return UnitName("player") end
+local function Clean(text) return (tostring(text or ""):gsub("[\t|]", " "):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 180)) end
+local function Where()
+    if IsInGuild and IsInGuild() then return "GUILD" end
+    if IsInRaid and IsInRaid() then return "RAID" end
+    if IsInGroup and IsInGroup() then return "PARTY" end
+end
+local function Log(text)
+    table.insert(log, 1, { t = time(), text = text })
+    while #log > 12 do table.remove(log) end
+    if mcFrame and mcFrame:IsShown() then MC.Draw() end
+end
+local function NewID() return string.format("%s%d", Me() or "?", math.floor((GetTime() or 0) * 1000) % 1000000) end
+
+function MC.Send(text)
+    text = Clean(text)
+    local ch = Where()
+    if text == "" then return end
+    if not ch then Log(FT.C("orange", L["Not in a guild or group: nobody to send to."])) return end
+    local id = NewID()
+    sentAt[id], heard[id] = GetTime(), {}
+    FT.Comm.Raw(table.concat({ "CT", id, text }, "\t"), ch)
+    local held = FT.Comm.Held()
+    Log(FT.C("gold", L["You"]) .. ": " .. text .. "  " .. FT.C("dim", held and L["(waits for combat to end)"] or string.format(L["(sent to %s)"], ch:lower())))
+end
+
+function MC.Ping()
+    local ch = Where()
+    if not ch then Log(FT.C("orange", L["Not in a guild or group: nobody to ask."])) return end
+    local id = NewID()
+    sentAt[id], heard[id] = GetTime(), {}
+    FT.Comm.Raw("CP\t" .. id, ch)
+    Log(FT.C("gold", L["You"]) .. ": " .. FT.C("muted", L["who has GHCLabs? (answers come in below)"]))
+end
+
+-- someone's line: show it, and tell them it got here
+FT.Comm.On("CT", function(f, sender)
+    local who = Short(sender)
+    if who == Me() then
+        local id = f[2]
+        if id and heard[id] and not heard[id].echo then heard[id].echo = true; Log(FT.C("dim", L["Your line went out: the game handed it back."])) end
+        return
+    end
+    local text = Clean(f[3])
+    if text == "" then return end
+    FT.Print(FT.C("orange", L["Message check"]) .. "  " .. FT.Name(who) .. ": " .. text)
+    Log(FT.Name(who) .. ": " .. text)
+    FT.Comm.Raw("CA\t" .. tostring(f[2] or ""), "WHISPER", sender)
+end)
+-- "got it"
+FT.Comm.On("CA", function(f, sender)
+    local id, who = f[2], Short(sender)
+    if not (id and heard[id]) or who == Me() then return end
+    table.insert(heard[id], who)
+    Log(FT.C("up", L["Got it"]) .. ": " .. FT.Name(who) .. FT.C("dim", string.format("  %.1fs", GetTime() - (sentAt[id] or GetTime()))))
+end)
+-- "who has GHCLabs?": every copy answers with its version
+FT.Comm.On("CP", function(f, sender)
+    if Short(sender) == Me() then return end
+    FT.Comm.Raw("CQ\t" .. tostring(f[2] or "") .. "\t" .. tostring(FT.VERSION), "WHISPER", sender)
+end)
+FT.Comm.On("CQ", function(f, sender)
+    local id, who = f[2], Short(sender)
+    if not (id and heard[id]) then return end
+    table.insert(heard[id], who)
+    local v = tostring(f[3] or "?")
+    local same = v == tostring(FT.VERSION)
+    Log(FT.C("up", L["Has it"]) .. ": " .. FT.Name(who) .. "  " .. FT.C(same and "dim" or "gold", same and v or (v .. "  " .. L["(not your version)"]))
+        .. FT.C("dim", string.format("  %.1fs", GetTime() - (sentAt[id] or GetTime()))))
+end)
+
+local function BuildMC()
+    mcFrame = CreateFrame("Frame", "GHCLabsMessageCheck", UIParent, UI.EdgeTemplate())
+    local f = mcFrame
+    f:SetFrameStrata("HIGH")
+    f:SetToplevel(true)
+    f:SetSize(380, 300)
+    f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -390, -160)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    f:SetScale(FT.S.scale or 1)
+    UI.Skin(f, "popup", "bg1")
+    table.insert(UISpecialFrames, "GHCLabsMessageCheck")
+    f.title = UI.Title(f, 16, "text")
+    f.title:SetPoint("TOPLEFT", 16, -14)
+    f.title:SetText(L["Message check"])
+    f.x = UI.CloseButton(f, function() f:Hide() end, 24)
+    f.x:SetPoint("TOPRIGHT", -4, -4)
+    f.lead = UI.Text(f, 12, "muted")
+    f.box = UI.Input(f, 260, 26, L["Type a line for the guild's copies"], nil, function(text) MC.Send(text); f.box:SetValue("") end)
+    f.send = UI.Button(f, L["Send"], 74, 26, "primary", function() MC.Send(f.box:GetText()); f.box:SetValue("") end)
+    f.ping = UI.Button(f, L["Who has GHCLabs?"], 348, 28, "default", function() MC.Ping() end)
+    f.lines = {}
+    for i = 1, 12 do f.lines[i] = UI.Text(f, 12, "text") end
+    f.empty = UI.Text(f, 12, "dim")
+end
+
+function MC.Draw()
+    local f = mcFrame
+    if not f then return end
+    local W = 348
+    local y = 14 + UI.Size(16) + 10
+    f.lead:ClearAllPoints()
+    f.lead:SetPoint("TOPLEFT", 16, -y)
+    y = y + UI.Wrap(f.lead, L["Sends a hidden line to every GHCLabs copy in the guild. It shows in their chat, and each copy answers, so you see whose copy heard it."], W) + 10
+    f.box:ClearAllPoints()
+    f.box:SetPoint("TOPLEFT", 16, -y)
+    f.box:SetWidth(W - 74 - 8)
+    f.send:ClearAllPoints()
+    f.send:SetPoint("LEFT", f.box, "RIGHT", 8, 0)
+    y = y + UI.ControlH(26) + 8
+    f.ping:ClearAllPoints()
+    f.ping:SetPoint("TOPLEFT", 16, -y)
+    y = y + UI.ControlH(28) + 12
+    local lh = UI.Size(12) + 6
+    f.empty:ClearAllPoints()
+    f.empty:SetPoint("TOPLEFT", 16, -y)
+    f.empty:SetText(#log == 0 and L["Nothing yet. Send a line, or ask who has GHCLabs."] or "")
+    for i, fs in ipairs(f.lines) do
+        local e = log[i]
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", 16, -(y + (i - 1) * lh))
+        fs:SetWidth(W)
+        if e then UI.FitBits(fs, FT.C("dim", date("%H:%M", e.t)) .. "  " .. e.text) else fs:SetText("") end
+    end
+    y = y + math.max(1, #log) * lh + 12
+    f:SetHeight(y)
+end
+
+function MC.Show()
+    if not mcFrame then BuildMC() end
+    MC.Draw()
+    mcFrame:Show()
+    mcFrame:Raise()
+end
+function MC.Frame() return mcFrame end
 
 ---------------------------------------------------------------------------
 -- Officer: People. Who the officers are (the guild's leaders always; anyone a leader makes one), and everyone

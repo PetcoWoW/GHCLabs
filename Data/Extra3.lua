@@ -20,6 +20,7 @@ FT.FEATURES = {
     raidRoles = true,    -- enchanter, skinner, gatherer, crafter on the roster
     mats = true,         -- raid mats tracked, and who they go to
     bank = true,         -- the guild bank on the Officer tab
+    officerForAll = true, -- for now: everyone can look at the Officer tab (view only; only officers can change things)
     -- the advisor's numbers
     closeCall = 3,       -- score points: two scores this close roll off
     inLine = 3,          -- only the top this many in line are in play
