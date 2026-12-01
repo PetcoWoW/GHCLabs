@@ -1027,13 +1027,11 @@ local function TraitTrees()
     end
     -- rows and columns in each tree: positions that sit close together are one row (or column); the step
     -- between neighbouring rows sets the spacing, so an empty row still leaves its gap
-    local function Grid(list, key, out)
+    local function Grid(list, key, out, tol)
         local vals = {}
         for _, n in ipairs(list) do vals[#vals + 1] = n[key] end
         table.sort(vals)
         if #vals == 0 then return end
-        local spread = vals[#vals] - vals[1]
-        local tol = math.max(0.5, spread / 40)
         local groups, cur = {}, { vals[1] }
         for k = 2, #vals do
             if vals[k] - vals[k - 1] <= tol then cur[#cur + 1] = vals[k]
@@ -1065,15 +1063,47 @@ local function TraitTrees()
     local trees = {}
     for t = 1, 3 do
         local list = byTree[t] or {}
-        Grid(list, "y", "tier")
-        Grid(list, "x", "column")
+        -- how far apart neighbouring talents usually sit (the middle of each one's nearest neighbour), which
+        -- sets what counts as the same row; a talent far from all the rest (something the game parks off the
+        -- tree) is set aside so it can't stretch the grid
+        local near = {}
+        for _, n in ipairs(list) do
+            local bd
+            for _, o in ipairs(list) do
+                if o ~= n then local d = math.sqrt((o.x - n.x) ^ 2 + (o.y - n.y) ^ 2); if not bd or d < bd then bd = d end end
+            end
+            n.near = bd or 0
+            if bd and bd > 0 then near[#near + 1] = bd end
+        end
+        table.sort(near)
+        local typical = near[math.floor((#near + 1) / 2)] or 1
+        local kept, seen, aside = {}, {}, {}
+        for _, n in ipairs(list) do
+            if n.near > typical * 3 then n.aside = true; aside[#aside + 1] = n else kept[#kept + 1] = n; if n.lpos then seen[n.lpos] = true end end
+        end
+        -- a set-aside talent that repeats a name already on the tree is a copy: dropped; any other stays in your
+        -- points, just not drawn
+        local list2 = {}
+        for _, n in ipairs(kept) do list2[#list2 + 1] = n end
+        for _, n in ipairs(aside) do
+            if n.lpos and seen[n.lpos] then trees.dropped = (trees.dropped or 0) + 1 else list2[#list2 + 1] = n end
+            trees.aside = trees.aside or {}
+            table.insert(trees.aside, string.format("%s@%d,%d", n.name, n.x, n.y))
+        end
+        list = list2
+        local tol = math.max(0.5, typical * 0.3)
+        Grid(kept, "y", "tier", tol)
+        Grid(kept, "x", "column", tol)
+        for _, n in ipairs(aside) do n.tier, n.column = 1, 1 end
         -- reading order: row by row, left to right, as the game lists them
         table.sort(list, function(a, b)
             if a.tier ~= b.tier then return a.tier < b.tier end
             if a.column ~= b.column then return a.column < b.column end
             return a.order < b.order
         end)
-        trees[t] = { name = subNames[t] or names[t] or "", talents = list }
+        local shown = {}
+        for _, n in ipairs(list) do if not n.aside then shown[#shown + 1] = n end end
+        trees[t] = { name = subNames[t] or names[t] or "", talents = list, shown = shown }
     end
     trees.named = layout and named or nil
     trees.traits = true
@@ -1316,7 +1346,7 @@ function TL.Show()
         if fitCell < cell then cell = math.max(20, fitCell) end
         local gapX = (bw - 24 - cols * cell) / math.max(1, cols - 1)
         for i, c in ipairs(box.cells) do
-            local tal = tree and tree.talents[i]
+            local tal = tree and (tree.shown or tree.talents)[i]
             if tal and t.string then
                 c:Show()
                 c:SetSize(cell, cell)
@@ -1370,6 +1400,7 @@ function TL.Report()
     local trees = TL.Trees()
     local rows = 0
     for t = 1, 3 do for _, tal in ipairs(trees and trees[t] and trees[t].talents or {}) do rows = math.max(rows, tal.tier or 0) end end
+    if trees and trees.aside then FT.Print("talents set aside (far from the rest): " .. table.concat(trees.aside, "  ")) end
     FT.Print(string.format("talents: config %s, %d trees, %d nodes (%d no entry, %d hidden), sub-trees %s; named %s; read %s, %d rows",
         tostring(configID), #(okc and cfg and cfg.treeIDs or {}), total, noEntry, hidden, table.concat(bits, " "),
         tostring(trees and trees.named or "no"),

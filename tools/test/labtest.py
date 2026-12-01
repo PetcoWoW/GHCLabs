@@ -1452,6 +1452,13 @@ step("v17: talents the way Forever hands them over (hunter)", function()
     nodes[#nodes + 1], byID[id] = n, n
     defs[id] = { name = "Forever Extra " .. k, spellID = 8990 + k }
   end
+  -- what Forever does too: a copy of a Marksmanship talent and a stray talent parked far off the trees
+  local far = { { 981, "Trueshot Aura", 300, 4000 }, { 982, "Forever Stray", 9000, 330 } }
+  for _, f in ipairs(far) do
+    local n = { ID = f[1], posX = f[3], posY = f[4], maxRanks = 1, currentRank = 0, entryIDs = { f[1] }, isVisible = true }
+    nodes[#nodes + 1], byID[f[1]] = n, n
+    defs[f[1]] = { name = f[2], spellID = 8000 + f[1] }
+  end
   for i = #nodes, 1, -1 do order[#order + 1] = nodes[i].ID end
   C_ClassTalents = { GetActiveConfigID = function() return 1 end }
   C_Traits = {
@@ -1463,7 +1470,7 @@ step("v17: talents the way Forever hands them over (hunter)", function()
   }
   local T = FT.Pages.talents
   local trees = T.Trees()
-  if not (trees and trees.named == 50 and #trees[1].talents == 16 and #trees[2].talents == 16 and #trees[3].talents == 20) then
+  if not (trees and trees.named == 51 and trees.dropped == 1 and #trees[1].talents == 16 and #trees[2].talents == 16 and #trees[3].talents == 21 and #trees[3].shown == 20) then
     mock.err("talents", "hunter trees not read by name: " .. (trees and (tostring(trees.named) .. " " .. #trees[1].talents .. "/" .. #trees[2].talents .. "/" .. #trees[3].talents) or "none"))
     UnitClass, C_ClassTalents, C_Traits = realClass, nil, nil
     return
@@ -1497,7 +1504,7 @@ step("v17: talents the way Forever hands them over (hunter)", function()
   if (T.note:GetText() or ""):find("doesn't fit") then mock.err("talents", "MM's build says it doesn't fit") end
   local printed = #mock.prints
   SlashCmdList["GHCLABS"]("talents")
-  if not (mock.prints[#mock.prints] or ""):find("named 50") then mock.err("talents", "/ghc talents doesn't say how many it named") end
+  if not (mock.prints[#mock.prints] or ""):find("named 51") or not (mock.prints[#mock.prints - 1] or ""):find("Forever Stray") then mock.err("talents", "/ghc talents doesn't say how many it named") end
   UnitClass, C_ClassTalents, C_Traits = realClass, nil, nil
 end)
 check("talents hunter", GHCLabsFrame)
