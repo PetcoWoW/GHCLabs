@@ -448,7 +448,9 @@ function UI.Confirm(opts)
     elseif d.input then
         d.input:Hide()
     end
-    d:SetHeight(54 + math.ceil(d.text:GetStringHeight()) + extra + 20 + 26 + 16)
+    -- its height as wrapped (a few lines of question can't run under the buttons)
+    local th = UI.Wrap(d.text, opts.text or "", 420 - 36)
+    d:SetHeight(54 + math.ceil(math.max(th, d.text:GetStringHeight() or 0)) + extra + 20 + 26 + 16)
     d:ClearAllPoints()
     d:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
     d:Show()

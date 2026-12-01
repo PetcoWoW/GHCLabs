@@ -323,11 +323,25 @@ function R.Pool()
     return out
 end
 
+-- (v1.8) someone the addon doesn't know (no GHCLabs, a Raid-Helper sign-up): their class and spec from the sign-up
+-- (R.hints while the roster's being built), else the spec the comp gave them
+local function Hint(name)
+    local h = R.hints and R.hints[name]
+    if h then return h.class, h.slug end
+    local r = FT.db and FT.db.shared and FT.db.shared.rosters
+    for _, ros in pairs(r or {}) do
+        local sp = ros.specs and ros.specs[name]
+        if sp then return Team.SpecClass(sp), sp end
+    end
+end
+R.Hint = Hint
 local function RoleOf(name)
     for _, role in ipairs(Team.ROLES) do
         for _, n in ipairs(D.lists[role] or {}) do if n == name then return role end end
     end
-    return D.players[name] and D.players[name].role
+    if D.players[name] then return D.players[name].role end
+    local _, slug = Hint(name)
+    return slug and Team.SpecRole(slug) or nil
 end
 R.RoleOf = RoleOf
 
@@ -335,6 +349,7 @@ R.RoleOf = RoleOf
 local function Brings(name)
     local p = D.players[name] or {}
     local c, slug = p.class, p.slug or ""
+    if not c then local hc, hs = Hint(name); c, slug = hc, hs or "" end
     local out = {}
     if c == "PALADIN" then out[#out + 1] = "kings" end
     if c == "PRIEST" then out[#out + 1] = "fort" end
@@ -369,13 +384,14 @@ local function Clash(a, b)
     return 0
 end
 
-function R.Suggest(key)
+-- pool: who to place (Raid-Helper's sign-ups); the guild's raiders when not given
+function R.Suggest(key, pool)
     key = key or R.Key()
     local size, n = R.Size(key), R.Groups(key)
     local cap = n == 2 and 10 or size
     local needT = size <= 10 and 2 or (size <= 20 and 3 or 5)
     local needH = size <= 10 and 3 or (size <= 20 and 5 or 10)
-    local pool = R.Pool()
+    if pool then local copy = {} for i, n in ipairs(pool) do copy[i] = n end pool = copy else pool = R.Pool() end
     local score = {}
     for _, name in ipairs(pool) do score[name] = FT.Memory.Standing(name).score end
     table.sort(pool, function(a, b) if score[a] ~= score[b] then return score[a] > score[b] end return a < b end)
@@ -726,7 +742,8 @@ local function ClassOf(name)
     local p = D.players[name]
     if p and p.class then return p.class end
     local r = FT.db and FT.db.roster and FT.db.roster[name]
-    return r and r.class
+    if r and r.class then return r.class end
+    return (Hint(name))
 end
 R.ClassOf = ClassOf
 local function Gives(e, class, slug)

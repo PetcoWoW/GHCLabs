@@ -177,6 +177,9 @@ function RV.Build(p, top, editable)
         end)
         f.save:FitText(26)
         f.save:SetPoint("RIGHT", f.share, "LEFT", -6, 0)
+        -- (v1.8) Raid-Helper's sign-ups into this raid's roster
+        f.rh = UI.Button(f, L["Raid-Helper"], nil, 24, "default", function() FT.RHWin.Show(R.Key()) end)
+        f.rh:FitText(26)
         f.presets = UI.Dropdown(f, 150, {}, function(v)
             local what, name = v:match("^(%a+):(.*)$")
             if what == "apply" then
@@ -188,6 +191,7 @@ function RV.Build(p, top, editable)
             RV.Show(f)
         end)
         f.presets:SetPoint("RIGHT", f.save, "LEFT", -6, 0)
+        f.rh:SetPoint("RIGHT", f.presets, "LEFT", -6, 0)
         f.nameBox = UI.Input(f, 150, 24, L["Preset name"], nil, function() f.save.onClick(f.save) end)
         f.nameBox:SetPoint("RIGHT", f.save, "LEFT", -6, 0)
         f.nameBox:SetFrameLevel((f.presets:GetFrameLevel() or 1) + 2)
@@ -434,9 +438,16 @@ function RV.Show(f, noLayout)
     local officer = f.editable and Lab.Officer()
     -- the class list: everyone not in a group
     if f.editable then
+        -- (v1.8) the guild's raiders, and anyone on this roster's bench (a Raid-Helper sign-up without GHCLabs)
+        local cands, inPool = R.Pool(), {}
+        for _, n in ipairs(cands) do inPool[n] = true end
+        local extra = {}
+        for n in pairs(r and r.g or {}) do if not inPool[n] then extra[#extra + 1] = n end end
+        table.sort(extra)
+        for _, n in ipairs(extra) do cands[#cands + 1] = n end
         for _, c in ipairs(f.cols) do
             local names = {}
-            for _, n in ipairs(R.Pool()) do if not at[n] and R.ClassOf(n) == c.class then names[#names + 1] = n end end
+            for _, n in ipairs(cands) do if not at[n] and R.ClassOf(n) == c.class then names[#names + 1] = n end end
             c.n = #names
             local cap = (R.Parties(key) > 4) and 4 or #c.btns
             for k, b in ipairs(c.btns) do
@@ -1100,6 +1111,10 @@ end
 
 function PE.Build(p)
     PE.title, PE.lead = Head(p, L["People"])
+    -- (v1.8) the launch reset, for the guild's leaders: once, right before the first raid
+    PE.reset = UI.Button(p, L["Launch reset"], nil, 24, "default", function() FT.LaunchReset.Ask() end)
+    PE.reset:FitText(26)
+    PE.reset:SetPoint("TOPRIGHT", -PAD, -PAD)
     PE.officers = UI.Text(p, 14, "text")
     PE.officers:SetPoint("TOPLEFT", PE.lead, "BOTTOMLEFT", 0, -12)
     PE.officers:SetPoint("RIGHT", -PAD, 0)
@@ -1189,6 +1204,7 @@ function PE.Show()
     for i, r in ipairs(dry) do bits[#bits + 1] = FT.Name(r.who) .. FT.C("muted", " " .. (i == 1 and string.format(L["%d nights"], r.wait) or tostring(r.wait))) end
     UI.FitBits(PE.dry, FT.C("accent", L["Longest without an epic:"]) .. " " .. (#bits > 0 and table.concat(bits, "  ·  ") or FT.C("dim", L["nobody yet"])))
     PE.list:SetItems(Everyone(), true)
+    PE.reset:SetShown(FT.LaunchReset.Can() and Lab.Officer() and true or false)
 end
 FT.On("FT_RANKS_CHANGED", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)
 

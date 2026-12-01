@@ -2299,6 +2299,158 @@ step("officer tab open to everyone, view only", function()
   role("officer")
 end)
 check("officer view only", GHCLabsFrame)
+-- Raid-Helper (v1.8): an event's data pasted into a raid's roster
+local rhStart = math.floor(time()) + 3 * 86400
+local RHJSON = '{"date":"09-12-2026","signUps":['
+  .. '{"className":"Tank","specName":"Protection1","roleName":"Tanks","name":"Sarge","userId":"111","position":2,"status":"primary"},'
+  .. '{"className":"Warrior","specName":"Arms","roleName":"Melee","name":"\240\157\149\189\240\157\150\142o","userId":"222","position":3,"status":"primary"},'
+  .. '{"className":"Priest","specName":"Holy","roleName":"Healers","name":"Niksy \\u22c6\\u02d9\\u27e1","userId":"333","position":4,"status":"primary"},'
+  .. '{"className":"Shaman","specName":"Enhancement","roleName":"Melee","name":"Vetting","userId":"444","position":5,"status":"primary","note":"big \\"pumper\\""},'
+  .. '{"className":"Paladin","specName":"Holy1","roleName":"Healers","name":"Jb","userId":"555","position":6,"status":"primary"},'
+  .. '{"className":"Bench","specName":"Bench","roleName":"Bench","name":"Cromagg","userId":"666","position":7,"status":"primary"},'
+  .. '{"className":"Absence","specName":"Absence","roleName":"Absence","name":"Gone","userId":"777","position":8,"status":"primary"},'
+  .. '{"className":"Hunter","specName":"Survival","roleName":"Melee","name":"petco","userId":"888","position":1,"status":"primary"}'
+  .. '],"id":"1576407736436924448","startTime":' .. rhStart .. ',"title":"SIGN UP","classes":[{"specs":[{"name":"Protection","limit":999}],"name":"Tank"}],"advancedSettings":{"x":null,"y":true,"z":-1.5e2}}'
+local RHGUILD = { { "Sarge", "PALADIN" }, { "Rio", "WARRIOR" }, { "Niksy", "PRIEST" }, { "Vettingx", "SHAMAN" }, { "Jbholy", "PALADIN" },
+  { "Cromagg", "WARRIOR" }, { "Petcohunt", "HUNTER" }, { "Jaysham", "SHAMAN" } }
+local gN, gI = GetNumGuildMembers, GetGuildRosterInfo
+local function RHGuild(on)
+  if on then
+    GetNumGuildMembers = function() return #RHGUILD end
+    GetGuildRosterInfo = function(i) local g = RHGUILD[i] if g then return g[1] .. "-Doomhowl", "Raider", 4, 60, "x", "", "", "", true, 0, g[2] end end
+  else GetNumGuildMembers, GetGuildRosterInfo = gN, gI end
+end
+step("raid-helper: names and classes", function()
+  local RH = FT.RaidHelper
+  local f = { { "\240\157\149\189\240\157\150\142o", "rio" }, { "Niksy \226\139\134\203\153\226\159\161", "niksy" }, { "praE84", "prae" }, { "Ð\195\169ath", "death" } }
+  for _, t in ipairs(f) do if RH.Fold(t[1]) ~= t[2] then mock.err("raidhelper", "fold " .. t[1] .. " gave " .. RH.Fold(t[1])) end end
+  local cs = { { "Tank", "Protection1", "Tanks", "PALADIN", "protection-paladin" }, { "Tank", "Protection", "Tanks", "WARRIOR", "protection-warrior" },
+    { "Shaman", "Restoration1", "Healers", "SHAMAN", "restoration-shaman" }, { "Paladin", "Holy1", "Healers", "PALADIN", "holy-paladin" },
+    { "Hunter", "Survival", "Melee", "HUNTER", "survival-melee-hunter" }, { "Druid", "Feral", "Melee", "DRUID", "feral-dps-druid" },
+    { "Hunter", "Beastmastery", "Ranged", "HUNTER", "beast-mastery-hunter" } }
+  for _, c in ipairs(cs) do
+    local class, slug = RH.ClassSpec(c[1], c[2], c[3])
+    if class ~= c[4] or slug ~= c[5] then mock.err("raidhelper", c[1] .. " " .. c[2] .. " read as " .. tostring(class) .. " " .. tostring(slug)) end
+  end
+  local ev, why, id = RH.Parse("https://raid-helper.xyz/event/1576407736436924448")
+  if ev or why ~= "link" or id ~= "1576407736436924448" then mock.err("raidhelper", "the event's link wasn't read: " .. tostring(why)) end
+  if select(2, RH.Parse("hello there")) ~= "notjson" then mock.err("raidhelper", "junk wasn't turned away") end
+  ev = RH.Parse("  " .. RHJSON .. "\n")
+  if not ev then mock.err("raidhelper", "the event didn't parse: " .. tostring(select(2, RH.Parse(RHJSON)))) return end
+  if #ev.signups ~= 7 then mock.err("raidhelper", "absences not left out / duplicates: " .. #ev.signups) end
+  if ev.signups[1].name ~= "petco" or ev.start ~= rhStart then mock.err("raidhelper", "order or start wrong") end
+  local bench
+  for _, s in ipairs(ev.signups) do if s.name == "Cromagg" then bench = s.status end end
+  if bench ~= "bench" then mock.err("raidhelper", "Raid-Helper's bench wasn't kept: " .. tostring(bench)) end
+  RHGuild(true)
+  FT.db.shared.dlinks = {}
+  local rows = RH.Match(ev)
+  local got = {}
+  for _, r in ipairs(rows) do got[r.s.name] = (r.pick or "-") .. "/" .. (r.how or "-") end
+  local want = { Sarge = "Sarge/name", Vetting = "Vettingx/guess", Jb = "-/-", petco = "Petcohunt/guess", Cromagg = "Cromagg/name" }
+  want["\240\157\149\189\240\157\150\142o"] = "Rio/name"
+  for k, v in pairs(want) do if got[k] ~= v then mock.err("raidhelper", "match " .. k .. ": " .. tostring(got[k]) .. ", wanted " .. v) end end
+  RHGuild(false)
+end)
+local rhKey = "hyjal"
+step("raid-helper: the window, a link first", function()
+  role("officer")
+  RHGuild(true)
+  FT.db.shared.dlinks = {}
+  FT.db.rhSaid = nil
+  FT.Show("oroster")
+  local v = FT.Pages.oroster.view
+  pick(v.raid, rhKey)
+  v.rh.onClick(v.rh)
+  local W = FT.RHWin
+  if not (W.Frame() and W.Frame():IsShown()) then mock.err("raidhelper", "the window didn't open") return end
+  W.Paste("https://raid-helper.xyz/event/1576407736436924448")
+  if not (W.Frame().link:IsShown() and W.Frame().link:GetText():find("api/v4/events/1576407736436924448", 1, true)) then mock.err("raidhelper", "no data link handed back") end
+end)
+check("raid-helper link", FT.RHWin.Frame())
+step("raid-helper: the names", function()
+  local W = FT.RHWin
+  W.Paste(RHJSON)
+  if not W.ev then mock.err("raidhelper", "the names weren't asked for the first time") return end
+  local shown = 0
+  for _, r in ipairs(W.Frame().rows) do if r:IsShown() then shown = shown + 1 end end
+  if shown ~= 7 then mock.err("raidhelper", "rows shown: " .. shown) end
+end)
+check("raid-helper names", FT.RHWin.Frame())
+step("raid-helper: build the roster", function()
+  local W = FT.RHWin
+  for _, row in ipairs(W.rows) do if row.s.name == "Jb" then row.pick, row.how = "Jbholy", "pick" end end
+  mock.chat = {}
+  local before = #mock.prints
+  W.Build()
+  if W.Frame():IsShown() then mock.err("raidhelper", "the window stayed open") end
+  local r = FT.RaidRoster.Get(rhKey)
+  local g = r and r.g or {}
+  for _, n in ipairs({ "Sarge", "Rio", "Niksy", "Vettingx", "Jbholy", "Petcohunt" }) do
+    if not (g[n] and g[n] ~= 0) then mock.err("raidhelper", n .. " isn't in a group: " .. tostring(g[n])) end
+  end
+  if g.Cromagg ~= 0 then mock.err("raidhelper", "Raid-Helper's bench isn't on the bench: " .. tostring(g.Cromagg)) end
+  if not (r.specs and r.specs.Rio == "arms-warrior" and r.specs.Sarge == "protection-paladin") then mock.err("raidhelper", "sign-up specs not kept for raiders without GHCLabs") end
+  if FT.RaidRoster.ClassOf("Sarge") ~= "PALADIN" then mock.err("raidhelper", "a raider without GHCLabs has no class in the comp") end
+  local L2 = FT.RaidHelper.Links()
+  if not (L2["555"] and L2["555"].n == "Jbholy" and L2["222"] and L2["222"].n == "Rio") then mock.err("raidhelper", "the names weren't remembered") end
+  local sched = FT.db.shared.schedule
+  FT.db.shared.schedule = nil
+  local t, raid = FT.Share.NextRaid()
+  FT.db.shared.schedule = sched
+  if t ~= rhStart or not (raid or ""):find("Hyjal") then mock.err("raidhelper", "the next raid isn't the event: " .. tostring(t) .. " " .. tostring(raid)) end
+  local said
+  for i = before + 1, #mock.prints do if mock.prints[i]:find("roster is up") or mock.prints[i]:find("roster built") then said = (said or 0) + 1 end end
+  for _, c in ipairs(mock.chat) do if c.channel == "GUILD" and c.msg:find("roster is up") then said = (said or 0) + 1 end end
+  if (said or 0) < 2 then mock.err("raidhelper", "no summary or guild line") end
+end)
+check("raid-helper roster", GHCLabsFrame)
+step("raid-helper: next week, one step", function()
+  local W = FT.RHWin
+  W.Show(rhKey)
+  mock.chat = {}
+  local before = #mock.prints
+  W.Paste(RHJSON)
+  if W.Frame():IsShown() then mock.err("raidhelper", "known names still asked for") end
+  for _, c in ipairs(mock.chat) do if c.msg:find("roster is up") then mock.err("raidhelper", "the same event said twice in guild chat") end end
+  for i = before + 1, #mock.prints do if mock.prints[i]:find("guild chat would say") then mock.err("raidhelper", "the same event said twice") end end
+  RHGuild(false)
+end)
+step("launch reset", function()
+  local LR = FT.LaunchReset
+  local t0 = time() - 86400
+  local drops, kills, passes, bonus = FT.db.drops, FT.db.kills, FT.db.passes, FT.db.bonus
+  FT.db.drops = { { itemID = 1, time = t0, winner = "Zz" } }
+  FT.db.kills = { { time = t0, boss = "Old" } }
+  FT.db.passes = { Zz = { { t = t0 } } }
+  FT.db.bonus = { Zz = { { t = t0 } } }
+  FT.db.owes = { Zz = { id = 1 } }
+  FT.db.launchDone = nil
+  local stamp = FT.db.shared.stamp
+  LR.Ask()
+  local d = _G["GHCLabsConfirm"]
+  if not (d and d:IsShown()) then mock.err("launch", "no question before the reset") end
+  check("launch reset question", d)
+  mock.run(2.5)
+  d.ok.onClick(d.ok)
+  if #FT.db.drops ~= 0 or #FT.db.kills ~= 0 or next(FT.db.passes) or next(FT.db.bonus) or next(FT.db.owes) then mock.err("launch", "something from before the reset is still there") end
+  if not (FT.db.shared.launch and FT.db.shared.stamp >= FT.db.shared.launch.ts and FT.db.shared.stamp >= stamp) then mock.err("launch", "the reset wasn't kept to pass on") end
+  -- a drop after it stays; the same reset twice changes nothing
+  FT.db.drops = { { itemID = 2, time = time() + 5 } }
+  if LR.Apply(FT.db.shared.launch.ts) then mock.err("launch", "the reset ran twice") end
+  if #FT.db.drops ~= 1 then mock.err("launch", "a drop after the reset went") end
+  -- from a raider's copy: an officer's LR message
+  FT.db.launchDone = nil
+  FT.db.drops = { { itemID = 3, time = t0 } }
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "LR\t" .. FT.db.shared.launch.ts .. "\tJay", "GUILD", "Kragg-Doomhowl")
+  mock.run(0.5)
+  if #FT.db.drops ~= 0 then mock.err("launch", "an officer's reset message didn't clear an old drop") end
+  FT.db.drops, FT.db.kills, FT.db.passes, FT.db.bonus = drops, kills, passes, bonus
+  FT.Fire("FT_LOOT_CHANGED")
+end)
+step("people: the launch reset button", function() role("officer"); FT.Show("people") end)
+check("people launch reset", GHCLabsFrame)
+if not FT.Pages.people or not FT.Pages.people.reset or not FT.Pages.people.reset:IsShown() then mock.err("launch", "a leader has no Launch reset button on People") end
 step("message check", function()
   local MC = FT.MessageCheck
   local before = #mock.sent

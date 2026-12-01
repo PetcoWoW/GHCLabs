@@ -68,6 +68,16 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   the boss (not the enchanter); someone else wins it: they're asked to trade it, and until they do they're out of
   every epic. No officer with GHCLabs in the raid: one copy says epics are main spec rolls tonight. Officers' Why
   marks raiders with no addon; People lists the longest dry spells.
+- **Raid-Helper** (v1.8, Officer › Roster › **Raid-Helper**, or `/ghc rh`): paste the event's web link and the
+  window hands back its data link (`raid-helper.xyz/api/v4/events/<id>`); open it, select all, copy, paste. Each
+  sign-up's Discord account is matched to a character once (a saved link, the same name, a likely one of the same
+  class, or the officer's pick) and the links are shared with the officers, so from the next week a paste builds the
+  roster in one step. Officers, tanks and healers are spread out, the rest go by standing, whoever doesn't fit (or
+  Raid-Helper benched) is on the bench; it's shared at once, the raid's start shows in everyone's own time, and
+  guild chat gets one line (`GHC: the Hyjal Summit roster is up...`).
+- **Launch reset** (v1.8, a guild leader: People › **Launch reset**, or `/ghc launchreset`): clears loot history,
+  waits, passes, second-place nights and everything from test sessions on every copy; copies that are offline clear
+  when they next log in. Specs, rosters, officers, stars, wishlists and settings stay.
 - **Officers:** the guild's top two ranks always; they make anyone else an officer on People (shared, and only
   taken from a leader).
 - **Core and Open:** with anyone from outside the guild in the raid it's Open by itself: no calls, everything

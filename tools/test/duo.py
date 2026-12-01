@@ -414,6 +414,46 @@ def main():
     d.tick(2)
     d.check(any('tonight' in p and 'went out' in p for p in shivv.prints()), "Shivv's end-of-night line")
 
+    d.scene("Raid-Helper: a pasted event becomes everyone's roster")
+    start = int(jay.ev('return math.floor(time())')) + 2 * 86400
+    ups = ','.join('{"className":"%s","specName":"%s","roleName":"%s","name":"%s","userId":"%d","position":%d,"status":"primary"}' % x
+                   for x in [('Mage', 'Arcane', 'Ranged', 'jay', 901, 1), ('Hunter', 'Marksmanship', 'Ranged', 'Vexx', 902, 2),
+                             ('Hunter', 'Marksmanship', 'Ranged', 'shivv', 903, 3), ('Bench', 'Bench', 'Bench', 'Brakk', 904, 4)])
+    ev_json = '{"signUps":[%s],"id":"1576407736436924448","startTime":%d}' % (ups, start)
+    jay.lua.globals().RHJSON = ev_json
+    jay.ev('FT.RHWin.Show("hyjal"); FT.RHWin.Paste(RHJSON)')
+    d.check(jay.ev('return FT.RHWin.ev ~= nil'), 'the first paste asks Jay to look over the names')
+    jay.ev('FT.RHWin.Build()')
+    d.tick(6)
+    for c in (vexx, shivv):
+        w = c.ev('return tostring(FT.RaidRoster.Where("%s", "hyjal"))' % c.name)
+        d.check(w not in ('nil', '0'), "%s sees he's in a group for Hyjal (%s)" % (c.name, w))
+        d.check(c.ev('local e = FT.db.shared.event return e and e.start == %d and e.key == "hyjal"' % start), "%s's copy has the raid's start" % c.name)
+    d.check(vexx.ev('return tostring(FT.RaidRoster.Where("Brakk", "hyjal"))') == '0', "Raid-Helper's bench (Brakk, no addon) is on the bench")
+    d.check(shivv.ev('local l = FT.db.shared.dlinks return l and l["903"] and l["903"].n == "Shivv"'), "the names Jay matched reach the other copies")
+    d.check(any('roster is up' in m for ch, m in jay.chat() if ch == 'GUILD'), 'guild chat: the roster is up')
+    jay.ev('FT.RHWin.Show("hyjal"); FT.RHWin.Paste(RHJSON)')
+    d.check(jay.ev('return FT.RHWin.ev == nil and not FT.RHWin.Frame():IsShown()'), 'the next paste builds it in one step')
+    d.check(sum(1 for ch, m in jay.chat() if ch == 'GUILD' and 'roster is up' in m) == 1, 'and guild chat hears it once')
+
+    d.scene('The launch reset')
+    before = vexx.ev('return #FT.db.drops')
+    d.check(before > 0, 'Vexx has drops from tonight (%d)' % before)
+    d.check(jay.ev('return FT.LaunchReset.Run()'), 'Jay (a guild leader) runs the launch reset')
+    d.tick(3)
+    for c in d.copies:
+        d.check(c.ev('return #FT.db.drops == 0 and #FT.db.kills == 0'), "%s's loot history is cleared" % c.name)
+    d.check(vexx.ev('return FT.Team.MyLock() ~= nil'), "Vexx's spec lock stays")
+    d.check(vexx.ev('return tostring(FT.RaidRoster.Where("Vexx", "hyjal"))') not in ('nil', '0'), 'the rosters stay')
+    d.check(not vexx.ev('return FT.LaunchReset.Run()'), "a raider can't run it")
+    # a copy that was offline catches it when it logs in
+    ts = jay.ev('return FT.db.shared.launch.ts')
+    shivv.ev('FT.db.shared.launch = nil; FT.db.launchDone = nil; FT.db.shared.stamp = %d; FT.db.drops = { { itemID = 1, time = %d } }' % (ts - 50, ts - 100))
+    shivv.ev('FT.Roster.Hello("GUILD", true)')
+    d.tick(12)
+    if os.environ.get('DUO_DEBUG'): print(shivv.ev('return #FT.db.drops .. " done=" .. tostring(FT.db.launchDone) .. " stamp=" .. tostring(FT.Share.Stamp())'), [m['text'][:40] for m in list(jay.lua.eval('mock.sent').values())[-8:]])
+    d.check(shivv.ev('return #FT.db.drops == 0 and (FT.db.launchDone or 0) >= %d' % (ts - 1)), 'a copy that was offline clears when it logs in')
+
     d.scene('Errors')
     for c in d.copies:
         errs = c.errors()
