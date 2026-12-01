@@ -907,6 +907,18 @@ end
 -- with its place (posX, posY), its ranks and its spell. Three trees: by their own tree IDs when the game has three,
 -- else by where they sit (the two widest gaps across). Then rows and columns from the places.
 -- a talent's name as a key: lower case, letters only ("Predator's Edge" -> "predatorsedge")
+-- each tree's art in the game's files (Interface\TalentFrame\<name>-TopLeft and so on), in tree order
+local ART = {
+    DRUID = { "DruidBalance", "DruidFeralCombat", "DruidRestoration" },
+    HUNTER = { "HunterBeastMastery", "HunterMarksmanship", "HunterSurvival" },
+    MAGE = { "MageArcane", "MageFire", "MageFrost" },
+    PALADIN = { "PaladinHoly", "PaladinProtection", "PaladinCombat" },
+    PRIEST = { "PriestDiscipline", "PriestHoly", "PriestShadow" },
+    ROGUE = { "RogueAssassination", "RogueCombat", "RogueSubtlety" },
+    SHAMAN = { "ShamanElementalCombat", "ShamanEnhancement", "ShamanRestoration" },
+    WARLOCK = { "WarlockCurses", "WarlockSummoning", "WarlockDestruction" },
+    WARRIOR = { "WarriorArms", "WarriorFury", "WarriorProtection" },
+}
 local function NameKey(name) return (tostring(name or ""):lower():gsub("[^%a]", "")) end
 TL.NameKey = NameKey
 
@@ -1221,15 +1233,31 @@ function TL.Points(str, trees, key)
 end
 
 -- the specs of your class that have a sim build
+-- (two specs MythicSim sims as one build share a tab: Survival and Survival Melee are one Survival build)
+local alias = {}
 local function MySpecs()
     local _, class = UnitClass("player")
-    local out = {}
+    local out, byString = {}, {}
     for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do
         local t = FT.SimData and FT.SimData.talents and FT.SimData.talents[sp[1]]
-        if sp[2] == class and t then out[#out + 1] = { sp[1], sp[3] } end
+        if sp[2] == class and t then
+            local first = t.string and byString[t.string]
+            if first then
+                alias[sp[1]] = first[1]
+                first.also = first.also or {}
+                table.insert(first.also, sp[3])
+            else
+                local e = { sp[1], sp[3] }
+                out[#out + 1] = e
+                if t.string then byString[t.string] = e end
+            end
+        end
     end
     return out
 end
+TL.Alias = function(slug) return alias[slug or ""] or slug end
+-- the spec you play, as the tab that shows it
+local function MyTab() return TL.Alias(FT.Team.MySpec()) end
 
 local CELL = 40
 function TL.Build(p)
@@ -1262,14 +1290,41 @@ function TL.Build(p)
         box.head:SetPoint("TOPLEFT", 12, -10)
         box.pts = UI.Title(box, 14, "accent", "RIGHT")
         box.pts:SetPoint("TOPRIGHT", -12, -10)
+        -- the tree's own art behind it, as the game's talent window paints it (four pieces; where the game
+        -- doesn't have it, nothing shows and the plain panel stays)
+        box.art = {}
+        for k, piece in ipairs({ "TopLeft", "TopRight", "BottomLeft", "BottomRight" }) do
+            local a = box:CreateTexture(nil, "BACKGROUND", nil, 1)
+            a.piece = piece
+            a:SetAlpha(0.55)
+            box.art[k] = a
+        end
+        box.shade = box:CreateTexture(nil, "BACKGROUND", nil, 2)
+        box.shade:SetPoint("TOPLEFT", 3, -3)
+        box.shade:SetPoint("BOTTOMRIGHT", -3, 3)
+        box.shade:SetColorTexture(0, 0, 0, 0.35)
         box.cells = {}
         for i = 1, 30 do
             local c = CreateFrame("Button", nil, box)
             c:SetSize(CELL, CELL)
-            c.icon = UI.Icon(c, CELL - 4)
+            -- the slot: a coloured rim (gold maxed, green started, grey none), dark inside, the icon in it
+            c.rim = c:CreateTexture(nil, "BACKGROUND")
+            c.rim:SetAllPoints()
+            c.inner = c:CreateTexture(nil, "BORDER")
+            c.inner:SetPoint("TOPLEFT", 2, -2)
+            c.inner:SetPoint("BOTTOMRIGHT", -2, 2)
+            c.inner:SetColorTexture(0, 0, 0, 0.9)
+            c.icon = UI.Icon(c, CELL - 6)
             c.icon:SetPoint("CENTER")
-            c.rank = UI.Text(c, 11, "text", "RIGHT")
-            c.rank:SetPoint("BOTTOMRIGHT", -1, 1)
+            -- the rank badge, bottom right, half outside like the game's
+            c.badge = CreateFrame("Frame", nil, c)
+            c.badge:SetFrameLevel(c:GetFrameLevel() + 3)
+            c.badge.bg = c.badge:CreateTexture(nil, "BACKGROUND")
+            c.badge.bg:SetAllPoints()
+            c.badge.bg:SetColorTexture(0.03, 0.03, 0.03, 0.92)
+            c.rank = UI.Text(c.badge, 11, "text", "CENTER")
+            c.rank:SetPoint("CENTER", 0, 0)
+            c.badge:SetPoint("CENTER", c, "BOTTOMRIGHT", -2, 2)
             c:SetScript("OnEnter", function(self)
                 if not self.tal then return end
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1280,7 +1335,7 @@ function TL.Build(p)
                 if not ok then GameTooltip:AddLine(self.tal.name) end
                 GameTooltip:AddLine(" ")
                 GameTooltip:AddLine(string.format(L["This build: %d of %d"], self.pts or 0, self.tal.max or 1), 0.87, 0.75, 0.42)
-                if TL.spec == FT.Team.MySpec() then GameTooltip:AddLine(string.format(L["You: %d of %d"], self.tal.rank or 0, self.tal.max or 1), 0.75, 0.78, 0.82) end
+                if TL.spec == TL.Alias(FT.Team.MySpec()) then GameTooltip:AddLine(string.format(L["You: %d of %d"], self.tal.rank or 0, self.tal.max or 1), 0.75, 0.78, 0.82) end
                 GameTooltip:Show()
             end)
             c:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1302,7 +1357,8 @@ end
 function TL.Show()
     TL.shown = true
     local specs = MySpecs()
-    if not TL.spec then TL.spec = FT.Team.MySpec() end
+    if not TL.spec then TL.spec = MyTab() end
+    TL.spec = TL.Alias(TL.spec)
     local ok = false
     for _, s in ipairs(specs) do if s[1] == TL.spec then ok = true end end
     if not ok then TL.spec = specs[1] and specs[1][1] end
@@ -1314,10 +1370,19 @@ function TL.Show()
     TL.seg:SetValue(TL.spec)
     TL.split:SetText(t.split)
     local mine, total = TL.MySplit()
-    if TL.spec ~= FT.Team.MySpec() then UI.FitBits(TL.mine, FT.C("dim", L["Not your spec: a look at another build for your class."]))
-    elseif not mine or (total or 0) == 0 then UI.FitBits(TL.mine, FT.C("dim", L["You: no points spent yet."]))
-    elseif mine == t.split then UI.FitBits(TL.mine, FT.C("up", string.format(L["You: %s. Same as the sim build."], mine)))
-    else UI.FitBits(TL.mine, FT.C("gold", string.format(L["You: %s. Different from the sim build."], mine))) end
+    local mineTab = TL.spec == MyTab()
+    local you
+    if not mineTab then you = FT.C("dim", L["Not your spec: a look at another build for your class."])
+    elseif not mine or (total or 0) == 0 then you = FT.C("dim", L["You: no points spent yet."])
+    elseif mine == t.split then you = FT.C("up", string.format(L["You: %s. Same as the sim build."], mine))
+    else you = FT.C("gold", string.format(L["You: %s. Different from the sim build."], mine)) end
+    -- your hit against the cap (talents count toward it), for your own spec; healers don't need it
+    local hit = mineTab and FT.Advisor and FT.Advisor.MyHit and FT.Advisor.MyHit()
+    if hit and FT.RaidRoster.RoleOf(D.me) ~= "healer" then
+        local cap = FT.Advisor.HitCap(D.me)
+        you = you .. "   " .. FT.C(hit >= cap and "up" or "gold", string.format(L["Hit %d%% of %d%%"], hit, cap))
+    end
+    UI.FitBits(TL.mine, you)
     UI.FitBits(TL.key, (#(t.key or {}) > 0) and (FT.C("accent", L["Key talents:"]) .. " " .. table.concat(t.key, "  ·  ")) or FT.C("dim", L["Key talents not listed for this spec."]))
     UI.FitBits(TL.wants, (#(t.priority or {}) > 0) and (L["What it wants from loot:"] .. " " .. table.concat(t.priority, "  ·  ")) or L["Healers: no sim weights yet."])
     -- the trees, side by side, filling the page
@@ -1332,7 +1397,9 @@ function TL.Show()
     for s0 in tostring(t.split):gmatch("%d+") do split[#split + 1] = s0 end
     local rows = 7
     for _, tr in ipairs(trees or {}) do for _, tal in ipairs(tr.talents) do rows = math.max(rows, tal.tier) end end
-    local cell = math.floor(math.max(28, math.min(48, (bh - 44) / rows - 6)))
+    local rowGap = 10
+    local cell = math.floor(math.max(28, math.min(46, (bh - 48) / rows - rowGap)))
+    local _, class = UnitClass("player")
     for ti, box in ipairs(TL.trees) do
         box:ClearAllPoints()
         box:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + (ti - 1) * (bw + GAP), -top)
@@ -1345,19 +1412,40 @@ function TL.Show()
         local fitCell = math.floor((bw - 24) / (cols + (cols - 1) * 0.3))
         if fitCell < cell then cell = math.max(20, fitCell) end
         local gapX = (bw - 24 - cols * cell) / math.max(1, cols - 1)
+        -- the tree's art, stretched over the panel in the game's proportions (256+64 across, 256+128 down)
+        local art = ART[class or ""] and ART[class or ""][ti]
+        for _, a in ipairs(box.art) do
+            a:ClearAllPoints()
+            local okA = art and a:SetTexture("Interface\\TalentFrame\\" .. art .. "-" .. a.piece)
+            a:SetShown(art ~= nil and okA ~= false)
+            local left, top = a.piece:find("Left") ~= nil, a.piece:find("Top") ~= nil
+            local iw, ih = bw - 6, bh - 6
+            a:SetSize(left and iw * 0.8 or iw * 0.2, top and ih * 2 / 3 or ih / 3)
+            a:SetPoint(top and (left and "TOPLEFT" or "TOPRIGHT") or (left and "BOTTOMLEFT" or "BOTTOMRIGHT"), box, top and (left and "TOPLEFT" or "TOPRIGHT") or (left and "BOTTOMLEFT" or "BOTTOMRIGHT"), left and 3 or -3, top and -3 or 3)
+        end
+        box.shade:SetShown(art ~= nil)
+        local badge = math.max(16, math.floor(UI.Size(11) * 1.9))
         for i, c in ipairs(box.cells) do
             local tal = tree and (tree.shown or tree.talents)[i]
             if tal and t.string then
                 c:Show()
                 c:SetSize(cell, cell)
-                c.icon:SetSize(cell - 4, cell - 4)
+                c.icon:SetSize(cell - 6, cell - 6)
                 c:ClearAllPoints()
-                c:SetPoint("TOPLEFT", box, "TOPLEFT", 12 + (tal.column - 1) * (cell + gapX), -(36 + (tal.tier - 1) * (cell + 6)))
+                c:SetPoint("TOPLEFT", box, "TOPLEFT", 12 + (tal.column - 1) * (cell + gapX), -(36 + (tal.tier - 1) * (cell + rowGap)))
                 c.icon:SetIcon(tal.icon)
                 local n = pts[ti] and pts[ti][tal] or 0
                 c.tal, c.pts = tal, n
-                c.icon:SetAlpha(n > 0 and 1 or 0.25)
-                c.rank:SetText(n > 0 and FT.C(n >= tal.max and "gold" or "up", n .. "/" .. tal.max) or "")
+                -- as the game shows it: gold rim when maxed, green when started, grey and faded when not taken
+                local maxed = n >= (tal.max or 1)
+                if n == 0 then c.rim:SetColorTexture(0.35, 0.35, 0.35, 0.9)
+                elseif maxed then c.rim:SetColorTexture(1, 0.82, 0, 1)
+                else c.rim:SetColorTexture(0.1, 0.9, 0.1, 1) end
+                c.icon:SetAlpha(n > 0 and 1 or 0.45)
+                if c.icon.tex.SetDesaturated then c.icon.tex:SetDesaturated(n == 0) end
+                c.badge:SetSize(badge * 1.6, badge * 0.9)
+                c.badge:SetShown(n > 0)
+                c.rank:SetText(n > 0 and FT.C(maxed and "gold" or "up", n .. "/" .. tal.max) or "")
             else
                 c:Hide()
             end
@@ -1367,7 +1455,9 @@ function TL.Show()
         box.list:SetShown(list)
         if list then UI.Wrap(box.list, ti == 1 and (#(t.key or {}) > 0 and table.concat(t.key, "\n") or L["No talent build listed for this spec yet."]) or "", bw - 24) end
     end
-    UI.FitBits(TL.note, (fits and "" or (FT.C("gold", L["This build doesn't fit your game's trees: Forever may have changed them since."]) .. "  ·  "))
+    local also
+    for _, e in ipairs(specs) do if e[1] == TL.spec and e.also then also = string.format(L["MythicSim sims one build for %s and %s."], e[2], table.concat(e.also, ", ")) .. "  ·  " end end
+    UI.FitBits(TL.note, (fits and "" or (FT.C("gold", L["This build doesn't fit your game's trees: Forever may have changed them since."]) .. "  ·  ")) .. (also or "")
         .. string.format(L["From MythicSim (mythicsim.com/wow-forever), %s. Sim race: %s."], FT.SimData.updated or "?", t.race or "?"))
 end
 

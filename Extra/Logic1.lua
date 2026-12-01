@@ -53,6 +53,18 @@ end
 local specName = {}
 for _, s in ipairs(FT.BiSData and FT.BiSData.specs or {}) do specName[s[1]] = s[3] end
 function Team.SpecName(slug) return specName[slug or ""] end
+-- the short name, for tight places (a roster slot): what raiders call it
+local SHORT = {
+    ["beast-mastery-hunter"] = "BM", ["marksmanship-hunter"] = "MM", ["survival-melee-hunter"] = "SV Melee",
+    ["assassination-rogue"] = "Assassin", ["subtlety-rogue"] = "Sub", ["restoration-druid"] = "Resto",
+    ["restoration-shaman"] = "Resto", ["retribution-paladin"] = "Ret", ["protection-paladin"] = "Prot",
+    ["protection-warrior"] = "Prot", ["enhancement-shaman"] = "Enh", ["elemental-shaman"] = "Ele",
+    ["destruction-warlock"] = "Destro", ["demonology-warlock"] = "Demo", ["affliction-warlock"] = "Affli",
+    ["discipline-priest"] = "Disc", ["feral-dps-druid"] = "Cat", ["feral-tank-druid"] = "Bear",
+    ["fury-protection-warrior"] = "Fury-prot", ["ret-protection-paladin"] = "Ret-prot", ["holy-protection-paladin"] = "Holy-prot",
+    ["shockadin-paladin"] = "Shock", ["frostfire-mage"] = "FFB", ["elehance-shaman"] = "Elehance",
+}
+function Team.SpecShort(slug) return SHORT[slug or ""] or specName[slug or ""] end
 function Team.SpecRole(slug)
     local s = FT.PREP.specs[slug or ""]
     return s and s[2]

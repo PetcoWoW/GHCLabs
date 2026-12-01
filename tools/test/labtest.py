@@ -1235,7 +1235,7 @@ do
   if m.max ~= 55 then mock.err("me", "the points before the item should be out of 55, not " .. m.max) end
   if (P.place.of:GetText() or ""):find(" line") then mock.err("me", "Me still talks about a line") end
   if not P.bring.big:GetText() or P.bring.big:GetText() == "" then mock.err("me", "Bring says nothing") end
-  if not (P.bring.hit:GetText() or ""):find("Hit") then mock.err("me", "no hit line on Me") end
+  if (P.bring.hit:GetText() or ""):find("Hit") then mock.err("me", "Bring still shows hit (it's on Talents now)") end
 end
 step("v12: bring", function() FT.Show("bring") end)
 check("v12 bring", GHCLabsFrame)
@@ -1502,6 +1502,22 @@ step("v17: talents the way Forever hands them over (hunter)", function()
   if shown ~= 16 then mock.err("talents", "Marksmanship shows " .. shown .. " talents") end
   if not inside then mock.err("talents", "a talent is drawn below its tree") end
   if (T.note:GetText() or ""):find("doesn't fit") then mock.err("talents", "MM's build says it doesn't fit") end
+  -- the slots look like the game's: a gold rim and a 5/5 badge on a maxed talent, no badge on an untaken one
+  local maxedCell, emptyCell
+  for _, c in ipairs(T.trees[2].cells) do
+    if c:IsShown() and c.pts and c.pts > 0 and c.pts >= c.tal.max then maxedCell = c end
+    if c:IsShown() and c.pts == 0 then emptyCell = c end
+  end
+  if not (maxedCell and maxedCell.badge:IsShown() and (maxedCell.rank:GetText() or ""):find("/")) then mock.err("talents", "a maxed talent has no rank badge") end
+  if not (emptyCell and not emptyCell.badge:IsShown()) then mock.err("talents", "an untaken talent shows a badge") end
+  -- Survival and Survival Melee are one MythicSim build: one tab, and either spec opens it
+  if T.Alias("survival-melee-hunter") ~= "survival-hunter" then mock.err("talents", "Survival Melee doesn't open the Survival build") end
+  local tabs = 0
+  for _, b in ipairs(T.seg.buttons or {}) do if b:IsShown() then tabs = tabs + 1 end end
+  if T.seg.buttons and tabs ~= 3 then mock.err("talents", "hunters see " .. tabs .. " tabs, not 3") end
+  FT.Pages.talents.spec = "survival-melee-hunter"
+  FT.Show("talents")
+  if T.spec ~= "survival-hunter" or not (T.note:GetText() or ""):find("one build") then mock.err("talents", "Survival Melee doesn't land on Survival with a note") end
   local printed = #mock.prints
   SlashCmdList["GHCLABS"]("talents")
   if not (mock.prints[#mock.prints] or ""):find("named 51") or not (mock.prints[#mock.prints - 1] or ""):find("Forever Stray") then mock.err("talents", "/ghc talents doesn't say how many it named") end
@@ -1770,6 +1786,34 @@ step("v1: roster", function() FT.Show("oroster") end)
 check("roster", GHCLabsFrame)
 step("v1: roster suggest", function() FT.Pages.oroster.view.suggest.onClick(FT.Pages.oroster.view.suggest) end)
 check("roster suggested", GHCLabsFrame)
+-- every spec in a slot shows whole: its full name if it fits, else its short one (no "...")
+step("roster: specs fit their slots", function()
+  local f = FT.Pages.oroster.view
+  local realName = FT.Team.SpecName
+  local was = FT.RaidRoster.Key()
+  for _, long in ipairs({ false, true }) do
+    if long then FT.Team.SpecName = function(slug) local n = realName(slug); return n and (n .. " Extra Long Name") end end
+    for _, key in ipairs({ "bd", "hyjal", "ony" }) do
+      pick(f.raid, key)
+      local seen = 0
+      for _, cell in ipairs(f.cells) do
+        if cell:IsShown() then
+          for _, b in ipairs(cell.slots) do
+            if b:IsShown() and b.name and b.spec:IsShown() then
+              seen = seen + 1
+              local tw, bw = b.spec.text:GetStringWidth() or 0, b.spec:GetWidth() or 0
+              if tw > bw + 0.5 then mock.err("roster", key .. ": " .. tostring(b.spec.text:GetText()) .. " is cut in its slot") end
+              if bw > (b:GetWidth() or 0) * 0.5 then mock.err("roster", key .. ": a spec takes over half the slot") end
+            end
+          end
+        end
+      end
+      if seen == 0 and key == was then mock.err("roster", key .. ": no specs shown to check") end
+    end
+  end
+  FT.Team.SpecName = realName
+  pick(f.raid, was)
+end)
 do
   local r = FT.RaidRoster.Get()
   local n = 0

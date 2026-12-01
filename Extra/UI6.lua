@@ -266,7 +266,7 @@ function RV.Build(p, top, editable)
                 if b.name and f.editable and Lab.Officer() then R.CycleSpec(b.name, R.Key()); RV.Show(f) end
             end)
             b.spec:SetScript("OnEnter", function(self)
-                if f.editable and b.name then UI.TipText(self, L["Spec in this comp"], L["Click to change it for this comp. Their own spec stays as they locked it."]) end
+                if f.editable and b.name then UI.TipText(self, (self.full and (self.full .. "  ·  ") or "") .. L["Spec in this comp"], L["Click to change it for this comp. Their own spec stays as they locked it."]) end
             end)
             b.spec:SetScript("OnLeave", function() GameTooltip:Hide() end)
             b:SetScript("OnClick", function(self)
@@ -467,7 +467,15 @@ function RV.Show(f, noLayout)
                     local me = n == D.me
                     UI.FitBits(b.text, FT.Name(n) .. (me and FT.C("accent", "  " .. L["(you)"]) or ""))
                     local sp, picked = R.SpecIn(n, key)
-                    UI.FitBits(b.spec.text, FT.C(picked and "gold" or "muted", Team.SpecName(sp) or ""))
+                    -- the spec's full name when it fits next to the name, else its short one; the box takes
+                    -- only the room its text needs, the name the rest
+                    local room = math.max(30, (b:GetWidth() or 160) * 0.45)
+                    local label = Team.SpecName(sp) or ""
+                    b.spec.text:SetText(label)
+                    if (b.spec.text:GetStringWidth() or 0) > room then label = Team.SpecShort(sp) or label; b.spec.text:SetText(label) end
+                    b.spec:SetWidth(math.min(room, (b.spec.text:GetStringWidth() or 0) + 4))
+                    UI.FitBits(b.spec.text, FT.C(picked and "gold" or "muted", label))
+                    b.spec.full = Team.SpecName(sp)
                     b.spec:Show()
                 else
                     UI.FitBits(b.text, FT.C("dim", officer and L["empty"] or "-"))

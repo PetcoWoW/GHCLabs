@@ -481,14 +481,8 @@ local function ShowBring()
     else
         c.big:SetText(string.format(L["%d missing"], m.total - m.done))
     end
-    local hit = FT.Advisor.MyHit and FT.Advisor.MyHit()
-    local role = FT.RaidRoster.RoleOf(D.me)
-    if hit and role ~= "healer" then
-        local cap = FT.Advisor.HitCap(D.me)
-        UI.FitBits(c.hit, FT.C(hit >= cap and "up" or "gold", string.format(L["Hit %d%% of %d%%"], hit, cap)))
-    else
-        UI.FitBits(c.hit, "")
-    end
+    -- (just the consumables here: your hit against the cap is on Talents)
+    UI.FitBits(c.hit, "")
     -- the items, two columns, missing ones first
     local items = {}
     for _, it in ipairs(m and m.items or {}) do if it.have < it.need then items[#items + 1] = it end end
