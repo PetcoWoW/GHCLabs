@@ -977,6 +977,51 @@ step("v14: all else equal, the biggest upgrade wins", function()
     if not (rank[1].grades and rank[1].points) then mock.err("score", "no grades or points on the winner") end
   end)
 end)
+-- wearing worse doesn't pay: the drop is weighed against the best piece they own (seen on them, for good, or won
+-- here), and officers see a flag
+step("gear check: a better piece seen months ago still counts", function()
+  Recipe({ 3, 18, 10, 50, [10] = 2 }, function()
+    FT.db.gearSeen = { Dd = { [5] = { list = { { id = 60010, t = time() - 90 * 86400 } } } } }
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if who == "Dd" then mock.err("gearcheck", "Dd swapped in worse gear and still won") end
+    local dd = Row(rank, "Dd")
+    if not (dd and dd.worse and dd.worse >= 30) then mock.err("gearcheck", "Dd isn't flagged as wearing under their best: " .. tostring(dd and dd.worse)) end
+    local ex = FT.Advisor.Explain(55501, rank)
+    local flagged
+    for _, r in ipairs(ex.rows) do if r.who == "Dd" and (r.detail[1] or ""):find("under their best") then flagged = true end end
+    if not flagged then mock.err("gearcheck", "the officers' Why doesn't flag Dd") end
+    FT.db.gearSeen = nil
+  end)
+end)
+step("gear check: a purple won here counts even if never worn", function()
+  Recipe({ 3, 18, 10, 50, [11] = 2 }, function()
+    mock.quality[60011] = 4
+    local d = { key = "gc:1", itemID = 60011, link = "item:60011", winner = "Dd", kind = "raid", time = time() - 30 * 86400 }
+    table.insert(FT.db.drops, d)
+    FT.Loot.dirty = true
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if who == "Dd" then mock.err("gearcheck", "Dd's won purple wasn't counted") end
+    for i = #FT.db.drops, 1, -1 do if FT.db.drops[i] == d then table.remove(FT.db.drops, i) end end
+    FT.Loot.dirty = true
+    mock.quality[60011] = nil
+  end)
+end)
+step("gear check: kept for good, the weakest goes past ten", function()
+  local A, sc0 = FT.Advisor, FT.Advisor.StatScore
+  D.players.Gc = { class = "WARRIOR", role = "phys", slug = "fury-warrior" }
+  A.StatScore = function(id) return id - 70000 end
+  FT.db.gearSeen = nil
+  for i = 1, 12 do A.NoteSeen("Gc", { slots = { [5] = 70000 + ((i * 7) % 13) + 1 } }) end
+  local list = FT.db.gearSeen.Gc[5].list
+  local best, low = 0, 99
+  for _, x in ipairs(list) do best = math.max(best, x.id - 70000); low = math.min(low, x.id - 70000) end
+  if #list ~= 10 then mock.err("gearcheck", "kept " .. #list .. " pieces, not 10") end
+  if best ~= 13 then mock.err("gearcheck", "the best piece was dropped") end
+  if low < 3 then mock.err("gearcheck", "the weakest pieces weren't the ones dropped") end
+  A.StatScore = sc0
+  D.players.Gc = nil
+  FT.db.gearSeen = nil
+end)
 step("v14: within 3 points rolls off", function()
   Recipe({ 3, 18, 16, -5 }, function()
     local _, _, rank = FT.Advisor.Pick(55501)

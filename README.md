@@ -10,8 +10,9 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   it. Two within 3 points roll Need, everyone else passes. Everything else: main spec roll. Regulars (75% of the last
   8 raid nights) come first; one purple a night per person unless nobody else can use it.
 - **The score** (`Data/Extra4.lua`, `FT.Score`, the same code the simulator runs): Upgrade 30, BiS 15, Waiting 25,
-  Parses 10, Attendance 10, Prep 10, each graded 0-10. Upgrade reads the item against what you wear (or the best you
-  wore in 14 days) with your spec's stat weights; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
+  Parses 10, Attendance 10, Prep 10, each graded 0-10. Upgrade reads the item against the best piece you own for
+  the slot (worn or carried, ever seen, up to 10 a slot; or a purple you won here, worn or not), with your spec's
+  stat weights, so wearing worse doesn't pay; officers' Why flags anyone wearing 5% or more under their best; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
   Waiting is raid nights since your last purple (a small win under 10% halves it, passing resets it); Parses are
   damage against the same role in similar gear (tanks against tanks), and for healers a duty grade instead (healing
   parses reward sniping heals): time spent casting, mana spent on the fight, dispels and decurses (only on fights
@@ -34,7 +35,7 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Loot:** **My loot** (the raider's own corner: every call you were in, with your score and the winner's and
   your six parts against theirs; the purples our raids drop that you could use, with your score on each; what you
   bring to every purple), **Past nights** (every drop and the loot log), **How it works** (three steps, the six
-  parts of the score with their weights, a worked example ending in a roll-off, and eight questions answered in a
+  parts of the score with their weights, a worked example ending in a roll-off, and nine questions answered in a
   line each).
 - **Raid:** a lobby: "You're in: Raid 1 · Group 2", "You're not on this roster" or "No roster yet", then the
   groups everyone sees, and what the raid brings.

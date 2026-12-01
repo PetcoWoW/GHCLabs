@@ -61,6 +61,7 @@ local QUESTIONS = {
     { L["What if I pass?"], L["Your wait goes back to 0, like a win. Pass only if you don't want it."] },
     { L["Wrong person got it?"], L["They trade it to who it was for. Until they do, they're out of every purple."] },
     { L["Two purples in a night?"], L["One a night each, unless nobody else can use the second."] },
+    { L["Wear worse gear first?"], L["Doesn't help: it counts the best piece you've worn, carried or won here."] },
     { L["Who comes first?"], L["Regulars: 75% of the last 8 raid nights. Others when no regular can use it."] },
     { L["Pug raids?"], L["No scores: soft reserves (softres.it), then roll."] },
     { L["Can officers change it?"], L["Yes, any call. It's rare, and it shows in Past nights."] },

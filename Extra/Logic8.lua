@@ -1213,28 +1213,57 @@ local Score = FT.Score
 local F = {}
 FT.Factors = F
 
--- the best piece a raider has worn in a slot in the last 14 days (so wearing old gear doesn't pay)
+-- every piece a raider has been seen wearing, per slot, kept for good (so wearing old gear, or leaving the good
+-- piece in the bank for a while, doesn't pay). Up to 10 a slot; past that the weakest for their spec goes.
+local SEEN_KEEP = 10
 function Advisor.NoteSeen(who, g)
     if not (FT.db and who and g and g.slots) then return end
     FT.db.gearSeen = FT.db.gearSeen or {}
     local seen = FT.db.gearSeen[who] or {}
     FT.db.gearSeen[who] = seen
     local now = time()
+    local slug = (D.players[who] and D.players[who].slug) or (FT.Team and FT.Team.SpecOf and FT.Team.SpecOf(who))
     for slot, id in pairs(g.slots) do
         local cur = seen[slot] or { list = {} }
         seen[slot] = cur
-        local last = cur.list[#cur.list]
-        if last and last.id == id then last.t = now
-        else
+        local found
+        for _, x in ipairs(cur.list) do if x.id == id then x.t = now; found = true end end
+        if not found then
             cur.list[#cur.list + 1] = { id = id, t = now }
-            while #cur.list > 6 do table.remove(cur.list, 1) end
+            while #cur.list > SEEN_KEEP do
+                local worst, ws = 1, nil
+                for k, x in ipairs(cur.list) do
+                    local sc = slug and Advisor.StatScore(x.id, slug)
+                    if sc and (not ws or sc < ws) then worst, ws = k, sc end
+                end
+                table.remove(cur.list, worst)
+            end
         end
     end
 end
+
 local function SeenIds(who, slot)
     local out = {}
     local s = FT.db and FT.db.gearSeen and FT.db.gearSeen[who] and FT.db.gearSeen[who][slot]
-    for _, x in ipairs(s and s.list or {}) do if time() - x.t < 14 * 86400 then out[#out + 1] = x.id end end
+    for _, x in ipairs(s and s.list or {}) do out[#out + 1] = x.id end
+    return out
+end
+
+-- the purples someone won in our raids, for one slot: theirs whether or not anyone has seen them wear it. One
+-- they still owe someone (the wrong person rolled it) counts for who it was meant for instead.
+function F.WonIds(who, inv)
+    local out = {}
+    if not (inv and inv[1]) then return out end
+    local owes = FT.db and FT.db.owes or {}
+    local function Same(id)
+        local _, xinv = Advisor.InvFor(id)
+        return xinv and xinv[1] == inv[1]
+    end
+    for _, d in ipairs(FT.Loot.Drops()) do
+        local mine = d.winner == who and not (owes[who] and owes[who].id == d.itemID)
+        if mine and d.itemID and FT.InLine(d.itemID, d.link) and Same(d.itemID) then out[#out + 1] = d.itemID end
+    end
+    for _, o in pairs(owes) do if o.to == who and o.id and Same(o.id) then out[#out + 1] = o.id end end
     return out
 end
 
@@ -1388,6 +1417,7 @@ function F.For(who, id)
         local h = SHash2(who .. ":" .. id)
         c.up = (h % 56) - 10
         for _, s in ipairs(inv or { 5 }) do c.wears = c.wears or (g and g.slots and g.slots[s]) end
+        if h % 11 == 0 then c.worse = 6 + h % 15 end
         c.bis = (h % 7) / 6
         c.wait = p.last and math.min(10, math.floor(p.last[2] / 3.5 + 0.5)) or (6 + h % 5)
         c.attended, c.nights = math.floor((p.att or 0) * 8 / math.max(1, D.raids or 8) + 0.5), 8
@@ -1396,11 +1426,13 @@ function F.For(who, id)
         return c
     end
     c.up, c.wears = UpgradePct(who, id, p.slug)
-    -- against the best piece worn or carried in 14 days, if that's better than what they wear now
+    -- against the best piece they own: anything ever seen on them or in their bags, and every purple they won
+    -- here, if that's better than what they wear now
     if c.up and inv then
         local new = Advisor.StatScore(id, p.slug)
         local ids = {}
         for _, s in ipairs(inv) do for _, x in ipairs(SeenIds(who, s)) do ids[#ids + 1] = x end end
+        for _, x in ipairs(F.WonIds(who, inv)) do ids[#ids + 1] = x end
         for _, x in ipairs(g and g.bag or {}) do
             local _, xinv = Advisor.InvFor(x)
             if xinv and xinv[1] == inv[1] then ids[#ids + 1] = x end
@@ -1413,6 +1445,9 @@ function F.For(who, id)
         local cur = c.wears and Advisor.StatScore(c.wears, p.slug)
         if best and new and cur and best > cur and best > 0 then
             c.up = math.floor(100 * (new - best) / best + 0.5)
+            -- wearing noticeably worse than their best: a flag for officers (the score already uses the best)
+            local under = math.floor(100 * (best - cur) / best + 0.5)
+            if under >= 5 then c.worse, c.wornId = under, c.wears end
             c.wears = bestId
         end
     end
@@ -1588,6 +1623,10 @@ function Advisor.Explain(id, rank)
         summary = string.format(L["%s %s: %s."], top.who, tostring(top.total), Advisor.Because(top))
         if rank.tankRule then summary = summary .. " " .. L["Tanks first on this item."] end
     end
+    -- the pick wears worse than their best: scored against the best already, but worth a look
+    if top and not top.excluded and top.worse then
+        summary = summary .. " " .. FT.C("gold", string.format(L["%s wears worse than their best in this slot (%d%% under); scored against their best."], top.who, top.worse))
+    end
     local rows = {}
     for i, r in ipairs(rank) do
         if i > 8 then break end
@@ -1603,7 +1642,8 @@ function Advisor.Explain(id, rank)
                 d[#d + 1] = string.format("%s %s", L[Score.NAMES[k]], (g == math.floor(g)) and tostring(math.floor(g)) or string.format("%.1f", g))
             end
         end
-        rows[#rows + 1] = { who = r.who, total = r.total, points = r.points, status = status, color = color,
+        if r.worse then table.insert(d, 1, FT.C("gold", string.format(L["wearing %d%% under their best"], r.worse))) end
+        rows[#rows + 1] = { who = r.who, total = r.total, points = r.points, status = status, color = color, worse = r.worse,
             line = r.total and string.format(L["score %s"], tostring(r.total)) or "", detail = d }
     end
     return { summary = summary, rows = rows }
