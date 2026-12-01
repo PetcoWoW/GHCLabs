@@ -839,7 +839,7 @@ FT.TestPanel = TP
 local panel
 
 local SCENES = {
-    { "gold", L["A purple drops"] }, { "close", L["Too close: roll-off"] }, { "three", L["3 drops at once"] }, { "silver", L["A blue drops"] },
+    { "gold", L["An epic drops"] }, { "close", L["Too close: roll-off"] }, { "three", L["3 drops at once"] }, { "silver", L["A blue drops"] },
     { "pass", L["Everyone passes"] },
     { "ready", L["Ready check"] }, { "boss", L["Boss kill"] }, { "split", L["Two 10-man groups"] }, { "pugs", L["Pug raid (2SR)"] },
     { "fix", L["Something to fix"] }, { "mats", L["Raid mats"] },
@@ -1170,7 +1170,11 @@ function PE.Build(p)
         end,
         onEnter = function(row, n) Lab.PlayerTip(row, n) end,
     })
-    PE.list:SetPoint("TOPLEFT", PE.officers, "BOTTOMLEFT", -8, -12)
+    -- (v1.7) the dry spells: regulars who've gone longest without an epic, so a drifting raider gets noticed
+    PE.dry = UI.Text(p, 14, "text")
+    PE.dry:SetPoint("TOPLEFT", PE.officers, "BOTTOMLEFT", 0, -8)
+    PE.dry:SetPoint("RIGHT", -PAD, 0)
+    PE.list:SetPoint("TOPLEFT", PE.dry, "BOTTOMLEFT", -8, -12)
     PE.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 end
 
@@ -1180,6 +1184,10 @@ function PE.Show()
     local names = {}
     for _, o in ipairs(FT.Officers.List()) do names[#names + 1] = FT.Name(o.name) end
     UI.FitBits(PE.officers, FT.C("accent", L["Officers:"]) .. " " .. (#names > 0 and table.concat(names, ", ") or FT.C("dim", L["none yet"])))
+    local dry = FT.Factors.DrySpells and FT.Factors.DrySpells(5) or {}
+    local bits = {}
+    for i, r in ipairs(dry) do bits[#bits + 1] = FT.Name(r.who) .. FT.C("muted", " " .. (i == 1 and string.format(L["%d nights"], r.wait) or tostring(r.wait))) end
+    UI.FitBits(PE.dry, FT.C("accent", L["Longest without an epic:"]) .. " " .. (#bits > 0 and table.concat(bits, "  ·  ") or FT.C("dim", L["nobody yet"])))
     PE.list:SetItems(Everyone(), true)
 end
 FT.On("FT_RANKS_CHANGED", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)

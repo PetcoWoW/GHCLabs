@@ -577,7 +577,7 @@ local Value, Step
 local ROWS = {
     { "upgrade", L["Upgrade"], L["How much better than what they wear now."] },
     { "bis", L["BiS"], L["How close it gets them to their BiS piece."] },
-    { "wait", L["Waiting"], L["Raid nights since their last purple."] },
+    { "wait", L["Waiting"], L["Raid nights since their last epic."] },
     { "parse", L["Parses"], L["How well they play for their gear."] },
     { "att", L["Attendance"], L["The last 8 raid nights."] },
     { "prep", L["Prep"], L["Flask, elixirs and food at each boss pull."] },
@@ -587,7 +587,7 @@ local RECIPE = {
     L["1. Everyone in the raid who can use it gets a score: six parts, each graded 0 to 10."],
     L["2. Regulars first: others only when no regular can use it."],
     L["3. The highest score wins. Within 3 points: those two roll off."],
-    L["4. One purple a night. A win resets your wait; a small win halves it."],
+    L["4. One epic a night. A win resets your wait; a small win halves it."],
     L["5. Nobody gains from it: main spec roll."],
 }
 function Value(w, key)
@@ -598,7 +598,7 @@ end
 local SCORE_KEYS = { upgrade = true, bis = true, wait = true, parse = true, att = true, prep = true, regular = true }
 function Step(key, d)
     if SCORE_KEYS[key] then
-        local w = FT.Advisor.ScoreWeights()
+        local w = FT.Advisor.EditWeights()
         FT.Advisor.SetScoreWeight(key, Value(w, key) + d)
         return
     end
@@ -626,7 +626,7 @@ function AD.Build(p)
     AD.back = UI.Button(p, L["Back to Settings"], nil, 26, "default", function() FT.SelectPage("settings") end)
     AD.back:FitText(30)
     AD.back:SetPoint("RIGHT", AD.reset, "LEFT", -8, 0)
-    AD.on = UI.Check(p, L["The advisor picks who gets purples"], function(on) FT.Advisor.Set(on); AD.Show() end)
+    AD.on = UI.Check(p, L["The advisor picks who gets epics"], function(on) FT.Advisor.Set(on); AD.Show() end)
     AD.on:SetPoint("RIGHT", AD.back, "LEFT", -220, 0)
     AD.box = UI.Panel(p, "bg1", "line")
     AD.box:SetPoint("TOPLEFT", AD.lead, "BOTTOMLEFT", -2, -14)
@@ -686,8 +686,12 @@ end
 
 function AD.Show()
     local sum = 0
-    for _, k in ipairs(FT.Score.FACTORS) do sum = sum + (FT.Advisor.ScoreWeights()[k] or 0) end
-    UI.FitBits(AD.lead, string.format(L["How the addon scores each purple. The six weights add up to %d. Changes go to the whole guild."], sum))
+    local ew = FT.Advisor.EditWeights()
+    for _, k in ipairs(FT.Score.FACTORS) do sum = sum + (ew[k] or 0) end
+    local waiting = ew.from and ew.from > time()
+    UI.FitBits(AD.lead, string.format(L["How the addon scores each epic. The six weights add up to %d."], sum) .. "  " ..
+        (waiting and FT.C("gold", string.format(L["These start at the weekly reset (%s); until then the old ones count."], date("%a %H:%M", ew.from)))
+        or L["Changes after this week's first kill start at the next weekly reset."]))
     if AD.on.SetChecked then AD.on:SetChecked(FT.Advisor.On()) end
     -- the recipe, wrapped to the box: one line each, two if it must
     local rw = math.max(120, (AD.box:GetWidth() or 620) - 32)
@@ -703,7 +707,7 @@ function AD.Show()
     end
     AD.recipe:SetText(table.concat(parts, "\n"))
     AD.recipe:SetHeight(lines * ((size or 13) + 3))
-    local w = FT.Advisor.ScoreWeights()
+    local w = FT.Advisor.EditWeights()
     for _, f in ipairs(AD.rows) do
         local v = Value(w, f.key)
         local max = f.key == "regular" and 100 or 60

@@ -259,7 +259,7 @@ local function Draw()
             btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; Draw() end },
                 { L["Change"], function(self) FT.Pages.calls.PickMenu(self, e.id) end } }
         elseif v.pick then
-            label = v.left and string.format(L["Going out in %d s"], v.left) or L["The advisor's call"]
+            label = v.left and string.format(L["Too close: your pick  ·  %d s left in the roll"], v.left + FT.Calls.EARLY) or L["The advisor's call"]
             tint = "gold"
             big = roll and Names(roll) or Lab.Who(v.pick)
             why = v.why
@@ -276,8 +276,12 @@ local function Draw()
         if kind == "GOLD" then
             if v.state == "going" then label, big, tint = L["Going to"], Lab.Who(v.who), "up"
             elseif v.state == "roll-off" then label, big, tint = L["Roll-off"], Names(v.roll), "gold"
-            elseif v.state == "deciding" then label, big, tint = L["In line"], L["Wait a moment"], "gold"
+            elseif v.state == "deciding" then
+                local left = math.max(0, (e.ends or time()) - time())
+                label, big, tint = string.format(L["Roll ends in %d s"], left), L["Hold your roll"], "gold"
+            elseif v.state == "noofficer" then label, big = L["No officer here"], L["Main spec roll"]
             else label, big = L["In line"], L["Main spec roll"] end
+            if v.canDecline then btns = { { L["Not for me"], function() FT.Calls.NotForMe(e.id) end } } end
         else
             label, big = L["Main spec roll"], L["Roll for it"]
         end
@@ -320,7 +324,9 @@ C_Timer.NewTicker(1, function()
     if not (win and win:IsShown()) then return end
     local e = LW.Shown()
     local c = e and FT.Calls.Find(e.id)
-    if c and c.status == "waiting" then Draw() end
+    if c and c.status == "waiting" then Draw() return end
+    -- raiders: the roll's clock while the addon picks
+    if e and not Lab.Officer() and Lab.StarOf(e.id) == "GOLD" and not (c and c.status == "called") then Draw() end
 end)
 
 ---------------------------------------------------------------------------

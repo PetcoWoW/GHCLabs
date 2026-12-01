@@ -119,6 +119,16 @@ function Team.SpecOf(name)
     local r = FT.db.roster[name]
     return r and r.spec, (r and r.locked) ~= nil
 end
+-- the spec an epic is scored for (v1.7): your locked spec; no lock, your class's main spec (so switching spec just
+-- before a drop changes nothing)
+function Team.EpicSpec(name)
+    local slug, locked = Team.SpecOf(name)
+    if locked and slug then return slug end
+    local p, r = D.players[name], FT.db and FT.db.roster and FT.db.roster[name]
+    local class = (p and p.class) or (r and r.class)
+    if name == Me() then local _, c = UnitClass("player"); class = class or c end
+    return FT.PREP.classSpec[class or ""] or slug
+end
 local function Unlocks() FT.db.shared.unlocks = FT.db.shared.unlocks or {}; return FT.db.shared.unlocks end
 function Team.UnlockSpec(name)
     if D.live and not FT.Officers.IsMe() then return false end
@@ -299,6 +309,16 @@ function Team.Lead(scope)
     return cands[1]
 end
 function Team.IsLead(scope) local l = Team.Lead(scope) return l ~= nil and l == Me() end
+-- the first GHCLabs copy in the raid by name, officer or not (v1.7: says "no officer here" once)
+function Team.FirstCopy()
+    if not (IsInRaid and IsInRaid()) then return nil end
+    local cands = { Me() }
+    for name, r in pairs(FT.db and FT.db.roster or {}) do
+        if name ~= Me() and r.how == "addon" and FT.Roster.Heard(name) and UnitInRaid and UnitInRaid(name) then cands[#cands + 1] = name end
+    end
+    table.sort(cands)
+    return cands[1]
+end
 
 -- the lead's copy puts a raider with GHCLabs on a list: the bottom of the one their spec plays on
 local function AutoPlace(name)

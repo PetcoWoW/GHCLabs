@@ -68,11 +68,11 @@ local function Decide(id, who, by, how)
 end
 
 -- an officer gives a gold item to someone (the advisor's pick or anyone else): every copy in the raid hears it
-function Auto.Give(id, who, practice, how)
+function Auto.Give(id, who, practice, how, runner)
     if not (id and who) then return end
     if FT.Officers.IsMe() and not practice then
         Decide(id, who, UnitName("player"), how)
-        Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who, how or "officer" }, "\t"), "RAID")
+        Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who, how or "officer", runner or "" }, "\t"), "RAID")
     else
         Decide(id, who, UnitName("player"), how)
     end
@@ -86,12 +86,14 @@ function Auto.ListPick(id)
 end
 
 -- the decision in raid chat: who, and who decided; nothing else
-function Auto.DecisionText(id, link, who, how)
+function Auto.DecisionText(id, link, who, how, wait)
     link = LinkOf(id, link)
     if not who then return string.format(L["GHC: %s: nobody can use it. Main spec roll."], link) end
     local roll = FT.Calls.RollOf(who)
-    if roll then return string.format(L["GHC: %s: %s roll Need, everyone else pass."], link, table.concat(roll, " and ")) end
-    return string.format(L["GHC: %s goes to %s."], link, who)
+    if roll then return string.format(L["GHC: %s: too close to call. %s roll Need, everyone else pass."], link, table.concat(roll, " and ")) end
+    -- (v1.7) the win line: grats, and what was earned
+    if wait and wait >= 2 then return string.format(L["GHC: %s goes to %s. Grats, waited %d nights."], link, who, wait) end
+    return string.format(L["GHC: %s goes to %s. Grats!"], link, who)
 end
 
 Comm.On("K", function(f, sender)
@@ -139,6 +141,14 @@ local called = {}
 local function Call(id, link, key, ends)
     if not id or called[key] then return end
     called[key] = time()
+    -- no officer with the addon in the raid (v1.7): one copy says so once a night, and epics are main spec rolls
+    if not Team.Lead("raid") then
+        if Lab.StarOf(id) == "GOLD" and Team.FirstCopy() == Me() and FT.db and FT.db.noOfficerSaid ~= date("%Y-%m-%d") then
+            FT.db.noOfficerSaid = date("%Y-%m-%d")
+            Auto.Say(L["GHC: no officer with GHCLabs here tonight: epics are main spec rolls."])
+        end
+        return
+    end
     if not Team.IsLead("raid") then return end
     -- the calls (Extra/Logic6): every gold item waits for an officer, until 10 seconds before the roll ends
     if FT.Calls then FT.Calls.Open(id, link, nil, { ends = ends }) return end
@@ -178,6 +188,35 @@ end)
 ---------------------------------------------------------------------------
 -- A drop is settled: the list move, or the mistake line
 ---------------------------------------------------------------------------
+-- the pick passed on it: note the pass, and who's next in line (officers' copies rank again without them)
+function Auto.PassedOn(d, who)
+    local call = FT.Calls and FT.Calls.Find(d.itemID)
+    if not d.practice and FT.Calls then FT.Calls.RecordPass(who, d.itemID, call and call.rank) end
+    d.passedBy = who
+    if FT.Factors then FT.Factors.Decline(d.itemID, who) end
+    local nextUp
+    if FT.Officers.IsMe() or d.practice or (FT.Test and FT.Test.on) then
+        local pick, _, rank = FT.Advisor.Pick(d.itemID)
+        nextUp = pick or (rank and rank.roll and rank.roll[1])
+    end
+    d.nextUp = nextUp
+    return nextUp
+end
+-- everyone passed, the pick too: the next in line loots it from the boss (v1.7), before any disenchant
+local function AllPassed(d)
+    if d.nextSaid or not (d.allPassed and d.itemID) or Lab.StarOf(d.itemID) ~= "GOLD" then return end
+    local dd = decided[d.itemID]
+    local expect = d.expect or (dd and time() - dd.t < 3 * 3600 and (dd.who or (dd.names and dd.names[1])))
+    if not expect then return end
+    d.nextSaid = true
+    local nextUp = Auto.PassedOn(d, expect)
+    if not nextUp then return end
+    d.nextLoot = nextUp
+    local text = string.format(L["GHC: %s passed on %s. %s, please loot it from the boss."], expect, LinkOf(d.itemID, d.link), nextUp)
+    if d.practice then Auto.Say(text, true) elseif Team.IsLead("raid") then Auto.Say(text) end
+end
+Auto.AllPassed = AllPassed
+
 local function Settle(d)
     if not (d and d.itemID and d.winner) or d.settled then return end
     local kind = Lab.StarOf(d.itemID)
@@ -188,7 +227,10 @@ local function Settle(d)
     -- a roll-off: whichever of them won it; anyone else should trade it to the higher roller of them
     local dd = decided[d.itemID]
     if dd and dd.roll and time() - dd.t < 3 * 3600 then
-        if dd.roll[d.winner] then expect = d.winner
+        if dd.roll[d.winner] then
+            expect = d.winner
+            -- the roll-off's loser gets the runner-up night (v1.7)
+            if not practice and FT.Calls then for n in pairs(dd.roll) do if n ~= d.winner then FT.Calls.Bonus(n, d.itemID) end end end
         else
             local best, bestRoll
             for _, r in ipairs(d.rolls or {}) do
@@ -198,16 +240,13 @@ local function Settle(d)
             expect = best or dd.names[1]
         end
     end
-    -- the one it was meant for passed on it: their wait resets, and whoever won it keeps it
+    -- the one it was meant for passed on it (v1.7): their wait resets unless it was a small upgrade for them, and
+    -- it goes to the next in line instead (whoever else won it trades it to them)
     if expect and expect ~= d.winner then
         for _, r in ipairs(d.rolls or {}) do
             local n = r.name or r.playerName
             if n and Short(n) == expect and tonumber(r.state) == 5 then
-                FT.db.passes = FT.db.passes or {}
-                FT.db.passes[expect] = FT.db.passes[expect] or {}
-                table.insert(FT.db.passes[expect], time())
-                d.passedBy = expect
-                expect = nil
+                expect = Auto.PassedOn(d, expect)
                 break
             end
         end
@@ -245,7 +284,7 @@ FT.On("FT_LOOT_CHANGED", function(d)
     -- the first time we see it: who it should go to, before anyone moves
     if d.expect == nil and not d.noExpect and Lab.StarOf(d.itemID) == "GOLD" then d.expect = Auto.Expect(d.itemID) or false end
     if d.expect == false then d.expect = nil; d.noExpect = true end
-    if d.winner then Settle(d) end
+    if d.winner then Settle(d) elseif d.allPassed then AllPassed(d) end
 end)
 
 ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ function P.Build(p)
 
     -- the small loot window when items drop (Extra/UI5.lua)
     y = y - step
-    Row(p, y, L["Loot window"], L["A small window when a purple drops in a raid: who it goes to. No sound."])
+    Row(p, y, L["Loot window"], L["A small window when an epic drops in a raid: who it goes to. No sound."])
     P.lootWin = UI.Check(p, L["Show the loot window"], function(on)
         FT.S.lootWin = on and true or false
         if not on then FT.LootWin.Clear() end
@@ -70,7 +70,7 @@ function P.Build(p)
 
     -- officers: the loot call in raid chat
     y = y - step
-    P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Officers: when a purple drops, one officer's copy says in raid chat who it goes to."])
+    P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Officers: when an epic drops, one officer's copy says in raid chat who it goes to."])
     P.call = UI.Check(p, L["Post the loot call in raid chat"], function(on) FT.S.autoCall = on and true or false end)
     P.call:SetPoint("TOPLEFT", 360, y)
 
@@ -86,8 +86,8 @@ function P.Build(p)
 
     -- officers: the gold advisor decides (shared with the whole guild)
     y = y - step
-    P.advLabel, P.advHint = Row(p, y, L["The advisor"], L["Officers: the addon picks who gets each purple. Off: the front of the line gets it."])
-    P.adv = UI.Check(p, L["The addon picks who gets purples"], function(on) FT.Advisor.Set(on) end)
+    P.advLabel, P.advHint = Row(p, y, L["The advisor"], L["Officers: the addon picks who gets each epic. Off: the front of the line gets it."])
+    P.adv = UI.Check(p, L["The addon picks who gets epics"], function(on) FT.Advisor.Set(on) end)
     P.adv:SetPoint("TOPLEFT", 360, y)
     P.advBtn = UI.Button(p, L["How the advisor decides"], nil, 22, "default", function() FT.Show("advisor") end)
     P.advBtn:FitText(26)

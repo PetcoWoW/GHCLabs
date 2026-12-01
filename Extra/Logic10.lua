@@ -370,14 +370,14 @@ Test.SCENES = SCENES
 function SCENES.gold()
     local id = Fresh(Items("GOLD", true))
     if not id then id = Fresh(Items("GOLD")) end
-    Say(L["a purple drops. Officers see who it's going to and a Change button; raiders see 'wait a moment'. Nobody clicks: it goes out 10 seconds before the roll ends."])
+    Say(L["an epic drops. A clear pick goes out at once: officers see who and why, and can Change it until the roll ends; raiders see who should Need, or click Not for me."])
     Drop(id)
 end
 
 -- a close call: the two biggest upgrades are too close, so they roll off
 function SCENES.close()
     local id = Fresh(Items("GOLD", true)) or Fresh(Items("GOLD"))
-    Say(L["a purple two raiders gain almost the same from: they roll Need, everyone else passes."])
+    Say(L["an epic two raiders gain almost the same from: it waits for an officer to pick. Nobody does: those two roll Need, everyone else passes."])
     FT.Advisor.testRoll = true
     Drop(id)
     After(2, function() FT.Advisor.testRoll = nil end)
@@ -488,7 +488,10 @@ function Test.Night()
     Say(L["a whole raid night. Watch the loot window and chat."])
     local steps = { { 1, "ready" }, { 8, "boss" }, { 12, "gold" }, { 70, "silver" }, { 80, "three" }, { 92, "pass" }, { 100, "mats" }, { 108, "split" }, { 132, "pugs" } }
     for _, s in ipairs(steps) do After(s[1], function() SCENES[s[2]]() end) end
-    After(165, function() Say(L["that's the night. Loot, Past nights has every drop and the Loot log every decision."]) end)
+    After(165, function()
+        Say(L["that's the night. Loot, Past nights has every drop and the Loot log every decision. Leaving the raid, each raider gets one line:"])
+        FT.Calls.NightLine(true)
+    end)
 end
 
 -- every screen, one at a time, with a line on what it's for
@@ -499,7 +502,7 @@ local TOUR = {
     { "tonight", L["Loot, Tonight: on a raid night, every drop and who got it."] },
     { "history", L["Loot, Past nights: every drop and every decision."] },
     { "rules", L["Loot, Rules: the whole system in a few lines."] },
-    { "lists", L["Raid, Lines: front of the line first. Win a purple, go to the back."] },
+    { "lists", L["Raid, Lines: front of the line first. Win an epic, go to the back."] },
     { "roster", L["Raid, Roster: who's in which group for each raid."] },
     { "board", L["Leaderboard: this week's highlights and the best parses."] },
     { "oroster", L["Officer, Roster: set the groups. Suggest groups does it in one click."], true },

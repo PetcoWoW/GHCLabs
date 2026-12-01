@@ -73,24 +73,78 @@ local SKEYS = { "upgrade", "bis", "wait", "parse", "att", "prep", "regular" }
 local function SendScoreWeights(channel, target)
     local s = FT.db.shared.scoreWeights
     if not (s and s.ts) then return end
-    local t = {}
+    local t, p = {}, {}
     for i, k in ipairs(SKEYS) do t[i] = tostring(s[k] or "") end
-    Comm.Send(table.concat({ "SW", tostring(s.ts), table.concat(t, ",") }, "\t"), channel, target)
+    if type(s.prev) == "table" then for i, k in ipairs(SKEYS) do p[i] = tostring(s.prev[k] or "") end end
+    Comm.Send(table.concat({ "SW", tostring(s.ts), table.concat(t, ","), tostring(s.from or ""), table.concat(p, ",") }, "\t"), channel, target)
+end
+-- (v1.7) weights stay put through a raid week: a change made after this week's first boss kill starts at the next
+-- weekly reset (before any kill this week, at once). The record keeps the weights in force until then (prev) and when
+-- the new ones start (from); raid chat never sees the numbers move mid-week. The changing officer's copy says so in
+-- guild chat once.
+local function Effective(w)
+    if type(w) ~= "table" or not w.upgrade then return nil end
+    if w.from and time() < w.from then
+        if type(w.prev) == "table" and w.prev.upgrade then return w.prev end
+        return nil
+    end
+    return w
+end
+Advisor.EffectiveWeights = Effective
+-- the weights officers are editing (what starts next, if a change is waiting)
+function Advisor.EditWeights()
+    local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
+    if type(w) == "table" and w.upgrade then return w end
+    return FT.Score.WEIGHTS
+end
+-- when a change made now would start
+function Advisor.WeightsStart()
+    local week = FT.Loot.Week()
+    for _, k in ipairs(FT.Loot.Kills()) do
+        if (k.time or 0) >= week and not k.practice then return week + 7 * 86400 end
+    end
+    return time()
+end
+local NAMES = { upgrade = L["Upgrade"], bis = L["BiS"], wait = L["Waiting"], parse = L["Parses"], att = L["Attendance"], prep = L["Prep"], regular = L["Regulars first"] }
+local function Announce(prev, w)
+    local bits = {}
+    for _, k in ipairs(SKEYS) do
+        local a, b = prev and prev[k] or (k == "regular" and 75 or FT.Score.WEIGHTS[k]), w[k]
+        if a and b and a ~= b then bits[#bits + 1] = string.format("%s %s > %s", NAMES[k], tostring(a), tostring(b)) end
+    end
+    if #bits == 0 then return end
+    local when = (w.from and w.from > time()) and L["from the weekly reset"] or L["from now"]
+    local text = string.format(L["GHC: loot weights change %s: %s."], when, table.concat(bits, ", "))
+    if FT.Test and FT.Test.on then FT.Print(FT.C("orange", L["Test:"]) .. " " .. FT.C("muted", L["guild chat would say"]) .. " " .. text) return end
+    if IsInGuild and IsInGuild() and SendChatMessage then pcall(SendChatMessage, text, "GUILD") end
 end
 function Advisor.SetScoreWeight(key, value)
     if not FT.Officers.IsMe() then return false end
-    local cur = Advisor.ScoreWeights()
+    local old = FT.db.shared.scoreWeights
+    local cur = Advisor.EditWeights()
     local w = {}
     for _, k in ipairs(SKEYS) do w[k] = cur[k] end
     w.regular = w.regular or 75
     w[key] = math.max(0, math.min(key == "regular" and 100 or 60, math.floor(value + 0.5)))
-    local old = FT.db.shared.scoreWeights
+    -- what's in force until the new ones start: the current effective weights (or the ones already waiting's prev)
+    local inForce = Advisor.ScoreWeights()
+    local prev = {}
+    for _, k in ipairs(SKEYS) do prev[k] = inForce[k] end
+    prev.regular = prev.regular or 75
+    w.from = Advisor.WeightsStart()
+    if w.from <= time() then w.from = nil else w.prev = prev end
     w.ts = math.max(time(), (old and old.ts or 0) + 1)
     FT.db.shared.scoreWeights = w
     if w.ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = w.ts end
+    Advisor.announceFrom = Advisor.announceFrom or prev
     if not Advisor.scoreSoon then
         Advisor.scoreSoon = true
-        C_Timer.After(2, function() Advisor.scoreSoon = false; SendScoreWeights("GUILD") end)
+        C_Timer.After(2, function()
+            Advisor.scoreSoon = false
+            SendScoreWeights("GUILD")
+            Announce(Advisor.announceFrom, FT.db.shared.scoreWeights)
+            Advisor.announceFrom = nil
+        end)
     end
     FT.Fire("FT_SHARED_CHANGED", "weights")
     return true
@@ -103,6 +157,12 @@ Comm.On("SW", function(f, sender)
     local w, i = { ts = ts }, 0
     for n in (f[3] or ""):gmatch("[^,]+") do i = i + 1; if SKEYS[i] then w[SKEYS[i]] = tonumber(n) end end
     if not w.upgrade then return end
+    w.from = tonumber(f[4])
+    if f[5] and f[5] ~= "" then
+        local p, j = {}, 0
+        for n in f[5]:gmatch("[^,]+") do j = j + 1; if SKEYS[j] then p[SKEYS[j]] = tonumber(n) end end
+        if p.upgrade then w.prev = p end
+    end
     FT.db.shared.scoreWeights = w
     FT.Fire("FT_SHARED_CHANGED", "weights")
 end)
@@ -362,11 +422,47 @@ end
 -- what the advisor would do: a name, or a roll-off's names
 function Calls.Choice(e) return e and (e.roll and Calls.RollText(e.roll) or e.pick) end
 
+-- runner-up credit (v1.7): one more night of waiting. Kept once per item and person.
+function Calls.Bonus(who, id)
+    if not (who and id and FT.db) then return end
+    FT.db.bonus = FT.db.bonus or {}
+    local list = FT.db.bonus[who] or {}
+    FT.db.bonus[who] = list
+    for _, b in ipairs(list) do if b.id == id and time() - (b.t or 0) < 3 * 3600 then return end end
+    list[#list + 1] = { t = time(), id = id }
+    while #list > 40 do table.remove(list, 1) end
+end
+-- a pass (the game's Pass after a call, or Not for me): a small upgrade (under 10%) keeps the wait (v1.7)
+function Calls.RecordPass(who, id, rank)
+    if not (who and FT.db) then return end
+    local up
+    for _, r in ipairs(rank or {}) do if r.who == who then up = r.up end end
+    local small = up ~= nil and up < FT.Score.SMALL
+    FT.db.passes = FT.db.passes or {}
+    local list = FT.db.passes[who] or {}
+    FT.db.passes[who] = list
+    for _, x in ipairs(list) do if type(x) == "table" and x.id == id and time() - (x.t or 0) < 3 * 3600 then return small end end
+    list[#list + 1] = { t = time(), id = id, small = small or nil }
+    return small
+end
+-- second place on a call: the first one in play after the winner (a roll-off's loser is known after the roll)
+function Calls.RunnerUp(rank, who)
+    if not who or Calls.RollOf(who) then return nil end
+    for _, r in ipairs(rank or {}) do
+        if not r.excluded and r.who ~= who then return r.who end
+    end
+end
+local function WaitOf(rank, who)
+    for _, r in ipairs(rank or {}) do if r.who == who then return r.wait end end
+end
+
 local function Finish(e, who, how, by)
     if how == "default" and who and Calls.RollOf(who) then how = "roll" end
     e.status, e.who, e.how, e.by = "called", who, how, by
     e.deadline = nil
-    if who then Auto.Give(e.id, who, e.practice, how) end
+    e.runner = Calls.RunnerUp(e.rank, who)
+    if e.runner and not e.practice then Calls.Bonus(e.runner, e.id) end
+    if who then Auto.Give(e.id, who, e.practice, how, e.runner) end
     -- the winner's upgrade, for the leaderboard's "biggest upgrade" this week
     if who and not e.practice and FT.db then
         for _, r in ipairs(e.rank or {}) do
@@ -378,7 +474,7 @@ local function Finish(e, who, how, by)
         end
     end
     if e.practice or Team.IsLead("raid") then
-        Auto.Say(Auto.DecisionText(e.id, e.link, who, how), e.practice)
+        Auto.Say(Auto.DecisionText(e.id, e.link, who, how, WaitOf(e.rank, who)), e.practice)
         Calls.SendExplain(e)
     end
     if FT.LootLog then FT.LootLog.Note(e) end
@@ -402,19 +498,29 @@ local function UnPts(s)
     for v in (s or ""):gmatch("[^,]+") do i = i + 1; p[Score.FACTORS[i]] = tonumber(v) end
     return p
 end
--- the words a raider reads: { line, chat }
+-- the words a raider reads: { line, chat } (v1.7: your place and progress first, then the one real reason;
+-- the numbers stay on My loot)
+local GAP_WORDS = {
+    upgrade = L["%s had the bigger upgrade"], bis = L["it finishes %s's BiS"], wait = L["%s had waited longer"],
+    parse = L["%s plays better for their gear"], att = L["%s came to more raids"], prep = L["%s came better prepared"],
+}
+local WIN_WORDS = {
+    upgrade = L["the upgrade"], bis = L["your BiS"], wait = L["your wait"], parse = L["how you play"],
+    att = L["showing up"], prep = L["coming prepared"],
+}
 function Calls.ExplainText(x)
     local me = D.me or UnitName("player")
     local roll = Calls.RollOf(x.winner)
+    local link = x.link or ""
     if x.out then
-        return { line = string.format(L["You were out: %s."], x.out), chat = string.format(L["GHC (only you see this): %s: you were out (%s)."], x.link or "", x.out) }
+        return { line = string.format(L["You were out: %s."], x.out), chat = string.format(L["GHC (only you see this): %s: you were out (%s)."], link, x.out) }
     end
     if roll then
         for _, n in ipairs(roll) do
             if n == me then
                 local other = roll[1] == me and roll[2] or roll[1]
-                return { line = string.format(L["Roll-off with %s: %s to your %s. Click Need."], other, tostring(x.winTotal), tostring(x.myTotal)),
-                    chat = string.format(L["GHC (only you see this): %s: a roll-off with %s, %s to your %s."], x.link or "", other, tostring(x.winTotal), tostring(x.myTotal)) }
+                return { line = string.format(L["Too close to call: you and %s roll Need."], other),
+                    chat = string.format(L["GHC (only you see this): %s is too close to call. You and %s roll Need."], link, other) }
             end
         end
     end
@@ -422,9 +528,9 @@ function Calls.ExplainText(x)
         local keys = {}
         for _, k in ipairs(Score.FACTORS) do keys[#keys + 1] = k end
         table.sort(keys, function(a, b) return (x.myPoints[a] or 0) > (x.myPoints[b] or 0) end)
-        local why = L[Score.NAMES[keys[1]]] .. ", " .. L[Score.NAMES[keys[2]]]
-        return { line = string.format(L["You got it: score %s. Most from %s."], tostring(x.myTotal), why),
-            chat = string.format(L["GHC (only you see this): you got %s, score %s (most from %s)."], x.link or "", tostring(x.myTotal), why) }
+        local why = WIN_WORDS[keys[1]] .. " " .. L["and"] .. " " .. WIN_WORDS[keys[2]]
+        return { line = string.format(L["You got it. Grats! It came down to %s."], why),
+            chat = string.format(L["GHC (only you see this): you got %s. Grats! It came down to %s."], link, why) }
     end
     local who = roll and table.concat(roll, " and ") or x.winner
     local gapKey, gap
@@ -432,9 +538,14 @@ function Calls.ExplainText(x)
         local d = (x.winPoints[k] or 0) - (x.myPoints[k] or 0)
         if not gap or d > gap then gapKey, gap = k, d end
     end
-    local cost = gapKey and string.format(L["%s cost you the most (%.1f points)"], L[Score.NAMES[gapKey]], gap) or ""
-    return { line = string.format(L["%s got it, %s to your %s. %s."], who, tostring(x.winTotal), tostring(x.myTotal), cost),
-        chat = string.format(L["GHC (only you see this): %s went to %s, %s to your %s. %s."], x.link or "", who, tostring(x.winTotal), tostring(x.myTotal), cost) }
+    local reason = gapKey and string.format(GAP_WORDS[gapKey], roll and roll[1] or who) or ""
+    reason = reason:sub(1, 1):upper() .. reason:sub(2)
+    local place
+    if x.runner then place = L["You were #2: one night closer next time."]
+    elseif x.place then place = string.format(L["You were #%d. Your wait keeps growing."], x.place)
+    else place = L["Your wait keeps growing."] end
+    return { line = place .. " " .. reason .. ".",
+        chat = string.format(L["GHC (only you see this): %s went to %s. %s %s."], link, who, place, reason) }
 end
 local function Store(x)
     FT.db.explain = FT.db.explain or {}
@@ -445,23 +556,27 @@ local function Store(x)
     FT.Fire("FT_EXPLAIN", x.id)
 end
 -- the out-reasons worth explaining (not "can't use it")
-local SAY_OUT = { [L["won a purple tonight"]] = true, [L["owes a trade"]] = true, [L["tanks first on this item"]] = true }
+local SAY_OUT = { [L["won an epic tonight"]] = true, [L["owes a trade"]] = true, [L["tanks first on this item"]] = true }
 function Calls.SendExplain(e)
     local rank = e.rank
     if not (rank and rank[1] and e.who) then return end
     local win = rank[1]
     if not Calls.RollOf(e.who) then for _, r in ipairs(rank) do if r.who == e.who then win = r end end end
     local me = D.me or UnitName("player")
+    local place = 0
     for _, r in ipairs(rank) do
         local out = r.excluded
         local regular = out and out:find("attendance", 1, true)
+        if not out then place = place + 1 end
         if (not out) or SAY_OUT[out] or regular then
+            local runner = e.runner == r.who
             local x = { id = e.id, link = e.link, winner = e.who, winTotal = win.total, winPoints = win.points or {},
-                myTotal = r.total, myPoints = r.points or {}, out = out }
+                myTotal = r.total, myPoints = r.points or {}, out = out, place = (not out) and place or nil, runner = runner or nil }
             if r.who == me or (FT.Test and FT.Test.on) or e.practice then
                 if r.who == me then Store(x) end
             else
-                Comm.Send(table.concat({ "XB", tostring(e.id), e.who, tostring(win.total or ""), Pts(win.points), tostring(r.total or ""), Pts(r.points), out or "" }, "\t"), "WHISPER", r.who)
+                Comm.Send(table.concat({ "XB", tostring(e.id), e.who, tostring(win.total or ""), Pts(win.points), tostring(r.total or ""), Pts(r.points), out or "",
+                    tostring((not out) and place or ""), runner and "1" or "" }, "\t"), "WHISPER", r.who)
             end
         end
     end
@@ -474,7 +589,8 @@ Comm.On("XB", function(f, sender)
     local ok, _, lk = pcall((C_Item and C_Item.GetItemInfo) or GetItemInfo, id)
     if ok then link = lk end
     Store({ id = id, link = link, winner = f[3], winTotal = tonumber(f[4]), winPoints = UnPts(f[5]),
-        myTotal = tonumber(f[6]), myPoints = UnPts(f[7]), out = f[8] ~= "" and f[8] or nil })
+        myTotal = tonumber(f[6]), myPoints = UnPts(f[7]), out = f[8] ~= "" and f[8] or nil,
+        place = tonumber(f[9]), runner = f[10] == "1" or nil })
 end)
 function Calls.MyExplain(id)
     local x = FT.db and FT.db.explain and FT.db.explain[id]
@@ -503,8 +619,21 @@ function Calls.Open(id, link, practice, opts)
     e.question = Advisor.Question and Advisor.Question(id, e)
     local d = Auto.decided[id]
     if d and time() - d.t < 3 * 3600 and d.who then Finish(e, d.who, d.how or "officer", d.by) return e end
+    -- the first epic of the night: one line so raiders without the addon hold their roll too (v1.7)
+    if not practice and Team.IsLead("raid") and FT.db then
+        local day = date("%Y-%m-%d")
+        if FT.db.reminded ~= day then
+            FT.db.reminded = day
+            Auto.Say(L["GHC: epics tonight: hold your roll until GHC calls it."])
+        end
+    end
     if not who then Finish(e, nil, "nobody") return e end
     local ends = (opts and opts.ends) or (time() + Calls.WAIT + Calls.EARLY)
+    e.ends = ends
+    -- (v1.7) a clear pick goes out at once, so raiders have the whole roll to click; officers can still change it
+    -- until the roll ends. A close one (a roll-off) waits for an officer: the only clock is the game's roll, and
+    -- the advisor's pick goes out just before it runs out so the item isn't lost.
+    if sure and not e.roll then Finish(e, who, "advisor") return e end
     e.status, e.deadline = "waiting", math.max(time() + 5, ends - Calls.EARLY)
     if not practice then
         Comm.Send(table.concat({ "C", tostring(e.t), tostring(id), Calls.Choice(e) or "", tostring(e.deadline) }, "\t"), "RAID")
@@ -585,6 +714,7 @@ Comm.On("K", function(f, sender)
     if not FT.Officers.Is(sender) then return end
     local id, who, how = tonumber(f[3]), f[4], f[5] ~= "" and f[5] or "officer"
     if not (id and who and who ~= "") then return end
+    if f[6] and f[6] ~= "" then Calls.Bonus(f[6], id) end
     local by = FT.Roster.Short(sender)
     local e = Find(id)
     if not e then
@@ -600,6 +730,83 @@ Comm.On("K", function(f, sender)
         if FT.LootLog then FT.LootLog.Note(e) end
         Changed()
     end
+end)
+
+-- Not for me (v1.7): a raider says before (or right after) the call that they don't want it. Every copy notes it;
+-- the lead's copy picks again and, if the call had already gone out, says the change in raid chat.
+local function Repick(e, who)
+    local pick, why, rank, sure = Advisor.Pick(e.id)
+    e.pick, e.why, e.rank, e.sure = pick, why, rank, sure
+    e.roll = rank and rank.roll
+    local named = e.who == who or (Calls.RollOf(e.who or "") and (Calls.RollOf(e.who)[1] == who or Calls.RollOf(e.who)[2] == who))
+    if e.status == "called" and named then
+        if e.practice or Team.IsLead("raid") then Auto.Say(string.format(L["GHC: %s said not for me."], who), e.practice) end
+        e.status = "waiting"
+        if not pick then Finish(e, nil, "nobody") return end
+        Finish(e, Calls.Choice(e), e.roll and "roll" or "advisor")
+    elseif e.status == "waiting" then
+        if not pick then Finish(e, nil, "nobody") return end
+        if sure and not e.roll and (e.practice or Team.IsLead("raid")) then Finish(e, pick, "advisor") return end
+    end
+    Changed()
+end
+local function NoteNotForMe(id, who)
+    FT.Factors.Decline(id, who)
+    local e = Find(id)
+    if FT.Officers.IsMe() or (FT.Test and FT.Test.on) or (e and e.practice) then Calls.RecordPass(who, id, e and e.rank) end
+    if e then Repick(e, who) end
+end
+function Calls.NotForMe(id)
+    local me = D.me or UnitName("player")
+    local e = Find(id)
+    if FT.Factors.declined[id] and FT.Factors.declined[id][me] then return end
+    if not ((FT.Test and FT.Test.on) or (e and e.practice)) then Comm.Send("NF\t" .. tostring(id), "RAID") end
+    NoteNotForMe(id, me)
+    FT.Fire("FT_LOOTWIN")
+end
+function Calls.SaidNotForMe(id, who)
+    who = who or D.me or UnitName("player")
+    return FT.Factors.declined[id] ~= nil and FT.Factors.declined[id][who] == true
+end
+Comm.On("NF", function(f, sender)
+    local id = tonumber(f[2])
+    local who = FT.Roster.Short(sender)
+    if not id or who == UnitName("player") then return end
+    NoteNotForMe(id, who)
+end)
+
+-- The end of the night (v1.7): leaving the raid, one private line, once a day: how many epics went out, and yours
+-- (or how long you've waited: you're closer)
+function Calls.NightLine(force)
+    local me = D.me or UnitName("player")
+    local day = date("%Y-%m-%d")
+    if not force and FT.db and FT.db.nightLine == day then return end
+    local n, mine = 0, nil
+    for _, e in ipairs(Calls.list) do
+        if e.status == "called" and e.who and (force or not e.practice) and time() - (e.t or 0) < 8 * 3600 then
+            n = n + 1
+            if e.who == me then mine = e end
+        end
+    end
+    if n == 0 then return end
+    if FT.db then FT.db.nightLine = day end
+    local text
+    if mine then
+        text = string.format(n == 1 and L["GHC (only you see this): tonight, %d epic went out, and it was yours: %s. Grats!"]
+            or L["GHC (only you see this): tonight, %d epics went out, one of them yours: %s. Grats!"], n, mine.link or FT.ItemText(mine.id))
+    else
+        local wait = FT.Factors.Wait(me)
+        text = string.format(n == 1 and L["GHC (only you see this): tonight, %d epic went out. You've waited %d nights: you're closer to yours."]
+            or L["GHC (only you see this): tonight, %d epics went out. You've waited %d nights: you're closer to yours."], n, wait)
+    end
+    FT.Print(FT.C("muted", text))
+    return text
+end
+local inRaid = false
+FT.On("GROUP_ROSTER_UPDATE", function()
+    local now = IsInRaid and IsInRaid() or false
+    if inRaid and not now then Calls.NightLine() end
+    inRaid = now
 end)
 
 function Calls.Scorecard()

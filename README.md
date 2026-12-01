@@ -6,25 +6,26 @@ Built around one idea: **the advisor decides, officers can change it, raiders se
 everyone, one more for officers. Everything that can be cut or brought back is one line in the switchboard
 (`Data/Extra3.lua`: `FT.FEATURES` for the features, `FT.LAYOUT` for the tabs and the pages in them).
 
-- **The rule:** every purple is scored out of 100 for everyone in the raid who can use it; the highest score gets
+- **The rule:** every epic is scored out of 100 for everyone in the raid who can use it; the highest score gets
   it. Two within 3 points roll Need, everyone else passes. Everything else: main spec roll. Regulars (75% of the last
-  8 raid nights) come first; one purple a night per person unless nobody else can use it.
+  8 raid nights) come first; one epic a night per person unless nobody else can use it.
 - **The score** (`Data/Extra4.lua`, `FT.Score`, the same code the simulator runs): Upgrade 30, BiS 15, Waiting 25,
   Parses 10, Attendance 10, Prep 10, each graded 0-10. Upgrade reads the item against the best piece you own for
-  the slot (worn or carried, ever seen, up to 10 a slot; or a purple you won here, worn or not), with your spec's
+  the slot (worn or carried, ever seen, up to 10 a slot; or an epic you won here, worn or not), with your spec's
   stat weights, so wearing worse doesn't pay; officers' Why flags anyone wearing 5% or more under their best; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
-  Waiting is raid nights since your last purple (a small win under 10% halves it, passing resets it); Parses are
+  Waiting is raid nights since your last epic (a small win under 10% halves it; passing on a real upgrade resets it, passing on a small one doesn't; second place, or losing a roll-off, adds a night); Parses are
   damage against the same role in similar gear (tanks against tanks), and for healers a duty grade instead (healing
   parses reward sniping heals): time spent casting, mana spent on the fight, dispels and decurses (only on fights
   where some healer dispelled) and the raid's deaths on the kill, each healer's own copy measuring it during the
   pull; Prep is the boss pulls you came ready for. Officers change the weights
-  in Settings (shared).
+  in Settings (shared); a change made after the week's first boss kill starts at the next weekly reset, and guild
+  chat says so. Epics score your locked spec (no lock: your class's main spec).
 - **Stat weights:** MythicSim's sim weights for every DPS spec (`Data/Sims.lua`); tanks half the sims' threat
   weights, half survival (the sims don't score staying alive); healers the guide weights. Hit is worth nothing
   past the cap.
-- **Me:** your spec at the top (pick it, then **Lock in**; locked, it stays until an officer unlocks it), your
-  points (what you bring to every purple, out of 55: waiting, attendance, prep and parses, each with a bar and
-  what it's made of, and what changed since last raid), what to bring (every consumable with what you have), your last calls, the next raid and your group, your talents against MythicSim's build
+- **Me:** your spec at the top (pick it, then **Lock in**; locked, it stays until an officer unlocks it), the
+  "your next epic" meter (what you bring to every epic, before the item: waiting, attendance, prep and parses, each
+  with a bar and what it's made of, and what changed since last raid), what to bring (every consumable with what you have), your last calls, the next raid and your group, your talents against MythicSim's build
   (split, key talents, what the spec wants), and the last raid. **BiS** (wowtbc.gg's lists with MythicSim's pick
   marked) and **Talents** sit beside it: every spec of your class with a sim build, drawn as the game's own talent
   trees (read from Forever's talent system and matched by name to MythicSim's tree lists: each tree's art behind,
@@ -33,10 +34,10 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   Specs MythicSim sims as one build (Survival and Survival Melee) share a tab. `/ghc talents` prints what the game
   handed over.
 - **Loot:** **My loot** (the raider's own corner: every call you were in, with your score and the winner's and
-  your six parts against theirs; the purples our raids drop that you could use, with your score on each; what you
-  bring to every purple), **Past nights** (every drop and the loot log), **How it works** (three steps, the six
-  parts of the score with their weights, a worked example ending in a roll-off, and nine questions answered in a
-  line each).
+  your six parts against theirs; the epics our raids drop that you could use, with your score on each; what you
+  bring to every epic), **Past nights** (every drop and the loot log), **How it works** ("On your end": five steps from the drop to your private line; what decides it in three lines, the six
+  parts of the score behind a button, a worked example ending in a roll-off, and ten questions answered in a line
+  each).
 - **Raid:** a lobby: "You're in: Raid 1 · Group 2", "You're not on this roster" or "No roster yet", then the
   groups everyone sees, and what the raid brings.
 - **Leaderboard:** this week's highlights (most prepared, most raids, biggest upgrade), then three boards: Damage,
@@ -53,13 +54,20 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Why** (officers, on the loot window): click **Why?** and the window widens: one line on the call, a colour key,
   and every candidate with their total, how it ended for them (gets it, roll-off, or out and why), a bar of their
   six factors and each grade.
-- **After every call** each raider gets one private chat line on their own result: "You got it: score 71. Most
-  from Upgrade, Waiting." or "Shivv got it, 68 to your 61. Waiting cost you the most (6.5 points)." Raiders see the
-  winner's total and their own breakdown, never anyone else's.
-- **The loot window:** officers see "Going out in 20 s: Kragg" and **Change**; nobody clicks, it goes out 10 seconds
-  before the roll ends. Raid chat: one line, `GHC: [item] goes to Kragg.` or
-  `GHC: [item]: Kragg and Shivv roll Need, everyone else pass.` Someone else wins it: they're asked to trade it, and
-  until they do they're out of every purple.
+- **After every call** each raider gets one private chat line: "You got it. Grats! It came down to the upgrade and
+  your wait.", "You were #2: one night closer next time. Vexx had the bigger upgrade.", or "Too close to call: you
+  and Shivv roll Need." Numbers stay on Loot › My loot. Leaving the raid, one more line: how many epics went out
+  tonight, and yours (or how long you've waited).
+- **The loot night** (v1.7): an epic drops and the window opens over the game's roll. A clear pick goes out at
+  once, so raiders have the whole roll to click; officers can still **Change** it until the roll ends ("change of
+  call"). A close one waits for an officer, with no clock of ours; only if the game's roll is about to run out does
+  the advisor's pick go out, so the item isn't lost. Raiders see "Hold your roll" with the roll's clock, and **Not for
+  me** (the addon picks again). Raid chat: the first epic of the night `GHC: epics tonight: hold your roll until GHC
+  calls it.`, then `GHC: [item] goes to Kragg. Grats, waited 6 nights.` or `GHC: [item]: too close to call. Kragg and
+  Shivv roll Need, everyone else pass.` The pick passes and everyone passes: the next in line is told to loot it from
+  the boss (not the enchanter); someone else wins it: they're asked to trade it, and until they do they're out of
+  every epic. No officer with GHCLabs in the raid: one copy says epics are main spec rolls tonight. Officers' Why
+  marks raiders with no addon; People lists the longest dry spells.
 - **Officers:** the guild's top two ranks always; they make anyone else an officer on People (shared, and only
   taken from a leader).
 - **Core and Open:** with anyone from outside the guild in the raid it's Open by itself: no calls, everything
@@ -71,7 +79,7 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Hybrid specs:** Fury-prot, Ret-prot, Holy-prot, Smite, Elehance and Frostfire, with MythicSim's BiS and weights.
 - **Test mode** (the Test button, or `/ghc test`): a made-up guild of 25 raiders on every screen over 8 raid nights,
   their gear, hit, prep, parses and attendance, raid times, the last raid's drops, all three rosters, raid roles,
-  raid mats, two made officers; and buttons that play a purple, a close call, a roll-off, three drops at once, a
+  raid mats, two made officers; and buttons that play an epic, a close call, a roll-off, three drops at once, a
   blue, an all-pass disenchant, a ready check, a boss kill, two 10-man groups, a pug raid with soft reserves, a fix
   line, raid mats, or a whole raid night; **Show me every screen** walks through every page by itself. Nothing
   reaches the guild or the raid; End test puts your real data back. One button there does reach people: **Message

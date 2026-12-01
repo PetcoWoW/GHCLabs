@@ -264,7 +264,7 @@ function P.Show()
         FT.RaidersBoard.Show(P.board, P.lead)
     elseif lists then
         P.title:SetText(L["The lines"])
-        UI.FitBits(P.lead, L["Front of the line first. Win a purple: you go to the back."])
+        UI.FitBits(P.lead, L["Front of the line first. Win an epic: you go to the back."])
         UI.FitBits(P.key, L["right: days since their last item"])
         for _, c in ipairs(P.columns) do FillColumn(c) end
     else

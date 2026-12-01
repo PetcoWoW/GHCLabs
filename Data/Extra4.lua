@@ -81,7 +81,7 @@ function S.Decide(cands, w)
     for _, c in ipairs(cands) do if not c.out and not c.wonTonight then others = true end end
     local inPlay, out = {}, {}
     for _, c in ipairs(cands) do
-        if not c.out and c.wonTonight and others then c.out = "won a purple tonight" end
+        if not c.out and c.wonTonight and others then c.out = "won an epic tonight" end
         if c.out then out[#out + 1] = c
         else
             c.grades = S.Grades(c)

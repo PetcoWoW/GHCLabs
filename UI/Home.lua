@@ -193,8 +193,8 @@ function P.Change()
         if won then return string.format(L["You won %s. Your wait starts again."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
         if not (s and s.place and s.role == role) then return L["Your first raid sets where you started."], "dim" end
         local d = place - s.place
-        if d > 0 then return string.format(L["Up %d since last raid."], d), "up" end
-        if d < 0 then return string.format(L["Down %d since last raid."], -d), "down" end
+        if d > 0 then return string.format(L["Up %d points since last raid."], d), "up" end
+        if d < 0 then return string.format(L["Down %d points since last raid."], -d), "down" end
         return L["Same as last raid."], "muted"
     end
     if won then return string.format(L["You won %s: back of the line."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
@@ -267,7 +267,7 @@ function P.Build(p)
         local top = PAD + UI.RowH(42)
         local bottom = PAD + UI.RowH(26)
         local m0 = FT.Factors and FT.Factors.Mine(D.me)
-        local ph = UI.RowH(40) + UI.Size(40) + 12 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
+        local ph = UI.RowH(40) + UI.Size(40) + 12 + 22 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
         local rh, th = UI.RowH(128), UI.RowH(118)
         -- bring: as tall as its items (two to a row)
         local m = FT.Prep and FT.Prep.Mine()
@@ -298,12 +298,17 @@ function P.Build(p)
     c.tip:SetAllPoints(c.big)
     c.tip:EnableMouse(true)
     c.tip:SetScript("OnEnter", function(self)
-        if FT.Feature("lines") then UI.TipText(self, L["Your spot"], L["A purple goes to whoever near the front of the line gains most from it. The winner goes to the back, and everyone behind moves up."])
-        else UI.TipText(self, L["Your points"], L["Every purple is scored out of 100. These are the points you bring to every one. The rest comes from how much the item helps you."]) end
+        if FT.Feature("lines") then UI.TipText(self, L["Your spot"], L["An epic goes to whoever near the front of the line gains most from it. The winner goes to the back, and everyone behind moves up."])
+        else UI.TipText(self, L["Your next epic"], L["It fills as you wait, show up and come ready. When an epic drops, the rest comes from how much it helps you. Winning one empties the wait."]) end
     end)
     c.tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- (v1.7) the meter toward your next epic: what you bring to every epic, before the item itself
+    c.meter = Bar(c)
+    c.meter:SetHeight(12)
+    c.meter:SetPoint("TOPLEFT", c.big, "BOTTOMLEFT", 0, -10)
+    c.meter:SetPoint("RIGHT", c, "RIGHT", -16, 0)
     c.rows = {}
-    local prev = c.big
+    local prev = c.meter
     for i, f in ipairs(FACTORS) do
         local r = CreateFrame("Frame", nil, c)
         r:SetHeight(UI.RowH(22))
@@ -536,7 +541,7 @@ local function N1(x) x = math.floor((x or 0) * 10 + 0.5) / 10; return x % 1 == 0
 -- what each part is made of, in a few words
 local function Note(k, c, g)
     if k == "wait" then
-        return string.format((c.wait or 0) == 1 and L["%d night since your last purple"] or L["%d nights since your last purple"], c.wait or 0)
+        return string.format((c.wait or 0) == 1 and L["%d night since your last epic"] or L["%d nights since your last epic"], c.wait or 0)
     elseif k == "att" then
         local denom = math.max(FT.Score.ATT_MIN, math.min(FT.Score.ATT_WINDOW, c.nights or FT.Score.ATT_WINDOW))
         return string.format(L["%d of the last %d raid nights"], c.attended or 0, denom)
@@ -556,19 +561,22 @@ local function ShowPlace()
     local need = not picked and not (FT.Test and FT.Test.on)
     c.prompt:SetShown(need)
     for _, x in ipairs({ c.big, c.of, c.why }) do x:SetShown(not need) end
+    c.meter:SetShown(not need and not FT.Feature("lines"))
     for _, r in ipairs(c.rows) do r:SetShown(not need and not FT.Feature("lines")) end
     if need then
         c.title:SetText(string.upper(L["Your spec"]))
         UI.Wrap(c.prompt, L["Pick your spec at the top right, then lock it in. It decides your loot, your BiS list, your talents and what to bring."], math.max(100, (c:GetWidth() or 300) - 32))
         return
     end
-    c.title:SetText(string.upper(FT.Feature("lines") and L["Your spot"] or L["Your points"]))
+    c.title:SetText(string.upper(FT.Feature("lines") and L["Your spot"] or L["Your next epic"]))
     local function Why(t, col) UI.Wrap(c.why, col and FT.C(col, t) or t, math.max(100, (c:GetWidth() or 300) - 32)) end
     local pl = D.players[D.me] or {}
     if not FT.Feature("lines") then
         -- the score: what you bring to every purple, then each part out of 10 with what it's made of
         local m = FT.Factors.Mine(D.me)
-        c.big:SetText(tostring(m.total))
+        local pct = math.floor(100 * m.total / math.max(1, m.max) + 0.5)
+        c.big:SetText(pct .. "%")
+        c.meter:SetValue(pct / 10, pct >= 70 and "up" or "accent")
         for i, f in ipairs(FACTORS) do
             local r = c.rows[i]
             local g = m.grades[f[1]] or 0
@@ -577,7 +585,7 @@ local function ShowPlace()
             UI.FitBits(r.note, Note(f[1], m.c, g))
         end
         local change, col = P.Change()
-        UI.FitBits(c.of, string.format(L["of %d, before the item"], m.max) .. "   " .. FT.C(col, change))
+        UI.FitBits(c.of, L["of the way, before the item"] .. "   " .. FT.C(col, change))
         local t = ""
         if not m.regular then t = FT.C("down", string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
         c.why:SetText(t)
@@ -716,7 +724,7 @@ local function ShowCalls()
         end
     end
     c.empty:SetShown(#calls == 0)
-    UI.FitBits(c.empty, L["Your purple calls show here: who got it, their score and yours."])
+    UI.FitBits(c.empty, L["Your epic calls show here: who got it, their score and yours."])
 end
 
 function P.Show()

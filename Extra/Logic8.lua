@@ -1212,6 +1212,12 @@ end
 local Score = FT.Score
 local F = {}
 FT.Factors = F
+-- "not for me" before a call (v1.7): id -> { name = true }, for 3 hours
+F.declined = setmetatable({}, { __index = function() return nil end })
+function F.Decline(id, who)
+    F.declined[id] = F.declined[id] or {}
+    F.declined[id][who] = true
+end
 
 -- every piece a raider has been seen wearing, per slot, kept for good (so wearing old gear, or leaving the good
 -- piece in the bank for a while, doesn't pay). Up to 10 a slot; past that the weakest for their spec goes.
@@ -1311,15 +1317,41 @@ function F.Wait(who)
     for _, d in ipairs(FT.Loot.Drops()) do
         if d.winner == who and FT.InLine(d.itemID, d.link) then events[#events + 1] = { t = (d.time or 0) + 1, win = true, up = d.winUp } end
     end
-    for _, t in ipairs(FT.db and FT.db.passes and FT.db.passes[who] or {}) do events[#events + 1] = { t = t, pass = true } end
+    for _, t in ipairs(FT.db and FT.db.passes and FT.db.passes[who] or {}) do
+        -- a pass on a small upgrade (v1.7) keeps the wait; older entries are plain times
+        if type(t) == "table" then
+            if not t.small then events[#events + 1] = { t = t.t or 0, pass = true } end
+        else events[#events + 1] = { t = t, pass = true } end
+    end
+    -- runner-up credit (v1.7): second place on an epic, or the roll-off's loser, gets one more night
+    for _, b in ipairs(FT.db and FT.db.bonus and FT.db.bonus[who] or {}) do events[#events + 1] = { t = b.t or 0, bonus = true } end
     table.sort(events, function(x, y) return x.t < y.t end)
     local wait = 0
     for _, e in ipairs(events) do
         if e.night then wait = wait + 1
         elseif e.win then wait = Score.WaitAfterWin(wait, e.up)
-        elseif e.pass then wait = 0 end
+        elseif e.pass then wait = 0
+        elseif e.bonus then wait = wait + 1 end
     end
     return math.min(wait, Score.WAIT_CAP)
+end
+
+-- the dry spells (v1.7): regulars, longest waiting first (at least 3 raid nights)
+function F.DrySpells(n)
+    local out = {}
+    local w = Advisor.ScoreWeights()
+    local seen = {}
+    local names = {}
+    for _, list in pairs(D.lists or {}) do for _, x in ipairs(list) do if not seen[x] then seen[x] = true; names[#names + 1] = x end end end
+    for x in pairs(D.players or {}) do if not seen[x] then seen[x] = true; names[#names + 1] = x end end
+    for _, who in ipairs(names) do
+        local m = F.Mine(who)
+        local wait = m.c.wait or 0
+        if m.regular and wait >= 3 then out[#out + 1] = { who = who, wait = wait } end
+    end
+    table.sort(out, function(a, b) if a.wait ~= b.wait then return a.wait > b.wait end return a.who < b.who end)
+    while #out > (n or 5) do table.remove(out) end
+    return out
 end
 
 -- prep: share of boss pulls (ready checks, where no pulls were recorded) they were ready for, last 4 raid nights
@@ -1526,7 +1558,9 @@ end
 -- the weights officers set (Settings, the advisor), else the spec's
 function Advisor.ScoreWeights()
     local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
-    if type(w) == "table" and w.upgrade then return w end
+    local e = Advisor.EffectiveWeights and Advisor.EffectiveWeights(w)
+    if e then return e end
+    if type(w) == "table" and w.upgrade and not Advisor.EffectiveWeights then return w end
     return Score.WEIGHTS
 end
 
@@ -1545,10 +1579,16 @@ function Advisor.Rank(id)
         elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then out = L["can't use it"]
         elseif roles and p.role and not roles[p.role] then out = L["not for their spec"]
         elseif F.Owes(who) then out = L["owes a trade"] end
+        if not out and F.declined[id] and F.declined[id][who] then out = L["said not for me"] end
         local c
         if out then c = { who = who, out = out }
         else
+            -- (v1.7) scored for their locked spec only
+            local saved = p.slug
+            if D.live and D.players[who] then D.players[who].slug = Team.EpicSpec(who) end
             c = F.For(who, id)
+            if D.live and D.players[who] then D.players[who].slug = saved end
+            c.noAddon = D.live and not (who == D.me or (FT.db.roster[who] and FT.db.roster[who].how == "addon")) or nil
             if not roles then c.unreadable = true end
             if c.up and c.up <= 0 and not c.unreadable then c.out = L["not an upgrade"] end
             c.wonTonight = tonight[who] or nil
@@ -1643,6 +1683,7 @@ function Advisor.Explain(id, rank)
             end
         end
         if r.worse then table.insert(d, 1, FT.C("gold", string.format(L["wearing %d%% under their best"], r.worse))) end
+        if r.noAddon then table.insert(d, 1, FT.C("orange", L["no addon"])) end
         rows[#rows + 1] = { who = r.who, total = r.total, points = r.points, status = status, color = color, worse = r.worse,
             line = r.total and string.format(L["score %s"], tostring(r.total)) or "", detail = d }
     end

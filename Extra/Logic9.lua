@@ -221,9 +221,21 @@ function LW.RaiderView(e)
         elseif call and call.status == "called" then
             v.state = "nobody"
             v.line = L["Nobody can use it: main spec roll."]
+        elseif not call and IsInRaid and IsInRaid() and not (e.practice or e.test) and not Team.Lead("raid") then
+            v.state = "noofficer"
+            v.line = L["No officer with GHCLabs here tonight: main spec roll."]
         else
             v.state = "deciding"
-            v.line = L["Wait a moment before you roll."]
+            v.line = L["The addon is picking. Don't roll yet."]
+        end
+        -- Not for me (v1.7): before the call, or once it names you
+        local me = D.me
+        local declined = Calls.SaidNotForMe and Calls.SaidNotForMe(id, me)
+        if declined then
+            v.mine = FT.C("muted", L["You said not for me: click Pass."])
+        elseif FT.Advisor.CanWear(me, id) and (v.state == "deciding" or (v.state == "going" and v.who == me)
+            or (v.state == "roll-off" and v.roll and (v.roll[1] == me or v.roll[2] == me))) then
+            v.canDecline = true
         end
     elseif kind == "SILVER" then
         v.state = "roll"
@@ -437,7 +449,7 @@ function Now.Rows()
     -- someone kept a purple that went to someone else: out of every purple until they trade it
     for who, o in pairs(FT.db.owes or {}) do
         if time() - (o.t or 0) < 7 * 86400 then
-            rows[#rows + 1] = { text = string.format(L["%s still has %s, which went to %s. They're out of every purple until they trade it."], FT.Name(who), FT.ItemText(o.id), FT.Name(o.to)),
+            rows[#rows + 1] = { text = string.format(L["%s still has %s, which went to %s. They're out of every epic until they trade it."], FT.Name(who), FT.ItemText(o.id), FT.Name(o.to)),
                 fix = { L["Clear it"], function() FT.db.owes[who] = nil; FT.Fire("FT_LOOT_CHANGED") end } }
         end
     end
@@ -514,7 +526,7 @@ end
 -- everyone passed on a raid drop: the raid's enchanter disenchants it (the lead's copy says so once)
 FT.On("FT_LOOT_CHANGED", function(d)
     if not FT.Feature("disenchant") then return end
-    if not (d and d.itemID and d.allPassed) or d.deSaid then return end
+    if not (d and d.itemID and d.allPassed) or d.deSaid or d.nextLoot then return end
     if (d.practice and not d.test) or (FT.Modes and FT.Modes.Open()) then return end
     if (Quality(d.itemID) or 0) < 3 then return end
     d.deSaid = true
