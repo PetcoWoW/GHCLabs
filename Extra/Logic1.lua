@@ -569,6 +569,24 @@ local function Build()
     for _, r in ipairs(Team.ROLES) do for _, n in ipairs(V.lists[r]) do Add(n) end end
     for name in pairs(FT.db.roster) do Add(name) end
     Add(me)
+    -- (v1.7) guild raiders in the raid without GHCLabs are in the running too (scored with their gear unknown):
+    -- their class from the raid roster
+    if IsInRaid and IsInRaid() and GetNumGroupMembers and GetRaidRosterInfo then
+        for i = 1, GetNumGroupMembers() do
+            local ok, name, _, _, _, _, class = pcall(GetRaidRosterInfo, i)
+            name = ok and name and FT.Roster.Short(name)
+            if name and not V.players[name] and FT.Officers.InGuild(name) then
+                Add(name)
+                if V.players[name] and not V.players[name].class and class then
+                    local p = V.players[name]
+                    p.class = class
+                    p.slug = FT.PREP.classSpec[class]
+                    p.spec = Team.SpecName(p.slug) or ""
+                    p.role = Team.RoleOf(name) or Team.SpecRole(p.slug) or "phys"
+                end
+            end
+        end
+    end
     -- the wishlists
     V.wants = {}
     for name, w in pairs(FT.db.wants) do V.wants[name] = w.ids end
@@ -655,7 +673,7 @@ function Team.Sync(force)
 end
 
 -- before any page draws, and whenever what it's built from changes
-for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED" }) do
+for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED", "GROUP_ROSTER_UPDATE" }) do
     FT.OnFirst(ev, function()
         dirty = true
         if GHCLabsFrame and GHCLabsFrame:IsShown() then Team.Sync() end

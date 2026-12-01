@@ -1590,7 +1590,8 @@ function Advisor.Rank(id)
             if D.live and D.players[who] then D.players[who].slug = saved end
             c.noAddon = D.live and not (who == D.me or (FT.db.roster[who] and FT.db.roster[who].how == "addon")) or nil
             if not roles then c.unreadable = true end
-            if c.up and c.up <= 0 and not c.unreadable then c.out = L["not an upgrade"] end
+            -- (practice mode: everyday drops are rarely upgrades, so everyone who can use it stays in play)
+            if c.up and c.up <= 0 and not c.unreadable and not (FT.Practice and FT.Practice.on) then c.out = L["not an upgrade"] end
             c.wonTonight = tonight[who] or nil
         end
         cands[#cands + 1] = c

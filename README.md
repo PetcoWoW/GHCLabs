@@ -77,6 +77,8 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   card, Who's next.
 - **Raid mats, the guild bank, disenchant on all-pass, raid roles:** each a switch, on.
 - **Hybrid specs:** Fury-prot, Ret-prot, Holy-prot, Smite, Elehance and Frostfire, with MythicSim's BiS and weights.
+- **Practice mode** (`/ghc practice`, for test sessions): drops anywhere are recorded (marked practice) and greens and
+  blues count as epics, so a raid group on open-world mobs can play a whole loot night.
 - **Test mode** (the Test button, or `/ghc test`): a made-up guild of 25 raiders on every screen over 8 raid nights,
   their gear, hit, prep, parses and attendance, raid times, the last raid's drops, all three rosters, raid roles,
   raid mats, two made officers; and buttons that play an epic, a close call, a roll-off, three drops at once, a
@@ -119,7 +121,11 @@ eight. `--weights upgrade=35,wait=20` tries other weights.
 
 `bash tools/test/run.sh`: Lua syntax, an audit, the fairness simulator, a dead-space check (every main screen,
 filled with test mode's guild, at most 35% empty: `tools/test/shots.py` measures it and draws wireframes of any
-screen), and a load test in a fake WoW in all three looks and every text size
+screen), three copies talking to each other (`tools/test/duo.py`: an officer and two raiders, each in its own fake
+game, every addon message carried between them the way the game would, plus a raider without the addon; it plays
+hellos and gear, the message check, a spec lock and unlock, a shared roster, a boss fight holding messages, then five
+epics: a clear call with every private line, Not for me, a wrong winner and the trade, everyone passing, an
+officer's change of call, and the end-of-night line), and a load test in a fake WoW in all three looks and every text size
 that clicks through every page as a raider and as an officer, plays a fake raid (hellos, a boss fight that holds
 messages, a kill, group loot through the loot history and through chat), and then the live team (lists, wishlists,
 the loot call, a wrong winner and the trade that fixes it, master loot, raid-only recording, practice, prep), then

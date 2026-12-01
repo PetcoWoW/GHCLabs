@@ -671,7 +671,8 @@ do
   for _, x in ipairs(FT.Loot.Drops()) do if x.itemID == 19019 and x.key:find("3002") then d = x end end
   if not (d and d.winner == advPick and not d.mistake) then mock.err("trade", "the trade didn't fix the winner: " .. tostring(d and d.winner)) end
   local role, place = FT.Team.RoleOf(advPick)
-  if place ~= #FT.Team.LiveList(role) then mock.err("trade", tostring(advPick) .. " didn't drop to the bottom (" .. tostring(place) .. " of " .. #FT.Team.LiveList(role) .. ")") end
+  -- (a raider without the addon isn't on a list: nothing to move)
+  if role and place ~= #FT.Team.LiveList(role) then mock.err("trade", tostring(advPick) .. " didn't drop to the bottom (" .. tostring(place) .. " of " .. #FT.Team.LiveList(role) .. ")") end
 end
 -- an officer's own call wins over the advisor
 step("team: an officer overrules", function() FT.Auto.Give(19019, "Mendi") end)

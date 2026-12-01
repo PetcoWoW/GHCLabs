@@ -377,7 +377,7 @@ FT.On("START_LOOT_ROLL", function(rollID) C_Timer.After(0.2, function() pcall(St
 ---------------------------------------------------------------------------
 function Practice.Set(on)
     Practice.on = on and true or false
-    FT.Print(Practice.on and L["practice mode on: drops outside raids are recorded too, marked as practice."] or L["practice mode off."])
+    FT.Print(Practice.on and L["practice mode on: drops anywhere are recorded (marked as practice), and greens and blues count as epics. /ghc practice again to stop."] or L["practice mode off."])
     FT.Fire("FT_LOOT_CHANGED")
 end
 

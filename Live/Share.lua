@@ -120,7 +120,10 @@ function FT.InLine(itemID, link)
         if not q and link then q = link:find("|cffa335ee", 1, true) and 4 or (link:find("|cffff8000", 1, true) and 5) or nil end
         if q then qualityCache[itemID] = q end
     end
-    if not q or q < 4 then return false end
+    -- practice mode (v1.7, for test sessions): greens and blues count as epics too, so a raid group in the open world
+    -- can play the whole loot night on everyday drops
+    local min = (FT.Practice and FT.Practice.on) and 2 or 4
+    if not q or q < min then return false end
     local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     local ok, _, _, _, _, _, classID = pcall(f or function() end, itemID)
     if ok and (classID == 7 or classID == 9) then return false end
