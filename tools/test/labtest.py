@@ -1428,6 +1428,79 @@ step("v16: talents from the modern system", function()
   C_ClassTalents, C_Traits = nil, nil
 end)
 check("talents modern", GHCLabsFrame)
+step("v17: talents the way Forever hands them over (hunter)", function()
+  -- one tree, no sub-trees, 50 named talents plus 2 extras; the three trees sit side by side at the same spacing as
+  -- their columns (no gap to split on), each a little lower than the last, with a pixel or two of wobble
+  local realClass = UnitClass
+  UnitClass = function() return "Hunter", "HUNTER", 3 end
+  local L = FT.SimData.layouts.HUNTER
+  local nodes, defs, byID, order = {}, {}, {}, {}
+  for t = 1, 3 do
+    for i, e in ipairs(L[t]) do
+      local id = t * 100 + i
+      local k = i - 1
+      local wob = ((i * 7) % 5) - 2
+      local n = { ID = id, posX = (t - 1) * 240 + (k % 4) * 60 + wob, posY = 300 + t * 23 + math.floor(k / 4) * 60 - wob,
+        maxRanks = e[2], currentRank = (t == 2 and i <= 3) and 1 or 0, entryIDs = { id }, isVisible = true }
+      nodes[#nodes + 1], byID[id] = n, n
+      defs[id] = { name = e[1], spellID = 8000 + id }
+    end
+  end
+  for k = 1, 2 do
+    local id = 990 + k
+    local n = { ID = id, posX = 480 + k * 60, posY = 323 + 4 * 60, maxRanks = 1, currentRank = 0, entryIDs = { id }, isVisible = true }
+    nodes[#nodes + 1], byID[id] = n, n
+    defs[id] = { name = "Forever Extra " .. k, spellID = 8990 + k }
+  end
+  for i = #nodes, 1, -1 do order[#order + 1] = nodes[i].ID end
+  C_ClassTalents = { GetActiveConfigID = function() return 1 end }
+  C_Traits = {
+    GetConfigInfo = function() return { treeIDs = { 77 } } end,
+    GetTreeNodes = function() return order end,
+    GetNodeInfo = function(_, id) return byID[id] end,
+    GetEntryInfo = function(_, id) return { definitionID = id } end,
+    GetDefinitionInfo = function(id) return { spellID = defs[id].spellID, overrideName = defs[id].name } end,
+  }
+  local T = FT.Pages.talents
+  local trees = T.Trees()
+  if not (trees and trees.named == 50 and #trees[1].talents == 16 and #trees[2].talents == 16 and #trees[3].talents == 20) then
+    mock.err("talents", "hunter trees not read by name: " .. (trees and (tostring(trees.named) .. " " .. #trees[1].talents .. "/" .. #trees[2].talents .. "/" .. #trees[3].talents) or "none"))
+    UnitClass, C_ClassTalents, C_Traits = realClass, nil, nil
+    return
+  end
+  if trees[1].name ~= "Beast Mastery" then mock.err("talents", "hunter tree 1 isn't Beast Mastery: " .. tostring(trees[1].name)) end
+  local rows = 0
+  for t = 1, 3 do for _, tal in ipairs(trees[t].talents) do
+    rows = math.max(rows, tal.tier)
+    if tal.column > 4 then mock.err("talents", tal.name .. " is in column " .. tal.column) end
+  end end
+  if rows ~= 5 then mock.err("talents", "hunter trees read as " .. rows .. " rows, not 5") end
+  local sure
+  for _, tal in ipairs(trees[3].talents) do if tal.name == "Surefooted" then sure = tal end end
+  if not (sure and sure.tier == 2 and sure.column == 4) then mock.err("talents", "Surefooted isn't at row 2, column 4") end
+  local pts, fits, how = T.Points("5-0053252011501051-50320023", trees, { "Surefooted 3/3" })
+  if not (fits and how == "names" and sure and pts[3][sure] == 3) then mock.err("talents", "MM's build didn't land by name: " .. tostring(how)) end
+  local split = T.MySplit()
+  if split ~= "0/3/0" then mock.err("talents", "your split read as " .. tostring(split)) end
+  FT.Pages.talents.spec = "marksmanship-hunter"
+  FT.Show("talents")
+  local shown, inside = 0, true
+  for _, c in ipairs(T.trees[2].cells) do
+    if c:IsShown() then
+      shown = shown + 1
+      local _, _, _, x, y = c:GetPoint(1)
+      if -y + c:GetHeight() > T.trees[2]:GetHeight() + 1 then inside = false end
+    end
+  end
+  if shown ~= 16 then mock.err("talents", "Marksmanship shows " .. shown .. " talents") end
+  if not inside then mock.err("talents", "a talent is drawn below its tree") end
+  if (T.note:GetText() or ""):find("doesn't fit") then mock.err("talents", "MM's build says it doesn't fit") end
+  local printed = #mock.prints
+  SlashCmdList["GHCLABS"]("talents")
+  if not (mock.prints[#mock.prints] or ""):find("named 50") then mock.err("talents", "/ghc talents doesn't say how many it named") end
+  UnitClass, C_ClassTalents, C_Traits = realClass, nil, nil
+end)
+check("talents hunter", GHCLabsFrame)
 step("v15: talents, another spec", function()
   local T = FT.Pages.talents
   pick(T.seg, "assassination-rogue")

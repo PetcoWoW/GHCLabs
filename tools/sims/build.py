@@ -141,6 +141,15 @@ def main():
             t["priority"] = names[:5]
         lines.append('    ["%s"] = %s,' % (ours, lua(t)))
     lines.append("  },")
+    # each class's trees in the client's order (tools/sims/layouts.py): a build string's digits, by name
+    lay_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "layouts.json")
+    if os.path.exists(lay_path):
+        lay = json.load(open(lay_path))
+        lines.append("  layouts = {")
+        for cls in sorted(lay):
+            trees = ", ".join("{ " + ", ".join('{ %s, %d }' % (lua(n), m) for n, m in tree) + " }" for tree in lay[cls])
+            lines.append("    %s = { %s }," % (cls, trees))
+        lines.append("  },")
     lines.append("  hybrids = {")
     for slug, cls, name, tags, role in HYBRIDS:
         lines.append('    { "%s", "%s", "%s", %s, "%s" },' % (slug, cls, name, lua(tags), role))

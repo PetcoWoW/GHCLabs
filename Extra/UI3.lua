@@ -906,6 +906,10 @@ end
 -- Forever's talents are the game's modern talent system laid out as the three classic trees: every talent a node
 -- with its place (posX, posY), its ranks and its spell. Three trees: by their own tree IDs when the game has three,
 -- else by where they sit (the two widest gaps across). Then rows and columns from the places.
+-- a talent's name as a key: lower case, letters only ("Predator's Edge" -> "predatorsedge")
+local function NameKey(name) return (tostring(name or ""):lower():gsub("[^%a]", "")) end
+TL.NameKey = NameKey
+
 local function TraitTrees()
     if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo) then return nil end
     local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
@@ -938,8 +942,21 @@ local function TraitTrees()
         end
     end
     if #nodes == 0 then return nil end
-    -- which tree: by sub-tree (the three biggest, left to right), else three tree IDs, else the two widest gaps
+    local _, class = UnitClass("player")
+    local names = TREE_NAMES[class or ""] or {}
     local byTree, subNames = {}, {}
+    -- which tree: by name first. MythicSim's layout lists each tree's talents in the client's order, so a
+    -- talent's name says its tree and its place in a build string, whatever the positions on screen say
+    local layout = FT.SimData and FT.SimData.layouts and FT.SimData.layouts[class or ""]
+    local named = 0
+    if layout then
+        local where = {}
+        for t = 1, 3 do for i, e in ipairs(layout[t] or {}) do where[NameKey(e[1])] = { t, i } end end
+        for _, n in ipairs(nodes) do
+            local w = where[NameKey(n.name)]
+            if w then n.tree, n.lpos, named = w[1], w[2], named + 1 else n.tree = nil end
+        end
+    end
     local subs, subCount = {}, 0
     for _, n in ipairs(nodes) do
         if n.sub then
@@ -948,7 +965,24 @@ local function TraitTrees()
             subs[n.sub].left = math.min(subs[n.sub].left, n.x)
         end
     end
-    if subCount >= 3 then
+    if layout and named >= #nodes * 0.6 then
+        -- a talent the layout doesn't name (one Forever added since) joins the tree of its nearest named neighbour
+        for _, n in ipairs(nodes) do
+            if not n.tree then
+                local best, bd
+                for _, o in ipairs(nodes) do
+                    if o.lpos then
+                        local d = (o.x - n.x) ^ 2 + ((o.y - n.y) * 0.25) ^ 2
+                        if not bd or d < bd then best, bd = o, d end
+                    end
+                end
+                n.tree = best and best.tree or 1
+            end
+            byTree[n.tree] = byTree[n.tree] or {}
+            table.insert(byTree[n.tree], n)
+        end
+    elseif subCount >= 3 then
+        for _, n in ipairs(nodes) do n.lpos = nil end
         local ordered = {}
         for _, sb in pairs(subs) do ordered[#ordered + 1] = sb end
         table.sort(ordered, function(a, b) return #a.list > #b.list end)
@@ -961,49 +995,87 @@ local function TraitTrees()
                 if okS and si and si.name and si.name ~= "" then subNames[t] = si.name end
             end
         end
-    elseif #treeIDs >= 3 then
-        for _, n in ipairs(nodes) do byTree[n.tree] = byTree[n.tree] or {}; table.insert(byTree[n.tree], n) end
     else
+        -- no names to go by: three groups by left-right position (the split with the tightest groups)
+        for _, n in ipairs(nodes) do n.lpos = nil end
         local xs = {}
         for _, n in ipairs(nodes) do xs[#xs + 1] = n.x end
         table.sort(xs)
-        local gaps = {}
-        for k = 2, #xs do if xs[k] > xs[k - 1] then gaps[#gaps + 1] = { d = xs[k] - xs[k - 1], at = xs[k] } end end
-        table.sort(gaps, function(a, b) return a.d > b.d end)
-        local cut1, cut2 = gaps[1] and gaps[1].at, gaps[2] and gaps[2].at
-        if cut1 and cut2 and cut1 > cut2 then cut1, cut2 = cut2, cut1 end
+        local function Cost(a, b)
+            if b < a then return 0 end
+            local m = 0
+            for k = a, b do m = m + xs[k] end
+            m = m / (b - a + 1)
+            local c = 0
+            for k = a, b do c = c + (xs[k] - m) ^ 2 end
+            return c
+        end
+        local N, best, c1, c2 = #xs
+        for i = 1, N - 2 do
+            for j = i + 1, N - 1 do
+                if xs[i + 1] > xs[i] and xs[j + 1] > xs[j] then
+                    local c = Cost(1, i) + Cost(i + 1, j) + Cost(j + 1, N)
+                    if not best or c < best then best, c1, c2 = c, xs[i + 1], xs[j + 1] end
+                end
+            end
+        end
         for _, n in ipairs(nodes) do
-            local t = (cut1 and n.x >= cut1) and ((cut2 and n.x >= cut2) and 3 or 2) or 1
+            local t = (c1 and n.x >= c1) and ((c2 and n.x >= c2) and 3 or 2) or 1
             byTree[t] = byTree[t] or {}
             table.insert(byTree[t], n)
         end
     end
-    -- rows and columns: the step between places, from the top row and each tree's left edge
-    local function Step(list, key)
+    -- rows and columns in each tree: positions that sit close together are one row (or column); the step
+    -- between neighbouring rows sets the spacing, so an empty row still leaves its gap
+    local function Grid(list, key, out)
         local vals = {}
         for _, n in ipairs(list) do vals[#vals + 1] = n[key] end
         table.sort(vals)
-        local step
-        for k = 2, #vals do local d = vals[k] - vals[k - 1]; if d > 0.5 and (not step or d < step) then step = d end end
-        return step or 1
+        if #vals == 0 then return end
+        local spread = vals[#vals] - vals[1]
+        local tol = math.max(0.5, spread / 40)
+        local groups, cur = {}, { vals[1] }
+        for k = 2, #vals do
+            if vals[k] - vals[k - 1] <= tol then cur[#cur + 1] = vals[k]
+            else groups[#groups + 1] = cur; cur = { vals[k] } end
+        end
+        groups[#groups + 1] = cur
+        local centers = {}
+        for g, list2 in ipairs(groups) do
+            local m = 0
+            for _, v in ipairs(list2) do m = m + v end
+            centers[g] = m / #list2
+        end
+        -- the usual step between neighbours (the middle one, so a stray talent between rows can't shrink it)
+        local diffs = {}
+        for g = 2, #centers do diffs[#diffs + 1] = centers[g] - centers[g - 1] end
+        table.sort(diffs)
+        local step = diffs[math.floor((#diffs + 1) / 2)]
+        local limit = key == "y" and 11 or 4
+        local at, over = {}, false
+        for _, n in ipairs(list) do
+            local best, bd
+            for g, c in ipairs(centers) do local d = math.abs(n[key] - c); if not bd or d < bd then best, bd = g, d end end
+            at[n] = { step and step > 0 and (math.floor((centers[best] - centers[1]) / step + 0.5) + 1) or 1, best }
+            if at[n][1] > limit then over = true end
+        end
+        -- uneven spacing that runs past the page: count the rows (or columns) instead
+        for _, n in ipairs(list) do n[out] = over and math.min(at[n][2], limit) or at[n][1] end
     end
-    local all = {}
-    for _, n in ipairs(nodes) do all[#all + 1] = n end
-    local stepY = Step(all, "y")
-    local _, class = UnitClass("player")
-    local names = TREE_NAMES[class or ""] or {}
     local trees = {}
     for t = 1, 3 do
         local list = byTree[t] or {}
-        local stepX = Step(list, "x")
-        local left, topY
-        for _, n in ipairs(list) do left = left and math.min(left, n.x) or n.x; topY = topY and math.min(topY, n.y) or n.y end
-        for _, n in ipairs(list) do
-            n.tier = math.floor((n.y - (topY or 0)) / stepY + 0.5) + 1
-            n.column = math.floor((n.x - (left or 0)) / stepX + 0.5) + 1
-        end
+        Grid(list, "y", "tier")
+        Grid(list, "x", "column")
+        -- reading order: row by row, left to right, as the game lists them
+        table.sort(list, function(a, b)
+            if a.tier ~= b.tier then return a.tier < b.tier end
+            if a.column ~= b.column then return a.column < b.column end
+            return a.order < b.order
+        end)
         trees[t] = { name = subNames[t] or names[t] or "", talents = list }
     end
+    trees.named = layout and named or nil
     trees.traits = true
     trees.found, trees.subs = #nodes, subCount
     return trees
@@ -1075,6 +1147,27 @@ function TL.Points(str, trees, key)
     for _, k in ipairs(key or {}) do
         local name, r = tostring(k):match("^(.-)%s+(%d+)/%d+$")
         if name then want[name] = tonumber(r) end
+    end
+    -- by name: the layout says which talent each digit belongs to
+    if trees and trees.named then
+        local at, pts, fits, missing = {}, {}, true, 0
+        for t = 1, 3 do
+            pts[t] = {}
+            for _, tal in ipairs(trees[t] and trees[t].talents or {}) do if tal.lpos then at[t .. ":" .. tal.lpos] = tal end end
+        end
+        for t = 1, 3 do
+            for i, v in ipairs(digits[t] or {}) do
+                if v > 0 then
+                    local tal = at[t .. ":" .. i]
+                    if not tal then missing = missing + 1
+                    else
+                        pts[t][tal] = v
+                        if v > (tal.max or 5) then fits = false end
+                    end
+                end
+            end
+        end
+        if missing == 0 then return pts, fits, "names" end
     end
     local best
     for _, how in ipairs({ "rows", "columns", "game" }) do
@@ -1275,7 +1368,10 @@ function TL.Report()
     for k, n in pairs(subs) do bits[#bits + 1] = k .. ":" .. n end
     table.sort(bits)
     local trees = TL.Trees()
-    FT.Print(string.format("talents: config %s, %d trees, %d nodes (%d no entry, %d hidden), sub-trees %s; read %s",
+    local rows = 0
+    for t = 1, 3 do for _, tal in ipairs(trees and trees[t] and trees[t].talents or {}) do rows = math.max(rows, tal.tier or 0) end end
+    FT.Print(string.format("talents: config %s, %d trees, %d nodes (%d no entry, %d hidden), sub-trees %s; named %s; read %s, %d rows",
         tostring(configID), #(okc and cfg and cfg.treeIDs or {}), total, noEntry, hidden, table.concat(bits, " "),
-        trees and string.format("%d / %d / %d", #trees[1].talents, #(trees[2] and trees[2].talents or {}), #(trees[3] and trees[3].talents or {})) or "none"))
+        tostring(trees and trees.named or "no"),
+        trees and string.format("%d / %d / %d", #trees[1].talents, #(trees[2] and trees[2].talents or {}), #(trees[3] and trees[3].talents or {})) or "none", rows))
 end
