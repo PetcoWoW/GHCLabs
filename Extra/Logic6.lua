@@ -13,7 +13,7 @@ local Comm, L, D = FT.Comm, FT.L, FT.Data
 local Team, Lab, Loot, Auto = FT.Team, FT.Lab, FT.Loot, FT.Auto
 local Advisor, Memory = FT.Advisor, FT.Memory
 
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 
 ---------------------------------------------------------------------------
 -- Weights (officers' sliders): shared.weights = { ts, w = { upgrade, att, perf, prep, wait, list, gold, minAtt } }
@@ -513,7 +513,7 @@ local WIN_WORDS = {
     att = L["showing up"], prep = L["coming prepared"], geared = L["coming geared"],
 }
 function Calls.ExplainText(x)
-    local me = D.me or UnitName("player")
+    local me = D.me or FT.Me()
     local roll = Calls.RollOf(x.winner)
     local link = x.link or ""
     if x.out then
@@ -566,7 +566,7 @@ function Calls.SendExplain(e)
     if not (rank and rank[1] and e.who) then return end
     local win = rank[1]
     if not Calls.RollOf(e.who) then for _, r in ipairs(rank) do if r.who == e.who then win = r end end end
-    local me = D.me or UnitName("player")
+    local me = D.me or FT.Me()
     local place = 0
     for _, r in ipairs(rank) do
         local out = r.excluded
@@ -675,11 +675,11 @@ function Calls.Approve(id, who, note)
             Auto.Say(L["GHC: change of call."] .. " " .. (Auto.DecisionText(id, e.link, who, how) or ""))
             e.status = "waiting"
         end
-        Finish(e, who, how, UnitName("player"))
+        Finish(e, who, how, FT.Me())
     else
         -- an officer who isn't running the raid: the lead's copy hears it and calls it
         Auto.Give(id, who, nil, how)
-        e.status, e.who, e.how, e.by = "called", who, how, UnitName("player")
+        e.status, e.who, e.how, e.by = "called", who, how, FT.Me()
         Changed()
     end
 end
@@ -762,7 +762,7 @@ local function NoteNotForMe(id, who)
     if e then Repick(e, who) end
 end
 function Calls.NotForMe(id)
-    local me = D.me or UnitName("player")
+    local me = D.me or FT.Me()
     local e = Find(id)
     if FT.Factors.declined[id] and FT.Factors.declined[id][me] then return end
     if not ((FT.Test and FT.Test.on) or (e and e.practice)) then Comm.Send("NF\t" .. tostring(id), "RAID") end
@@ -770,20 +770,20 @@ function Calls.NotForMe(id)
     FT.Fire("FT_LOOTWIN")
 end
 function Calls.SaidNotForMe(id, who)
-    who = who or D.me or UnitName("player")
+    who = who or D.me or FT.Me()
     return FT.Factors.declined[id] ~= nil and FT.Factors.declined[id][who] == true
 end
 Comm.On("NF", function(f, sender)
     local id = tonumber(f[2])
     local who = FT.Roster.Short(sender)
-    if not id or who == UnitName("player") then return end
+    if not id or who == FT.Me() then return end
     NoteNotForMe(id, who)
 end)
 
 -- The end of the night (v1.7): leaving the raid, one private line, once a day: how many epics went out, and yours
 -- (or how long you've waited: you're closer)
 function Calls.NightLine(force)
-    local me = D.me or UnitName("player")
+    local me = D.me or FT.Me()
     local day = date("%Y-%m-%d")
     if not force and FT.db and FT.db.nightLine == day then return end
     local n, mine = 0, nil

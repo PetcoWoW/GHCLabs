@@ -21,7 +21,7 @@ for _, k in ipairs({ "lists", "wants", "players", "me", "items", "raidInfo", "to
 FT.Sample = S
 
 local function Shared() return FT.db and FT.db.shared end
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 local function Short(n) return FT.Roster.Short(n) end
 local function Officer() return FT.Officers.IsMe() end
 
@@ -547,7 +547,8 @@ local function Build()
     local won = {}
     for i = #drops, 1, -1 do
         local d = drops[i]
-        if d.winner then won[d.winner] = won[d.winner] or {}; table.insert(won[d.winner], d) end
+        -- (v1.10) a BoE the guild sells isn't the banker's win
+        if d.winner and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then won[d.winner] = won[d.winner] or {}; table.insert(won[d.winner], d) end
     end
     local function Add(name)
         if V.players[name] then return end
@@ -573,8 +574,9 @@ local function Build()
     -- their class from the raid roster
     if IsInRaid and IsInRaid() and GetNumGroupMembers and GetRaidRosterInfo then
         for i = 1, GetNumGroupMembers() do
-            local ok, name, _, _, _, _, class = pcall(GetRaidRosterInfo, i)
-            name = ok and name and FT.Roster.Short(name)
+            local ok, _, _, _, _, _, class = pcall(GetRaidRosterInfo, i)
+            -- (v1.10) the name from the unit (first and last), the class from the raid list
+            local name = ok and FT.Roster.UnitKey("raid" .. i)
             if name and not V.players[name] and FT.Officers.InGuild(name) then
                 Add(name)
                 if V.players[name] and not V.players[name].class and class then

@@ -19,7 +19,7 @@ FT.FEATURES = {
     disenchant = true,   -- an item everyone passed goes to the raid's enchanter
     raidRoles = true,    -- enchanter, skinner, gatherer, crafter on the roster
     mats = true,         -- raid mats tracked, and who they go to
-    bank = true,         -- the guild bank on the Officer tab
+    bank = true,         -- the guild bank (Loot › Guild bank, everyone)
     officerForAll = true, -- for now: everyone can look at the Officer tab (view only; only officers can change things)
     -- the advisor's numbers
     closeCall = 3,       -- score points: two scores this close roll off
@@ -36,8 +36,9 @@ FT.LAYOUT = {
     labels = { me = L["Me"], loot = L["Loot"], raiders = L["Raid"], board = L["Leaderboard"], officer = L["Officer"] },
     hosts = {
         me = { { "home", L["Me"] }, { "bis", L["BiS"] }, { "talents", L["Talents"] } },
-        loot = { { "mine", L["My loot"] }, { "history", L["Past nights"] }, { "rules", L["How it works"] } },
-        officer = { { "oroster", L["Roster"] }, { "people", L["People"] }, { "bank", L["Bank"] } },
+        -- (v1.10) the guild bank is everyone's now: Loot › Guild bank (its raid mats view stays officers-only)
+        loot = { { "mine", L["My loot"] }, { "history", L["Past nights"] }, { "bank", L["Guild bank"] }, { "rules", L["How it works"] } },
+        officer = { { "oroster", L["Roster"] }, { "people", L["People"] } },
     },
     -- a page that needs a switch on (off: it leaves its tab)
     needs = { bank = "bank" },

@@ -53,7 +53,7 @@ function Officers.IsLeaderMe()
 end
 function Officers.IsLeader(name)
     local s = Short(name)
-    if s == UnitName("player") then return Officers.IsLeaderMe() end
+    if s == FT.Me() then return Officers.IsLeaderMe() end
     local r = ranks[s]
     if r == nil then ReadRoster(); r = ranks[s] end
     return r ~= nil and r < Officers.TOP_RANKS
@@ -61,7 +61,7 @@ end
 
 -- am I an officer? (a leader, or made one)
 function Officers.IsMe()
-    return Officers.IsLeaderMe() or IsAdded(UnitName("player"))
+    return Officers.IsLeaderMe() or IsAdded(FT.Me())
 end
 
 -- is this player an officer?
@@ -75,8 +75,8 @@ function Officers.List()
     for s, r in pairs(ranks) do
         if r < Officers.TOP_RANKS then out[#out + 1] = { name = s, leader = true }; seen[s] = true end
     end
-    if Officers.IsLeaderMe() and not seen[UnitName("player")] then
-        out[#out + 1] = { name = UnitName("player"), leader = true }; seen[UnitName("player")] = true
+    if Officers.IsLeaderMe() and not seen[FT.Me()] then
+        out[#out + 1] = { name = FT.Me(), leader = true }; seen[FT.Me()] = true
     end
     table.sort(out, function(a, b) return a.name < b.name end)
     local added = {}
@@ -120,7 +120,7 @@ end)
 -- in the guild at all, by the guild roster
 function Officers.InGuild(name)
     local s = Short(name)
-    if s == UnitName("player") then return IsInGuild and IsInGuild() or false end
+    if s == FT.Me() then return IsInGuild and IsInGuild() or false end
     if ranks[s] == nil then ReadRoster() end
     return ranks[s] ~= nil
 end

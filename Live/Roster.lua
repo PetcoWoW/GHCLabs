@@ -13,15 +13,102 @@ local lastSent = { GUILD = 0, RAID = 0 }
 -- a character's own name. (v1.9) Forever writes other realms' characters, and in the loot history and addon messages
 -- even our own, as "Name Realm" (a space, not a dash): UnitName("player") is "Grimbear", the game says "Grimbear
 -- Deathhoof". Found in two real recordings. The name is the first word either way.
+-- (v1.10) Forever has no realms: every character has a last name ("Grimbear Deathhoof"), and first names repeat
+-- (Gargul and DBM keep the whole name there). Each copy keys someone by their first name, unless it has seen two
+-- people with that first name: then both go by "First Last". Every spelling the game uses is read: "First Last"
+-- (addon messages, the loot history), "First-Last" or "First-Last-Server" (the guild list), and the first name with
+-- the last apart (UnitName). The names seen are kept, so a copy decides the same way every session.
+local names = {}
+local function Names()
+    if FT.db then
+        FT.db.names = type(FT.db.names) == "table" and FT.db.names or names
+        names = FT.db.names
+    end
+    return names
+end
+local function RealmLabel()
+    local r = GetRealmName and GetRealmName()
+    return type(r) == "string" and (r:gsub("[%s%-]", ""):lower()) or nil
+end
+-- first and last from any spelling (last is nil when there isn't one, or it's just the server's label)
+local function Parts(name)
+    if not name or (issecretvalue and issecretvalue(name)) then return nil end
+    name = tostring(name)
+    local f, l = name:match("^([^%s%-]+)[%s%-]+([^%s%-]+)")
+    if not f then return (name:match("^([^%s%-]+)")) or name, nil end
+    local label = RealmLabel()
+    if label and l:lower() == label then l = nil end
+    return f, l
+end
+Roster.Parts = Parts
+local function Learn(f, l)
+    if not (f and l) then return end
+    local n = Names()
+    local t = n[f]
+    if not t then t = {}; n[f] = t end
+    t[l] = true
+end
+local function Shared(f)
+    local t = Names()[f]
+    if not t then return false end
+    local k = next(t)
+    return k ~= nil and next(t, k) ~= nil
+end
+Roster.Shared = Shared
 local function Short(name)
     if not name or (issecretvalue and issecretvalue(name)) then return name end
-    name = tostring(name)
-    if Ambiguate then
-        local ok, s = pcall(Ambiguate, name, "short")
-        if ok and type(s) == "string" and s ~= "" then name = s end
-    end
-    return (name:match("^([^%s%-]+)")) or name
+    local f, l = Parts(name)
+    if not f then return name end
+    Learn(f, l)
+    if l and Shared(f) then return f .. " " .. l end
+    return f
 end
+Roster.Learn = function(name) Learn(Parts(name)) end
+-- a unit's key ("raid3", "party1", "player"): UnitName gives the first and last names apart
+function Roster.UnitKey(unit)
+    local ok, f, l = pcall(UnitName, unit)
+    if not ok or not f or (issecretvalue and (issecretvalue(f) or issecretvalue(l))) then return nil end
+    return Short(l and l ~= "" and (f .. " " .. l) or f)
+end
+function Roster.Me() return Roster.UnitKey("player") or (FT.Me()) end
+-- the spelling a whisper reaches them by: "First-Last" (Gargul), from the full name when we have it, else the one
+-- last name we've seen for that first name
+function Roster.WhisperName(key)
+    if type(key) ~= "string" or key == "" then return key end
+    local f, l = Parts(key)
+    if not f then return key end
+    if not l then
+        local t = Names()[f]
+        if t then
+            local only = next(t)
+            if only and next(t, only) == nil then l = only end
+        end
+    end
+    if not l then return key end
+    return f .. "-" .. l
+end
+-- everyone in the group and the guild, so every copy knows who shares a first name before it matters
+local function LearnGroup()
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    local raid = IsInRaid and IsInRaid()
+    Roster.UnitKey("player")
+    for i = 1, n do Roster.UnitKey(raid and ("raid" .. i) or ("party" .. i)) end
+end
+local guildAt = 0
+local function LearnGuild()
+    if not (GetNumGuildMembers and GetGuildRosterInfo) then return end
+    local now = GetTime and GetTime() or 0
+    if now - guildAt < 10 then return end
+    guildAt = now
+    for i = 1, GetNumGuildMembers() or 0 do
+        local ok, name = pcall(GetGuildRosterInfo, i)
+        if ok and name then Roster.Learn(name) end
+    end
+end
+Roster.LearnGroup, Roster.LearnGuild = LearnGroup, LearnGuild
+FT.On("GROUP_ROSTER_UPDATE", LearnGroup)
+FT.On("GUILD_ROSTER_UPDATE", LearnGuild)
+FT.On("PLAYER_LOGIN", function() Names(); LearnGroup(); LearnGuild() end)
 Roster.Short = Short
 
 local function MyHello()
@@ -44,7 +131,7 @@ end
 
 -- write someone down (or update them)
 -- heard from this session (their copy is running right now)
-function Roster.Heard(name) return seenThisSession[Short(name)] or Short(name) == UnitName("player") end
+function Roster.Heard(name) return seenThisSession[Short(name)] or Short(name) == FT.Me() end
 
 function Roster.Note(name, class, level, ver, how, spec, lock)
     if not (FT.db and name) then return end
@@ -97,7 +184,7 @@ Roster.Newer = Newer
 
 Comm.On("H", function(f, sender, channel)
     local short = Short(sender)
-    if not short or short == UnitName("player") then return end
+    if not short or short == FT.Me() then return end
     Roster.Note(short, f[3], f[4], f[2], "addon", f[6], tonumber(f[7] or "") or false)
     -- an older copy of the officers' settings: an officer online whispers what's newer (a little later, after the
     -- hello's own answer)
@@ -121,7 +208,7 @@ end)
 FT.On("PLAYER_LOGIN", function()
     -- yourself first
     local _, class = UnitClass("player")
-    Roster.Note(UnitName("player"), class, UnitLevel("player"), FT.VERSION, "me", FT.Team and FT.Team.MySpec())
+    Roster.Note(FT.Me(), class, UnitLevel("player"), FT.VERSION, "me", FT.Team and FT.Team.MySpec())
     C_Timer.After(8, function() Roster.Hello("GUILD", true) end)
 end)
 

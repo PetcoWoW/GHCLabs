@@ -17,7 +17,7 @@ FT.Auto = Auto
 local Practice = { on = false }
 FT.Practice = Practice
 
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 local function Short(n) return FT.Roster.Short(n) end
 
 local function LinkOf(id, link)
@@ -71,10 +71,10 @@ end
 function Auto.Give(id, who, practice, how, runner)
     if not (id and who) then return end
     if FT.Officers.IsMe() and not practice then
-        Decide(id, who, UnitName("player"), how)
+        Decide(id, who, FT.Me(), how)
         Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who, how or "officer", runner or "" }, "\t"), "RAID")
     else
-        Decide(id, who, UnitName("player"), how)
+        Decide(id, who, FT.Me(), how)
     end
 end
 
@@ -300,7 +300,7 @@ local function Snap()
         if id then trade.items[#trade.items + 1] = id end
     end
 end
-FT.On("TRADE_SHOW", function() trade = { who = UnitName("NPC") and Short(UnitName("NPC")), items = {} } end)
+FT.On("TRADE_SHOW", function() trade = { who = FT.Roster.UnitKey("NPC"), items = {} } end)
 FT.On("TRADE_PLAYER_ITEM_CHANGED", Snap)
 FT.On("TRADE_ACCEPT_UPDATE", Snap)
 

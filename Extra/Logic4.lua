@@ -344,7 +344,7 @@ local function SendGear(force)
     local parts = {}
     for _, s in ipairs(SLOTS) do parts[#parts + 1] = tostring(slots[s] or 0) end
     local sig = table.concat(parts, ",") .. "|" .. table.concat(bag, ",")
-    local me = UnitName("player")
+    local me = FT.Me()
     FT.db.gear[me] = { ts = time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit() }
     if Advisor.NoteSeen then Advisor.NoteSeen(me, FT.db.gear[me]) end
     if sig == lastGear and not force then return end
@@ -375,7 +375,7 @@ local pendingQ = {}
 Comm.On("Q", function(f, sender)
     local who = FT.Roster.Short(sender)
     local ts, part = tonumber(f[2]), f[3]
-    if not (who and ts) or who == UnitName("player") then return end
+    if not (who and ts) or who == FT.Me() then return end
     local cur = FT.db.gear[who]
     if cur and cur.ts > ts then return end
     local p = pendingQ[who]
@@ -480,7 +480,7 @@ function Advisor.Set(on)
     if not FT.Officers.IsMe() then return false end
     local cur = FT.db.shared.advisor
     local ts = math.max(time(), (cur and cur.ts or 0) + 1)
-    FT.db.shared.advisor = { ts = ts, on = on and true or false, by = UnitName("player") }
+    FT.db.shared.advisor = { ts = ts, on = on and true or false, by = FT.Me() }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     Comm.Send(table.concat({ "A", tostring(ts), on and "1" or "0" }, "\t"), "GUILD")
     FT.Fire("FT_SHARED_CHANGED", "advisor")

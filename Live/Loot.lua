@@ -54,11 +54,11 @@ end
 local function ClassOf(name)
     if not name then return nil end
     local short = FT.Roster.Short(name)
-    if UnitName("player") == short then return (select(2, UnitClass("player"))) end
+    if FT.Me() == short then return (select(2, UnitClass("player"))) end
     local prefix = (IsInRaid and IsInRaid()) and "raid" or "party"
     for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
         local unit = prefix .. i
-        if UnitName(unit) == short then return (select(2, UnitClass(unit))) end
+        if FT.Roster.UnitKey(unit) == short then return (select(2, UnitClass(unit))) end
     end
     local r = FT.db and FT.db.roster[short]
     return r and r.class
@@ -235,7 +235,7 @@ local function OnChat(msg)
             local link = a[def.i]
             local itemID = ItemID(link)
             if not itemID then return end
-            local player = def.me and UnitName("player") or (def.p and a[def.p])
+            local player = def.me and FT.Me() or (def.p and a[def.p])
             local d = DropForChat(itemID, link)
             if def.allPassed then
                 d.allPassed = true
@@ -256,15 +256,16 @@ Loot.OnChat = OnChat
 local function GroupNames()
     local names = {}
     if IsInRaid and IsInRaid() and GetRaidRosterInfo then
+        -- (v1.10) from the units: the raid list gives first names only on Forever, UnitName the last name too
         for i = 1, GetNumGroupMembers() do
-            local name = GetRaidRosterInfo(i)
-            if name and not Secret(name) then names[#names + 1] = FT.Roster.Short(name) end
+            local key = FT.Roster.UnitKey("raid" .. i)
+            if key then names[#names + 1] = key end
         end
     else
-        names[1] = UnitName("player")
+        names[1] = FT.Me()
         for i = 1, 4 do
-            local n = UnitName("party" .. i)
-            if n and not Secret(n) then names[#names + 1] = n end
+            local key = FT.Roster.UnitKey("party" .. i)
+            if key then names[#names + 1] = key end
         end
     end
     return names
@@ -353,7 +354,7 @@ local function OnGiven(msg)
         if #caps > 0 then
             local a = {}
             for k, argIndex in ipairs(def.c.order) do a[argIndex] = caps[k] end
-            local who = def.me and UnitName("player") or a[1]
+            local who = def.me and FT.Me() or a[1]
             local link = def.me and a[1] or a[2]
             local itemID = ItemID(link)
             if not (itemID and who) then return end

@@ -57,8 +57,16 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   who). Click a name to put it in the first open slot, click it in a group to take it out, drag it onto any slot
   (whoever's there swaps); click a spec to change it for this comp. Save (presets by name, shared with officers),
   Share, Reset, Suggest; soft reserves for Onyxia. **People** (everyone's spec and whether it's locked, with
-  **Unlock spec**; their raid job; who the officers are and **Make officer**), **Bank**. A fix line shows at the
+  **Unlock spec**; their raid job; who the officers are and **Make officer**). A fix line shows at the
   top only when something went wrong.
+- **Guild bank** (v1.10, Loot › Guild bank, everyone sees it; officers get the buttons): the gold over time, top
+  donors (items at the auction price from Wolf's hook, Auctionator or TSM, else the vendor's), projects
+  ("Sulfuras for Kragg: 500g, 8x Sulfuron Ingot": deposits of those count), BoEs the guild sells (dropped, banked,
+  sold for X), what was taken out and why, the whole ledger kept for good (the game keeps only 25 per tab; every
+  copy that opens the bank reads the log, shares what's new, late copies catch up), what's in the bank, raid mats
+  (officers), and exports for a spreadsheet or Discord. **BoE drops**: the guild sells them by default: the call
+  names the banker (officers name one, else the officer running the raid) and isn't anyone's win; officers can give
+  one item, or every BoE, to raiders instead.
 - **Why** (officers, on the loot window): click **Why?** and the window widens: one line on the call, a colour key,
   and every candidate with their total, how it ended for them (gets it, roll-off, or out and why), a bar of their
   six factors and each grade.
@@ -108,7 +116,16 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   nights, messages arriving late, raiders dropping, officers leaving mid-roll, Not for me, wrong winners: every copy
   must agree on every call, one copy announces it, nobody gets a second epic while others could use one, no errors,
   no lag. `--nights 20 --seed N` for a long run; `--forty` (v1.10) for Onyxia: 24 copies, 8 guildies without
-  it and 12 pugs (Open mode by itself, then Core as an officer would switch it).
+  it and 12 pugs (Open mode by itself, then Core as an officer would switch it). (v1.10) Its fake game follows
+  Forever's rules strictly: 10 messages a prefix then 1 a second (refused past that), nothing over 255 characters,
+  nothing during a boss, whispers reach only "First-Last", everyone has a last name and two players share a first
+  name, `time()` in whole seconds, the bind popup on Need, and the loot history filling in over several updates.
+- **From other addons' code** (v1.10, Gargul, DBM, BigWigs, the game's docs): Forever names are first + last and
+  first names repeat (we key by first name unless two share it, then both by full name); whispers go to
+  "First-Last"; the game's message limit (10 a prefix, then 1 a second) with refused messages sent again and loot
+  calls on their own prefix (`GHCLabsC`); messages over 255 characters go in parts; Need from our window answers the
+  bind popup and hides it; officers' copies turn the combat log on in raids for Warcraft Logs (with Forever's
+  retry; `/ghc combatlog off`).
 - **From the first real recordings** (v1.9): Forever writes names as "Name Realm" (a space), even our own in the
   loot history and addon messages, so a copy counted "Grimbear" and "Grimbear Deathhoof" as two people; every name
   is the first word now, saved names are fixed once at login, and whispers use the full name the game gave. Item

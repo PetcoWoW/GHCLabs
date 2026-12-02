@@ -12,7 +12,7 @@ local Prep = {}
 FT.Prep = Prep
 
 local function Shared() return FT.db and FT.db.shared end
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 
 ---------------------------------------------------------------------------
 -- What officers set per raid: a resistance (school and the number to reach)

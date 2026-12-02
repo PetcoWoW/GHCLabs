@@ -507,7 +507,7 @@ local TOUR = {
     { "board", L["Leaderboard: this week's highlights and the best parses."] },
     { "oroster", L["Officer, Roster: set the groups. Suggest groups does it in one click."], true },
     { "people", L["Officer, People: who the officers are. Make officer is on every row."], true },
-    { "bank", L["Officer, Bank: raid mats and the guild bank."], true },
+    { "bank", L["Loot, Guild bank: the gold, who gave, projects, the BoEs the guild sells, and the whole ledger."], false },
     { "settings", L["Settings: the look, text size, the loot window, and (officers) the advisor's recipe."] },
 }
 function Test.Tour()

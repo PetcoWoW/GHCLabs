@@ -34,7 +34,7 @@ local function WHandler(f, sender)
     if not FT.Officers.Is(sender) then return end
     local key, id, winner, t = f[2], tonumber(f[3]), f[4], tonumber(f[5])
     if not (key and id and winner and winner ~= "" and t) then return end
-    if Short(sender) == UnitName("player") then return end
+    if Short(sender) == FT.Me() then return end
     if FT.LaunchReset and FT.LaunchReset.When() and t < FT.LaunchReset.When() then return end
     local d = Known(key, id, winner, t)
     if d then
@@ -61,7 +61,7 @@ local lastSent = {}
 Comm.On("WQ", function(f, sender, channel)
     if channel ~= "RAID" or not FT.Officers.IsMe() then return end
     local who = Short(sender)
-    if who == UnitName("player") or (lastSent[who] and time() - lastSent[who] < 10) then return end
+    if who == FT.Me() or (lastSent[who] and time() - lastSent[who] < 10) then return end
     lastSent[who] = time()
     -- packed: as many wins to a message as fit (key,itemID,winner,time;...)
     local cur, len = {}, 0

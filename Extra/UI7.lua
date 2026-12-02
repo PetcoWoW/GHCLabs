@@ -294,7 +294,8 @@ end
 -- words the other /ghc handlers take, besides page names (anything else gets the list of commands)
 local KNOWN = { reset = true, test = true, ["test off"] = true, ["test end"] = true, comms = true, msg = true,
     practice = true, talents = true, launchreset = true, ["launch reset"] = true, raidhelper = true, rh = true,
-    record = true, ["record clear"] = true, version = true, v = true }
+    record = true, ["record clear"] = true, version = true, v = true,
+    combatlog = true, ["combatlog on"] = true, ["combatlog off"] = true }
 local slash = SlashCmdList["GHCLABS"]
 SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")

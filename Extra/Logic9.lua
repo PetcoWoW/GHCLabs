@@ -10,7 +10,7 @@ local Comm, L, D = FT.Comm, FT.L, FT.Data
 local Team, Lab, Loot, Share = FT.Team, FT.Lab, FT.Loot, FT.Share
 local Classes, Calls, Auto, Advisor = FT.Classes, FT.Calls, FT.Auto, FT.Advisor
 
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 
 local function Quality(id)
     local _, q = FT.Item(id)
@@ -142,12 +142,26 @@ end)
 -- (v1.9) the window's Need / Greed / Pass: the game's roll for you (1 Need, 2 Greed, 0 Pass). Pass when you're the
 -- one named (or the call isn't out yet) also tells the raid you don't want it: the next one in line gets it.
 LW.ROLL = { need = 1, greed = 2, pass = 0 }
+-- (v1.10) the rolls clicked on our window (by roll), so the game's "this will bind to you" popup is answered for
+-- them, and hidden: they clicked Need on purpose (Gargul's auto-roll does the same)
+LW.clicked = {}
+FT.On("CONFIRM_LOOT_ROLL", function(rollID, kind)
+    local c = LW.clicked[rollID]
+    if not c or (kind and c.kind ~= kind) then return end
+    if (GetTime and GetTime() or 0) - c.at > 15 then return end
+    LW.clicked[rollID] = nil
+    if ConfirmLootRoll then pcall(ConfirmLootRoll, rollID, kind or c.kind) end
+    if StaticPopup_Hide then pcall(StaticPopup_Hide, "CONFIRM_LOOT_ROLL") end
+    if FT.Rec then FT.Rec.Note("CONFIRMED", rollID, kind) end
+end)
 function LW.Roll(e, what)
     if not e then return false end
     local kind = LW.ROLL[what]
     if kind == nil then return false end
     if what == "pass" and e.declineOnPass then FT.Calls.NotForMe(e.id) end
     local ok, err = false, nil
+    -- (v1.10) a Need or Greed from here on a bind-on-pickup item: the game asks to confirm; we answer for them
+    if e.rollID then LW.clicked[e.rollID] = { kind = kind, at = GetTime and GetTime() or 0 } end
     if e.rollID and RollOnLoot then ok, err = pcall(RollOnLoot, e.rollID, kind) end
     if FT.Rec then FT.Rec.Note("CLICK", what, e.rollID, ok, ok and "" or tostring(err)) end
     if not ok and not (e.practice or e.test) then

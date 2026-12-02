@@ -1223,7 +1223,13 @@ do
   if db.drops[1].winner ~= "Jolly" or db.drops[1].rolls[2].name ~= "Kolox" then mock.err("names", "drop names not shortened") end
   if db.shared.rosters.bd.g.Cro ~= 11 or db.shared.rosters.bd.by ~= "Jay" or db.shared.lists.phys.names[1] ~= "Kolox" then mock.err("names", "shared names not shortened") end
   FT.Comm.Heard("Jolly Forever")
-  if FT.Comm.Full("Jolly") ~= "Jolly Forever" then mock.err("names", "a whisper to Jolly wouldn't use his full name") end
+  -- (v1.10) whispers go to "First-Last" (Forever: Gargul whispers that way)
+  if FT.Comm.Full("Jolly") ~= "Jolly-Forever" then mock.err("names", "a whisper to Jolly wouldn't use First-Last: " .. tostring(FT.Comm.Full("Jolly"))) end
+  -- two people with one first name: both go by their full name, and a whisper finds the right one
+  FT.Comm.Heard("Cline Gloomhaunt"); FT.Comm.Heard("Cline Brightwater")
+  if S("Cline Gloomhaunt") ~= "Cline Gloomhaunt" or S("Cline-Brightwater") ~= "Cline Brightwater" then mock.err("names", "two Clines became one: " .. tostring(S("Cline Gloomhaunt"))) end
+  if FT.Comm.Full("Cline Brightwater") ~= "Cline-Brightwater" then mock.err("names", "a whisper to Cline Brightwater: " .. tostring(FT.Comm.Full("Cline Brightwater"))) end
+  if S("Jolly Forever") ~= "Jolly" then mock.err("names", "a first name nobody shares should stay short") end
 end
 -- (v1.8) parses: tanks and healers count half the spread; damage dealers against their own class
 do
@@ -1919,10 +1925,23 @@ parked({ "stars", "classTags" }, function()
     if p and p.class and p.class ~= "WARRIOR" and not r.excluded then mock.err("classes", r.who .. " (" .. p.class .. ") is a candidate for a warriors-only item") end
   end
   local sent0 = #mock.sent
+  -- (v1.10) messages go at the game's pace (10, then 1 a second): wait for the queue to empty
   mock.run(3)
+  for _ = 1, 120 do if FT.Comm.Queued() == 0 then break end mock.run(1) end
   local t
-  for i = sent0 + 1, #mock.sent do if mock.sent[i].text:find("^T\t") and mock.sent[i].text:find("WARRIOR") then t = true end end
-  if not t then mock.err("classes", "the classes didn't go out with the star") end
+  -- (v1.10) a long one goes in parts ("~"): put them back together first
+  local joined = ""
+  for i = sent0 + 1, #mock.sent do
+    local x = mock.sent[i].text
+    if x:find("^~\t") then joined = joined .. (x:match("^~\t[^\t]*\t[^\t]*\t[^\t]*\t(.*)$") or "") else joined = joined .. "\n" .. x end
+  end
+  for line in (joined .. "\n"):gmatch("([^\n]*)\n") do if line:find("^T\t") and line:find("WARRIOR") then t = true end end
+  if not t and joined:find("T\t%d+\t18832\tGOLD\tphys\tWARRIOR") then t = true end
+  if not t then
+    local kinds = {}
+    for i = sent0 + 1, #mock.sent do kinds[#kinds + 1] = mock.sent[i].text:sub(1, 12) end
+    mock.err("classes", "the classes didn't go out with the star (officer " .. tostring(FT.Officers.IsMe()) .. ", me " .. tostring(FT.Me()) .. ", queued " .. FT.Comm.Queued() .. ", sent: " .. table.concat(kinds, " | ") .. ")")
+  end
 end)
 -- who's here: in a raid, only its raiders
 step("v1: in the raid", function()
@@ -2773,6 +2792,49 @@ step("message check", function()
 end)
 check("message check", GHCLabsFrame)
 step("message check closes", function() FT.MessageCheck.Frame():Hide() end)
+-- v1.10: a message longer than the game takes goes in parts and comes back whole; nothing over 255 goes out
+step("long message in parts", function()
+  local sealed = FT.Comm.Send
+  FT.Comm.Send = FT.Comm.Raw
+  local got
+  FT.Comm.On("ZZ", function(f) got = f end)
+  local long = "ZZ\t" .. string.rep("abcdefghij", 60) .. "\tend"
+  local before = #mock.sent
+  FT.Comm.Send(long, "GUILD")
+  for _ = 1, 30 do if FT.Comm.Queued() == 0 then break end mock.run(1) end
+  local n = 0
+  for i = before + 1, #mock.sent do
+    local m = mock.sent[i]
+    if #m.text > 255 then mock.err("comm", "a message over 255 characters went out: " .. #m.text) end
+    if m.text:find("^~\t") then n = n + 1; mock.fire("CHAT_MSG_ADDON", m.prefix, m.text, "GUILD", "Kragg-Doomhowl") end
+  end
+  if n < 3 then mock.err("comm", "a 600-character message didn't go in parts (" .. n .. ")") end
+  if not (got and got[3] == "end" and #got[2] == 600) then mock.err("comm", "the parts didn't come back as one message") end
+  FT.Comm.Send = sealed
+end)
+-- v1.10: Need on a bind-on-pickup item from our window: the game's popup is answered and hidden
+step("bind confirm", function()
+  local base, conf, hide = RollOnLoot, ConfirmLootRoll, StaticPopup_Hide
+  local confirmed, hidden
+  RollOnLoot = function(id, kind) mock.fire("CONFIRM_LOOT_ROLL", id, kind) end
+  ConfirmLootRoll = function(id, kind) confirmed = kind; mock.fire("CANCEL_LOOT_ROLL", id) end
+  StaticPopup_Hide = function(which) if which == "CONFIRM_LOOT_ROLL" then hidden = true end end
+  FT.LootWin.Clear()
+  mock.rolls[504] = { link = "|cnIQ4:|Hitem:18832::::::::60:::::|h[Brutality Blade]|h|r" }
+  local e = FT.LootWin.Add(18832, mock.rolls[504].link, { rollID = 504, ends = mock.now + 180 })
+  local printed = #mock.prints
+  FT.LootWin.Roll(e, "need")
+  mock.run(4, 0.5)
+  if confirmed ~= 1 then mock.err("bind", "the bind popup wasn't confirmed for a Need from our window") end
+  if not hidden then mock.err("bind", "the bind popup stayed on screen") end
+  for i = printed + 1, #mock.prints do if mock.prints[i]:find("didn't take that roll") then mock.err("bind", "said the game didn't take a confirmed roll") end end
+  -- a popup for a roll made in the game's own window is left alone
+  confirmed, hidden = nil, nil
+  mock.fire("CONFIRM_LOOT_ROLL", 999, 1)
+  if confirmed or hidden then mock.err("bind", "answered a popup for a roll we didn't make") end
+  RollOnLoot, ConfirmLootRoll, StaticPopup_Hide = base, conf, hide
+  FT.LootWin.Clear()
+end)
 -- v1.10: gear updates wait until gear settles; known swaps go at most once every 10 minutes; new loot goes soon
 step("gear debounce", function()
   local base = GetInventoryItemID
@@ -2802,6 +2864,72 @@ step("gear debounce", function()
   GetInventoryItemID = base
   FT.Comm.Send = sealed
 end)
+-- v1.10: the guild bank, for everyone: the ledger kept and shared, donations, a project, a BoE the guild sells
+step("guild bank", function()
+  local B = FT.Bank
+  local now = time()
+  local sealed = FT.Comm.Send
+  FT.Comm.Send = FT.Comm.Raw
+  -- two copies read the same deposits an hour apart: kept once
+  B.Merge({ { t = now - 7200, who = "Kragg", kind = "deposit", id = 12360, n = 4, tab = 1, value = 1800000 },
+            { t = now - 3600, who = "Shivv", kind = "deposit", gold = 2500000, tab = 9 },
+            { t = now - 600, who = "Jay", kind = "withdraw", gold = 1000000, tab = 9 } })
+  B.Merge({ { t = now - 3700, who = "Kragg", kind = "deposit", id = 12360, n = 4, tab = 1, value = 1800000 } })
+  local n = 0
+  for _, e in ipairs(B.DB().bankLog) do if e.who == "Kragg" and e.id == 12360 then n = n + 1 end end
+  if n ~= 1 then mock.err("bank", "one deposit read twice was kept " .. n .. " times") end
+  local d = B.Donors(30)
+  if not (d[1] and d[1].who == "Shivv" and d[1].total == 2500000) then mock.err("bank", "top donor wrong: " .. tostring(d[1] and d[1].who)) end
+  -- a project counts deposits of what it needs
+  local p = B.SaveProject({ name = "Sulfuras", who = "Kragg", gold = 5000000, items = { [12360] = 8 }, start = now - 10000 })
+  local pr = B.Progress(p)
+  if not (pr.items[12360] == 4 and pr.gold == 2500000 and pr.share > 0.45 and pr.share < 0.55) then mock.err("bank", "project progress wrong: " .. tostring(pr.share)) end
+  -- an officer's reason on a withdrawal; the ledger shared with the guild
+  local w
+  for _, e in ipairs(B.DB().bankLog) do if e.kind == "withdraw" then w = e end end
+  B.SetNote(w, "potions for Hyjal")
+  if B.NoteOf(w) ~= "potions for Hyjal" then mock.err("bank", "the reason wasn't kept") end
+  local before = #mock.sent
+  B.ShareEntries(B.DB().bankLog)
+  for _ = 1, 30 do if FT.Comm.Queued() == 0 then break end mock.run(1) end
+  local bl
+  for i = before + 1, #mock.sent do if mock.sent[i].text:find("^BL\t") then bl = mock.sent[i].text end end
+  if not bl then mock.err("bank", "the ledger wasn't shared") end
+  -- what another copy shares arrives, once
+  local count0 = #B.DB().bankLog
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "BL\t" .. (now - 300) .. ",Mendi,deposit,13444,20,0,1,900000", "GUILD", "Mendi-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "BL\t" .. (now - 300) .. ",Mendi,deposit,13444,20,0,1,900000", "GUILD", "Kragg-Doomhowl")
+  if #B.DB().bankLog ~= count0 + 1 then mock.err("bank", "a shared deposit wasn't kept once: " .. (#B.DB().bankLog - count0)) end
+  -- a BoE the guild sells: the banker's named, it's not their win, and it's on the sales list
+  local isBoE = B.IsBoE
+  B.IsBoE = function(id) return id == 18832 end
+  FT.Auto.decided[18832] = nil
+  for i = #FT.Calls.list, 1, -1 do if FT.Calls.list[i].id == 18832 then table.remove(FT.Calls.list, i) end end
+  local e = FT.Calls.Open(18832, nil, true)
+  if not (e and e.how == "guild" and e.who == B.Banker()) then mock.err("bank", "a BoE didn't go to the banker: " .. tostring(e and e.how)) end
+  local said
+  for i = #mock.prints, math.max(1, #mock.prints - 5), -1 do if mock.prints[i]:find("the guild sells it") then said = true end end
+  if not said then mock.err("bank", "the call didn't say the guild sells it") end
+  B.SaleDropped(18832, nil, false)
+  local sale
+  for _, x in ipairs(B.DB().bankSales) do if x.id == 18832 then sale = x end end
+  if not sale then mock.err("bank", "the BoE isn't on the sales list") else B.MarkSold(sale, 185 * 10000) end
+  if not (sale and sale.state == "sold" and sale.gold == 1850000) then mock.err("bank", "the sale wasn't marked sold") end
+  -- an officer gives this BoE to raiders instead
+  B.SetPolicy(18832, "raid")
+  if B.GuildItem(18832) then mock.err("bank", "giving a BoE to raiders didn't stick") end
+  B.SetPolicy(18832, "guild")
+  if not B.ExportCSV():find("potions for Hyjal") then mock.err("bank", "the export lacks the reason") end
+  if not B.ExportDiscord():find("Top donors") then mock.err("bank", "the Discord summary lacks donors") end
+  B.IsBoE = isBoE
+  FT.Comm.Send = sealed
+end)
+for _, v in ipairs({ "raider", "officer" }) do
+  for _, sub in ipairs({ "overview", "ledger", "items", "projects", "mats" }) do
+    step("guild bank " .. v .. " " .. sub, function() role(v); FT.Show("bank"); pick(FT.Pages.bank.seg, sub) end)
+    check("guild bank " .. v .. " " .. sub, GHCLabsFrame)
+  end
+end
 step("reset", function() SlashCmdList["GHCLABS"]("reset") end)
 step("toggle", function() SlashCmdList["GHCLABS"]("") end)
 step("logout", function() mock.fire("PLAYER_LOGOUT") end)

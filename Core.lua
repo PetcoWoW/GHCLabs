@@ -13,6 +13,13 @@ FT.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
 -- the logo for now: the game's own treasure chest icon (nothing to ship)
 FT.LOGO = "Interface\\Icons\\INV_Box_01"
 
+-- (v1.10) who I am, the way every copy keys me: my first name, or "First Last" when someone else shares my first
+-- name (Forever names are first + last: Live/Roster.lua)
+function FT.Me()
+    if FT.Roster and FT.Roster.Me then return FT.Roster.Me() end
+    return (UnitName("player"))
+end
+
 ---------------------------------------------------------------------------
 -- Events: game events and our own ("FT_*") share one dispatcher
 ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 -- GHCLabs: the guild bank, first version. When an officer opens the guild bank, their copy reads every tab they
 -- can see (items, counts, the gold) and the bank's log, and shares the contents with the other officers only (the
 -- officer channel). A raider depositing raid mats in the bank counts as handing them over (Extra/Logic9, Raid
--- mats). Raiders don't see the bank for now.
+-- mats). (v1.10) Everyone reads it and sees it now, shared with the guild: Extra/Logic17.
 local ADDON, FT = ...
 local Comm, L, D = FT.Comm, FT.L, FT.Data
 local Mats = FT.Mats
@@ -9,7 +9,7 @@ local Mats = FT.Mats
 local Bank = {}
 FT.Bank = Bank
 
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 local SLOTS = 98
 
 -- db.bank = { ts, by, money, tabs = { { name, items = { [id] = count } } } }
@@ -43,7 +43,14 @@ local function Read()
         end
     end
     local money = GetGuildBankMoney and GetGuildBankMoney() or 0
-    FT.db.bank = { ts = time(), by = Me(), money = money, tabs = tabs }
+    -- (v1.10) everyone reads it now; a raider may see fewer tabs than an officer, so a recent officer's read stays
+    local cur = FT.db.bank
+    if not FT.Officers.IsMe() and cur and cur.byOfficer and time() - (cur.ts or 0) < 12 * 3600 then
+        cur.money = money
+        FT.Fire("FT_BANK_CHANGED")
+        return
+    end
+    FT.db.bank = { ts = time(), by = Me(), money = money, tabs = tabs, byOfficer = FT.Officers.IsMe() or nil }
     FT.Fire("FT_BANK_CHANGED")
     Bank.Share()
 end
@@ -78,7 +85,6 @@ local function Soon()
 end
 
 local function Opened()
-    if not FT.Officers.IsMe() then return end
     open = true
     if GetNumGuildBankTabs and QueryGuildBankTab then
         for tab = 1, GetNumGuildBankTabs() do
@@ -125,14 +131,17 @@ function Bank.Share()
         if #cur > 0 or #parts == 0 then parts[#parts + 1] = cur end
         for pi, part in ipairs(parts) do
             Comm.Send(table.concat({ "U", tostring(b.ts), tostring(b.money or 0), tostring(ti), tostring(#b.tabs), tostring(pi), tostring(#parts),
-                (t.name or ""):gsub("[\t|]", " "), table.concat(part, ",") }, "\t"), "OFFICER")
+                (t.name or ""):gsub("[\t|]", " "), table.concat(part, ",") }, "\t"), "GUILD")
         end
     end
 end
 
 local pending
 Comm.On("U", function(f, sender)
-    if not (FT.Officers.IsMe() and FT.Officers.Is(sender)) then return end
+    -- (v1.10) everyone hears it; a non-officer's read only fills in when there's no recent officer's
+    local fromOfficer = FT.Officers.Is(FT.Roster.Short(sender))
+    local now = FT.db.bank
+    if not fromOfficer and now and now.byOfficer and time() - (now.ts or 0) < 12 * 3600 then return end
     local ts, money, ti, tabs, pi, parts = tonumber(f[2]), tonumber(f[3]), tonumber(f[4]), tonumber(f[5]), tonumber(f[6]), tonumber(f[7])
     if not (ts and ti and tabs and pi and parts) then return end
     local cur = FT.db.bank
@@ -149,7 +158,7 @@ Comm.On("U", function(f, sender)
     if all < tabs or pending.got < pending.need then return end
     local out = {}
     for i = 1, tabs do out[i] = { name = pending.tabs[i].name, items = pending.tabs[i].items } end
-    FT.db.bank = { ts = ts, by = FT.Roster.Short(sender), money = pending.money or 0, tabs = out }
+    FT.db.bank = { ts = ts, by = FT.Roster.Short(sender), money = pending.money or 0, tabs = out, byOfficer = fromOfficer or nil }
     pending = nil
     FT.Fire("FT_BANK_CHANGED")
 end)

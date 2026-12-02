@@ -13,7 +13,7 @@ local Team, Loot = FT.Team, FT.Loot
 local Memory = {}
 FT.Memory = Memory
 
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 local function Secret(v) return issecretvalue and issecretvalue(v) end
 local function Cap(t, n) while #t > n do table.remove(t, 1) end end
 

@@ -58,6 +58,18 @@ def main():
     me = pre.eval('function(src) local f = loadstring(src) if not f then return nil end local env = {} setfenv(f, env) '
                   'if not pcall(f) then return nil end return env.GHCLabsDB and env.GHCLabsDB.rec and env.GHCLabsDB.rec.me end')(src)
     me = str(me or 'Jay').split('-')[0]
+    # (v1.10) their real last name, from what the game called them in the recording ("Nykon Cannon")
+    full = pre.eval('''function(src, me) local f = loadstring(src) local env = {} setfenv(f, env) pcall(f)
+      local r = env.GHCLabsDB and env.GHCLabsDB.rec
+      for _, e in ipairs(r and r.list or {}) do
+        local x = e.x and e.x.drop and e.x.drop[1]
+        for _, ri in ipairs(x and x.rollInfos or {}) do
+          if ri.isSelf and type(ri.playerName) == "string" then return ri.playerName end
+        end
+        if e.e == "CHAT_MSG_ADDON" and e.a and type(e.a[4]) == "string" and e.a[4]:match("^" .. me .. "[ %-]") then return e.a[4] end
+      end end''')(src, me)
+    if full and ' ' in str(full):
+        duo.LAST[me] = str(full).split(' ', 1)[1]
     duo.COPIES = [(me, 1, 'Mage', 'MAGE', 0)] + [x for x in duo.COPIES if x[0] != me]
     duo.RAID = [x[0] for x in duo.COPIES] + [o[0] for o in duo.OUTSIDE]
     c = duo.Copy(me, 1, 'Mage', 'MAGE', 0)

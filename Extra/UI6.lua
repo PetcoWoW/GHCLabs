@@ -951,7 +951,7 @@ local log = {}         -- newest first: { t = time, text = line }
 local sentAt = {}      -- id -> GetTime() when it went out
 local heard = {}       -- id -> { names in order }
 local function Short(n) return FT.Roster.Short(tostring(n or "")) end
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 local function Clean(text) return (tostring(text or ""):gsub("[\t|]", " "):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 180)) end
 local function Where()
     if IsInGuild and IsInGuild() then return "GUILD" end

@@ -14,7 +14,7 @@ local R = FT.RaidRoster
 local RH = {}
 FT.RaidHelper = RH
 
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 local function Short(n) return FT.Roster.Short(n) end
 local function Shared() return FT.db and FT.db.shared end
 local function Bump(ts)

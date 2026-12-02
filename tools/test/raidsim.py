@@ -63,7 +63,8 @@ PEOPLE = [
     ('Gloomz', 4, 'Warlock', 'WARLOCK', 'affliction-warlock', 'Cloth'),
     ('Arrowyn', 4, 'Hunter', 'HUNTER', 'marksmanship-hunter', 'Mail'),
 ]
-NO_ADDON = [('Brakk', 'Warrior', 'WARRIOR', 'Plate'), ('Faithe', 'Priest', 'PRIEST', 'Cloth'),
+duo.FIRST['Vexx2'] = 'Vexx'
+NO_ADDON = [('Vexx2', 'Hunter', 'HUNTER', 'Mail'), ('Faithe', 'Priest', 'PRIEST', 'Cloth'),
             ('Barkhide', 'Druid', 'DRUID', 'Leather'), ('Gutsnare', 'Hunter', 'HUNTER', 'Mail')]
 # (v1.10) Onyxia: forty in the raid, a dozen of them pugs from outside the guild
 PUGS = []
@@ -86,6 +87,9 @@ if A.forty:
                                       ('Druid', 'DRUID', 'Leather'), ('Shaman', 'SHAMAN', 'Mail'), ('Paladin', 'PALADIN', 'Plate'),
                                       ('Mage', 'MAGE', 'Cloth'), ('Warrior', 'WARRIOR', 'Plate'), ('Rogue', 'ROGUE', 'Leather')]):
         PUGS.append(('Pug%s' % 'abcdefghijkl'[i], cn, ct, ar))
+    # a pug who shares a first name with a guildie
+    duo.FIRST['Kragg2'] = 'Kragg'
+    PUGS[3] = ('Kragg2', 'Warrior', 'WARRIOR', 'Plate')
 MAIN = {'Plate': 'ITEM_MOD_STRENGTH_SHORT', 'Mail': 'ITEM_MOD_AGILITY_SHORT', 'Leather': 'ITEM_MOD_AGILITY_SHORT',
         'Cloth': 'ITEM_MOD_INTELLECT_SHORT'}
 HEALERS = {'holy-priest', 'restoration-shaman', 'restoration-druid', 'holy-paladin'}
@@ -148,6 +152,7 @@ class Raid:
         self.lost = 0
         self.fails = []
         self.checks = 0
+        self.misspelt = 0
 
     def check(self, ok, what):
         self.checks += 1
@@ -173,13 +178,18 @@ class Raid:
         self.pending = [p for p in self.pending if p[0] > self.clock]
         due.sort(key=lambda p: p[0])
         for _, sender_name, m in due:
-            sender = '%s %s' % (sender_name, REALM)
+            sender = duo.full(sender_name)
             ch = m['channel']
             targets = []
             if ch == 'WHISPER':
-                t = re.split(r'[- ]', str(m['target'] or ''))[0]
-                if t in self.by:
-                    targets = [self.by[t]]
+                # only "First-Last" reaches anyone, as in the game (Gargul whispers that way on Forever)
+                targets = [o for o in self.copies if duo.whisper(o.name) == str(m['target'] or '')]
+                # spelt right but to a raider without the addon: nobody to get it, as in the game (not a fault)
+                known = [t for t in duo.RAID if duo.whisper(t) == str(m['target'] or '')]
+                if not targets and not known:
+                    self.misspelt += 1
+                    if os.environ.get('RS_WHISPER'):
+                        print('   whisper nowhere: %s -> %r: %s' % (sender_name, m['target'], m['text'][:40]))
             else:
                 for o in self.copies:
                     if ch in ('RAID', 'PARTY') and not o.lua.eval('mock.inRaid'):
@@ -229,7 +239,7 @@ class Raid:
         return None
 
     def set_raid(self, names):
-        lst = ', '.join('"%s"' % n for n in names)
+        lst = ', '.join('"%s"' % duo.full(n) for n in names)
         for c in self.copies:
             c.lua.execute('mock.raid = { %s }; mock.inRaid = %s' % (lst, 'true' if c.name in names else 'false'))
             if c.online:
@@ -303,9 +313,11 @@ def main():
             for c in r.here():
                 c.lua.execute('mock.encounter = true')
                 c.fire('ENCOUNTER_START', boss, 'Boss %d' % boss, 9, 20)
+                c.fire('ADDON_RESTRICTION_STATE_CHANGED', 1, 2)
             r.tick(4)
             for c in r.here():
                 c.lua.execute('mock.encounter = false')
+                c.fire('ADDON_RESTRICTION_STATE_CHANGED', 1, 0)
                 c.fire('ENCOUNTER_END', boss, 'Boss %d' % boss, 9, 20, 1)
             r.tick(3)
             for _ in range(RNG.choice([1, 1, 2])):
@@ -355,6 +367,8 @@ def main():
                 who = lead.ev('local e = FT.Calls.Find(%d) return e and e.who' % it)
                 if who and '+' in str(who):
                     who = str(who).split('+')[0]
+                whoName = who
+                who = duo.tok_of(who) if who else who
                 # (a drop nobody can use has no call to send: raid chat says main spec roll)
                 if who and not left:
                     reach.append(waited)
@@ -367,6 +381,8 @@ def main():
                     who = lead.ev('local e = FT.Calls.Find(%d) return e and e.who' % it)
                     if who and '+' in str(who):
                         who = str(who).split('+')[0]
+                    whoName = who
+                    who = duo.tok_of(who) if who else who
                 if os.environ.get('RS_DEBUG'):
                     print('   drop %d %s lead=%s left=%s' % (it, ITEMS[it][3:], lead.name, left and left.name))
                     for c in there:
@@ -394,7 +410,7 @@ def main():
                 if who and who in won_tonight:
                     # (the addon's own "tonight": wins in the last 6 hours; others who won tonight don't count)
                     others = lead.ev('''local e = FT.Calls.Find(%d) local won = FT.Factors.WonTonight() local n = 0
-                      for _, x in ipairs(e and e.rank or {}) do if not x.excluded and x.who ~= "%s" and not won[x.who] then n = n + 1 end end return n''' % (it, who))
+                      for _, x in ipairs(e and e.rank or {}) do if not x.excluded and x.who ~= "%s" and not won[x.who] then n = n + 1 end end return n''' % (it, whoName))
                     if others and os.environ.get('RS_DEBUG2'):
                         print(lead.name, lead.ev('''local e = FT.Calls.Find(%d) local t = {}
                           for _, x in ipairs(e and e.rank or {}) do t[#t + 1] = x.who .. "=" .. tostring(x.total or x.excluded) end
@@ -421,17 +437,27 @@ def main():
                     won_tonight[winner] = True
                     wins[winner] = wins.get(winner, 0) + 1
                 list_id[0] += 1
-                infos = ', '.join('{ playerName = "%s Doomhowl", playerClass = "%s", state = %d, roll = %d, isWinner = %s }'
-                                  % (n, CLASSES[n][1], 0 if n in needers else 5, 90 if n == winner else 10, 'true' if n == winner else 'false')
+                infos = ', '.join('{ playerName = "%s", playerClass = "%s", state = %d, roll = %d, isWinner = %s }'
+                                  % (duo.full(n), CLASSES[n][1], 0 if n in needers else 5, 90 if n == winner else 10, 'true' if n == winner else 'false')
                                   for n in everyone)
-                w = ('winner = { playerName = "%s Doomhowl" }' % winner) if winner else 'allPassed = true'
-                for c in r.here():
-                    c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = { %s }, %s } }'
-                                  % (list_id[0], link_of(it).replace('"', '\\"'), infos, w))
-                    c.fire('LOOT_HISTORY_UPDATE_DROP', 3000 + list_id[0], list_id[0])
-                r.tick(3)
+                w = ('winner = { playerName = "%s" }' % duo.full(winner)) if winner else 'allPassed = true'
+                # as Forever fills it in (recordings: several updates a drop): nobody has rolled, then the rolls
+                # without a winner, then the winner
+                pending = ', '.join('{ playerName = "%s", playerClass = "%s", state = 4, isWinner = false }' % (duo.full(n), CLASSES[n][1]) for n in everyone)
+                rolled = ', '.join('{ playerName = "%s", playerClass = "%s", state = %d, roll = %d, isWinner = false }'
+                                   % (duo.full(n), CLASSES[n][1], 0 if n in needers else 5, 90 if n == winner else 10) for n in everyone)
+                for stage in (('{ %s }' % pending, ''), ('{ %s }' % rolled, ''), ('{ %s }' % infos, ', ' + w)):
+                    for c in r.here():
+                        c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = %s%s } }'
+                                      % (list_id[0], link_of(it).replace('"', '\\"'), stage[0], stage[1]))
+                        c.fire('LOOT_HISTORY_UPDATE_DROP', 3000 + list_id[0], list_id[0])
+                    r.tick(1)
+                r.tick(2)
+                # the bind popup never stays up on anyone who rolled from our window
+                stuck = [c.name for c in r.here() if c.lua.eval('mock.popups') > 0]
+                r.check(not stuck, 'drop %d: no bind popup left on screen (%s)' % (it, ', '.join(stuck) or 'none'))
                 if winner and who and winner != who and winner in r.by and RNG.random() < 0.8:
-                    r.by[winner].ev('FT.Comm.Send(table.concat({ "X", tostring(time()), "%d", "%s" }, "\\t"), "RAID")' % (it, who))
+                    r.by[winner].ev('FT.Comm.Send(table.concat({ "X", tostring(time()), "%d", "%s" }, "\\t"), "RAID")' % (it, whoName))
                     r.tick(2)
                     # traded: it's the named raider's epic now, not the one who rolled it
                     wins[winner] -= 1
@@ -460,6 +486,11 @@ def main():
         reach.sort()
         p95, worst = reach[int(len(reach) * 0.95) - 1 if len(reach) > 1 else 0], reach[-1]
         r.check(p95 <= 6.0 and worst <= 8.0, 'calls reach every copy fast: %.1f s typical, %.1f s at 95%%, %.1f s at worst' % (reach[len(reach) // 2], p95, worst))
+    r.check(r.misspelt == 0, 'every whisper is addressed "First-Last" (%d went nowhere)' % r.misspelt)
+    too_long = sum(c.lua.eval('mock.refused[2]') for c in r.copies)
+    r.check(too_long == 0, 'no message over 255 characters (%d refused)' % too_long)
+    throttled = sum(c.lua.eval('mock.refused[3]') for c in r.copies)
+    print('  (the game refused %d sends for the message limit: they must have been sent again)' % throttled)
     r.check(max_ms <= LAG_MS, 'no copy spent over %d ms opening a drop (slowest %.1f ms)' % (LAG_MS, max_ms))
     print('\n%d nights, %d drops, %d messages carried%s, %d checks; %s' % (
         A.nights, calls, r.delivered, (' (%d lost on purpose)' % r.lost) if r.lost else '', r.checks,

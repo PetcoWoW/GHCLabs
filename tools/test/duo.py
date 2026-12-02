@@ -18,6 +18,45 @@ import lupa.lua51 as L51
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 HERE = os.path.dirname(os.path.abspath(__file__))
 REALM = 'Doomhowl'
+# (v1.10) Forever has no realms: every character has a last name ("Grimbear Deathhoof"), and first names repeat.
+# The harness calls each player by a token (their first name, or e.g. "Vexx2" for a second Vexx); FIRST and LAST
+# give the name the game shows.
+SURNAMES = ['Ironbark', 'Duskmane', 'Ashfall', 'Stormvein', 'Grimhollow', 'Brightwater', 'Thornfield', 'Deathhoof',
+            'Gloomhaunt', 'Emberly', 'Frostward', 'Mossback', 'Ravencrest', 'Stonefist', 'Wildmane', 'Coldbrook']
+FIRST = {}
+LAST = {}
+
+
+def first(tok):
+    return FIRST.get(tok, tok)
+
+
+def last(tok):
+    if tok not in LAST:
+        h = sum(ord(ch) * (i + 7) for i, ch in enumerate(tok))
+        LAST[tok] = SURNAMES[h % len(SURNAMES)]
+    return LAST[tok]
+
+
+def full(tok):
+    """how the game writes them in addon messages and the loot history ("First Last")"""
+    return '%s %s' % (first(tok), last(tok))
+
+
+def whisper(tok):
+    """the only spelling a whisper reaches them by: "First-Last" (Gargul)"""
+    return '%s-%s' % (first(tok), last(tok))
+
+
+def tok_of(name):
+    """the token for a name the addon gave back ("Vexx", "Vexx Duskmane", "Vexx-Duskmane")"""
+    name = str(name or '')
+    parts = re.split(r'[ -]', name, maxsplit=1)
+    if len(parts) == 2:
+        for t in set(list(FIRST) + RAID + [c[0] for c in COPIES]):
+            if first(t) == parts[0] and last(t) == parts[1]:
+                return t
+    return parts[0]
 # name, guild rank (0-1 = officers), class name, class token, chest they wear (mail: hunters can use the drops)
 COPIES = [
     ('Jay', 1, 'Mage', 'MAGE', 0),
@@ -38,18 +77,21 @@ ITEMS = {
 }
 
 SETUP = r'''
-local ME, RANK, CLASSNAME, CLASS, CHEST = "@ME@", @RANK@, "@CLASSNAME@", "@CLASS@", @CHEST@
+local ME, MELAST, RANK, CLASSNAME, CLASS, CHEST = "@ME@", "@MELAST@", @RANK@, "@CLASSNAME@", "@CLASS@", @CHEST@
+-- the raid by full name ("Vexx Ironbark"): UnitName gives first and last apart, as Forever does
 mock.raid = { @RAID@ }
 mock.inRaid, mock.encounter = false, false
 mock.sent, mock.chat = {}, {}
+local function Split(n) if not n then return nil end local f, l = n:match("^(%S+)%s+(.+)$") return f or n, l end
 function UnitName(u)
-  if u == "player" then return ME end
+  if u == "player" then return ME, MELAST end
   local i = type(u) == "string" and tonumber(u:match("^raid(%d+)$"))
-  if i then return mock.raid[i] end
+  if i then return Split(mock.raid[i]) end
   return nil
 end
+function GetRealmName() return "Doomhowl" end
 function UnitClass() return CLASSNAME, CLASS, 3 end
-function UnitInRaid(n) if not mock.inRaid then return nil end for i, x in ipairs(mock.raid) do if x == n then return i end end end
+function UnitInRaid(n) if not mock.inRaid then return nil end for i, x in ipairs(mock.raid) do if x == n or Split(x) == n then return i end end end
 function IsInGuild() return true end
 mock.guild = { @GUILD@ }
 function GetGuildInfo(u) if u == "player" then return "Get Some Help", "Rank", RANK end end
@@ -63,16 +105,30 @@ function IsInRaid() return mock.inRaid end
 function IsInGroup() return mock.inRaid end
 function GetNumGroupMembers() return mock.inRaid and #mock.raid or 0 end
 mock.classes = mock.classes or {}
-function GetRaidRosterInfo(i) local c = mock.classes[mock.raid[i] or ""] return mock.raid[i], 0, 1, 60, c and c[1] or "Hunter", c and c[2] or "HUNTER" end
+-- the raid list gives the first name only (Gargul resolves first names through the units on Forever): the full name
+-- comes from UnitName("raidN")
+function GetRaidRosterInfo(i) local c = mock.classes[mock.raid[i] or ""] return (Split(mock.raid[i])), 0, 1, 60, c and c[1] or "Hunter", c and c[2] or "HUNTER" end
 function GetInstanceInfo() if mock.inRaid then return "Barrow Deeps", "raid", 9, "10 Player", 10 end return "Stormwind", "none", 0, "", 5 end
 function IsEncounterInProgress() return mock.encounter end
 function Ambiguate(n) return (n:match("^[^-]+")) end
 function InCombatLockdown() return false end
 function GetHitModifier() return 6 end
 function GetSpellHitModifier() return 9 end
+-- (v1.10) the game's rules for addon messages, strictly: 10 per prefix, then 1 a second (refused: 3); over 255
+-- characters refused (2); none during a boss fight (11); a whisper needs a target. Sent: 0.
+mock.allow, mock.refused = {}, { [2] = 0, [3] = 0, [6] = 0, [11] = 0 }
 C_ChatInfo.SendAddonMessage = function(prefix, text, channel, target)
+  local function No(code) mock.refused[code] = (mock.refused[code] or 0) + 1 return code end
+  if type(text) ~= "string" or #text > 255 then return No(2) end
+  if channel == "WHISPER" and not target then return No(6) end
+  if mock.encounter then return No(11) end
+  local a = mock.allow[prefix] or { n = 10, at = mock.now }
+  a.n, a.at = math.min(10, a.n + (mock.now - a.at)), mock.now
+  mock.allow[prefix] = a
+  if a.n < 1 then return No(3) end
+  a.n = a.n - 1
   mock.sent[#mock.sent + 1] = { prefix = prefix, text = text, channel = channel, target = target }
-  return true
+  return 0
 end
 function SendChatMessage(msg, channel) mock.chat[#mock.chat + 1] = { msg = msg, channel = channel } end
 Enum.EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog = 2, Greed = 3, NoRoll = 4, Pass = 5 }
@@ -82,7 +138,24 @@ function GetLootRollItemLink(id) local r = mock.rolls[id] return r and r.link en
 -- what the game lets you roll (Forever: texture, name, count, quality, bop, canNeed, canGreed, ...)
 function GetLootRollItemInfo(id) local r = mock.rolls[id] if not r then return nil end return 134400, "x", 1, 4, true, r.canNeed ~= false, true, false end
 mock.myRolls = {}
-function RollOnLoot(id, kind) if not mock.rolls[id] then error("no such roll") end mock.myRolls[id] = kind; mock.fire("CANCEL_LOOT_ROLL", id) end
+-- (v1.10) Need or Greed on a bind-on-pickup item asks first (the game's popup); the roll counts once confirmed
+mock.confirming, mock.popups = {}, 0
+function RollOnLoot(id, kind)
+  if not mock.rolls[id] then error("no such roll") end
+  if kind and kind > 0 and mock.rolls[id].bop ~= false then
+    mock.confirming[id] = kind
+    mock.popups = mock.popups + 1
+    mock.fire("CONFIRM_LOOT_ROLL", id, kind)
+    return
+  end
+  mock.myRolls[id] = kind; mock.fire("CANCEL_LOOT_ROLL", id)
+end
+function ConfirmLootRoll(id, kind)
+  if mock.confirming[id] == nil then return end
+  mock.confirming[id] = nil
+  mock.myRolls[id] = kind or 1; mock.fire("CANCEL_LOOT_ROLL", id)
+end
+function StaticPopup_Hide(which) if which == "CONFIRM_LOOT_ROLL" and mock.popups > 0 then mock.popups = mock.popups - 1 end end
 C_LootHistory = {
   GetSortedInfoForDrop = function(enc, list) return mock.lootInfo and mock.lootInfo[list] end,
   GetInfoForEncounter = function(enc) return { encounterName = "Amethrax" } end,
@@ -122,11 +195,12 @@ def lua_list(xs):
 
 
 def guild_rows():
+    # the guild list writes them "First-Last"
     rows = []
     for name, rank, cname, ctok, _ in COPIES:
-        rows.append('{ "%s %s", %d, "%s", "%s" }' % (name, REALM, rank, cname, ctok))
+        rows.append('{ "%s", %d, "%s", "%s" }' % (whisper(name), rank, cname, ctok))
     for name, rank in OUTSIDE:
-        rows.append('{ "%s %s", %d, "Warrior", "WARRIOR" }' % (name, REALM, rank))
+        rows.append('{ "%s", %d, "Warrior", "WARRIOR" }' % (whisper(name), rank))
     return ', '.join(rows)
 
 
@@ -146,8 +220,8 @@ class Copy:
         self.name = name
         self.lua = L51.LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute(open(os.path.join(HERE, 'wowmock.lua')).read())
-        setup = (SETUP.replace('@ME@', name).replace('@RANK@', str(rank)).replace('@CLASSNAME@', cname)
-                 .replace('@CLASS@', ctok).replace('@CHEST@', str(chest)).replace('@RAID@', lua_list(RAID))
+        setup = (SETUP.replace('@MELAST@', last(name)).replace('@ME@', first(name)).replace('@RANK@', str(rank)).replace('@CLASSNAME@', cname)
+                 .replace('@CLASS@', ctok).replace('@CHEST@', str(chest)).replace('@RAID@', lua_list([full(t) for t in RAID]))
                  .replace('@GUILD@', guild_rows()).replace('@ITEMS@', items_lua()))
         self.lua.execute(setup)
         self.lua.execute('GHCLabsDB = { settings = { look = "classic", textSize = 0, cozyOnce = true } }')
@@ -204,12 +278,15 @@ class Duo:
                 for m in sent[c.sent_seen:]:
                     moved = True
                     self.delivered += 1
-                    sender = '%s %s' % (c.name, REALM)
+                    sender = full(c.name)
                     ch = m['channel']
                     if ch == 'WHISPER':
-                        target = re.split(r'[- ]', str(m['target'] or ''))[0]
-                        if target in self.by:
-                            self.by[target].fire('CHAT_MSG_ADDON', m['prefix'], m['text'], 'WHISPER', sender)
+                        # only "First-Last" reaches anyone (a wrong spelling goes nowhere, as in the game)
+                        for o in self.copies:
+                            if whisper(o.name) == str(m['target'] or ''):
+                                o.fire('CHAT_MSG_ADDON', m['prefix'], m['text'], 'WHISPER', sender)
+                            elif first(o.name) == re.split(r'[- ]', str(m['target'] or ''))[0]:
+                                self.misspelt = getattr(self, 'misspelt', 0) + 1
                     else:
                         for o in self.copies:
                             if ch in ('RAID', 'PARTY') and not o.lua.eval('mock.inRaid'):
@@ -331,9 +408,9 @@ def main():
         """the game's loot history: rolls = [(name, state)] (state 0 Need, 5 Pass); winner may be None"""
         list_id[0] += 1
         link = '|cnIQ4:|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
-        infos = ', '.join('{ playerName = "%s Doomhowl", playerClass = "HUNTER", state = %d, roll = %d, isWinner = %s }'
+        infos = ', '.join('{ playerName = "%s", playerClass = "HUNTER", state = %d, roll = %d, isWinner = %s }'
                           % (n, s, 60 if n == winner else 20, 'true' if n == winner else 'false') for n, s in rolls)
-        w = ('winner = { playerName = "%s Doomhowl" }' % winner) if winner else 'allPassed = true'
+        w = ('winner = { playerName = "%s" }' % full(winner)) if winner else 'allPassed = true'
         for c in d.copies:
             c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = { %s }, %s } }'
                           % (list_id[0], link.replace('"', '\\"'), infos, w))

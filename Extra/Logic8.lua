@@ -13,7 +13,7 @@ local ADDON, FT = ...
 local Comm, L, D = FT.Comm, FT.L, FT.Data
 local Team, Lab, Share = FT.Team, FT.Lab, FT.Share
 
-local function Me() return UnitName("player") end
+local function Me() return FT.Me() end
 
 ---------------------------------------------------------------------------
 -- Classes
@@ -1089,7 +1089,7 @@ end
 local function RecentWins(who)
     local n = 0
     for _, d in ipairs(FT.Loot.Drops()) do
-        if d.winner == who and time() - (d.time or 0) < 21 * 86400 then
+        if d.winner == who and time() - (d.time or 0) < 21 * 86400 and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then
             n = n + ((FT.Share.Star(d.itemID) == "GOLD") and 2 or 1)
         end
     end
@@ -1332,7 +1332,7 @@ function F.Wait(who)
     local events = {}
     for _, n in ipairs(F.Nights()) do if Came(n, who) then events[#events + 1] = { t = n.t, night = true } end end
     for _, d in ipairs(FT.Loot.Drops()) do
-        if d.winner == who and FT.InLine(d.itemID, d.link) then events[#events + 1] = { t = (d.time or 0) + 1, win = true, up = d.winUp } end
+        if d.winner == who and FT.InLine(d.itemID, d.link) and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then events[#events + 1] = { t = (d.time or 0) + 1, win = true, up = d.winUp } end
     end
     for _, t in ipairs(FT.db and FT.db.passes and FT.db.passes[who] or {}) do
         -- a pass on a small upgrade (v1.7) keeps the wait; older entries are plain times
@@ -1673,7 +1673,7 @@ end
 function F.WonTonight()
     local out = {}
     for _, d in ipairs(FT.Loot.Drops()) do
-        if time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) then out[d.winner] = true end
+        if time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then out[d.winner] = true end
     end
     for _, e in ipairs(FT.Calls and FT.Calls.list or {}) do
         if e.status == "called" and e.who and time() - (e.t or 0) < 6 * 3600 and not e.who:find("+", 1, true) and e.id ~= F.current then out[e.who] = true end

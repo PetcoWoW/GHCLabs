@@ -97,7 +97,7 @@ local SNAP = {
 function Rec.Event(event, ...)
     if SKIP[event] then return end
     -- other addons' messages: not ours to keep
-    if event == "CHAT_MSG_ADDON" and (...) ~= FT.Comm.PREFIX then return end
+    if event == "CHAT_MSG_ADDON" and not FT.Comm.PREFIXES[(...)] then return end
     if THROTTLE[event] then
         local now = GetTime and GetTime() or 0
         if last[event] and now - last[event] < THROTTLE[event] then return end
@@ -136,10 +136,13 @@ local function GroupNames()
     local raid = IsInRaid and IsInRaid()
     for i = 1, n do
         local unit = raid and ("raid" .. i) or (i == 1 and "player" or ("party" .. (i - 1)))
-        local ok, name = pcall(UnitName, unit)
+        local ok, name, lastName = pcall(UnitName, unit)
         if ok and name and not Secret(name) then
             local ok2, _, cls = pcall(UnitClass, unit)
-            out[#out + 1] = Short(name) .. ":" .. ((ok2 and type(cls) == "string") and cls or "")
+            -- (v1.10) and every spelling the game gave: UnitName's two parts and the raid list's name
+            local rn = raid and GetRaidRosterInfo and select(2, pcall(GetRaidRosterInfo, i)) or ""
+            out[#out + 1] = (FT.Roster.UnitKey(unit) or Short(name)) .. ":" .. ((ok2 and type(cls) == "string") and cls or "")
+                .. ":" .. tostring(name) .. "/" .. tostring(lastName or "") .. "/" .. tostring(Secret(rn) and "?" or rn or "")
         end
     end
     table.sort(out)
@@ -155,7 +158,7 @@ local function SnapGroup(force)
     local has = {}
     for _, x in ipairs(g) do
         local who = x:match("^[^:]+")
-        if FT.Comm and FT.Comm.full and FT.Comm.full[who] ~= nil then has[#has + 1] = who end
+        if FT.Roster and FT.Roster.Heard and FT.Roster.Heard(who) and who ~= FT.Me() then has[#has + 1] = who end
     end
     Add({ e = "GHC_GROUP", a = { n = 2, sig, table.concat(has, ",") } })
 end

@@ -80,7 +80,7 @@ function Share.SetSchedule(wdays, hour, minute, raid, size)
     for _, d in ipairs(wdays) do slots[#slots + 1] = Share.ToUTC(d, hour, minute) end
     table.sort(slots)
     local ts = time()
-    DB().schedule = { ts = ts, by = UnitName("player"), slots = slots, raid = raid, size = size }
+    DB().schedule = { ts = ts, by = FT.Me(), slots = slots, raid = raid, size = size }
     Bump(ts)
     SendSchedule("GUILD")
     FT.Fire("FT_SHARED_CHANGED", "schedule")
@@ -176,7 +176,7 @@ function Share.SetStar(itemID, star, role, classes, specs)
     local ts = math.max(time(), (cur and cur.ts or 0) + 1)
     if classes == nil and cur and star == "GOLD" then classes = cur.classes end
     if specs == nil and cur and star == "GOLD" then specs = cur.specs end
-    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, specs = (specs ~= "" and specs) or nil, ts = ts, by = UnitName("player") }
+    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, specs = (specs ~= "" and specs) or nil, ts = ts, by = FT.Me() }
     Bump(ts)
     SendStar(itemID, "GUILD")
     FT.Fire("FT_SHARED_CHANGED", "stars", itemID)
@@ -217,7 +217,7 @@ function Share.SetPick(spec, phase, slot, id)
     if not FT.Officers.IsMe() then return false end
     local ts = time()
     local key = PickKey(spec, phase, slot)
-    DB().picks[key] = { id = (id and id > 0) and id or nil, ts = ts, by = UnitName("player") }
+    DB().picks[key] = { id = (id and id > 0) and id or nil, ts = ts, by = FT.Me() }
     Bump(ts)
     SendPick(key, "GUILD")
     FT.Fire("FT_SHARED_CHANGED", "picks", key)
