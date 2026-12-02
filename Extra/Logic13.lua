@@ -207,11 +207,12 @@ end
 Rec.Indicate = Indicate
 
 local RED = "|cffff3030"
-function Rec.Start()
+function Rec.Start(auto)
     local r = DB()
     if not r then return end
-    if r.on then FT.Print(RED .. L["already recording."] .. "|r " .. L["/ghc record again to stop."]) return end
+    if r.on then if not auto then FT.Print(RED .. L["already recording."] .. "|r " .. L["/ghc record again to stop."]) end return end
     r.on = true
+    r.auto = auto and true or nil
     r.started = time()
     r.version = FT.VERSION
     r.me = UnitName("player")
@@ -219,23 +220,36 @@ function Rec.Start()
     -- what the game's meter can tell (decides how tanks and healers can be graded)
     x.meterTypes = Keep(Enum and Enum.DamageMeterType, 1)
     x.meterSessions = Keep(Enum and Enum.DamageMeterSessionType, 1)
+    x.auto = auto and true or nil
     Add({ e = "START", a = { n = 0 }, x = x })
     -- kept apart too: the list drops its oldest once it's full
     r.start = r.list[#r.list]
     lastGroup = nil
     SnapGroup(true)
     SnapGuild()
-    FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. Done? Right-click the minimap button (or /ghc record)."])
+    if auto then
+        FT.Print(L["recording this group for the guild's tests (until Dec 17). Nothing to do: it saves when you log out or /reload. /ghc record never turns this off."])
+    else
+        FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. Done? Right-click the minimap button (or /ghc record)."])
+    end
     Indicate()
 end
-function Rec.Stop()
+function Rec.Stop(auto)
     local r = DB()
     if not r then return end
-    if not r.on then FT.Print(L["not recording. /ghc record starts it."]) return end
+    if not r.on then if not auto then FT.Print(L["not recording. /ghc record starts it."]) end return end
     Add({ e = "STOP", a = { n = 0 } })
+    -- stopped by hand during an automatic one: not again until this group or dungeon is over
+    if r.auto and not auto then Rec.skipAuto = true end
     r.on = false
-    r.toSend = #r.list
+    r.auto = nil
+    -- the "send this file" line at the next login: for ones started by hand (the automatic ones: Jay asks)
+    r.toSend = (not auto) and #r.list or r.toSend
     Indicate()
+    if auto then
+        FT.Print(L["recording paused until your next group. It saves when you log out or /reload."])
+        return
+    end
     -- the game writes it to the file on a reload or logout: say so (no reload forced on anyone mid-dungeon)
     FT.Print(RED .. L["RECORDING STOPPED."] .. "|r " .. string.format(L["%d events. Type /reload (or log out) to save it, then send the file."], #r.list))
 end
@@ -250,6 +264,14 @@ SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     -- (v1.9) /ghc record (or rec, recording) switches it; "record on" / "record off" say which
     if m == "record clear" or m == "rec clear" then Rec.Clear() return end
+    -- (v1.10) no automatic recording on this character (a manual one still works)
+    if m == "record never" or m == "rec never" then
+        local r = DB()
+        if r then r.autoNever = true end
+        if Rec.On() then Rec.Stop() end
+        FT.Print(L["automatic recording is off for you. /ghc record still records by hand."])
+        return
+    end
     local w, arg = m:match("^(rec%a*)%s*(%a*)$")
     if w and (w == "rec" or w == "record" or w == "recording") then
         if arg == "on" or arg == "start" then Rec.Start()
@@ -263,7 +285,9 @@ end
 FT.On("PLAYER_LOGIN", function()
     local r = DB()
     C_Timer.After(1, Indicate)
-    if Rec.On() then
+    if Rec.On() and r.auto then
+        -- an automatic one: it carries on or pauses by itself in a moment
+    elseif Rec.On() then
         FT.Print(RED .. L["STILL RECORDING"] .. "|r " .. string.format(L["(%d events). Right-click the minimap button to stop."], Rec.Count()))
     elseif r and r.toSend then
         -- just saved: where the file is, once
@@ -271,12 +295,46 @@ FT.On("PLAYER_LOGIN", function()
         r.toSend = nil
     end
 end)
--- leaving a dungeon or raid while it records: a reminder it's still on
+-- leaving a dungeon or raid while it records by hand: a reminder it's still on
 local wasIn
 FT.On("PLAYER_ENTERING_WORLD", function()
     local inside = IsInInstance and IsInInstance()
-    if wasIn and not inside and Rec.On() then
+    local r = DB()
+    if wasIn and not inside and Rec.On() and not (r and r.auto) then
         FT.Print(RED .. L["STILL RECORDING."] .. "|r " .. L["Done for now? Right-click the minimap button to stop."])
     end
     wasIn = inside
 end)
+
+---------------------------------------------------------------------------
+-- (v1.10) Automatic recording for the launch: no time left for test sessions, so the first raids are the test.
+-- Until Dec 17 (through the first raid week), it records by itself whenever you're in a raid group, or in a group
+-- inside a dungeon or raid, and pauses when that's over. Solo play is never recorded. /ghc record never: off.
+---------------------------------------------------------------------------
+Rec.AUTO_UNTIL = 1797465600   -- 2026-12-17 00:00 UTC
+function Rec.Wanted()
+    if time() >= Rec.AUTO_UNTIL then return false end
+    if IsInRaid and IsInRaid() then return true end
+    if not (IsInGroup and IsInGroup()) then return false end
+    local _, kind = GetInstanceInfo()
+    return kind == "party" or kind == "raid"
+end
+local function AutoCheck()
+    local r = DB()
+    if not r or r.autoNever then return end
+    local want = Rec.Wanted()
+    if not want then
+        Rec.skipAuto = nil
+        if r.on and r.auto then Rec.Stop(true) end
+        return
+    end
+    if not r.on and not Rec.skipAuto then Rec.Start(true) end
+end
+Rec.AutoCheck = AutoCheck
+local autoSoon
+local function AutoSoon()
+    if autoSoon then return end
+    autoSoon = true
+    C_Timer.After(3, function() autoSoon = false; AutoCheck() end)
+end
+for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "ZONE_CHANGED_NEW_AREA" }) do FT.On(ev, AutoSoon) end

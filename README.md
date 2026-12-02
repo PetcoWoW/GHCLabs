@@ -99,12 +99,16 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   them runs GHCLabs, the guild's names, every number the meter gave after each boss, and every click on our Need /
   Greed / Pass with whether the game took it (no word from the game in 3 seconds: a chat line says to use the
   game's roll window, and the buttons come back). Healer duty runs on dungeon bosses in practice mode.
+  **Automatic until Dec 17** (v1.10): it records by itself in a group inside a dungeon or raid, or in any raid
+  group, and pauses when that's over (never solo); stopping it by hand keeps it off until the group's over;
+  `/ghc record never` turns the automatic one off.
 - **Gear updates** (v1.10): the guild hears your gear once it's sat still for a minute out of combat; new loot goes
   then, swaps between gear it's already told about at most once every 10 minutes (recordings showed 30+ an hour).
 - **The raid simulator** (v1.8, `tools/test/raidsim.py`): 16 copies and 4 raiders without the addon over whole
   nights, messages arriving late, raiders dropping, officers leaving mid-roll, Not for me, wrong winners: every copy
   must agree on every call, one copy announces it, nobody gets a second epic while others could use one, no errors,
-  no lag. `--nights 20 --seed N` for a long run.
+  no lag. `--nights 20 --seed N` for a long run; `--forty` (v1.10) for Onyxia: 24 copies, 8 guildies without
+  it and 12 pugs (Open mode by itself, then Core as an officer would switch it).
 - **From the first real recordings** (v1.9): Forever writes names as "Name Realm" (a space), even our own in the
   loot history and addon messages, so a copy counted "Grimbear" and "Grimbear Deathhoof" as two people; every name
   is the first word now, saved names are fixed once at login, and whispers use the full name the game gave. Item

@@ -34,6 +34,7 @@ ap.add_argument('--nights', type=int, default=2)
 ap.add_argument('--seed', type=int, default=7)
 ap.add_argument('--lost', type=float, default=0.0)
 ap.add_argument('--quiet', action='store_true')
+ap.add_argument('--forty', action='store_true', help="Onyxia's size: 24 copies, 4 guildies without it, 12 pugs")
 A = ap.parse_args()
 sys.argv = [sys.argv[0], A.root]
 import duo  # noqa: E402
@@ -64,6 +65,27 @@ PEOPLE = [
 ]
 NO_ADDON = [('Brakk', 'Warrior', 'WARRIOR', 'Plate'), ('Faithe', 'Priest', 'PRIEST', 'Cloth'),
             ('Barkhide', 'Druid', 'DRUID', 'Leather'), ('Gutsnare', 'Hunter', 'HUNTER', 'Mail')]
+# (v1.10) Onyxia: forty in the raid, a dozen of them pugs from outside the guild
+PUGS = []
+RKEY = 'ony' if A.forty else 'hyjal'
+if A.forty:
+    PEOPLE += [
+        ('Grimbear', 4, 'Druid', 'DRUID', 'restoration-druid', 'Leather'),
+        ('Jolly', 4, 'Rogue', 'ROGUE', 'combat-rogue', 'Leather'),
+        ('Kwoolwhip', 4, 'Warrior', 'WARRIOR', 'protection-warrior', 'Plate'),
+        ('Love', 4, 'Druid', 'DRUID', 'restoration-druid', 'Leather'),
+        ('Nykon', 4, 'Mage', 'MAGE', 'frost-mage', 'Cloth'),
+        ('Jelly', 1, 'Rogue', 'ROGUE', 'combat-rogue', 'Leather'),
+        ('Bladeguard', 4, 'Paladin', 'PALADIN', 'protection-paladin', 'Plate'),
+        ('Zhanshi', 4, 'Priest', 'PRIEST', 'holy-priest', 'Cloth'),
+    ]
+    NO_ADDON += [('Chud', 'Shaman', 'SHAMAN', 'Mail'), ('Pingu', 'Paladin', 'PALADIN', 'Plate'),
+                 ('Kolox', 'Warrior', 'WARRIOR', 'Plate'), ('Pandinha', 'Hunter', 'HUNTER', 'Mail')]
+    for i, (cn, ct, ar) in enumerate([('Mage', 'MAGE', 'Cloth'), ('Warlock', 'WARLOCK', 'Cloth'), ('Rogue', 'ROGUE', 'Leather'),
+                                      ('Warrior', 'WARRIOR', 'Plate'), ('Hunter', 'HUNTER', 'Mail'), ('Priest', 'PRIEST', 'Cloth'),
+                                      ('Druid', 'DRUID', 'Leather'), ('Shaman', 'SHAMAN', 'Mail'), ('Paladin', 'PALADIN', 'Plate'),
+                                      ('Mage', 'MAGE', 'Cloth'), ('Warrior', 'WARRIOR', 'Plate'), ('Rogue', 'ROGUE', 'Leather')]):
+        PUGS.append(('Pug%s' % 'abcdefghijkl'[i], cn, ct, ar))
 MAIN = {'Plate': 'ITEM_MOD_STRENGTH_SHORT', 'Mail': 'ITEM_MOD_AGILITY_SHORT', 'Leather': 'ITEM_MOD_AGILITY_SHORT',
         'Cloth': 'ITEM_MOD_INTELLECT_SHORT'}
 HEALERS = {'holy-priest', 'restoration-shaman', 'restoration-druid', 'holy-paladin'}
@@ -98,12 +120,14 @@ for n in range(A.nights * 12):
 duo.ITEMS = ITEMS
 duo.COPIES = [(p[0], p[1], p[2], p[3], 0) for p in PEOPLE]
 duo.OUTSIDE = [(o[0], 4) for o in NO_ADDON]
-duo.RAID = [p[0] for p in PEOPLE] + [o[0] for o in NO_ADDON]
+duo.RAID = [p[0] for p in PEOPLE] + [o[0] for o in NO_ADDON] + [g[0] for g in PUGS]
 SPEC = {p[0]: p[4] for p in PEOPLE}
 CLASSES = {p[0]: (p[2], p[3]) for p in PEOPLE}
 CLASSES.update({o[0]: (o[1], o[2]) for o in NO_ADDON})
+CLASSES.update({g[0]: (g[1], g[2]) for g in PUGS})
 ARMOUR = {p[0]: p[5] for p in PEOPLE}
 ARMOUR.update({o[0]: o[3] for o in NO_ADDON})
+ARMOUR.update({g[0]: g[3] for g in PUGS})
 
 
 class Raid:
@@ -228,7 +252,7 @@ def main():
     reach = []
     stats = {'not for me': 0, 'wrong winner': 0, 'all passed': 0, 'officer left': 0, 'raider dropped': 0, 'roll-offs': 0}
 
-    print('Logging in: %d copies with GHCLabs, %d without' % (len(r.copies), len(NO_ADDON)))
+    print('Logging in: %d copies with GHCLabs, %d without%s' % (len(r.copies), len(NO_ADDON), (', %d pugs' % len(PUGS)) if PUGS else ''))
     r.tick(25)
     for c in r.copies:
         c.ev('FT.Team.SetMySpec("%s"); FT.Team.LockSpec()' % SPEC[c.name])
@@ -249,14 +273,23 @@ def main():
             c.online = True
         r.set_raid(everyone)
         r.tick(5)
+        if PUGS:
+            # pugs in the raid: Open mode by itself (tracking only); the officers switch it to Core for the calls
+            for c in r.copies:
+                c.ev('FT.S.raidMode = nil')
+            r.tick(6)
+            opened = jay.ev('return FT.Modes.Open()')
+            r.check(opened, 'night %d: pugs in the raid put GHCLabs in Open mode by itself' % night)
+            for c in r.copies:
+                c.ev('FT.S.raidMode = "core"')
         # the roster from Raid-Helper's sign-ups
         ups = ','.join('{"className":"%s","specName":"%s","roleName":"x","name":"%s","userId":"%d","position":%d}'
                        % (CLASSES[n][0], (SPEC.get(n, 'x').split('-')[0].capitalize()), n.lower(), 7000 + i, i)
                        for i, n in enumerate(everyone))
         jay.lua.globals().RHJSON = '{"signUps":[%s],"id":"55%d","startTime":%d}' % (ups, night, 99999999999)
-        jay.ev('FT.RHWin.Show("hyjal"); FT.RHWin.Paste(RHJSON); if FT.RHWin.ev then FT.RHWin.Build() end')
+        jay.ev('FT.RHWin.Show("%s"); FT.RHWin.Paste(RHJSON); if FT.RHWin.ev then FT.RHWin.Build() end' % RKEY)
         r.settle(30)
-        placed = r.by['Kragg'].ev('return tostring(FT.RaidRoster.Where("Kragg", "hyjal"))')
+        placed = r.by['Kragg'].ev('return tostring(FT.RaidRoster.Where("Kragg", "%s"))' % RKEY)
         r.check(placed not in ('nil', 'false'), 'night %d: the Raid-Helper roster reaches the raiders (Kragg: %s)' % (night, placed))
         won_tonight = {}
         wins = {}

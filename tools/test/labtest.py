@@ -177,6 +177,9 @@ local function parked(keys, fn)
 end
 -- (v1.8) past the launch weeks unless a test says otherwise (Came geared has its own tests)
 FT.Factors.weekOverride = 99
+-- (v1.10) the automatic recorder stays out of the way of the other tests (its own test turns it back on)
+FT.db.rec = FT.db.rec or { on = false, list = {} }
+FT.db.rec.autoNever = true
 step("slash", function() SlashCmdList["GHCLABS"]("") end)
 mock.run(1)
 local D = FT.Data
@@ -2043,6 +2046,57 @@ end)
 check("loot window officer rolls", GHCLabsLoot)
 step("v19: clear", function() FT.LootWin.Clear() end)
 -- (v1.9) the recorder: a red REC while it's on, loud lines, /ghc rec works too, saves with a reload
+-- v1.10: it records by itself in a group in a dungeon or a raid group (until Dec 17), pauses after, never solo
+step("v110: auto record", function()
+  local inRaid, inGroup, inst = IsInRaid, IsInGroup, GetInstanceInfo
+  local R = FT.Rec
+  if R.On() then R.Stop(true) end
+  FT.db.rec.autoNever = nil
+  R.skipAuto = nil
+  local function Where(group, raid, kind)
+    IsInGroup = function() return group end
+    IsInRaid = function() return raid end
+    GetInstanceInfo = function() return kind == "none" and "Kalimdor" or "Blackmaw Hold", kind, 1, "Normal", 5 end
+    mock.fire("PLAYER_ENTERING_WORLD", false, false)
+    mock.run(4, 0.5)
+  end
+  Where(false, false, "party")
+  if R.On() then mock.err("auto record", "it recorded someone solo in a dungeon") end
+  Where(true, false, "none")
+  if R.On() then mock.err("auto record", "it recorded a party out in the world") end
+  local printed = #mock.prints
+  Where(true, false, "party")
+  if not (R.On() and FT.db.rec.auto) then mock.err("auto record", "a group in a dungeon wasn't recorded") end
+  for i = printed + 1, #mock.prints do if mock.prints[i]:find("RECORDING") then mock.err("auto record", "the automatic start shouted") end end
+  Where(false, false, "none")
+  if R.On() then mock.err("auto record", "it didn't pause after the dungeon") end
+  Where(true, true, "none")
+  if not R.On() then mock.err("auto record", "a raid group wasn't recorded") end
+  -- stopped by hand: not again until the group is over
+  SlashCmdList["GHCLABS"]("record")
+  mock.fire("GROUP_ROSTER_UPDATE")
+  mock.run(4, 0.5)
+  if R.On() then mock.err("auto record", "it started again right after being stopped by hand") end
+  Where(false, false, "none")
+  Where(true, false, "party")
+  if not R.On() then mock.err("auto record", "it didn't start in the next dungeon") end
+  -- never: off for good
+  SlashCmdList["GHCLABS"]("record never")
+  Where(false, false, "none")
+  Where(true, true, "raid")
+  if R.On() then mock.err("auto record", "it recorded after /ghc record never") end
+  -- after Dec 17: not by itself
+  FT.db.rec.autoNever = nil
+  local now = mock.now
+  mock.now = R.AUTO_UNTIL + 10
+  Where(false, false, "none")
+  Where(true, true, "raid")
+  if R.On() then mock.err("auto record", "it recorded by itself after the launch weeks") end
+  mock.now = now
+  if R.On() then R.Stop(true) end
+  FT.db.rec.autoNever = true
+  IsInRaid, IsInGroup, GetInstanceInfo = inRaid, inGroup, inst
+end)
 step("v19: record", function()
   local before = #mock.prints
   SlashCmdList["GHCLABS"]("rec")
