@@ -86,7 +86,8 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Tonight's wins, shared** (v1.8): the lead's copy tells the raid each win; a copy that joins or comes back asks for
   tonight's wins, so an officer who stepped out can't hand someone a second epic. Loot calls go ahead of other
   addon messages (a roster or a batch of names can't hold up a call).
-- **The recorder** (v1.8, `/ghc record`): play as usual; what the game does with loot rolls, loot history, our
+- **The recorder** (v1.8, right-click the minimap button since v1.9, or `/ghc record`; a red REC on the minimap
+  button and the loot window while it's on; stopping says to /reload to save it): play as usual; what the game does with loot rolls, loot history, our
   messages and errors goes into the saved data. `python3 tools/test/replay.py GHCLabs.lua` says where Forever
   differs from the tests and plays it back through the addon.
 - **The raid simulator** (v1.8, `tools/test/raidsim.py`): 16 copies and 4 raiders without the addon over whole

@@ -164,7 +164,7 @@ function Rec.Start()
     Add({ e = "START", a = { n = 0 }, x = x })
     -- kept apart too: the list drops its oldest once it's full
     r.start = r.list[#r.list]
-    FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. When you're done, type /ghc record again."])
+    FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. Done? Right-click the minimap button (or /ghc record)."])
     Indicate()
 end
 function Rec.Stop()
@@ -175,13 +175,8 @@ function Rec.Stop()
     r.on = false
     r.toSend = #r.list
     Indicate()
-    -- the game only writes it to the file on a reload or logout: do the reload for them (not in a fight)
-    if ReloadUI and not (InCombatLockdown and InCombatLockdown()) then
-        FT.Print(RED .. L["RECORDING STOPPED."] .. "|r " .. string.format(L["%d events. Saving: the game reloads in 3 seconds."], #r.list))
-        C_Timer.After(3, function() if not (InCombatLockdown and InCombatLockdown()) then ReloadUI() end end)
-    else
-        FT.Print(RED .. L["RECORDING STOPPED."] .. "|r " .. string.format(L["%d events. Type /reload to save them."], #r.list))
-    end
+    -- the game writes it to the file on a reload or logout: say so (no reload forced on anyone mid-dungeon)
+    FT.Print(RED .. L["RECORDING STOPPED."] .. "|r " .. string.format(L["%d events. Type /reload (or log out) to save it, then send the file."], #r.list))
 end
 function Rec.Clear()
     local r = DB()
@@ -208,7 +203,7 @@ FT.On("PLAYER_LOGIN", function()
     local r = DB()
     C_Timer.After(1, Indicate)
     if Rec.On() then
-        FT.Print(RED .. L["STILL RECORDING"] .. "|r " .. string.format(L["(%d events). /ghc record to stop."], Rec.Count()))
+        FT.Print(RED .. L["STILL RECORDING"] .. "|r " .. string.format(L["(%d events). Right-click the minimap button to stop."], Rec.Count()))
     elseif r and r.toSend then
         -- just saved: where the file is, once
         FT.Print(RED .. L["RECORDING SAVED."] .. "|r " .. L["Send this file to Jay: your WoW Forever folder, then WTF, Account, your account name, SavedVariables, GHCLabs.lua"])
@@ -220,7 +215,7 @@ local wasIn
 FT.On("PLAYER_ENTERING_WORLD", function()
     local inside = IsInInstance and IsInInstance()
     if wasIn and not inside and Rec.On() then
-        FT.Print(RED .. L["STILL RECORDING."] .. "|r " .. L["Done for now? Type /ghc record to stop and save it."])
+        FT.Print(RED .. L["STILL RECORDING."] .. "|r " .. L["Done for now? Right-click the minimap button to stop."])
     end
     wasIn = inside
 end)

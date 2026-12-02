@@ -377,10 +377,13 @@ step("tips", function()
   FT.Lab.ItemTip(GHCLabsFrame, 12590)
   for who in pairs(D.players) do FT.Lab.PlayerTip(GHCLabsFrame, who) end
 end)
-step("minimap as raider", function() GHCLabsMinimapButton:GetScript("OnClick")(GHCLabsMinimapButton, "RightButton") end)
+-- (v1.9) shift-right-click: officer tools (a plain right-click is the recorder)
+local function ShiftRight() local s0 = IsShiftKeyDown; IsShiftKeyDown = function() return true end
+  GHCLabsMinimapButton:GetScript("OnClick")(GHCLabsMinimapButton, "RightButton"); IsShiftKeyDown = s0 end
+step("minimap as raider", function() ShiftRight() end)
 if FT.Lab.Officer() then mock.err("minimap", "a raider got officer tools from the minimap") end
-step("minimap as officer", function() role("officer"); FT.SetView("raider"); GHCLabsMinimapButton:GetScript("OnClick")(GHCLabsMinimapButton, "RightButton") end)
-if not FT.Lab.Officer() then mock.err("minimap", "an officer's right-click didn't turn the tools on") end
+step("minimap as officer", function() role("officer"); FT.SetView("raider"); ShiftRight() end)
+if not FT.Lab.Officer() then mock.err("minimap", "an officer's shift-right-click didn't turn the tools on") end
 step("minimap open", function() GHCLabsFrame:Hide(); GHCLabsMinimapButton:GetScript("OnClick")(GHCLabsMinimapButton, "LeftButton") end)
 if not GHCLabsFrame:IsShown() then mock.err("minimap", "click didn't open the window") end
 step("minimap tip", function() GHCLabsMinimapButton:GetScript("OnEnter")(GHCLabsMinimapButton) end)
@@ -2000,15 +2003,19 @@ step("v19: record", function()
 end)
 check("loot window recording", GHCLabsLoot)
 step("v19: record stop", function()
-  local reloads = 0
-  local r0 = ReloadUI
-  ReloadUI = function() reloads = reloads + 1 end
-  SlashCmdList["GHCLABS"]("record")
-  mock.run(4)
-  if FT.Rec.On() then mock.err("recorder", "/ghc record didn't stop it") end
-  if reloads ~= 1 then mock.err("recorder", "stopping didn't reload to save it") end
+  -- right-click on the minimap button stops it, and says to /reload
+  local before0 = #mock.prints
+  local mb = GHCLabsMinimapButton
+  mb:GetScript("OnClick")(mb, "RightButton")
+  if FT.Rec.On() then mock.err("recorder", "right-clicking the minimap button didn't stop it") end
+  local told
+  for i = before0 + 1, #mock.prints do if mock.prints[i]:find("/reload") then told = true end end
+  if not told then mock.err("recorder", "stopping doesn't say to /reload") end
   if GHCLabsMinimapButton.rec:IsShown() then mock.err("recorder", "REC still on the minimap button") end
-  ReloadUI = r0
+  mb:GetScript("OnClick")(mb, "RightButton")
+  if not FT.Rec.On() then mock.err("recorder", "right-clicking the minimap button didn't start it") end
+  SlashCmdList["GHCLABS"]("record")
+  if FT.Rec.On() then mock.err("recorder", "/ghc record didn't stop it") end
   local before = #mock.prints
   SlashCmdList["GHCLABS"]("recordd x")
   local help

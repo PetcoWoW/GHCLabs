@@ -1,5 +1,6 @@
 -- GHCLabs: a minimap button with the treasure chest (placed away from Wolf's). Click: the window.
--- Right-click (officers): officer tools on or off. Drag: move it around the minimap.
+-- Right-click: start or stop recording (v1.9, easier than /ghc record). Shift-right-click (officers): officer tools
+-- on or off. Drag: move it around the minimap.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 
@@ -36,7 +37,11 @@ local function Build()
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     border:SetPoint("TOPLEFT")
     mb:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then
+        if button == "RightButton" and not (IsShiftKeyDown and IsShiftKeyDown()) then
+            -- (v1.9) the recorder on or off
+            if FT.Rec then if FT.Rec.On() then FT.Rec.Stop() else FT.Rec.Start() end end
+            if GameTooltip:IsOwned(mb) then mb:GetScript("OnEnter")(mb) end
+        elseif button == "RightButton" then
             -- officers: their tools on or off (raiders have nothing to switch)
             if FT.Officers.IsMe() then
                 FT.SetView(FT.state.tools and "raider" or "officer")
@@ -61,11 +66,17 @@ local function Build()
     mb:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine(L["GHCLabs"], 1, 0.82, 0)
-        GameTooltip:AddLine(L["The loot addon's look, sample data."], 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(L["Get Some Help's loot addon."], 0.8, 0.8, 0.8)
+        if FT.Rec and FT.Rec.On() then GameTooltip:AddLine(L["Recording now."], 1, 0.19, 0.19) end
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L["Click: open"], 0.6, 0.6, 0.6)
+        if FT.Rec and FT.Rec.On() then
+            GameTooltip:AddLine(L["Right-click: stop recording"], 1, 0.19, 0.19)
+        else
+            GameTooltip:AddLine(L["Right-click: start recording"], 0.6, 0.6, 0.6)
+        end
         if FT.Officers.IsMe() then
-            GameTooltip:AddLine(FT.state.tools and L["Right-click: officer tools off"] or L["Right-click: officer tools on"], 0.6, 0.6, 0.6)
+            GameTooltip:AddLine(FT.state.tools and L["Shift-right-click: officer tools off"] or L["Shift-right-click: officer tools on"], 0.6, 0.6, 0.6)
         end
         GameTooltip:AddLine(L["Drag: move it"], 0.6, 0.6, 0.6)
         GameTooltip:Show()
