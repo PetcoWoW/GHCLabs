@@ -8,6 +8,8 @@ FT.Comm = Comm
 
 Comm.PREFIX = "GHCLabs"
 local queue = {}
+-- the messages a loot call rides on: the call, a close one waiting, Not for me, a trade
+local URGENT = { K = true, C = true, NF = true, X = true }
 local handlers = {}
 local encounter = false
 local restricted = false
@@ -32,7 +34,8 @@ local function Flush()
     end
     if Comm.Held() or not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
     local m = table.remove(queue, 1)
-    pcall(C_ChatInfo.SendAddonMessage, Comm.PREFIX, m.text, m.channel, m.target)
+    local ok, res = pcall(C_ChatInfo.SendAddonMessage, Comm.PREFIX, m.text, m.channel, m.target)
+    if FT.Rec and FT.Rec.On() then pcall(FT.Rec.Sent, m, ok, res) end
 end
 
 local function Start()
@@ -48,7 +51,15 @@ function Comm.Send(text, channel, target)
     for _, m in ipairs(queue) do
         if m.text == text and m.channel == channel and m.target == target then return end
     end
-    queue[#queue + 1] = { text = text, channel = channel, target = target }
+    -- (v1.8) a loot call can't wait behind a roster or a batch of links: it goes ahead of everything but other calls
+    local kind = text:match("^([^\t]+)")
+    if URGENT[kind] then
+        local at = 1
+        while queue[at] and queue[at].urgent do at = at + 1 end
+        table.insert(queue, at, { text = text, channel = channel, target = target, urgent = true })
+    else
+        queue[#queue + 1] = { text = text, channel = channel, target = target }
+    end
     Start()
 end
 

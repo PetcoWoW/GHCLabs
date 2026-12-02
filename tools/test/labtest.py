@@ -171,6 +171,8 @@ local function parked(keys, fn)
   FT.Share.ClearQualityCache(); FT.Team.Dirty(); FT.Team.Sync(true)
   if not ok then mock.err("parked " .. table.concat(keys, ","), tostring(err)) end
 end
+-- (v1.8) past the launch weeks unless a test says otherwise (Came geared has its own tests)
+FT.Factors.weekOverride = 99
 step("slash", function() SlashCmdList["GHCLABS"]("") end)
 mock.run(1)
 local D = FT.Data
@@ -987,10 +989,10 @@ local function Recipe(ups, fn, extra)
   if not ok then mock.err("score", tostring(err)) end
 end
 local function Row(rank, who) for _, r in ipairs(rank) do if r.who == who then return r end end end
-step("v14: all else equal, the biggest upgrade wins", function()
-  Recipe({ 3, 18, 10, 50 }, function()
+step("v14: all else equal, a real upgrade beats a sliver", function()
+  Recipe({ 2, 3, 1, 50 }, function()
     local who, why, rank, sure = FT.Advisor.Pick(55501)
-    if who ~= "Dd" or not sure then mock.err("score", "the biggest upgrade (Dd, 50%) should win outright, got " .. tostring(who)) end
+    if who ~= "Dd" or not sure then mock.err("score", "a real upgrade (Dd, 50%) should beat 1-3% slivers outright, got " .. tostring(who)) end
     if not tostring(why):find(tostring(rank[1].total), 1, true) then mock.err("score", "the why doesn't give the score: " .. tostring(why)) end
     if not (rank[1].grades and rank[1].points) then mock.err("score", "no grades or points on the winner") end
   end)
@@ -1040,6 +1042,48 @@ step("gear check: kept for good, the weakest goes past ten", function()
   D.players.Gc = nil
   FT.db.gearSeen = nil
 end)
+-- (v1.8) the launch weeks: Came geared takes Waiting's points, and grinding pre-raid BiS pays
+step("v18: launch weeks, Came geared", function()
+  local S = FT.Score
+  local w1 = S.Launch(S.WEIGHTS, 1)
+  if w1.geared ~= 20 or w1.wait ~= 5 then mock.err("launch", "week 1 weights: geared " .. tostring(w1.geared) .. ", wait " .. tostring(w1.wait)) end
+  if S.Launch(S.WEIGHTS, 3).geared ~= 10 or S.Launch(S.WEIGHTS, 4) ~= S.WEIGHTS then mock.err("launch", "week 3 is half, week 4 is off") end
+  Recipe({ 30, 60, -5, -5 }, function()
+    local g0 = FT.Factors.Geared
+    FT.Factors.Geared = function(who) if who == "Aa" then return 0.9, 14, 16 elseif who == "Bb" then return 0.2, 3, 16 end end
+    FT.Factors.weekOverride = 1
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if who ~= "Aa" then mock.err("launch", "week 1: the raider who came geared (Aa) should beat the bigger upgrade, got " .. tostring(who)) end
+    local ex = FT.Advisor.Explain(55501, rank)
+    local shown
+    for _, r in ipairs(ex.rows) do if table.concat(r.detail or {}, " "):find("Came geared") then shown = true end end
+    if not shown then mock.err("launch", "the officers' Why doesn't show Came geared in week 1") end
+    FT.Factors.weekOverride = 99
+    _, _, rank = FT.Advisor.Pick(55501)
+    if Row(rank, "Aa").total ~= Row(rank, "Bb").total then mock.err("launch", "Came geared still counts after the launch weeks") end
+    ex = FT.Advisor.Explain(55501, rank)
+    for _, r in ipairs(ex.rows) do if table.concat(r.detail or {}, " "):find("Came geared") then mock.err("launch", "Came geared shows after the launch weeks") end end
+    FT.Factors.Geared = g0
+  end)
+  -- the measure itself: the pre-raid picks they have (worn or seen), out of the spec's list
+  if D.live then
+    local A, gear0 = FT.Advisor, FT.Advisor.Gear
+    -- the realistic list is the bar: its pick counts in full, so does the best pick; far down either list counts half
+    local slug = "arms-warrior"
+    local L2 = FT.BiSData.lists[slug]
+    local real, max = L2["pre-raid-realistic"], L2["pre-raid"]
+    local far = real.legs[#real.legs][1]
+    D.players.Gz = { class = "WARRIOR", slug = slug, role = "phys" }
+    A.Gear = function(who) if who == "Gz" then return { slots = { [1] = real.head[1][1], [11] = max["finger 1"][1][1], [16] = real.weapon[1][1], [7] = far, [5] = 1 } } end return gear0(who) end
+    FT.db.gearSeen = { Gz = { [12] = { list = { { id = real["finger 2"][1][1], t = time() } } } } }
+    local share, have, n = FT.Factors.Geared("Gz")
+    local want = 4 + ((real.legs[#real.legs][2] or 0) >= -1.5 and 1 or 0.5)
+    if math.abs(share * n - want) > 0.01 then mock.err("launch", "Came geared counted " .. tostring(share * n) .. " of " .. tostring(n) .. ", not " .. want) end
+    A.Gear = gear0
+    D.players.Gz = nil
+    FT.db.gearSeen = nil
+  end
+end)
 step("v14: within 3 points rolls off", function()
   Recipe({ 3, 18, 16, -5 }, function()
     local _, _, rank = FT.Advisor.Pick(55501)
@@ -1047,7 +1091,7 @@ step("v14: within 3 points rolls off", function()
   end)
 end)
 step("v14: not an upgrade is out", function()
-  Recipe({ -5, 8, -1, 50 }, function()
+  Recipe({ -5, 3, -1, 50 }, function()
     local who, _, rank = FT.Advisor.Pick(55501)
     if who ~= "Dd" then mock.err("score", "Dd should win, got " .. tostring(who)) end
     if not (Row(rank, "Aa").excluded and Row(rank, "Cc").excluded) then mock.err("score", "a downgrade was in play") end
@@ -1116,7 +1160,7 @@ end)
 -- the score itself: the same answers the simulator relies on
 do
   local S = FT.Score
-  local g = S.Grades({ up = 12.5, bis = 0.5, wait = 6, parse = 70, kills = 5, attended = 6, nights = 8, prep = 0.75 })
+  local g = S.Grades({ up = 2.5, bis = 0.5, wait = 6, parse = 70, kills = 5, attended = 6, nights = 8, prep = 0.75 })
   local want = { upgrade = 5, bis = 5, wait = 6, parse = 7, att = 7.5, prep = 7.5 }
   for k, v in pairs(want) do if g[k] ~= v then mock.err("score", k .. " graded " .. tostring(g[k]) .. ", not " .. v) end end
   local _, total = S.Points(g)
@@ -1124,6 +1168,23 @@ do
   local n = S.Grades({ up = nil, tank = true, nights = 1, attended = 1 })
   if n.upgrade ~= 2 or n.parse ~= 5 or n.att ~= 2.5 or n.prep ~= 5 or n.bis ~= 5 then mock.err("score", "the fallbacks are wrong") end
   if S.WaitAfterWin(8, 6) ~= 4 or S.WaitAfterWin(8, 20) ~= 0 then mock.err("score", "a small win should halve the wait, a big one reset it") end
+end
+-- (v1.8) parses: tanks and healers count half the spread; damage dealers against their own class
+do
+  local S = FT.Score
+  local h = S.Grades({ parse = 90, kills = 5, healer = true })
+  if h.parse ~= 7 then mock.err("parse", "a healer's 90 should grade 7 (half the spread), got " .. tostring(h.parse)) end
+  local d = S.Grades({ parse = 90, kills = 5 })
+  if d.parse ~= 9 then mock.err("parse", "a damage dealer's 90 should grade 9, got " .. tostring(d.parse)) end
+  local rec0, players = FT.Memory.Recent, {}
+  local P = { Pw1 = { "WARRIOR", 60 }, Pw2 = { "WARRIOR", 50 }, Pw3 = { "WARRIOR", 55 }, Pw4 = { "WARRIOR", 70 },
+    Pr1 = { "ROGUE", 90 }, Pr2 = { "ROGUE", 95 }, Pr3 = { "ROGUE", 99 } }
+  for n, x in pairs(P) do players[n] = D.players[n]; D.players[n] = { class = x[1], role = "phys", slug = x[1] == "ROGUE" and "combat-rogue" or "fury-warrior" } end
+  FT.Memory.Recent = function(who, n) local x = P[who] if not x then return rec0(who, n) end return { { parse = x[2] }, { parse = x[2] }, { parse = x[2] } } end
+  local v = FT.Factors.Parse("Pw1")
+  if not v or math.abs(v - 100 * 2 / 3) > 0.5 then mock.err("parse", "a warrior should be compared with warriors (66.7), got " .. tostring(v)) end
+  FT.Memory.Recent = rec0
+  for n in pairs(P) do D.players[n] = players[n] end
 end
 -- a roll-off end to end: raid chat names the two, the game's roll decides, the winner goes to the back
 step("v12: roll-off call", function()
@@ -1304,6 +1365,18 @@ do
   if not P.bring.big:GetText() or P.bring.big:GetText() == "" then mock.err("me", "Bring says nothing") end
   if (P.bring.hit:GetText() or ""):find("Hit") then mock.err("me", "Bring still shows hit (it's on Talents now)") end
 end
+step("v18: home in a launch week", function()
+  FT.Factors.weekOverride = 1
+  FT.Show("home")
+  local r = FT.Pages.home.place.rows[1]
+  if (r.name:GetText() or "") ~= "Came geared" then mock.err("launch", "Home's first row isn't Came geared in week 1: " .. tostring(r.name:GetText())) end
+end)
+check("v18 home launch week", GHCLabsFrame)
+step("v18: home after", function()
+  FT.Factors.weekOverride = 99
+  FT.Show("home")
+  if (FT.Pages.home.place.rows[1].name:GetText() or "") ~= "Waiting" then mock.err("launch", "Home's first row isn't Waiting after launch") end
+end)
 step("v12: bring", function() FT.Show("bring") end)
 check("v12 bring", GHCLabsFrame)
 -- the rules are short: no card over 16 words, no line over 10
@@ -1318,7 +1391,7 @@ do
   local open = 0
   for _, r in ipairs(R.partRows) do if r.name:IsShown() then open = open + 1 end end
   if open < 3 then mock.err("rules", "the six parts don't open (" .. open .. " shown)") end
-  local want = { upgrade = "30", bis = "15", wait = "25", parse = "10", att = "10", prep = "10" }
+  local want = { upgrade = "30", bis = "15", wait = "25", parse = "10", att = "10", prep = "10", geared = "20" }
   for _, r in ipairs(R.partRows) do if (r.pts:GetText() or "") ~= want[r.key] then mock.err("rules", r.key .. " doesn't show its weight") end end
   for _, r in ipairs(R.qRows) do if Words(r.words) > 20 then mock.err("rules", "an answer is too long: " .. r.words) end end
   if not (R.exFoot:GetText() or ""):find("roll Need") then mock.err("rules", "the example doesn't end in the call") end
@@ -2175,7 +2248,7 @@ local function Fresh(id) FT.Auto.decided[id] = nil; FT.Factors.declined[id] = ni
   FT.Loot.dirty = true
 end
 step("pipeline: a clear pick goes out at once, with the win line", function()
-  Recipe({ 3, 18, 10, 50 }, function()
+  Recipe({ 3, 4, 2, 50 }, function()
     Fresh(55501)
     local p0 = #mock.prints
     local e = FT.Calls.Open(55501, "[Test Breastplate]", true)
@@ -2201,7 +2274,7 @@ step("pipeline: a close call waits for an officer, with no timer of ours", funct
   end)
 end)
 step("pipeline: Not for me picks again", function()
-  Recipe({ 3, 18, 10, 50 }, function()
+  Recipe({ 3, 4, 2, 50 }, function()
     Fresh(55501)
     FT.db.passes = {}
     local e = FT.Calls.Open(55501, "[Test Breastplate]", true)
@@ -2216,7 +2289,7 @@ step("pipeline: Not for me picks again", function()
   end)
 end)
 step("pipeline: the pick passes and everyone passes: next in line loots it", function()
-  Recipe({ 3, 18, 10, 50 }, function()
+  Recipe({ 3, 4, 2, 50 }, function()
     Fresh(55501)
     mock.quality[55501] = mock.quality[55501] or 4
     FT.Calls.Open(55501, "[Test Breastplate]", true)

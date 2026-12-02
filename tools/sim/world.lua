@@ -43,8 +43,11 @@ for _, r in ipairs(ROSTER) do
         attP = Clamp(Normal(0.86, 0.12), 0.45, 1), prepP = Clamp(Normal(0.75, 0.2), 0.2, 1),
         skill = Clamp(Normal(50, 22), 1, 99), addon = R() < 0.95,
         wait = 0, attended = {}, preps = {}, kills = 0, loot = 0, nights = 0,
-        drought = 0, worstDrought = 0, upNights = 0 }
-    local base = Normal(100, 4)
+        drought = 0, worstDrought = 0, upNights = 0, early = 0, earlyNights = 0 }
+    -- (v1.8) half the guild ground their pre-raid BiS before launch: better starting gear, and Came geared knows it
+    p.ground = R() < 0.5
+    local base = p.ground and Normal(104, 3) or Normal(96, 3)
+    p.geared = Clamp(p.ground and Normal(0.8, 0.1) or Normal(0.3, 0.12), 0, 1)
     for s = 1, SLOTS do p.gear[s] = Normal(base, 5); p.bis[s] = p.gear[s] + Normal(18, 4) end
     p.tank = (p.work == "tank" or p.work == "bear")
     P[#P + 1] = p
@@ -71,6 +74,7 @@ local function ParsePct(p, all)
     return n > 0 and 100 * lower / n or 50
 end
 
+local week = 0
 local stats = { decisions = 0, rolls = 0, nobody = 0, eff = 0, effN = 0, doubles = 0, missing = 0 }
 local night = 0
 
@@ -107,11 +111,12 @@ local function Drop(group, kind, power, wonTonight)
                 local prep, pk = Window(p.preps, 4)
                 c.prep = pk > 0 and prep / pk or nil
                 c.wonTonight = wonTonight[p.who]
+                c.geared = p.addon and p.geared or nil
             end
         end
         cands[#cands + 1] = c
     end
-    local r = S.Decide(cands, weights)
+    local r = S.Decide(cands, S.Launch and S.Launch(weights, week) or weights)
     stats.decisions = stats.decisions + 1
     if r.nobody then stats.nobody = stats.nobody + 1 return end
     local who = r.pick
@@ -132,6 +137,7 @@ local function Drop(group, kind, power, wonTonight)
     p.gear[w.slot] = math.max(p.gear[w.slot], w.new)
     p.wait = S.WaitAfterWin(p.wait, w.realUp)
     p.loot = p.loot + 1
+    if week <= 2 then p.early = p.early + 1 end
     p.gotTonight = true
     if maxUp > 0 then stats.eff = stats.eff + w.realUp / maxUp; stats.effN = stats.effN + 1 end
     -- who wanted it and didn't get it: an upgrade they saw go elsewhere tonight
@@ -155,6 +161,7 @@ local function Night(groups, bosses, perBoss, here)
         p.attended[#p.attended + 1] = came and 1 or 0
         if came then
             p.nights = p.nights + 1
+            if week <= 2 then p.earlyNights = p.earlyNights + 1 end
             p.preps[#p.preps + 1] = (R() < p.prepP) and 1 or 0
             p.kills = p.kills + bosses
             p.lastParse = ParsePct(p, P)
@@ -166,7 +173,8 @@ local function Night(groups, bosses, perBoss, here)
     end
 end
 
-for _ = 1, weeks do
+for wk = 1, weeks do
+    week = wk
     -- who comes this week, by their own chance of coming
     local came, here = {}, {}
     for _, p in ipairs(P) do if R() < p.attP then came[#came + 1] = p; here[p.who] = true end end
@@ -185,6 +193,6 @@ end
 local out = { stats = stats, raiders = {} }
 for _, p in ipairs(P) do
     out.raiders[#out.raiders + 1] = { who = p.who, loot = p.loot, nights = p.nights, attP = p.attP, prepP = p.prepP,
-        skill = p.skill, drought = p.worstDrought, addon = p.addon, kind = p.work .. "/" .. p.armour }
+        skill = p.skill, drought = p.worstDrought, ground = p.ground, early = p.early, earlyNights = p.earlyNights, addon = p.addon, kind = p.work .. "/" .. p.armour }
 end
 return out

@@ -12,9 +12,11 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **The score** (`Data/Extra4.lua`, `FT.Score`, the same code the simulator runs): Upgrade 30, BiS 15, Waiting 25,
   Parses 10, Attendance 10, Prep 10, each graded 0-10. Upgrade reads the item against the best piece you own for
   the slot (worn or carried, ever seen, up to 10 a slot; or an epic you won here, worn or not), with your spec's
-  stat weights, so wearing worse doesn't pay; officers' Why flags anyone wearing 5% or more under their best; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
+  stat weights, so wearing worse doesn't pay; (v1.8) 5% better or more counts in full, so the size of an upgrade no
+  longer hands the launch weeks to whoever came in the worst gear; officers' Why flags anyone wearing 5% or more under their best; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
   Waiting is raid nights since your last epic (a small win under 10% halves it; passing on a real upgrade resets it, passing on a small one doesn't; second place, or losing a roll-off, adds a night); Parses are
-  damage against the same role in similar gear (tanks against tanks), and for healers a duty grade instead (healing
+  damage against your own class once 3 of it have parses, else your role (v1.8), in similar gear (not in the launch
+  weeks, for damage dealers), tanks against tanks and counting half, and for healers a duty grade instead (healing
   parses reward sniping heals): time spent casting, mana spent on the fight, dispels and decurses (only on fights
   where some healer dispelled) and the raid's deaths on the kill, each healer's own copy measuring it during the
   pull; Prep is the boss pulls you came ready for. Officers change the weights
@@ -75,6 +77,22 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   roster in one step. Officers, tanks and healers are spread out, the rest go by standing, whoever doesn't fit (or
   Raid-Helper benched) is on the bench; it's shared at once, the raid's start shows in everyone's own time, and
   guild chat gets one line (`GHC: the Hyjal Summit roster is up...`).
+- **Came geared** (v1.8): in the first two raid weeks (half in the third) Came geared takes 20 of Waiting's 25 points
+  (nobody has waited yet): how much of a realistic pre-raid set each raider has, worn or ever seen on them. Per slot,
+  a full point for the realistic or the best pre-raid pick, anything within 1.5% of either, or anything as good; half
+  a point for something further down either list. The simulator: raiders who ground their pre-raid gear now get 0.77
+  epics a night in the launch weeks to 0.65 for those who didn't (it was 0.65 to 0.79), and the undergeared still
+  catch up after (0.67 to 0.60). Home shows it in Waiting's place in those weeks.
+- **Tonight's wins, shared** (v1.8): the lead's copy tells the raid each win; a copy that joins or comes back asks for
+  tonight's wins, so an officer who stepped out can't hand someone a second epic. Loot calls go ahead of other
+  addon messages (a roster or a batch of names can't hold up a call).
+- **The recorder** (v1.8, `/ghc record`): play as usual; what the game does with loot rolls, loot history, our
+  messages and errors goes into the saved data. `python3 tools/test/replay.py GHCLabs.lua` says where Forever
+  differs from the tests and plays it back through the addon.
+- **The raid simulator** (v1.8, `tools/test/raidsim.py`): 16 copies and 4 raiders without the addon over whole
+  nights, messages arriving late, raiders dropping, officers leaving mid-roll, Not for me, wrong winners: every copy
+  must agree on every call, one copy announces it, nobody gets a second epic while others could use one, no errors,
+  no lag. `--nights 20 --seed N` for a long run.
 - **Launch reset** (v1.8, a guild leader: People › **Launch reset**, or `/ghc launchreset`): clears loot history,
   waits, passes, second-place nights and everything from test sessions on every copy; copies that are offline clear
   when they next log in. Specs, rosters, officers, stars, wishlists and settings stay.

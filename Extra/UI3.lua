@@ -589,6 +589,7 @@ local RECIPE = {
     L["3. The highest score wins. Within 3 points: those two roll off."],
     L["4. One epic a night. A win resets your wait; a small win halves it."],
     L["5. Nobody gains from it: main spec roll."],
+    L["6. The first two raid weeks, Came geared takes 20 of Waiting's points (10 in the third)."],
 }
 function Value(w, key)
     if key == "regular" then return w.regular or 75 end

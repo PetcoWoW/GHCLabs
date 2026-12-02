@@ -20,7 +20,11 @@ for look in cozy classic dark; do for t in 0 1 2; do
   else line "load test $look, text $t" FAIL; grep -E "^ERROR|^(OVERLAP|CUT|SPILL|OUT)|MS OVER" "$T/lt.txt" | head -25; fail=1; fi
 done; done
 # three copies talking to each other (an officer, two raiders): a whole loot night, message by message
-python3 tools/test/duo.py . >"$T/duo.txt" 2>&1 && line "three copies talking" ok || { line "three copies talking" FAIL; grep -E "FAIL|Error|error" "$T/duo.txt" | head -20; fail=1; }
+GHC_REC_OUT="$T/rec.lua" python3 tools/test/duo.py . >"$T/duo.txt" 2>&1 && line "three copies talking" ok || { line "three copies talking" FAIL; grep -E "FAIL|Error|error" "$T/duo.txt" | head -20; fail=1; }
+# the officer's /ghc record of that night, played back (a real recording: python3 tools/test/replay.py GHCLabs.lua)
+python3 tools/test/replay.py "$T/rec.lua" . >"$T/rp.txt" 2>&1 && line "recording played back" ok || { line "recording played back" FAIL; tail -15 "$T/rp.txt"; fail=1; }
+# a raid of 12 copies over whole nights: late and lost messages, people dropping, officers leaving mid-roll
+python3 tools/test/raidsim.py . --nights 2 --seed 7 >"$T/rs.txt" 2>&1 && line "raid simulator (2 nights)" ok || { line "raid simulator (2 nights)" FAIL; grep -E "FAIL|rror" "$T/rs.txt" | head -20; fail=1; }
 # dead space: how much of each main screen is empty once filled (tools/test/shots.py; draw them with it too)
 python3 -c "import PIL" 2>/dev/null || pip install -q pillow --break-system-packages >/dev/null 2>&1 || pip install -q pillow >/dev/null 2>&1
 python3 tools/test/shots.py --check "$T/shots.json" >"$T/dead.txt" 2>&1 && line "dead space (35% at most)" ok || { line "dead space (35% at most)" FAIL; cat "$T/dead.txt"; fail=1; }

@@ -38,7 +38,10 @@ function FT.Fire(event, ...)
     if not list then return end
     for i = 1, #list do
         local ok, err = pcall(list[i], ...)
-        if not ok then geterrorhandler()(err) end
+        if not ok then
+            if FT.Rec and FT.Rec.On() then pcall(FT.Rec.Error, event, err) end
+            geterrorhandler()(err)
+        end
     end
 end
 

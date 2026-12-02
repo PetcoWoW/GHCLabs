@@ -1,7 +1,7 @@
 -- GHCLabs: the loot score (v1.4). The one place the decision is made: plain numbers in, the ranking out. It
 -- reads nothing from the game, so the addon and the simulator (tools/sim) run exactly this code.
 --
---   Each purple: everyone in the raid who can use it gets six grades from 0 to 10, each times its weight, a
+--   Each purple: everyone in the raid who can use it gets six grades (seven in the first raid weeks) from 0 to 10, each times its weight, a
 --   score out of 100. The highest wins; two within 3 points roll off. Winning resets the wait (halves it for a
 --   small win); one purple per person per night unless nobody else can use it.
 local ADDON, FT = ...
@@ -10,9 +10,15 @@ FT = FT or {}
 local S = {}
 FT.Score = S
 
-S.FACTORS = { "upgrade", "bis", "wait", "parse", "att", "prep" }
-S.NAMES = { upgrade = "Upgrade", bis = "BiS", wait = "Waiting", parse = "Parses", att = "Attendance", prep = "Prep" }
-S.WEIGHTS = { upgrade = 30, bis = 15, wait = 25, parse = 10, att = 10, prep = 10 }
+-- (v1.8) geared: "Came geared", only in the first raid weeks (S.Launch); its weight is 0 the rest of the time
+S.FACTORS = { "upgrade", "bis", "wait", "parse", "att", "prep", "geared" }
+S.NAMES = { upgrade = "Upgrade", bis = "BiS", wait = "Waiting", parse = "Parses", att = "Attendance", prep = "Prep", geared = "Came geared" }
+S.WEIGHTS = { upgrade = 30, bis = 15, wait = 25, parse = 10, att = 10, prep = 10, geared = 0 }
+-- an upgrade this many % or more is a full grade (v1.8: was 25, which handed the launch weeks to whoever came in
+-- the worst gear; now any real upgrade counts about the same)
+S.UP_FULL = 5
+-- Came geared's points in each of the first raid weeks, taken from Waiting (nobody has waited yet then)
+S.LAUNCH = { 20, 20, 10 }
 S.CLOSE = 3        -- two scores this close roll off
 S.SMALL = 10       -- a win under this % upgrade is small: the wait halves instead of resetting
 S.WAIT_CAP = 10    -- raid nights of waiting that count (10 = a full grade)
@@ -28,22 +34,39 @@ local function Round1(x) return math.floor(x * 10 + 0.5) / 10 end
 --   c.bis       share of the gap to their BiS piece closed, 0..1 (1 = as good or better; nil: no BiS piece)
 --   c.wait      raid nights attended since their last purple
 --   c.parse     0..100, against the same role in similar gear: damage for damage dealers, tanks against tanks,
---               a healer's duty grade (v1.6) for healers (nil or c.kills < 3: neutral)
+--               a healer's duty grade (v1.6) for healers (nil or c.kills < 3: neutral; tanks and healers: half the
+--               spread, v1.8)
 --   c.attended  raid nights attended in the window      c.nights  raid nights in the window so far
 --   c.prep      0..1 share of boss pulls with flask or elixirs plus food (nil: none recorded yet)
+--   c.geared    0..1 share of their spec's pre-raid BiS slots they have at that level or better (nil: gear unknown)
 function S.Grades(c)
     local g = {}
     if c.unreadable then g.upgrade = 5
     elseif c.up == nil then g.upgrade = 2
-    else g.upgrade = Clamp(c.up / 2.5, 0, 10) end
+    else g.upgrade = Clamp(c.up * 10 / S.UP_FULL, 0, 10) end
+    g.geared = c.geared == nil and 5 or Clamp(c.geared * 10, 0, 10)
     g.bis = c.bis == nil and 5 or Clamp(c.bis * 10, 0, 10)
     g.wait = Clamp(c.wait or 0, 0, S.WAIT_CAP) * 10 / S.WAIT_CAP
     if c.parse == nil or (c.kills or 0) < 3 then g.parse = 5 else g.parse = Clamp(c.parse / 10, 0, 10) end
+    -- (v1.8) a tank's or healer's number says less about them than a damage dealer's: half the spread
+    if (c.tank or c.healer) and g.parse ~= 5 then g.parse = 5 + (g.parse - 5) / 2 end
     local denom = math.max(S.ATT_MIN, math.min(S.ATT_WINDOW, c.nights or S.ATT_WINDOW))
     g.att = Clamp(10 * (c.attended or 0) / denom, 0, 10)
     g.prep = c.prep == nil and 5 or Clamp(c.prep * 10, 0, 10)
     for k, v in pairs(g) do g[k] = Round1(v) end
     return g
+end
+
+-- the weights for raid week n since launch (1 = the first): Came geared takes its points from Waiting
+function S.Launch(w, week)
+    local take = week and S.LAUNCH[week]
+    if not take then return w end
+    local out = {}
+    for k, v in pairs(w) do out[k] = v end
+    take = math.min(take, out.wait or 0)
+    out.wait = (out.wait or 0) - take
+    out.geared = (out.geared or 0) + take
+    return out
 end
 
 -- points per factor (grade x weight / 10) and the total out of 100

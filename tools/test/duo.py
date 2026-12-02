@@ -29,7 +29,7 @@ RAID = [c[0] for c in COPIES] + [o[0] for o in OUTSIDE]
 # items: the two raiders' chests (Vexx's weak, Shivv's better) and the epics that drop
 ITEMS = {
     30001: ('Worn Chain Vest', 3, {'ITEM_MOD_AGILITY_SHORT': 5, 'ITEM_MOD_STAMINA_SHORT': 5}),
-    30002: ('Scout Chain Vest', 3, {'ITEM_MOD_AGILITY_SHORT': 28, 'ITEM_MOD_STAMINA_SHORT': 13}),
+    30002: ('Scout Chain Vest', 3, {'ITEM_MOD_AGILITY_SHORT': 29, 'ITEM_MOD_STAMINA_SHORT': 14}),
     40001: ('Breastplate of the Hunt', 4, {'ITEM_MOD_AGILITY_SHORT': 30, 'ITEM_MOD_STAMINA_SHORT': 14}),
     40002: ('Chestguard of Ages', 4, {'ITEM_MOD_AGILITY_SHORT': 31, 'ITEM_MOD_STAMINA_SHORT': 14}),
     40003: ('Mail of the Pack', 4, {'ITEM_MOD_AGILITY_SHORT': 29, 'ITEM_MOD_STAMINA_SHORT': 13}),
@@ -56,12 +56,14 @@ function GetGuildInfo(u) if u == "player" then return "Get Some Help", "Rank", R
 function GetNumGuildMembers() return #mock.guild end
 function GetGuildRosterInfo(i) local g = mock.guild[i] if g then return g[1], "Rank", g[2], 60, g[3], "", "", "", true, 0, g[4] end end
 C_GuildInfo = { GuildRoster = function() end }
-function GetInventoryItemID(_, slot) if slot == 5 and CHEST > 0 then return CHEST end end
+mock.gear = mock.gear or {}
+function GetInventoryItemID(_, slot) if mock.gear[slot] then return mock.gear[slot] end if slot == 5 and CHEST > 0 then return CHEST end end
 function GetInventoryItemLink(_, slot) local id = GetInventoryItemID("player", slot) return id and ("item:" .. id) or nil end
 function IsInRaid() return mock.inRaid end
 function IsInGroup() return mock.inRaid end
 function GetNumGroupMembers() return mock.inRaid and #mock.raid or 0 end
-function GetRaidRosterInfo(i) return mock.raid[i], 0, 1, 60, "Hunter", "HUNTER" end
+mock.classes = mock.classes or {}
+function GetRaidRosterInfo(i) local c = mock.classes[mock.raid[i] or ""] return mock.raid[i], 0, 1, 60, c and c[1] or "Hunter", c and c[2] or "HUNTER" end
 function GetInstanceInfo() if mock.inRaid then return "Barrow Deeps", "raid", 9, "10 Player", 10 end return "Stormwind", "none", 0, "", 5 end
 function IsEncounterInProgress() return mock.encounter end
 function Ambiguate(n) return (n:match("^[^-]+")) end
@@ -87,17 +89,19 @@ C_PartyInfo = { GetLootMethod = function() return mock.lootMethod end }
 -- the items
 mock.itemData = { @ITEMS@ }
 local gi, gii = C_Item.GetItemInfo, C_Item.GetItemInfoInstant
+local SUBCLASS = { Cloth = 1, Leather = 2, Mail = 3, Plate = 4 }
 local function Id(x) if type(x) == "string" then return tonumber(x:match("item:(%d+)")) or tonumber(x) end return tonumber(x) end
 local function Info(x)
   local id = Id(x)
   local it = id and mock.itemData[id]
   if not it then return gi(x) end
   local link = "|cffa335ee|Hitem:" .. id .. "::::::::60:::::|h[" .. it[1] .. "]|h|r"
-  return it[1], link, it[2], 60, 60, "Armor", "Mail", 1, "INVTYPE_CHEST", 134400, 100, 4, 3
+  return it[1], link, it[2], 60, 60, "Armor", it[4] or "Mail", 1, it[5] or "INVTYPE_CHEST", 134400, 100, 4, SUBCLASS[it[4] or "Mail"]
 end
 local function Instant(x)
   local id = Id(x)
-  if id and mock.itemData[id] then return id, "Armor", "Mail", "INVTYPE_CHEST", 134400, 4, 3 end
+  local it = id and mock.itemData[id]
+  if it then return id, "Armor", it[4] or "Mail", it[5] or "INVTYPE_CHEST", 134400, 4, SUBCLASS[it[4] or "Mail"] end
   return gii(x)
 end
 C_Item.GetItemInfo, C_Item.GetItemInfoInstant = Info, Instant
@@ -123,10 +127,13 @@ def guild_rows():
 
 
 def items_lua():
+    """ITEMS: id -> (name, quality, stats[, armour subclass, equip slot]); chest mail when not said"""
     out = []
-    for i, (name, q, stats) in ITEMS.items():
+    for i, it in ITEMS.items():
+        name, q, stats = it[0], it[1], it[2]
         st = ', '.join('%s = %d' % (k, v) for k, v in stats.items())
-        out.append('[%d] = { "%s", %d, { %s } }' % (i, name, q, st))
+        extra = (', "%s", "%s"' % (it[3], it[4])) if len(it) > 3 else ''
+        out.append('[%d] = { "%s", %d, { %s }%s }' % (i, name, q, st, extra))
     return ', '.join(out)
 
 
@@ -234,6 +241,8 @@ def raid_chat(c):
 def main():
     d = Duo()
     jay, vexx, shivv = d['Jay'], d['Vexx'], d['Shivv']
+    # Jay records the whole night (/ghc record): tools/test/replay.py plays it back afterwards
+    jay.ev('FT.Rec.Start()')
 
     d.scene('Logging in: hellos and gear')
     d.tick(25)
@@ -453,6 +462,29 @@ def main():
     d.tick(12)
     if os.environ.get('DUO_DEBUG'): print(shivv.ev('return #FT.db.drops .. " done=" .. tostring(FT.db.launchDone) .. " stamp=" .. tostring(FT.Share.Stamp())'), [m['text'][:40] for m in list(jay.lua.eval('mock.sent').values())[-8:]])
     d.check(shivv.ev('return #FT.db.drops == 0 and (FT.db.launchDone or 0) >= %d' % (ts - 1)), 'a copy that was offline clears when it logs in')
+
+    d.scene('The recorder')
+    counts = jay.ev('''local n = {} for _, e in ipairs(FT.db.rec.list) do n[e.e] = (n[e.e] or 0) + 1 end
+      return (n.START_LOOT_ROLL or 0) .. "," .. (n.SENT or 0) .. "," .. (n.LOOT_HISTORY_UPDATE_DROP or 0) .. "," .. (n.CHAT_MSG_ADDON or 0)''')
+    r, s_, h, a = [int(x) for x in counts.split(',')]
+    d.check(r > 0 and s_ > 0 and h > 0 and a > 0, 'Jay\'s recording has the rolls, the loot history, what he sent and heard (%s)' % counts)
+    out = os.environ.get('GHC_REC_OUT', '/tmp/ghclabs-recording.lua')
+    src = jay.ev('''local function S(v)
+        local t = type(v)
+        if t == "string" then return string.format("%q", v) end
+        if t == "number" or t == "boolean" then return tostring(v) end
+        if t ~= "table" then return "nil" end
+        local out = {}
+        for k, x in pairs(v) do
+          local key = type(k) == "number" and ("[" .. k .. "]") or ("[" .. string.format("%q", tostring(k)) .. "]")
+          out[#out + 1] = key .. " = " .. S(x)
+        end
+        return "{ " .. table.concat(out, ", ") .. " }"
+      end
+      FT.Rec.Stop()
+      return "GHCLabsDB = { [\\"rec\\"] = " .. S(FT.db.rec) .. " }"''')
+    open(out, 'w').write(src)
+    d.check(os.path.getsize(out) > 1000, 'the recording saved like the game saves it (%s)' % out)
 
     d.scene('Errors')
     for c in d.copies:

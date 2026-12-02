@@ -57,12 +57,13 @@ local PIPE = {
 }
 -- the six parts: key, what it is in a line
 local PARTS = {
-    { "upgrade", L["How much the item beats what you wear, with your spec's sim stat weights."] },
+    { "upgrade", L["It beats the best you've worn, with your spec's sim stat weights. 5% better or more counts in full."] },
     { "bis", L["It's the best-in-slot pick for your spec (wowtbc.gg or MythicSim)."] },
     { "wait", L["Raid nights since your last epic. A win resets it, a small win halves it, second place adds a night."] },
-    { "parse", L["Damage against your role in similar gear (tanks against tanks). Healers: a duty grade from casting, mana spent, dispels and the raid's deaths."] },
+    { "parse", L["Damage against your own class (your role if fewer than 3), in similar gear after the launch weeks. Healers: a duty grade, not HPS. Tanks and healers count half."] },
     { "att", L["Raid nights you came, out of the last 8."] },
     { "prep", L["Boss pulls you came ready for: flask, food, the consumables on Me."] },
+    { "geared", L["First two raid weeks (half in the third): how much of a realistic pre-raid set you have. The absolute best isn't needed. It takes Waiting's points."] },
 }
 local QUESTIONS = {
     { L["Why didn't I get it?"], L["Read your private line, or Loot > My loot: the winner's score and what cost you most."] },
@@ -112,7 +113,7 @@ function P.Build(p)
     P.score = Card(p, L["What decides it"])
     P.sumLines = {}
     for i = 1, 3 do P.sumLines[i] = UI.Text(P.score, 13, "text") end
-    P.more = UI.Button(P.score, L["See the six parts"], nil, 24, "default", function() P.details = not P.details; P.Layout() end)
+    P.more = UI.Button(P.score, L["See all the parts"], nil, 24, "default", function() P.details = not P.details; P.Layout() end)
     P.partRows = {}
     for i, part in ipairs(PARTS) do
         local name = UI.Title(P.score, 14, "text")
@@ -199,20 +200,22 @@ function P.Layout()
     local SUM = {
         FT.C("accent", L["Who it helps most"]) .. "   " .. W("upgrade") .. "  ·  " .. W("bis"),
         FT.C("accent", L["Who's waited longest"]) .. "   " .. W("wait"),
-        FT.C("accent", L["Who shows up ready"]) .. "   " .. W("att") .. "  ·  " .. W("prep") .. "  ·  " .. W("parse"),
+        FT.C("accent", L["Who shows up ready"]) .. "   " .. W("att") .. "  ·  " .. W("prep") .. "  ·  " .. W("parse")
+            .. ((wts.geared or 0) > 0 and ("  ·  " .. W("geared")) or ""),
     }
     y = -UI.RowH(34)
     for i, fs in ipairs(P.sumLines) do
         fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16, y)
         y = y - UI.Wrap(fs, SUM[i], rw - 32) - 8 + ts
     end
-    P.more:SetLabel(P.details and L["Fewer details"] or L["See the six parts"])
+    P.more:SetLabel(P.details and L["Fewer details"] or L["See all the parts"])
     if P.more.FitText then P.more:FitText(24) end
     P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16, y - 2)
     y = y - UI.ControlH(24) - 12
     local nameW = UI.Size(14) * 7
     for _, r in ipairs(P.partRows) do
-        r.pts:SetText(tostring(wts[r.key] or 0))
+        -- Came geared outside the first weeks: what it is then
+        r.pts:SetText(tostring(r.key == "geared" and (wts.geared or 0) == 0 and FT.Score.LAUNCH[1] or (wts[r.key] or 0)))
         for _, f in ipairs({ r.name, r.pts, r.text }) do f:SetShown(P.details == true) end
         -- big text: the parts that don't fit go
         if P.details and -y + UI.Size(14) * 2 + 16 > below then
@@ -450,6 +453,7 @@ function M.Show()
             for _, k in ipairs(FT.Score.FACTORS) do
                 local mine = x.myPoints and x.myPoints[k]
                 local theirs = (not won) and x.winPoints and x.winPoints[k]
+                if k == "geared" and (mine or 0) == 0 and (theirs or 0) == 0 then mine = nil end
                 if mine then
                     local t = string.format("%s %s", L[FT.Score.NAMES[k]], string.format("%g", math.floor(mine * 10 + 0.5) / 10))
                     if theirs then t = t .. FT.C("dim", "/" .. string.format("%g", math.floor(theirs * 10 + 0.5) / 10)) end

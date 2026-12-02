@@ -545,6 +545,8 @@ local function Note(k, c, g)
     elseif k == "att" then
         local denom = math.max(FT.Score.ATT_MIN, math.min(FT.Score.ATT_WINDOW, c.nights or FT.Score.ATT_WINDOW))
         return string.format(L["%d of the last %d raid nights"], c.attended or 0, denom)
+    elseif k == "geared" then
+        return c.gearedOf and string.format(L["%d of %d slots at pre-raid level"], c.gearedHave or 0, c.gearedOf) or L["gear not seen yet"]
     elseif k == "prep" then
         return c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no pulls yet"]
     else
@@ -577,8 +579,12 @@ local function ShowPlace()
         local pct = math.floor(100 * m.total / math.max(1, m.max) + 0.5)
         c.big:SetText(pct .. "%")
         c.meter:SetValue(pct / 10, pct >= 70 and "up" or "accent")
+        -- (v1.8) the first raid weeks: Came geared in Waiting's row (nobody has waited yet)
+        local launch = (FT.Advisor.ScoreWeights().geared or 0) > 0
         for i, f in ipairs(FACTORS) do
             local r = c.rows[i]
+            if launch and f[1] == "wait" then f = { "geared", L["Came geared"] } end
+            r.name:SetText(f[2])
             local g = m.grades[f[1]] or 0
             r.val:SetText(N1(g))
             r.bar:SetValue(g, g >= 7 and "up" or g >= 4 and "accent" or "gold")

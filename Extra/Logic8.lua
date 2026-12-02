@@ -1410,21 +1410,32 @@ local function AvgParse(who)
     for _, x in ipairs(r) do sum = sum + x.parse end
     return sum / #r, #r
 end
+-- (v1.8) damage dealers are compared with their own class once 3 of it have parses (class balance stays out of
+-- it), and in the launch weeks without the gear match (out-damaging your class in better gear is gear you earned:
+-- it backs Came geared); after them, against similar gear again. Tanks and healers: Score halves their spread.
 function F.Parse(who)
     local role = R.RoleOf(who)
     local mine, kills = AvgParse(who)
     if not mine then return nil, 0 end
     local myLvl = GearLevel(who)
-    local peers = {}
+    local myClass = (D.players[who] or {}).class
+    local dps = role ~= "tank" and role ~= "healer"
+    local peers, mates = {}, {}
     for n, p in pairs(D.players) do
         if n ~= who and p.role == role then
             local v, k = AvgParse(n)
-            if v and k >= 3 then peers[#peers + 1] = { v = v, lvl = GearLevel(n) } end
+            if v and k >= 3 then
+                local q = { v = v, lvl = GearLevel(n) }
+                peers[#peers + 1] = q
+                if dps and myClass and p.class == myClass then mates[#mates + 1] = q end
+            end
         end
     end
+    if #mates >= 3 then peers = mates end
     if #peers == 0 then return 50, kills end
     local near = {}
-    if myLvl then for _, q in ipairs(peers) do if q.lvl and math.abs(q.lvl - myLvl) <= 5 then near[#near + 1] = q end end end
+    local launch = dps and (Score.LAUNCH[F.LaunchWeek()] or 0) > 0
+    if myLvl and not launch then for _, q in ipairs(peers) do if q.lvl and math.abs(q.lvl - myLvl) <= 5 then near[#near + 1] = q end end end
     local group = #near >= 3 and near or peers
     local below = 0
     for _, q in ipairs(group) do if q.v < mine then below = below + 1 elseif q.v == mine then below = below + 0.5 end end
@@ -1454,10 +1465,118 @@ local function SHash2(s)
     return h
 end
 
+-- (v1.8) Came geared: how much of a sensible pre-raid set they have, worn or seen on them. The bar is the
+-- realistic pre-raid list (wowtbc.gg's "pre-raid-realistic"), not the absolute best: per slot, a full point for the
+-- realistic pick, the best pick, anything within 1.5% of the pick on either list, or anything that scores as well;
+-- half a point for something further down either list (they ground something for the slot). Without lists for the
+-- spec, MythicSim's pre-raid picks. Returns share 0..1, slots (rounded), out of (nil when their gear isn't known).
+local GEAR_SLOTS = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest = { 5 }, wrist = { 9 },
+    hands = { 10 }, waist = { 6 }, legs = { 7 }, feet = { 8 }, ["finger 1"] = { 11, 12 }, ["finger 2"] = { 11, 12 },
+    ["trinket 1"] = { 13, 14 }, ["trinket 2"] = { 13, 14 }, weapon = { 16 }, ["off hand"] = { 17 }, ranged = { 18 } }
+F.CLOSE_PCT = -1.5
+-- per slot: full = { id = true }, half = { id = true }, bar = the realistic pick
+local gearLists = {}
+local function GearLists(slug)
+    slug = slug or ""
+    if gearLists[slug] ~= nil then return gearLists[slug] end
+    local out
+    local lists = FT.BiSData and FT.BiSData.lists and FT.BiSData.lists[slug]
+    if lists then
+        out = {}
+        local real = lists["pre-raid-realistic"] or lists["pre-raid"] or {}
+        for slotName, g in pairs(real) do
+            if GEAR_SLOTS[slotName] and g[1] then out[slotName] = { full = {}, half = {}, bar = g[1][1] } end
+        end
+        for _, phase in ipairs({ "pre-raid-realistic", "pre-raid" }) do
+            for slotName, g in pairs(lists[phase] or {}) do
+                local o = out[slotName]
+                if o then
+                    for _, e in ipairs(g) do
+                        if e[2] == nil or e[2] >= F.CLOSE_PCT then o.full[e[1]] = true else o.half[e[1]] = true end
+                    end
+                end
+            end
+        end
+    else
+        local picks = FT.SimData and FT.SimData.bis and FT.SimData.bis[slug or ""]
+        if picks then
+            out = {}
+            for slotName, id in pairs(picks) do
+                if GEAR_SLOTS[slotName] then out[slotName] = { full = { [id] = true }, half = {}, bar = id } end
+            end
+        end
+    end
+    gearLists[slug] = out or false
+    return out
+end
+function F.Geared(who)
+    local p = D.players[who] or {}
+    local lists = GearLists(p.slug)
+    local g = Advisor.Gear(who)
+    if not (lists and g and g.slots and next(g.slots)) then return nil end
+    if not D.live then
+        local h = SHash2(who .. ":geared")
+        local n = 16
+        local have = h % 17
+        return have / n, have, n
+    end
+    local names = {}
+    for slotName in pairs(lists) do names[#names + 1] = slotName end
+    table.sort(names)
+    local function Owned(slotName)
+        local ids = {}
+        for _, s in ipairs(GEAR_SLOTS[slotName]) do
+            if g.slots[s] then ids[#ids + 1] = g.slots[s] end
+            for _, x in ipairs(SeenIds(who, s)) do ids[#ids + 1] = x end
+        end
+        return ids
+    end
+    -- full points first (a ring or trinket counts for one slot only), then anything as good as the bar, then halves
+    local got, used = {}, {}
+    for _, slotName in ipairs(names) do
+        for _, x in ipairs(Owned(slotName)) do
+            if not got[slotName] and not used[x] and lists[slotName].full[x] then used[x], got[slotName] = true, 1 end
+        end
+    end
+    for _, slotName in ipairs(names) do
+        if not got[slotName] then
+            local bar = Advisor.StatScore(lists[slotName].bar, p.slug)
+            for _, x in ipairs(bar and Owned(slotName) or {}) do
+                local sc = not got[slotName] and not used[x] and Advisor.StatScore(x, p.slug)
+                if sc and sc >= bar then used[x], got[slotName] = true, 1 end
+            end
+        end
+    end
+    for _, slotName in ipairs(names) do
+        if not got[slotName] then
+            for _, x in ipairs(Owned(slotName)) do
+                if not got[slotName] and not used[x] and lists[slotName].half[x] then used[x], got[slotName] = true, 0.5 end
+            end
+        end
+    end
+    local have = 0
+    for _, v in pairs(got) do have = have + v end
+    local n = #names
+    if n == 0 then return nil end
+    return have / n, math.floor(have + 0.5), n
+end
+-- the raid week since launch (1 = the first week with a raid): the weeks before this one with a boss kill, plus one
+function F.LaunchWeek()
+    if F.weekOverride then return F.weekOverride end
+    if not D.live then return 99 end
+    local now = FT.Loot.Week()
+    local weeks, n = {}, 0
+    for _, k in ipairs(FT.Loot.Kills()) do
+        local wk = FT.Loot.Week(k.time)
+        if not k.practice and wk < now and not weeks[wk] then weeks[wk] = true; n = n + 1 end
+    end
+    return n + 1
+end
+
 -- one candidate's measured numbers for an item (what FT.Score grades)
 function F.For(who, id)
     local p = D.players[who] or {}
-    local c = { who = who, role = p.role, tank = p.role == "tank" }
+    local c = { who = who, role = p.role, tank = p.role == "tank", healer = p.role == "healer" }
     local slotName, inv = Advisor.InvFor(id)
     local g = Advisor.Gear(who)
     c.hit, c.cap = g and g.hit, Advisor.HitCap(who)
@@ -1472,9 +1591,11 @@ function F.For(who, id)
         c.attended, c.nights = math.floor((p.att or 0) * 8 / math.max(1, D.raids or 8) + 0.5), 8
         c.prep = F.Prep(who)
         c.parse, c.kills = 20 + SHash2(who .. "parse") % 75, 12
+        c.geared = F.Geared(who)
         return c
     end
     c.up, c.wears = UpgradePct(who, id, p.slug)
+    c.geared = F.Geared(who)
     -- against the best piece they own: anything ever seen on them or in their bags, and every purple they won
     -- here, if that's better than what they wear now
     if c.up and inv then
@@ -1519,7 +1640,7 @@ function F.For(who, id)
 end
 
 -- your standing: the four grades that are about you, not the item (waiting, parses, attendance, prep)
-F.MINE = { "wait", "att", "prep", "parse" }
+F.MINE = { "wait", "att", "prep", "parse", "geared" }
 function F.Mine(who)
     local p = D.players[who] or {}
     local c = { who = who, tank = p.role == "tank", healer = p.role == "healer" }
@@ -1535,6 +1656,7 @@ function F.Mine(who)
         c.prep = F.Prep(who)
         c.parse, c.kills = F.Parse(who)
     end
+    c.geared, c.gearedHave, c.gearedOf = F.Geared(who)
     local g = Score.Grades(c)
     local w = Advisor.ScoreWeights()
     local pts, total, max = {}, 0, 0
@@ -1573,12 +1695,16 @@ local function Pool()
 end
 
 -- the weights officers set (Settings, the advisor), else the spec's
-function Advisor.ScoreWeights()
+-- (v1.8) in the first raid weeks, Came geared takes its points from Waiting (Score.Launch)
+local function BaseWeights()
     local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
     local e = Advisor.EffectiveWeights and Advisor.EffectiveWeights(w)
     if e then return e end
     if type(w) == "table" and w.upgrade and not Advisor.EffectiveWeights then return w end
     return Score.WEIGHTS
+end
+function Advisor.ScoreWeights()
+    return Score.Launch(BaseWeights(), F.LaunchWeek())
 end
 
 -- every candidate, the pick first: { who, total, grades, points, up, wears, hit, cap, excluded = words or nil }
@@ -1642,7 +1768,7 @@ end
 -- the two biggest reasons a score is what it is, in a few words
 local WHY = {
     upgrade = L["biggest upgrade"], bis = L["finishes their BiS"], wait = L["waited %d nights"],
-    parse = L["plays well for their gear"], att = L["comes every raid"], prep = L["comes prepared"],
+    parse = L["plays well for their gear"], att = L["comes every raid"], prep = L["comes prepared"], geared = L["came geared"],
 }
 function Advisor.Because(c)
     if not (c and c.points) then return "" end
@@ -1695,9 +1821,11 @@ function Advisor.Explain(id, rank)
         else status, color = "#" .. i, "muted" end
         local d = {}
         if r.grades then
+            local wts = Advisor.ScoreWeights()
             for _, k in ipairs(Score.FACTORS) do
                 local g = r.grades[k]
-                d[#d + 1] = string.format("%s %s", L[Score.NAMES[k]], (g == math.floor(g)) and tostring(math.floor(g)) or string.format("%.1f", g))
+                if k == "geared" and (wts.geared or 0) == 0 then g = nil end
+                if g then d[#d + 1] = string.format("%s %s", L[Score.NAMES[k]], (g == math.floor(g)) and tostring(math.floor(g)) or string.format("%.1f", g)) end
             end
         end
         if r.worse then table.insert(d, 1, FT.C("gold", string.format(L["wearing %d%% under their best"], r.worse))) end

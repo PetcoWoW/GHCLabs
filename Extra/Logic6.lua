@@ -488,14 +488,17 @@ Calls.Finish = Finish
 --   "XB" id, winner (or "A+B"), winner's total, winner's points (6), my total or "", my points (6), my reason out
 ---------------------------------------------------------------------------
 local Score = FT.Score
+-- the first six parts go comma-separated (as v1.7 copies read them); Came geared (v1.8) rides in its own field
+local BASE = { "upgrade", "bis", "wait", "parse", "att", "prep" }
 local function Pts(p)
     local t = {}
-    for i, k in ipairs(Score.FACTORS) do t[i] = string.format("%.1f", p and p[k] or 0) end
+    for i, k in ipairs(BASE) do t[i] = string.format("%.1f", p and p[k] or 0) end
     return table.concat(t, ",")
 end
-local function UnPts(s)
+local function UnPts(s, geared)
     local p, i = {}, 0
-    for v in (s or ""):gmatch("[^,]+") do i = i + 1; p[Score.FACTORS[i]] = tonumber(v) end
+    for v in (s or ""):gmatch("[^,]+") do i = i + 1; if BASE[i] then p[BASE[i]] = tonumber(v) end end
+    p.geared = tonumber(geared)
     return p
 end
 -- the words a raider reads: { line, chat } (v1.7: your place and progress first, then the one real reason;
@@ -503,10 +506,11 @@ end
 local GAP_WORDS = {
     upgrade = L["%s had the bigger upgrade"], bis = L["it finishes %s's BiS"], wait = L["%s had waited longer"],
     parse = L["%s plays better for their gear"], att = L["%s came to more raids"], prep = L["%s came better prepared"],
+    geared = L["%s came in more of their pre-raid gear"],
 }
 local WIN_WORDS = {
     upgrade = L["the upgrade"], bis = L["your BiS"], wait = L["your wait"], parse = L["how you play"],
-    att = L["showing up"], prep = L["coming prepared"],
+    att = L["showing up"], prep = L["coming prepared"], geared = L["coming geared"],
 }
 function Calls.ExplainText(x)
     local me = D.me or UnitName("player")
@@ -576,7 +580,8 @@ function Calls.SendExplain(e)
                 if r.who == me then Store(x) end
             else
                 Comm.Send(table.concat({ "XB", tostring(e.id), e.who, tostring(win.total or ""), Pts(win.points), tostring(r.total or ""), Pts(r.points), out or "",
-                    tostring((not out) and place or ""), runner and "1" or "" }, "\t"), "WHISPER", r.who)
+                    tostring((not out) and place or ""), runner and "1" or "",
+                    string.format("%.1f", win.points and win.points.geared or 0), string.format("%.1f", r.points and r.points.geared or 0) }, "\t"), "WHISPER", r.who)
             end
         end
     end
@@ -588,8 +593,8 @@ Comm.On("XB", function(f, sender)
     local link
     local ok, _, lk = pcall((C_Item and C_Item.GetItemInfo) or GetItemInfo, id)
     if ok then link = lk end
-    Store({ id = id, link = link, winner = f[3], winTotal = tonumber(f[4]), winPoints = UnPts(f[5]),
-        myTotal = tonumber(f[6]), myPoints = UnPts(f[7]), out = f[8] ~= "" and f[8] or nil,
+    Store({ id = id, link = link, winner = f[3], winTotal = tonumber(f[4]), winPoints = UnPts(f[5], f[11]),
+        myTotal = tonumber(f[6]), myPoints = UnPts(f[7], f[12]), out = f[8] ~= "" and f[8] or nil,
         place = tonumber(f[9]), runner = f[10] == "1" or nil })
 end)
 function Calls.MyExplain(id)

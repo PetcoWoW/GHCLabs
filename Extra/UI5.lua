@@ -129,7 +129,7 @@ end
 
 -- the six factors' colours, the same in every bar and the key
 local FCOL = { upgrade = { 0.30, 0.65, 0.95 }, bis = { 0.62, 0.45, 0.95 }, wait = { 0.95, 0.75, 0.25 },
-    parse = { 0.95, 0.45, 0.35 }, att = { 0.35, 0.80, 0.45 }, prep = { 0.40, 0.85, 0.85 } }
+    parse = { 0.95, 0.45, 0.35 }, att = { 0.35, 0.80, 0.45 }, prep = { 0.40, 0.85, 0.85 }, geared = { 0.85, 0.55, 0.30 } }
 local function Hex(c) return string.format("|cff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255) end
 
 -- one candidate in the Why list: name and score, how it ended for them, a bar of their six parts, the grades
@@ -169,7 +169,10 @@ local function DrawWhy(e, rank, y)
     -- the key: which colour is which factor
     win.whyKey = win.whyKey or UI.Text(box, 11, "muted")
     local key = {}
-    for _, k in ipairs(FT.Score.FACTORS) do key[#key + 1] = Hex(FCOL[k]) .. "■|r " .. L[FT.Score.NAMES[k]] end
+    local wts = FT.Advisor.ScoreWeights()
+    for _, k in ipairs(FT.Score.FACTORS) do
+        if (wts[k] or 0) > 0 then key[#key + 1] = Hex(FCOL[k]) .. "■|r " .. L[FT.Score.NAMES[k]] end
+    end
     win.whyKey:Show()
     by = by + Stack(win.whyKey, table.concat(key, "   "), by, 12, w) + 8
     for i, x in ipairs(ex.rows) do
