@@ -16,7 +16,7 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   longer hands the launch weeks to whoever came in the worst gear; officers' Why flags anyone wearing 5% or more under their best; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
   Waiting is raid nights since your last epic (a small win under 10% halves it; passing on a real upgrade resets it, passing on a small one doesn't; second place, or losing a roll-off, adds a night); Parses are
   damage against your own class once 3 of it have parses, else your role (v1.8), in similar gear (not in the launch
-  weeks, for damage dealers), tanks against tanks and counting half, and for healers a duty grade instead (healing
+  weeks, for damage dealers), tanks by a tank grade (v1.10, below) against tanks and counting half, and for healers a duty grade instead (healing
   parses reward sniping heals): time spent casting, mana spent on the fight, dispels and decurses (only on fights
   where some healer dispelled) and the raid's deaths on the kill, each healer's own copy measuring it during the
   pull; Prep is the boss pulls you came ready for. Officers change the weights
@@ -44,7 +44,13 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   groups everyone sees, and what the raid brings.
 - **Leaderboard:** this week's highlights (most prepared, most raids, biggest upgrade), then three boards: Damage,
   Tanks (against tanks) and Healers (by duty). Each has a podium for the top three and a bar for everyone else,
-  ranked by their average over the bosses; hover anyone for each boss (and a healer's four duty parts).
+  ranked by their average over the bosses; hover anyone for each boss (and a healer's four duty parts, a tank's
+  grade parts, and anyone's kicks).
+- **Tank grade, kicks, shields** (v1.10, from the game's meter, which the first recordings showed Forever has):
+  tanks are graded against the other tanks on the same kill on how little of the damage they took was avoidable
+  (only where the meter counted some), staying alive, kicks (only on kills where a tank kicked) and damage at half
+  weight; kills from older copies keep the damage parse. Everyone's kicks and dispels are kept and shown on the
+  leaderboard (not in the loot score). A healer's absorbs count as healing on the board.
 - **Officer** (officers only): **Roster**, the comp planner, as wowtbc.gg's: the guild's raiders by class along the
   top, groups of five below (Barrow Deeps two raids of two groups, Hyjal four, Onyxia eight), each group's buffs
   under it, and the raid's buffs and debuffs at the side (wowtbc.gg's list: lit if someone brings it, hover for
@@ -89,7 +95,12 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **The recorder** (v1.8, right-click the minimap button since v1.9, or `/ghc record`; a red REC on the minimap
   button and the loot window while it's on; stopping says to /reload to save it): play as usual; what the game does with loot rolls, loot history, our
   messages and errors goes into the saved data. `python3 tools/test/replay.py GHCLabs.lua` says where Forever
-  differs from the tests and plays it back through the addon.
+  differs from the tests and plays it back through the addon. (v1.10) It also keeps who's in the group and who of
+  them runs GHCLabs, the guild's names, every number the meter gave after each boss, and every click on our Need /
+  Greed / Pass with whether the game took it (no word from the game in 3 seconds: a chat line says to use the
+  game's roll window, and the buttons come back). Healer duty runs on dungeon bosses in practice mode.
+- **Gear updates** (v1.10): the guild hears your gear once it's sat still for a minute out of combat; new loot goes
+  then, swaps between gear it's already told about at most once every 10 minutes (recordings showed 30+ an hour).
 - **The raid simulator** (v1.8, `tools/test/raidsim.py`): 16 copies and 4 raiders without the addon over whole
   nights, messages arriving late, raiders dropping, officers leaving mid-roll, Not for me, wrong winners: every copy
   must agree on every call, one copy announces it, nobody gets a second epic while others could use one, no errors,

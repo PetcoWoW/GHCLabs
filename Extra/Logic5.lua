@@ -47,7 +47,17 @@ local function SampleMemory()
                     e.disp = (i % 3 == 0) and math.floor(f * 12) or 0
                     e.deaths = Hash(b .. week) % 3
                     e.size = 10
+                    e.absorb = (p.class == "PRIEST") and math.floor(f * 30 * 120) or nil
                 end
+                -- (v1.10) made-up tank numbers and kicks, so the sample shows what real ones do
+                if p.role == "tank" then
+                    e.taken = 300000 + Hash(b) % 100000
+                    e.avoid = math.floor(e.taken * math.max(0, 0.16 - f * 0.12))
+                    e.died = (Hash(name .. b .. week) % 9 == 0) and 1 or 0
+                end
+                local kicker = ({ ROGUE = true, WARRIOR = true, SHAMAN = true, MAGE = true })[p.class or ""]
+                if kicker then e.kicks = Hash(name .. b .. week) % 4 end
+                if healer then e.secs = 120 end
                 list[#list + 1] = e
             end
             prep[#prep + 1] = { t = t, ok = (Hash(name .. "prep" .. week) % 10) < (p.att or 4) * 2 + 1 }
@@ -218,17 +228,38 @@ local function ReadMeter()
     end
     if not (dps or hps) then return end
     local e = { t = k.t, zone = k.zone, boss = k.boss, dps = math.floor(dps or 0), hps = math.floor(hps or 0), secs = secs and math.floor(secs) or nil, slug = Team.MySpec() }
+    -- one of my own numbers of a kind from the meter (this fight, else the one that just ended)
+    local function My(kind) return kind and (MineTotal(ST.Current, kind) or MineTotal(ST.Expired, kind)) or nil end
+    local role = Team.SpecRole and Team.SpecRole(Team.MySpec())
+    -- (v1.10) everyone: kicks and dispels (the first recordings showed the meter counts both)
+    e.kicks = My(MT.Interrupts)
+    e.disp = My(MT.Dispels)
     -- a healer: the pull's duty numbers, their dispels and the raid's deaths from the meter
     local act, mana = Memory.EndDuty(secs or k.secs)
-    if act and Team.SpecRole and Team.SpecRole(Team.MySpec()) == "healer" then
+    if act and role == "healer" then
         e.act, e.mana = math.floor(act * 100 + 0.5) / 100, math.floor(mana * 100 + 0.5) / 100
-        e.disp = MT.Dispels and (MineTotal(ST.Current, MT.Dispels) or MineTotal(ST.Expired, MT.Dispels)) or 0
+        e.disp = e.disp or 0
         e.deaths = MT.Deaths and (Total(ST.Current, MT.Deaths) or Total(ST.Expired, MT.Deaths)) or 0
         e.size = GetNumGroupMembers and GetNumGroupMembers() or 10
     end
+    -- (v1.10) a healer's shields count as healing on the board
+    if role == "healer" then e.absorb = My(MT.Absorbs) end
+    -- (v1.10) a tank: damage taken, the avoidable part of it, and whether they died
+    if role == "tank" then
+        e.taken, e.avoid, e.died = My(MT.DamageTaken), My(MT.AvoidableDamageTaken), My(MT.Deaths)
+    end
+    for _, key in ipairs({ "kicks", "disp", "absorb", "taken", "avoid", "died" }) do if e[key] then e[key] = math.floor(e[key] + 0.5) end end
+    -- the recorder keeps everything the meter said about me, so a recording shows what Forever counts
+    if FT.Rec and FT.Rec.On() then
+        local all = {}
+        for name, v in pairs(MT) do all[#all + 1] = name .. "=" .. tostring(My(v)) end
+        table.sort(all)
+        FT.Rec.Note("METER", e.boss, role or "", table.concat(all, " "))
+    end
     Memory.Note(Me(), e)
+    local function N(v) return v and tostring(v) or "" end
     local text = table.concat({ "M", tostring(e.t), e.zone or "", e.boss or "", tostring(e.dps), tostring(e.hps), tostring(e.secs or 0), e.slug or "",
-        e.act and tostring(e.act) or "", e.mana and tostring(e.mana) or "", e.disp and tostring(e.disp) or "", e.deaths and tostring(e.deaths) or "", e.size and tostring(e.size) or "" }, "\t")
+        N(e.act), N(e.mana), N(e.disp), N(e.deaths), N(e.size), N(e.kicks), N(e.taken), N(e.avoid), N(e.died), N(e.absorb) }, "\t")
     Comm.Send(text, "RAID")
     Comm.Send(text, "GUILD")
 end
@@ -248,11 +279,19 @@ Comm.On("M", function(f, sender)
     local t = tonumber(f[2])
     if not (who and t) or who == Me() then return end
     Memory.Note(who, { t = t, zone = f[3] ~= "" and f[3] or nil, boss = f[4], dps = tonumber(f[5]) or 0, hps = tonumber(f[6]) or 0, secs = tonumber(f[7]), slug = f[8] ~= "" and f[8] or nil,
-        act = tonumber(f[9] or ""), mana = tonumber(f[10] or ""), disp = tonumber(f[11] or ""), deaths = tonumber(f[12] or ""), size = tonumber(f[13] or "") })
+        act = tonumber(f[9] or ""), mana = tonumber(f[10] or ""), disp = tonumber(f[11] or ""), deaths = tonumber(f[12] or ""), size = tonumber(f[13] or ""),
+        kicks = tonumber(f[14] or ""), taken = tonumber(f[15] or ""), avoid = tonumber(f[16] or ""), died = tonumber(f[17] or ""), absorb = tonumber(f[18] or "") })
 end)
 
 -- a role's number: damage for damage dealers and tanks (each against their own), duty for healers
-local function Amount(e, role) return role == "healer" and (e.hps or 0) or (e.dps or 0) end
+-- (v1.10) a healer's shields count as healing: absorbs over the fight added to their healing per second
+local function Amount(e, role)
+    if role == "healer" then
+        local secs = (e.secs and e.secs > 0) and e.secs or nil
+        return (e.hps or 0) + ((e.absorb and secs) and math.floor(e.absorb / secs + 0.5) or 0)
+    end
+    return e.dps or 0
+end
 local function RoleOf(name)
     local p = D.players[name]
     return (p and p.role) or Team.RoleOf(name) or "phys"
@@ -282,12 +321,68 @@ local function Best(boss, kind)
     return best
 end
 
--- a guild parse, 1-100: damage against the guild's best of the same kind (tanks against tanks); a healer's is
--- their duty grade times ten (nil before the duty count: older kills)
+---------------------------------------------------------------------------
+-- (v1.10) Tank grade: a tank's damage says little about tanking. From the game's meter, against the other tanks on
+-- the same kill where there are any: how little of the damage they took was avoidable (standing in fire, frontals),
+-- staying alive, kicks (only on kills where some tank kicked), and a little for damage (half the weight of the rest).
+-- Kills from before v1.10 (no damage taken shared) keep the damage parse.
+---------------------------------------------------------------------------
+local function TankPeers(boss, t)
+    local out = {}
+    for name, list in pairs(Perf()) do
+        if KindOf(name) == "tank" then
+            for _, e in ipairs(list) do
+                if e.taken and e.boss == boss and math.abs((e.t or 0) - t) < 900 then out[#out + 1] = e end
+            end
+        end
+    end
+    return out
+end
+local function AvoidShare(e) return (e.taken or 0) > 0 and (e.avoid or 0) / e.taken or 0 end
+Memory.TANK_DMG_WEIGHT = 0.5
+function Memory.TankDuty(e)
+    if not e.taken then return nil end
+    local peers = TankPeers(e.boss or "", e.t or 0)
+    local parts, w = {}, {}
+    -- avoidable damage: the lower the share the better; only where the meter counted some (on any tank)
+    local anyAvoid = (e.avoid or 0) > 0
+    for _, x in ipairs(peers) do if (x.avoid or 0) > 0 then anyAvoid = true end end
+    if anyAvoid then
+        local mine = AvoidShare(e)
+        local flipped = {}
+        for _, x in ipairs(peers) do flipped[#flipped + 1] = { v = -AvoidShare(x) } end
+        -- alone: none of it avoidable is a 10, a fifth of it is a 0
+        parts.avoid = Rank(-mine, flipped, "v") or math.max(0, math.min(10, 10 - 50 * mine))
+        w.avoid = 1
+    end
+    parts.alive = (e.died or 0) > 0 and 0 or 10
+    w.alive = 1
+    local anyKick = (e.kicks or 0) > 0
+    for _, x in ipairs(peers) do if (x.kicks or 0) > 0 then anyKick = true end end
+    if anyKick then
+        parts.kicks = Rank(e.kicks or 0, peers, "kicks") or ((e.kicks or 0) > 0 and 10 or 0)
+        w.kicks = 1
+    end
+    local best = 0
+    for _, x in ipairs(peers) do best = math.max(best, x.dps or 0) end
+    best = math.max(best, e.dps or 0)
+    if best > 0 then parts.dmg = 10 * (e.dps or 0) / best; w.dmg = Memory.TANK_DMG_WEIGHT end
+    local sum, n = 0, 0
+    for k, v in pairs(parts) do sum, n = sum + v * w[k], n + w[k] end
+    return math.max(0, math.min(10, sum / n)), parts
+end
+
+-- a guild parse, 1-100: damage against the guild's best of the same kind; a tank's is their tank grade times ten
+-- (v1.10; older kills: damage against the best tank); a healer's is their duty grade times ten (nil before the duty
+-- count: older kills)
 function Memory.Parse(name, e)
     local kind = KindOf(name)
     if kind == "hps" then
         local d = Memory.Duty(e)
+        return d and math.max(1, math.min(100, math.floor(d * 10 + 0.5))) or nil
+    end
+    if kind == "tank" and e.taken then
+        local d = Memory.TankDuty(e)
         return d and math.max(1, math.min(100, math.floor(d * 10 + 0.5))) or nil
     end
     local best = Best(e.boss or "", kind)
@@ -324,12 +419,15 @@ function Memory.BoardRows(raidKey, kind, boss, week)
     for name, list in pairs(Perf()) do
         if KindOf(name) == kind then
             local bossBest, sum, n, best, bestBoss, bestAmt, bestParts = {}, 0, 0, -1, nil, 0, nil
+            local kicks, kickKills = 0, 0
             for _, e in ipairs(list) do
                 if (not raidKey or Team.RaidKey(e.zone) == raidKey) and (not week or e.week == thisWeek) and (not boss or e.boss == boss) then
+                    if e.kicks then kicks, kickKills = kicks + e.kicks, kickKills + 1 end
                     local p = Memory.Parse(name, e)
                     if p then
                         if not bossBest[e.boss] or p > bossBest[e.boss].parse then
-                            local _, parts = Memory.Duty(e)
+                            local parts
+                            if kind == "tank" then _, parts = Memory.TankDuty(e) else _, parts = Memory.Duty(e) end
                             bossBest[e.boss] = { boss = e.boss, parse = p, amount = Amount(e, healerBoard and "healer" or "dps"), parts = parts }
                         end
                     end
@@ -344,7 +442,8 @@ function Memory.BoardRows(raidKey, kind, boss, week)
             if n > 0 then
                 table.sort(parses, function(a, b) return a.boss < b.boss end)
                 local p = D.players[name] or {}
-                out[#out + 1] = { name = name, spec = p.spec or "", parses = parses, avg = math.floor(sum / n + 0.5), parse = best, boss = (not boss) and bestBoss or nil, amount = bestAmt, parts = bestParts, real = true }
+                out[#out + 1] = { name = name, spec = p.spec or "", parses = parses, avg = math.floor(sum / n + 0.5), parse = best, boss = (not boss) and bestBoss or nil, amount = bestAmt, parts = bestParts, real = true,
+                    kicks = kickKills > 0 and kicks or nil, kickKills = kickKills }
             end
         end
     end
@@ -450,9 +549,14 @@ function Memory.NotePull(name, ok, t)
 end
 FT.On("ENCOUNTER_START", function()
     local _, kind = GetInstanceInfo()
-    if kind ~= "raid" then return end
+    local healer = Team.SpecRole and Team.SpecRole(Team.MySpec()) == "healer"
+    -- (v1.10) practice mode: dungeon bosses count the healer's duty too (testable before the raids open)
+    if kind ~= "raid" then
+        if healer and FT.Practice and FT.Practice.on then StartDuty() end
+        return
+    end
     -- a healer: start the duty count for this pull
-    if Team.SpecRole and Team.SpecRole(Team.MySpec()) == "healer" then StartDuty() end
+    if healer then StartDuty() end
     local e = Memory.CheckMe()
     Memory.NotePull(Me(), e.ok, e.t)
     Comm.Send(table.concat({ "J", tostring(e.t), e.flask and "1" or "0", tostring(e.elixirs), e.food and "1" or "0", e.ok and "1" or "0", "P" }, "\t"), "RAID")

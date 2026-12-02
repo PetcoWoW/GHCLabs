@@ -50,6 +50,7 @@ C_ChatInfo.SendAddonMessage = function(prefix, text, channel, target)
   mock.sent[#mock.sent + 1] = { prefix = prefix, text = text, channel = channel, target = target, encounter = mock.encounter }
   return true
 end
+mock.sam = C_ChatInfo.SendAddonMessage
 Enum.EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog = 2, Greed = 3, NoRoll = 4, Pass = 5 }
 Enum.AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2, Deactivating = 3 }
 mock.rolls = {}
@@ -794,9 +795,10 @@ for _, v in ipairs({ "raider", "officer" }) do
 end
 -- the raid's memory: your numbers from the game's meter after a kill, someone else's, a ready check
 Enum.DamageMeterSessionType = { Overall = 0, Current = 1, Expired = 2 }
-Enum.DamageMeterType = { DamageDone = 0, Dps = 1, HealingDone = 2, Hps = 3 }
+-- (v1.10) the types Forever's meter has (from the first recordings)
+Enum.DamageMeterType = { DamageDone = 0, Dps = 1, HealingDone = 2, Hps = 3, Absorbs = 4, Interrupts = 5, Dispels = 6, DamageTaken = 7, AvoidableDamageTaken = 8, Deaths = 9, EnemyDamageTaken = 10 }
 C_DamageMeter = { GetCombatSessionFromType = function(st, kind)
-  return { durationSeconds = 120, combatSources = { { isLocalPlayer = true, amountPerSecond = (kind == 1) and 812 or 40 } } }
+  return { durationSeconds = 120, combatSources = { { isLocalPlayer = true, amountPerSecond = (kind == 1) and 812 or 40, totalAmount = (kind == 5) and 3 or 0 } } }
 end }
 step("team: memory", function()
   role("officer")
@@ -818,6 +820,35 @@ step("team: memory", function()
   if not (FT.db.prepLog.Kragg and FT.db.prepLog.Kragg[1].ok) then mock.err("memory", "Kragg's prep wasn't kept") end
   local st = FT.Memory.Standing("Kragg")
   if not (st.score > 0 and #st.parts == 4) then mock.err("memory", "no standing for Kragg") end
+end)
+-- (v1.10) kicks for everyone; tanks graded on avoidable damage, staying alive, kicks and some damage; shields count
+step("team: tank grade and kicks", function()
+  if not (FT.db.perf.Jay and FT.db.perf.Jay[1].kicks == 3) then mock.err("tank", "your kicks weren't read from the meter: " .. tostring(FT.db.perf.Jay and FT.db.perf.Jay[1].kicks)) end
+  for _, n in ipairs({ "Tanka", "Tankb" }) do
+    mock.fire("CHAT_MSG_ADDON", "GHCLabs", "H\t1.5.1\tWARRIOR\t60\t9999999999\tprotection-warrior\t", "GUILD", n .. "-Doomhowl")
+  end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "H\t1.5.1\tPRIEST\t60\t9999999999\tdiscipline-priest\t", "GUILD", "Shieldy-Doomhowl")
+  if FT.Memory.KindOf("Tanka") ~= "tank" then mock.err("tank", "a protection warrior isn't a tank: " .. tostring(FT.Memory.KindOf("Tanka"))) return end
+  local t = mock.now
+  -- Tanka: less damage, but kicks, little avoidable damage, alive; Tankb: more damage, stood in it, died
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "M\t" .. t .. "\tBarrow Deeps\tGrave Warden\t300\t0\t120\tprotection-warrior\t\t\t0\t\t\t4\t400000\t8000\t0\t", "RAID", "Tanka-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "M\t" .. t .. "\tBarrow Deeps\tGrave Warden\t450\t0\t120\tprotection-warrior\t\t\t0\t\t\t0\t380000\t60000\t1\t", "RAID", "Tankb-Doomhowl")
+  local a, b = FT.Memory.Parse("Tanka", FT.db.perf.Tanka[1]), FT.Memory.Parse("Tankb", FT.db.perf.Tankb[1])
+  if not (a and b and a > b) then mock.err("tank", string.format("the careful tank should grade above the one who stood in it and died (%s vs %s)", tostring(a), tostring(b))) end
+  local _, parts = FT.Memory.TankDuty(FT.db.perf.Tankb[1])
+  if not (parts and parts.alive == 0 and parts.kicks and parts.avoid and parts.dmg) then mock.err("tank", "the tank grade is missing a part") end
+  -- an older copy (no damage taken shared): the damage parse, as before
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "M\t" .. (t + 2000) .. "\tBarrow Deeps\tThe Hollow King\t300\t0\t120\tprotection-warrior", "RAID", "Tanka-Doomhowl")
+  if not FT.Memory.Parse("Tanka", FT.db.perf.Tanka[2]) then mock.err("tank", "an old tank kill has no parse") end
+  -- a shield priest: absorbs count as healing on the board
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "M\t" .. t .. "\tBarrow Deeps\tGrave Warden\t20\t500\t100\tdiscipline-priest\t0.8\t0.5\t0\t0\t10\t\t\t\t\t20000", "RAID", "Shieldy-Doomhowl")
+  local found
+  for _, r in ipairs(FT.Memory.BoardRows(nil, "hps")) do if r.name == "Shieldy" then found = r end end
+  if not (found and found.amount == 700) then mock.err("healer", "shields didn't count as healing: " .. tostring(found and found.amount)) end
+  -- kicks show on the board
+  local tank
+  for _, r in ipairs(FT.Memory.BoardRows(nil, "tank", "Grave Warden")) do if r.name == "Tanka" then tank = r end end
+  if not (tank and tank.kicks == 4 and tank.parts and tank.parts.avoid) then mock.err("tank", "the tank board has no kicks or grade parts: " .. tostring(tank and tank.kicks)) end
 end)
 step("team: board real", function() FT.Show("board"); pick(FT.Pages.raiders.board.raidSeg, "bd") end)
 check("team board real", GHCLabsFrame)
@@ -1975,6 +2006,30 @@ step("v19: roll from the window", function()
   IsInRaid = inRaid0
 end)
 check("loot window rolled", GHCLabsLoot)
+-- v1.10: the game ignores the roll (Forever could block it): after 3 s a chat line, and the buttons come back
+step("v110: roll the game ignores", function()
+  local base = RollOnLoot
+  RollOnLoot = function() end
+  FT.LootWin.Clear()
+  mock.rolls[503] = { link = "|cnIQ4:|Hitem:18832::::::::60:::::|h[Brutality Blade]|h|r" }
+  local e = FT.LootWin.Add(18832, mock.rolls[503].link, { rollID = 503, ends = mock.now + 180 })
+  FT.LootWindow.Draw()
+  local printed = #mock.prints
+  GHCLabsLoot.rolls[2].onClick(GHCLabsLoot.rolls[2])
+  mock.run(4, 0.5)
+  FT.LootWindow.Draw()
+  local said = false
+  for i = printed + 1, #mock.prints do if mock.prints[i]:find("didn't take that roll") then said = true end end
+  if not said then mock.err("loot window", "no chat line when the game ignored the roll") end
+  if not GHCLabsLoot.rolls[2]:IsShown() then mock.err("loot window", "the roll buttons didn't come back after the game ignored the roll") end
+  -- and a roll the game takes says nothing
+  RollOnLoot = base
+  printed = #mock.prints
+  GHCLabsLoot.rolls[2].onClick(GHCLabsLoot.rolls[2])
+  mock.run(4, 0.5)
+  for i = printed + 1, #mock.prints do if mock.prints[i]:find("didn't take that roll") then mock.err("loot window", "said the game didn't take a roll it took") end end
+  IsInRaid = inRaid0
+end)
 step("v19: officer roll row", function()
   role("officer")
   IsInRaid = inRaid0
@@ -2664,6 +2719,35 @@ step("message check", function()
 end)
 check("message check", GHCLabsFrame)
 step("message check closes", function() FT.MessageCheck.Frame():Hide() end)
+-- v1.10: gear updates wait until gear settles; known swaps go at most once every 10 minutes; new loot goes soon
+step("gear debounce", function()
+  local base = GetInventoryItemID
+  -- test mode seals what the addon sends: this one needs the real send
+  local sealed = FT.Comm.Send
+  FT.Comm.Send = FT.Comm.Raw
+  local set = 1
+  local SETS = { { 20000, 20001 }, { 20002, 20003 } }
+  GetInventoryItemID = function(_, slot) if slot == 1 then return SETS[set][1] elseif slot == 16 then return SETS[set][2] end end
+  local function Qs(from) local n = 0 for i = from + 1, #mock.sent do if mock.sent[i].text:find("^Q\t[%d%.]+\t1\t") then n = n + 1 end end return n end
+  -- learn both sets first (each new once), then swap back and forth every 30 s for 30 minutes
+  local before = #mock.sent
+  for _ = 1, 2 do set = 3 - set; mock.fire("PLAYER_EQUIPMENT_CHANGED", 1); mock.run(FT.Advisor.GEAR_SETTLE + 2, 1) end
+  local learned = Qs(before)
+  before = #mock.sent
+  for _ = 1, 60 do set = 3 - set; mock.fire("PLAYER_EQUIPMENT_CHANGED", 1); mock.run(30, 1) end
+  mock.run(FT.Advisor.GEAR_GAP + 5, 1)
+  local swaps = Qs(before)
+  if swaps > 4 then mock.err("gear", string.format("swapping known sets for 30 min sent %d gear updates (want 4 or fewer)", swaps)) end
+  -- a brand-new item goes out within about a minute, even right after a send
+  before = #mock.sent
+  SETS[set][1] = 29999
+  mock.fire("PLAYER_EQUIPMENT_CHANGED", 1)
+  mock.run(FT.Advisor.GEAR_SETTLE + 2, 1)
+  if Qs(before) ~= 1 then mock.err("gear", "new loot didn't go out a minute after it was put on (" .. Qs(before) .. " sends, learned " .. learned .. ")") end
+  if learned ~= 2 then mock.err("gear", "two new sets should each go out once: " .. learned .. " (held " .. tostring(FT.Comm.Held()) .. ", queued " .. FT.Comm.Queued() .. ", encounter " .. tostring(mock.encounter) .. ")") end
+  GetInventoryItemID = base
+  FT.Comm.Send = sealed
+end)
 step("reset", function() SlashCmdList["GHCLABS"]("reset") end)
 step("toggle", function() SlashCmdList["GHCLABS"]("") end)
 step("logout", function() mock.fire("PLAYER_LOGOUT") end)

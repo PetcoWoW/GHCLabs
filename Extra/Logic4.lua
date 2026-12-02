@@ -222,7 +222,13 @@ function Board.Rows(raidKey, kind, boss)
                 if kind == "hps" then
                     local v = math.floor(sum / #parses + 0.5) / 10
                     row.parts = { cast = math.min(10, v + 1), mana = math.max(0, v - 1), deaths = math.min(10, 7 + Hash(name) % 4) }
+                elseif kind == "tank" then
+                    local v = math.floor(sum / #parses + 0.5) / 10
+                    row.parts = { avoid = math.min(10, v + 1), alive = (Hash(name) % 5 == 0) and 0 or 10, kicks = math.max(0, v - 2), dmg = math.min(10, v) }
                 end
+                -- made-up kicks for the classes that have one
+                local kicker = ({ ROGUE = true, WARRIOR = true, SHAMAN = true, MAGE = true })[(p.class or ""):upper()]
+                if kicker then row.kicks, row.kickKills = 2 * #parses + Hash(name) % 7, #parses end
                 if boss then
                     for _, x in ipairs(parses) do if x.boss == boss then row.parse, row.amount = x.parse, x.amount end end
                 else
@@ -398,12 +404,41 @@ Comm.On("Q", function(f, sender)
     end
 end)
 
-local gearSoon
-FT.On("PLAYER_LOGIN", function() C_Timer.After(18, function() SendGear(true) end) end)
+-- (v1.10) when to tell the guild: the first recordings had copies sending 30+ gear updates an hour (weapon swaps,
+-- fishing poles, tank and damage sets). Now it waits until your gear has sat still for a minute and you're out of
+-- combat; then it sends right away if you put on something it hasn't told the guild about (new loot), and
+-- otherwise at most once every 10 minutes. Swapping back to what it last sent sends nothing.
+local SETTLE, GAP = 60, 600
+Advisor.GEAR_SETTLE, Advisor.GEAR_GAP = SETTLE, GAP
+local gearToken, lastSentAt, told = 0, nil, {}
+local function NowS() return GetTime and GetTime() or 0 end
+local function NoteTold()
+    local slots = MyGear()
+    for _, id in pairs(slots) do told[id] = true end
+end
+local function GearCheck(token)
+    if token ~= gearToken then return end
+    if InCombatLockdown and InCombatLockdown() then
+        C_Timer.After(10, function() GearCheck(token) end)
+        return
+    end
+    local slots = MyGear()
+    local fresh = false
+    for _, id in pairs(slots) do if not told[id] then fresh = true break end end
+    local wait = lastSentAt and (lastSentAt + GAP - NowS()) or 0
+    if fresh or wait <= 0 then
+        local before = lastGear
+        SendGear()
+        if lastGear ~= before then lastSentAt = NowS(); NoteTold() end
+    else
+        C_Timer.After(wait, function() GearCheck(token) end)
+    end
+end
+FT.On("PLAYER_LOGIN", function() C_Timer.After(18, function() SendGear(true); lastSentAt = NowS(); NoteTold() end) end)
 FT.On("PLAYER_EQUIPMENT_CHANGED", function()
-    if gearSoon then return end
-    gearSoon = true
-    C_Timer.After(15, function() gearSoon = false; SendGear() end)
+    gearToken = gearToken + 1
+    local token = gearToken
+    C_Timer.After(SETTLE, function() GearCheck(token) end)
 end)
 
 -- the sample raiders wear made-up gear: somewhere between their spec's #2 and #6 in each slot

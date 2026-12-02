@@ -119,6 +119,64 @@ end
 function Rec.Error(event, err)
     Add({ e = "ERROR", a = { n = 2, event, tostring(err):sub(1, 400) } })
 end
+-- (v1.10) something of ours worth seeing in a recording (a click on our roll buttons and what the game did with it):
+-- kept as GHC_<kind>, which the replay reads but doesn't play as a game event
+function Rec.Note(kind, ...)
+    if not Rec.On() then return end
+    Add({ e = "GHC_" .. kind, a = Pack(...) })
+end
+
+-- (v1.10) who's around: the group's names (on start and whenever who's in it changes) and the guild's (on start),
+-- so a recording says which players had the addon and which didn't
+local function Short(n) return FT.Roster and FT.Roster.Short and FT.Roster.Short(n) or n end
+local lastGroup
+local function GroupNames()
+    local out = {}
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    local raid = IsInRaid and IsInRaid()
+    for i = 1, n do
+        local unit = raid and ("raid" .. i) or (i == 1 and "player" or ("party" .. (i - 1)))
+        local ok, name = pcall(UnitName, unit)
+        if ok and name and not Secret(name) then
+            local ok2, _, cls = pcall(UnitClass, unit)
+            out[#out + 1] = Short(name) .. ":" .. ((ok2 and type(cls) == "string") and cls or "")
+        end
+    end
+    table.sort(out)
+    return out
+end
+local function SnapGroup(force)
+    if not Rec.On() then return end
+    local g = GroupNames()
+    local sig = table.concat(g, ",")
+    if sig == lastGroup and not force then return end
+    lastGroup = sig
+    -- which of them we've heard from (they run GHCLabs)
+    local has = {}
+    for _, x in ipairs(g) do
+        local who = x:match("^[^:]+")
+        if FT.Comm and FT.Comm.full and FT.Comm.full[who] ~= nil then has[#has + 1] = who end
+    end
+    Add({ e = "GHC_GROUP", a = { n = 2, sig, table.concat(has, ",") } })
+end
+local function SnapGuild()
+    if not (Rec.On() and GetNumGuildMembers and GetGuildRosterInfo) then return end
+    local out = {}
+    for i = 1, math.min(GetNumGuildMembers() or 0, 1000) do
+        local ok, name, _, rankIndex = pcall(GetGuildRosterInfo, i)
+        if ok and name and not Secret(name) then out[#out + 1] = Short(name) .. ":" .. tostring(rankIndex or "") end
+    end
+    Add({ e = "GHC_GUILD", a = { n = 1, table.concat(out, ",") } })
+end
+FT.On("GROUP_ROSTER_UPDATE", function() if Rec.On() then C_Timer.After(2, function() SnapGroup() end) end end)
+-- the game blocking something of ours (a roll from our buttons, if Forever protects it): worth knowing
+for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+    FT.On(ev, function(who, what)
+        if who == ADDON or who == "GHCLabs" then
+            if Rec.On() then Rec.Note("BLOCKED", ev, tostring(what)) end
+        end
+    end)
+end
 
 -- every game event the addon hears (FT_ events are ours: not recorded)
 local fire = FT.Fire
@@ -164,6 +222,9 @@ function Rec.Start()
     Add({ e = "START", a = { n = 0 }, x = x })
     -- kept apart too: the list drops its oldest once it's full
     r.start = r.list[#r.list]
+    lastGroup = nil
+    SnapGroup(true)
+    SnapGuild()
     FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. Done? Right-click the minimap button (or /ghc record)."])
     Indicate()
 end

@@ -133,6 +133,22 @@ end''')
                     timing.append(f['t'] - e['t'])
                     break
     print('\nLoot: %d rolls started, %d loot history updates' % (len(rolls), len(drops)))
+    # (v1.10) our Need / Greed / Pass buttons: did the game take the roll?
+    clicks = [e for e in lst if e['e'] == 'GHC_CLICK_RESULT']
+    if clicks:
+        took = sum(1 for e in clicks if str(e['a'][3]) == 'took')
+        print('  rolls from our buttons: %d, the game took %d' % (len(clicks), took))
+        if took < len(clicks):
+            problems.append('the game ignored %d of %d rolls from our buttons' % (len(clicks) - took, len(clicks)))
+    for e in lst:
+        if e['e'] == 'GHC_BLOCKED':
+            problems.append('the game blocked something of ours: %s %s' % (e['a'][1], e['a'][2]))
+    groups = [e for e in lst if e['e'] == 'GHC_GROUP']
+    if groups:
+        g = groups[-1]
+        names = [x.split(':')[0] for x in str(g['a'][1] or '').split(',') if x]
+        has = [x for x in str(g['a'][2] or '').split(',') if x]
+        print('  group: %s (heard GHCLabs from: %s)' % (', '.join(names) or 'solo', ', '.join(has) or 'nobody'))
     if timing:
         timing.sort()
         print('  a roll starting to its loot history update: %.1f s typical, %.1f s at most' % (timing[len(timing) // 2], timing[-1]))
@@ -169,7 +185,7 @@ end''')
     end
     if e.e == "ENCOUNTER_START" then mock.encounter = true end
     if e.e == "ENCOUNTER_END" then mock.encounter = false end
-    if e.e ~= "START" and e.e ~= "STOP" and e.e ~= "SENT" and e.e ~= "ERROR" then
+    if e.e ~= "START" and e.e ~= "STOP" and e.e ~= "SENT" and e.e ~= "ERROR" and not e.e:find("^GHC_") then
       mock.fire(e.e, unpack(a, 1, a.n or #a))
     end
   end

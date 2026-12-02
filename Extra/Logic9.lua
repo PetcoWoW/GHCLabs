@@ -136,7 +136,7 @@ FT.On("START_LOOT_ROLL", function(rollID, rollTime)
 end)
 -- Forever sends this the moment you roll (seen in recordings), and when the roll ends
 FT.On("CANCEL_LOOT_ROLL", function(rollID)
-    for _, e in ipairs(LW.list) do if e.rollID == rollID then e.rolled = e.rolled or true; e.ends = math.min(e.ends, time() + 4) end end
+    for _, e in ipairs(LW.list) do if e.rollID == rollID then e.gameTook = true; e.rolled = e.rolled or true; e.ends = math.min(e.ends, time() + 4) end end
 end)
 
 -- (v1.9) the window's Need / Greed / Pass: the game's roll for you (1 Need, 2 Greed, 0 Pass). Pass when you're the
@@ -147,14 +147,29 @@ function LW.Roll(e, what)
     local kind = LW.ROLL[what]
     if kind == nil then return false end
     if what == "pass" and e.declineOnPass then FT.Calls.NotForMe(e.id) end
-    local ok = false
-    if e.rollID and RollOnLoot then ok = pcall(RollOnLoot, e.rollID, kind) end
+    local ok, err = false, nil
+    if e.rollID and RollOnLoot then ok, err = pcall(RollOnLoot, e.rollID, kind) end
+    if FT.Rec then FT.Rec.Note("CLICK", what, e.rollID, ok, ok and "" or tostring(err)) end
     if not ok and not (e.practice or e.test) then
         FT.Print(L["couldn't roll for you: use the game's roll window for this one."])
         return false
     end
+    local wasRolled = e.rolled
     e.rolled = what
     e.ends = math.min(e.ends or time(), time() + 4)
+    -- (v1.10) the game says it took the roll (CANCEL_LOOT_ROLL, at once in Forever). Nothing in 3 seconds: it didn't,
+    -- so say so in chat and bring the buttons back
+    if e.rollID and not (e.practice or e.test) and not e.gameTook then
+        local rollID = e.rollID
+        C_Timer.After(3, function()
+            if FT.Rec then FT.Rec.Note("CLICK_RESULT", what, rollID, e.gameTook and "took" or "nothing") end
+            if e.gameTook then return end
+            e.rolled = wasRolled
+            e.ends = math.max(e.ends or 0, time() + 30)
+            FT.Print(L["the game didn't take that roll: use the game's roll window for this one."])
+            Changed()
+        end)
+    end
     Changed()
     return true
 end

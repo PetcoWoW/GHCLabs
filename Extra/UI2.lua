@@ -264,8 +264,21 @@ local function Tip(row, r, kind)
                 if r.parts[k] then GameTooltip:AddDoubleLine(names[k], string.format("%.1f / 10", r.parts[k]), 0.87, 0.75, 0.42, 1, 1, 1) end
             end
         end
+    elseif kind == "tank" and r.parts then
+        -- (v1.10) the tank grade
+        GameTooltip:AddLine(L["Tank grade: little avoidable damage taken, staying alive, kicks (on fights where a tank kicked) and some damage. Against the other tanks on the same kill."], 0.75, 0.78, 0.82, true)
+        GameTooltip:AddLine(" ")
+        local names = { avoid = L["Avoidable damage"], alive = L["Stayed alive"], kicks = L["Kicks"], dmg = L["Damage"] }
+        for _, k in ipairs({ "avoid", "alive", "kicks", "dmg" }) do
+            if r.parts[k] then GameTooltip:AddDoubleLine(names[k], string.format("%.1f / 10", r.parts[k]), 0.87, 0.75, 0.42, 1, 1, 1) end
+        end
     else
         GameTooltip:AddLine(r.real and (kind == "tank" and L["Against the guild's best tank on each boss."] or L["Against the guild's best on each boss."]) or L["Made-up numbers: how the leaderboard will look."], 0.75, 0.78, 0.82, true)
+    end
+    -- (v1.10) kicks, for everyone who can
+    if r.kicks then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddDoubleLine(L["Kicks"], string.format(L["%d over %d kills"], r.kicks, r.kickKills or 0), 0.87, 0.75, 0.42, 1, 1, 1)
     end
     GameTooltip:AddLine(" ")
     for _, x in ipairs(r.parses or {}) do
