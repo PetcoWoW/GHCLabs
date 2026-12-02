@@ -1984,6 +1984,38 @@ step("v19: officer roll row", function()
 end)
 check("loot window officer rolls", GHCLabsLoot)
 step("v19: clear", function() FT.LootWin.Clear() end)
+-- (v1.9) the recorder: a red REC while it's on, loud lines, /ghc rec works too, saves with a reload
+step("v19: record", function()
+  local before = #mock.prints
+  SlashCmdList["GHCLABS"]("rec")
+  if not FT.Rec.On() then mock.err("recorder", "/ghc rec didn't start it") end
+  local said
+  for i = before + 1, #mock.prints do if mock.prints[i]:find("RECORDING") then said = true end end
+  if not said then mock.err("recorder", "no loud line when it starts") end
+  if not (GHCLabsMinimapButton and GHCLabsMinimapButton.rec and GHCLabsMinimapButton.rec:IsShown()) then mock.err("recorder", "no REC on the minimap button") end
+  mock.rolls[503] = { link = "|cnIQ4:|Hitem:18832::::::::60:::::|h[Brutality Blade]|h|r" }
+  FT.LootWin.Add(18832, mock.rolls[503].link, { rollID = 503, practice = true, ends = mock.now + 180 })
+  FT.LootWindow.Draw()
+  if not (GHCLabsLoot.brand:GetText() or ""):find("REC") then mock.err("recorder", "no REC on the loot window") end
+end)
+check("loot window recording", GHCLabsLoot)
+step("v19: record stop", function()
+  local reloads = 0
+  local r0 = ReloadUI
+  ReloadUI = function() reloads = reloads + 1 end
+  SlashCmdList["GHCLABS"]("record")
+  mock.run(4)
+  if FT.Rec.On() then mock.err("recorder", "/ghc record didn't stop it") end
+  if reloads ~= 1 then mock.err("recorder", "stopping didn't reload to save it") end
+  if GHCLabsMinimapButton.rec:IsShown() then mock.err("recorder", "REC still on the minimap button") end
+  ReloadUI = r0
+  local before = #mock.prints
+  SlashCmdList["GHCLABS"]("recordd x")
+  local help
+  for i = before + 1, #mock.prints do if mock.prints[i]:find("commands:") then help = true end end
+  if FT.Rec.On() then mock.err("recorder", "a typo started recording") end
+  FT.LootWin.Clear()
+end)
 step("v1: officer again", function() role("officer") end)
 -- the fix line on the Officer tab: only when something went wrong
 step("v1: fix line", function() FT.Show("officer") end)

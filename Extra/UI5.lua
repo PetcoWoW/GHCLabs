@@ -279,6 +279,7 @@ local function Draw()
     win.page:SetText(string.format(L["%d of %d"], i, n))
     win.prev:SetUsable(i > 1)
     win.next:SetUsable(i < n)
+    win.brand:SetText((FT.Rec and FT.Rec.On()) and ("GHCLabs  |cffff3030REC|r") or "GHCLabs")
     win.tag:SetText(e.test and (n > 1 and L["TEST"] or L["TEST  ·  only you see this"]) or (e.practice and L["PRACTICE"] or ""))
 
     local y = 40

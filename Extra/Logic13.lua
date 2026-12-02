@@ -130,14 +130,33 @@ function FT.Fire(event, ...)
     return fire(event, ...)
 end
 
+-- (v1.9) testers couldn't tell it was on: a red REC on the minimap button and on the loot window while it records,
+-- and loud chat lines when it starts and stops
+local function Indicate()
+    local on = Rec.On()
+    local mb = _G.GHCLabsMinimapButton
+    if mb then
+        if not mb.rec then
+            mb.rec = mb:CreateFontString(nil, "OVERLAY")
+            mb.rec:SetFont(FT.UI.FONT, 9, "OUTLINE")
+            mb.rec:SetPoint("BOTTOM", mb, "BOTTOM", 0, -2)
+            mb.rec:SetText("|cffff3030REC|r")
+        end
+        mb.rec:SetShown(on)
+    end
+    FT.Fire("FT_LOOTWIN")
+end
+Rec.Indicate = Indicate
+
+local RED = "|cffff3030"
 function Rec.Start()
     local r = DB()
     if not r then return end
+    if r.on then FT.Print(RED .. L["already recording."] .. "|r " .. L["/ghc record again to stop."]) return end
     r.on = true
     r.started = time()
     r.version = FT.VERSION
     r.me = UnitName("player")
-    -- where we are, once, so a replay starts in the right place
     local x = SNAP.PLAYER_ENTERING_WORLD()
     -- what the game's meter can tell (decides how tanks and healers can be graded)
     x.meterTypes = Keep(Enum and Enum.DamageMeterType, 1)
@@ -145,29 +164,63 @@ function Rec.Start()
     Add({ e = "START", a = { n = 0 }, x = x })
     -- kept apart too: the list drops its oldest once it's full
     r.start = r.list[#r.list]
-    FT.Print(L["recording: play as usual. /ghc record again to stop."])
+    FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. When you're done, type /ghc record again."])
+    Indicate()
 end
 function Rec.Stop()
     local r = DB()
     if not r then return end
+    if not r.on then FT.Print(L["not recording. /ghc record starts it."]) return end
     Add({ e = "STOP", a = { n = 0 } })
     r.on = false
-    FT.Print(string.format(L["recording stopped: %d events kept. /reload (or log out) to save them, then send the file WTF\\Account\\<your account>\\SavedVariables\\GHCLabs.lua."], #r.list))
+    r.toSend = #r.list
+    Indicate()
+    -- the game only writes it to the file on a reload or logout: do the reload for them (not in a fight)
+    if ReloadUI and not (InCombatLockdown and InCombatLockdown()) then
+        FT.Print(RED .. L["RECORDING STOPPED."] .. "|r " .. string.format(L["%d events. Saving: the game reloads in 3 seconds."], #r.list))
+        C_Timer.After(3, function() if not (InCombatLockdown and InCombatLockdown()) then ReloadUI() end end)
+    else
+        FT.Print(RED .. L["RECORDING STOPPED."] .. "|r " .. string.format(L["%d events. Type /reload to save them."], #r.list))
+    end
 end
 function Rec.Clear()
     local r = DB()
-    if r then r.list = {} end
+    if r then r.list = {}; r.start = nil; r.toSend = nil end
     FT.Print(L["recording cleared."])
 end
 
 local slash = SlashCmdList["GHCLABS"]
 SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-    if m == "record" then if Rec.On() then Rec.Stop() else Rec.Start() end return end
-    if m == "record clear" then Rec.Clear() return end
+    -- (v1.9) /ghc record (or rec, recording) switches it; "record on" / "record off" say which
+    if m == "record clear" or m == "rec clear" then Rec.Clear() return end
+    local w, arg = m:match("^(rec%a*)%s*(%a*)$")
+    if w and (w == "rec" or w == "record" or w == "recording") then
+        if arg == "on" or arg == "start" then Rec.Start()
+        elseif arg == "off" or arg == "stop" then Rec.Stop()
+        elseif Rec.On() then Rec.Stop() else Rec.Start() end
+        return
+    end
     return slash(msg)
 end
 
 FT.On("PLAYER_LOGIN", function()
-    if Rec.On() then FT.Print(string.format(L["still recording (%d events). /ghc record to stop."], Rec.Count())) end
+    local r = DB()
+    C_Timer.After(1, Indicate)
+    if Rec.On() then
+        FT.Print(RED .. L["STILL RECORDING"] .. "|r " .. string.format(L["(%d events). /ghc record to stop."], Rec.Count()))
+    elseif r and r.toSend then
+        -- just saved: where the file is, once
+        FT.Print(RED .. L["RECORDING SAVED."] .. "|r " .. L["Send this file to Jay: your WoW Forever folder, then WTF, Account, your account name, SavedVariables, GHCLabs.lua"])
+        r.toSend = nil
+    end
+end)
+-- leaving a dungeon or raid while it records: a reminder it's still on
+local wasIn
+FT.On("PLAYER_ENTERING_WORLD", function()
+    local inside = IsInInstance and IsInInstance()
+    if wasIn and not inside and Rec.On() then
+        FT.Print(RED .. L["STILL RECORDING."] .. "|r " .. L["Done for now? Type /ghc record to stop and save it."])
+    end
+    wasIn = inside
 end)

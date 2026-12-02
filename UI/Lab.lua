@@ -35,6 +35,7 @@ for k, host in pairs(LAYOUT.parked or {}) do PARENT[k] = host end
 local OFFICER_ONLY = { advisor = true }
 for k, host in pairs(PARENT) do if host == "officer" then OFFICER_ONLY[k] = true end end
 Lab.INSIDE = INSIDE
+Lab.MOVED = MOVED
 local W, H = 1120, 700
 
 local win, content, nav, gear, toolsCheck

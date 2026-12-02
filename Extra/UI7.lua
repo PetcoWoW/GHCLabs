@@ -291,6 +291,10 @@ function LR.Ask()
     })
 end
 
+-- words the other /ghc handlers take, besides page names (anything else gets the list of commands)
+local KNOWN = { reset = true, test = true, ["test off"] = true, ["test end"] = true, comms = true, msg = true,
+    practice = true, talents = true, launchreset = true, ["launch reset"] = true, raidhelper = true, rh = true,
+    record = true, ["record clear"] = true }
 local slash = SlashCmdList["GHCLABS"]
 SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -303,6 +307,10 @@ SlashCmdList["GHCLABS"] = function(msg)
         FT.S.look = look
         if ReloadUI then ReloadUI() end
         return
+    end
+    local page = (FT.Pages and FT.Pages[m]) or (Lab.INSIDE and Lab.INSIDE[m]) or (Lab.MOVED and Lab.MOVED[m])
+    if m ~= "" and not page and not KNOWN[m] and not m:find("^rec") and not m:find("^look") then
+        FT.Print(L["commands: /ghc (open), /ghc record (start or stop recording), /ghc practice, /ghc look dark, /ghc reset (window back to the middle)."])
     end
     return slash(msg)
 end
