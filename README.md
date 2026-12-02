@@ -93,6 +93,16 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   nights, messages arriving late, raiders dropping, officers leaving mid-roll, Not for me, wrong winners: every copy
   must agree on every call, one copy announces it, nobody gets a second epic while others could use one, no errors,
   no lag. `--nights 20 --seed N` for a long run.
+- **From the first real recordings** (v1.9): Forever writes names as "Name Realm" (a space), even our own in the
+  loot history and addon messages, so a copy counted "Grimbear" and "Grimbear Deathhoof" as two people; every name
+  is the first word now, saved names are fixed once at login, and whispers use the full name the game gave. Item
+  links are coloured `|cnIQ4:` (quality number), not `|cffa335ee`. A roll lasts 3 minutes, `roll` is only in the
+  loot history once someone has rolled, and `CANCEL_LOOT_ROLL` comes the moment you roll.
+- **The loot window** (v1.9): GHCLabs in its title; Need / Greed / Pass under the call (the game's roll from there;
+  Pass when it's yours, or before the call, gives it to the next in line: "Not for me" is gone). In a group or
+  with no officer it says who's #1 by the score and the next two. The one to press glows.
+- **Looks**: Cozy, Classic, Dark under Settings, or `/ghc look dark`; the first time the window opens, one chat line
+  says so.
 - **Launch reset** (v1.8, a guild leader: People › **Launch reset**, or `/ghc launchreset`): clears loot history,
   waits, passes, second-place nights and everything from test sessions on every copy; copies that are offline clear
   when they next log in. Specs, rosters, officers, stars, wishlists and settings stay.

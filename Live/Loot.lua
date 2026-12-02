@@ -359,7 +359,8 @@ local function OnGiven(msg)
             if not (itemID and who) then return end
             -- rare and better: by the link's colour, else the game's own word on it
             local QHEX = { ["9d9d9d"] = 0, ffffff = 1, ["1eff00"] = 2, ["0070dd"] = 3, a335ee = 4, ff8000 = 5 }
-            local q = QHEX[(tostring(link):match("|c%x%x(%x%x%x%x%x%x)") or ""):lower()]
+            -- (v1.9) Forever colors links by quality number: |cnIQ4:
+            local q = tonumber(tostring(link):match("|cnIQ(%d):") or "") or QHEX[(tostring(link):match("|c%x%x(%x%x%x%x%x%x)") or ""):lower()]
             if not q then q = select(2, FT.Item(itemID)) end
             if (q or 0) < 3 then return end
             local d = NewDrop("ml:" .. itemID .. ":" .. time() .. ":" .. math.random(100000), link)

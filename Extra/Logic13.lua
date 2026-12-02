@@ -11,9 +11,14 @@ local Rec = {}
 FT.Rec = Rec
 
 local MAX = 6000
--- loud events the addon hears but a recording doesn't need every one of: at most one a second each
-local THROTTLE = { UNIT_POWER_UPDATE = 1, GET_ITEM_INFO_RECEIVED = 1, GUILD_ROSTER_UPDATE = 1, UNIT_SPELLCAST_SUCCEEDED = 1,
-    GUILDBANKBAGSLOTS_CHANGED = 1, PLAYER_EQUIPMENT_CHANGED = 1 }
+-- loud events the addon hears but a recording doesn't need every one of: at most one every n seconds
+local THROTTLE = { GUILD_ROSTER_UPDATE = 30, GUILDBANKBAGSLOTS_CHANGED = 5, PLAYER_EQUIPMENT_CHANGED = 1 }
+-- (v1.9) and ones it doesn't need at all: the first real recordings were mostly these, full in 35 minutes
+local SKIP = { UNIT_POWER_UPDATE = true, GET_ITEM_INFO_RECEIVED = true, UNIT_SPELLCAST_START = true,
+    UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_SUCCEEDED = true, UNIT_SPELLCAST_FAILED = true,
+    UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_CHANNEL_START = true, UNIT_SPELLCAST_CHANNEL_STOP = true,
+    BAG_UPDATE_DELAYED = true, UNIT_RESISTANCES = true, PLAYER_INTERACTION_MANAGER_FRAME_SHOW = true,
+    PLAYER_INTERACTION_MANAGER_FRAME_HIDE = true, UNIT_AURA = true, UNIT_HEALTH = true }
 local last = {}
 
 local function DB()
@@ -90,6 +95,9 @@ local SNAP = {
 }
 
 function Rec.Event(event, ...)
+    if SKIP[event] then return end
+    -- other addons' messages: not ours to keep
+    if event == "CHAT_MSG_ADDON" and (...) ~= FT.Comm.PREFIX then return end
     if THROTTLE[event] then
         local now = GetTime and GetTime() or 0
         if last[event] and now - last[event] < THROTTLE[event] then return end
@@ -135,6 +143,8 @@ function Rec.Start()
     x.meterTypes = Keep(Enum and Enum.DamageMeterType, 1)
     x.meterSessions = Keep(Enum and Enum.DamageMeterSessionType, 1)
     Add({ e = "START", a = { n = 0 }, x = x })
+    -- kept apart too: the list drops its oldest once it's full
+    r.start = r.list[#r.list]
     FT.Print(L["recording: play as usual. /ghc record again to stop."])
 end
 function Rec.Stop()

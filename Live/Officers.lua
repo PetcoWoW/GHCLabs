@@ -28,6 +28,7 @@ local function ReadRoster()
         local ok, name, _, rankIndex, _, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
         if ok and name and not Secret(name) and type(rankIndex) == "number" then
             local s = Short(name)
+            if FT.Comm and FT.Comm.Heard then FT.Comm.Heard(name) end
             ranks[s] = rankIndex
             Officers.online = Officers.online or {}
             Officers.online[s] = online and true or nil

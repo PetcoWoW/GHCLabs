@@ -10,13 +10,17 @@ FT.Roster = Roster
 local seenThisSession = {}
 local lastSent = { GUILD = 0, RAID = 0 }
 
+-- a character's own name. (v1.9) Forever writes other realms' characters, and in the loot history and addon messages
+-- even our own, as "Name Realm" (a space, not a dash): UnitName("player") is "Grimbear", the game says "Grimbear
+-- Deathhoof". Found in two real recordings. The name is the first word either way.
 local function Short(name)
-    if not name then return nil end
+    if not name or (issecretvalue and issecretvalue(name)) then return name end
+    name = tostring(name)
     if Ambiguate then
         local ok, s = pcall(Ambiguate, name, "short")
-        if ok and s then return s end
+        if ok and type(s) == "string" and s ~= "" then name = s end
     end
-    return (name:match("^[^-]+")) or name
+    return (name:match("^([^%s%-]+)")) or name
 end
 Roster.Short = Short
 

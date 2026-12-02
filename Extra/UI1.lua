@@ -50,7 +50,7 @@ local STEPS = {
 -- v1.7: what a raider does, start to finish
 local PIPE = {
     { L["An epic drops"], L["A small window opens over the game's roll."] },
-    { L["Hold your roll"], L["Don't click yet. Don't want it? Click Not for me."] },
+    { L["Hold your roll"], L["Don't click yet. Don't want it? Click Pass."] },
     { L["GHC calls it"], L["One raid chat line says who it goes to."] },
     { L["Roll"], L["Named: click Need. Everyone else: Pass."] },
     { L["Your line"], L["A private chat line: your place, and why."] },
@@ -67,7 +67,7 @@ local PARTS = {
 }
 local QUESTIONS = {
     { L["Why didn't I get it?"], L["Read your private line, or Loot > My loot: the winner's score and what cost you most."] },
-    { L["Don't want it?"], L["Click Not for me before the call. The next in line gets it."] },
+    { L["Don't want it?"], L["Click Pass on the GHCLabs window. The next in line gets it."] },
     { L["What if I pass?"], L["On a small upgrade your wait stays. On a real one it resets, like a win."] },
     { L["Wrong person got it?"], L["They trade it to who it was for. Until they do, they're out of every epic."] },
     { L["Two epics in a night?"], L["One a night each, unless nobody else can use the second."] },

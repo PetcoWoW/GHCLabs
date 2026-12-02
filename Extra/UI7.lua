@@ -296,5 +296,23 @@ SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if m == "launchreset" or m == "launch reset" then LR.Ask() return end
     if m == "raidhelper" or m == "rh" then RHWin.Show() return end
+    -- (v1.9) /ghc look dark (or cozy, classic): the look, and a reload to show it
+    local look = m:match("^look%s+(%a+)$") or (m == "dark" and "dark") or nil
+    if look then
+        if look ~= "dark" and look ~= "cozy" and look ~= "classic" then FT.Print(L["looks: cozy, classic or dark."]) return end
+        FT.S.look = look
+        if ReloadUI then ReloadUI() end
+        return
+    end
     return slash(msg)
+end
+
+-- (v1.9) testers never found the looks: the first time the window opens, one chat line says where they are
+local show = FT.Show
+function FT.Show(...)
+    if FT.S and not FT.S.lookTip then
+        FT.S.lookTip = true
+        FT.Print(L["tip: Settings (top right) changes the look: Cozy, Classic or Dark. Or type /ghc look dark."])
+    end
+    return show(...)
 end

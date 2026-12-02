@@ -117,7 +117,9 @@ function FT.InLine(itemID, link)
             local ok2, _, _, v2 = pcall((C_Item and C_Item.GetItemInfo) or GetItemInfo, itemID)
             q = ok2 and tonumber(v2) or nil
         end
-        if not q and link then q = link:find("|cffa335ee", 1, true) and 4 or (link:find("|cffff8000", 1, true) and 5) or nil end
+        if not q and link then
+            q = tonumber(link:match("|cnIQ(%d):") or "") or (link:find("|cffa335ee", 1, true) and 4 or (link:find("|cffff8000", 1, true) and 5) or nil)
+        end
         if q then qualityCache[itemID] = q end
     end
     -- practice mode (v1.7, for test sessions): greens and blues count as epics too, so a raid group in the open world

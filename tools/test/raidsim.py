@@ -149,11 +149,11 @@ class Raid:
         self.pending = [p for p in self.pending if p[0] > self.clock]
         due.sort(key=lambda p: p[0])
         for _, sender_name, m in due:
-            sender = '%s-%s' % (sender_name, REALM)
+            sender = '%s %s' % (sender_name, REALM)
             ch = m['channel']
             targets = []
             if ch == 'WHISPER':
-                t = str(m['target'] or '').split('-')[0]
+                t = re.split(r'[- ]', str(m['target'] or ''))[0]
                 if t in self.by:
                     targets = [self.by[t]]
             else:
@@ -213,7 +213,7 @@ class Raid:
 
 
 def link_of(i):
-    return '|cffa335ee|Hitem:%d::::::::60:::::|h[%s]|h|r' % (i, ITEMS[i][0])
+    return '|cnIQ4:|Hitem:%d::::::::60:::::|h[%s]|h|r' % (i, ITEMS[i][0])
 
 
 def main():
@@ -327,7 +327,8 @@ def main():
                     reach.append(waited)
                 # Not for me, sometimes
                 if who and who in r.by and r.by[who].online and RNG.random() < 0.07:
-                    r.by[who].ev('FT.Calls.NotForMe(%d)' % it)
+                    # Pass on the GHCLabs window (named, so it gives it to the next in line)
+                    r.by[who].ev('for i, e in ipairs(FT.LootWin.list) do if e.id == %d then FT.LootWin.current = i FT.LootWindow.Draw() FT.LootWin.Roll(e, "pass") end end' % it)
                     stats['not for me'] += 1
                     r.settle()
                     who = lead.ev('local e = FT.Calls.Find(%d) return e and e.who' % it)
@@ -372,6 +373,8 @@ def main():
                 needers = []
                 if who and RNG.random() < 0.9:
                     needers.append(who)
+                    if who in r.by and r.by[who].online:
+                        r.by[who].ev('for i, e in ipairs(FT.LootWin.list) do if e.id == %d and not e.rolled then FT.LootWin.Roll(e, "need") end end' % it)
                 if RNG.random() < 0.05:
                     wrong = RNG.choice([n for n in everyone if n != who and ARMOUR[n] == ITEMS[it][3]] or [None])
                     if wrong:
@@ -385,10 +388,10 @@ def main():
                     won_tonight[winner] = True
                     wins[winner] = wins.get(winner, 0) + 1
                 list_id[0] += 1
-                infos = ', '.join('{ playerName = "%s", playerClass = "%s", state = %d, roll = %d, isWinner = %s }'
+                infos = ', '.join('{ playerName = "%s Doomhowl", playerClass = "%s", state = %d, roll = %d, isWinner = %s }'
                                   % (n, CLASSES[n][1], 0 if n in needers else 5, 90 if n == winner else 10, 'true' if n == winner else 'false')
                                   for n in everyone)
-                w = ('winner = { playerName = "%s" }' % winner) if winner else 'allPassed = true'
+                w = ('winner = { playerName = "%s Doomhowl" }' % winner) if winner else 'allPassed = true'
                 for c in r.here():
                     c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = { %s }, %s } }'
                                   % (list_id[0], link_of(it).replace('"', '\\"'), infos, w))

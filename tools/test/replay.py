@@ -27,7 +27,7 @@ duo.ROOT = ROOT
 
 # the fields our code reads (Live/Loot.lua, Extra/Logic3.lua): the fake game in the tests gives exactly these
 DROP_FIELDS = {'itemHyperlink', 'rollInfos', 'winner', 'allPassed'}
-ROLL_FIELDS = {'playerName', 'playerClass', 'state', 'roll', 'isWinner'}
+ROLL_FIELDS = {'playerName', 'playerClass', 'state', 'isWinner'}  # roll: only once they've rolled
 WINNER_FIELDS = {'playerName'}
 
 
@@ -79,7 +79,7 @@ end''')
     if not lst:
         print('the recording is empty')
         return 2
-    st = lst[0]['x'] if lst[0]['e'] == 'START' else None
+    st = rec['start']['x'] if rec['start'] is not None else (lst[0]['x'] if lst[0]['e'] == 'START' else None)
     if st is not None and st['meterTypes'] is not None:
         mt = st['meterTypes']
         print('The game\'s meter can report: %s' % ', '.join(sorted(str(k) for k in mt.keys())))
@@ -177,6 +177,14 @@ end''')
 end''')
     play(rec)
     replay_errs = c.errors()
+    # (v1.9) Forever's "Name Realm": every saved name must be the short one, or one raider counts as two
+    longs = c.ev('''local out = {}
+      for k in pairs(FT.db.roster or {}) do if tostring(k):find(" ") then out[#out + 1] = k end end
+      for _, d in ipairs(FT.db.drops or {}) do if d.winner and d.winner:find(" ") then out[#out + 1] = d.winner end end
+      return table.concat(out, ", ")''')
+    if longs:
+        problems.append('names kept the long way (realm after a space): %s' % longs[:200])
+    print('Names: %s' % ('all short' if not longs else 'long ones kept: ' + longs[:200]))
     print('\nReplay through GHCLabs: %s' % ('no Lua errors' if not replay_errs else '%d Lua errors' % len(replay_errs)))
     for e in replay_errs[:20]:
         print('  - %s' % e)

@@ -46,8 +46,12 @@ local function Build()
 
     win.x = UI.CloseButton(win, function() local e = LW.Shown(); if e then LW.Remove(e) end end, 24)
     win.x:SetPoint("TOPRIGHT", -4, -4)
+    -- (v1.9) whose window this is: other addons' popups look alike
+    win.brand = UI.Text(win, 12, "accent")
+    win.brand:SetPoint("TOPLEFT", 16, -14)
+    win.brand:SetText("GHCLabs")
     win.prev = UI.Button(win, "<", 24, 22, "default", function() LW.Step(-1) end)
-    win.prev:SetPoint("TOPLEFT", 12, -10)
+    win.prev:SetPoint("LEFT", win.brand, "RIGHT", 10, 0)
     win.next = UI.Button(win, ">", 24, 22, "default", function() LW.Step(1) end)
     win.page = UI.Text(win, 12, "muted")
     win.page:SetPoint("LEFT", win.prev, "RIGHT", 6, 0)
@@ -81,6 +85,13 @@ local function Build()
     for i = 1, 3 do
         win.btns[i] = UI.Button(win, "", 100, 30, i == 1 and "primary" or "default")
     end
+    -- (v1.9) Need / Greed / Pass: the game's roll, from here
+    win.rolls = {}
+    for i, what in ipairs({ "need", "greed", "pass" }) do
+        win.rolls[i] = UI.Button(win, "", 100, 30, "default")
+        win.rolls[i].what = what
+    end
+    win.rolledLine = UI.Text(win, 12, "muted")
     win.mine = UI.Text(win, 13, "text")
     win.foot = UI.Text(win, 11, "dim")
     -- officers: why the advisor thinks so (click the pick, or Why)
@@ -125,6 +136,49 @@ local function Buttons(list, y)
         b:SetPoint("TOPLEFT", 16 + (i - 1) * (bw + gap), -y)
     end
     return win.btns[1]:GetHeight()
+end
+
+-- (v1.9) Need / Greed / Pass under the box (once you've rolled: what you rolled). The one to press glows: Need
+-- when it's yours, Pass when it's going to someone else.
+local ROLL_WORD = { need = L["Need"], greed = L["Greed"], pass = L["Pass"] }
+local function RollRow(e, kind, y)
+    local show = e.rollID and not e.open and not e.rolled
+    for _, b in ipairs(win.rolls) do b:SetShown(show and true or false) end
+    win.rolledLine:SetText("")
+    win.rolledLine:Hide()
+    if not show then
+        if e.rolled and e.rolled ~= true then
+            return Stack(win.rolledLine, FT.C("muted", string.format(L["You rolled %s."], ROLL_WORD[e.rolled] or e.rolled)), y)
+        end
+        return 0
+    end
+    local v = (kind == "GOLD") and LW.RaiderView(e) or {}
+    local me = D.me
+    local mineNow = (v.state == "going" and v.who == me) or (v.state == "roll-off" and v.roll and (v.roll[1] == me or v.roll[2] == me))
+    local othersNow = (v.state == "going" and v.who ~= me) or v.state == "roll-off" and not mineNow
+    local gap = 8
+    local bw = math.floor((W - 32 - gap * 2) / 3)
+    for i, b in ipairs(win.rolls) do
+        b:SetLabel(ROLL_WORD[b.what])
+        b:SetWidth(bw)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 16 + (i - 1) * (bw + gap), -y)
+        b.onClick = function() LW.Roll(e, b.what) end
+        local usable = true
+        if b.what == "need" then usable = e.canNeed ~= false end
+        if b.what == "greed" then usable = e.canGreed ~= false end
+        -- while the addon picks: only Pass (it's not called yet)
+        if b.what ~= "pass" and v.state == "deciding" then usable = false end
+        b:SetUsable(usable)
+        b:SetActive((b.what == "need" and mineNow) or (b.what == "pass" and othersNow) or false)
+    end
+    -- Pass when it's yours (or before the call) gives it to the next one
+    if e.declineOnPass then
+        win.rolls[3]:SetTip(L["Pass"], L["You don't want it: the addon gives it to the next one in line."])
+    else
+        win.rolls[3]:SetTip(nil)
+    end
+    return win.rolls[1]:GetHeight()
 end
 
 -- the six factors' colours, the same in every bar and the key
@@ -225,7 +279,7 @@ local function Draw()
     win.page:SetText(string.format(L["%d of %d"], i, n))
     win.prev:SetUsable(i > 1)
     win.next:SetUsable(i < n)
-    win.tag:SetText(e.test and L["TEST  ·  only you see this"] or (e.practice and L["PRACTICE"] or ""))
+    win.tag:SetText(e.test and (n > 1 and L["TEST"] or L["TEST  ·  only you see this"]) or (e.practice and L["PRACTICE"] or ""))
 
     local y = 40
     win.icon:ClearAllPoints()
@@ -254,6 +308,7 @@ local function Draw()
         label, big, why, tint = L["Pug raid"], FT.SoftRes.Hard(e.id) and L["Hard reserve"] or L["Soft reserves"], v.line, "gold"
     elseif officer and kind == "GOLD" then
         local v = LW.OfficerView(e)
+        e.declineOnPass = LW.RaiderView(e).canDecline and true or nil
         local roll = v.who and FT.Calls.RollOf(v.who) or (not v.who and v.roll)
         if v.who then
             label, tint = L["Done"], "up"
@@ -282,13 +337,21 @@ local function Draw()
             elseif v.state == "deciding" then
                 local left = math.max(0, (e.ends or time()) - time())
                 label, big, tint = string.format(L["Roll ends in %d s"], left), L["Hold your roll"], "gold"
+            elseif (v.state == "party" or v.state == "noofficer") and v.top and v.top[1] then
+                label, big, tint = L["#1 by the score"], Lab.Who(v.top[1]), "gold"
+                if v.top[1] == D.me then mine = FT.C("up", L["That's you."]) end
             elseif v.state == "noofficer" then label, big = L["No officer here"], L["Main spec roll"]
             else label, big = L["In line"], L["Main spec roll"] end
-            if v.canDecline then btns = { { L["Not for me"], function() FT.Calls.NotForMe(e.id) end } } end
+            if v.top and #v.top > 1 then
+                local rest = {}
+                for k = 2, #v.top do rest[#rest + 1] = Lab.Who(v.top[k]) end
+                nextLine = string.format(L["Next: %s"], table.concat(rest, ", "))
+            end
+            e.declineOnPass = v.canDecline and true or nil
         else
             label, big = L["Main spec roll"], L["Roll for it"]
         end
-        why, mine = v.line, v.mine
+        why, mine = v.line, mine or v.mine
     end
     win.box:ClearAllPoints()
     win.box:SetPoint("TOPLEFT", 12, -y)
@@ -306,6 +369,8 @@ local function Draw()
     local h = Stack(win.nextLine, nextLine, y)
     if h > 0 then y = y + h + 8 end
     h = Buttons(btns, y)
+    if h > 0 then y = y + h + 10 end
+    h = RollRow(e, kind, y)
     if h > 0 then y = y + h + 10 end
     if whyOpen then
         local v = LW.OfficerView(e)

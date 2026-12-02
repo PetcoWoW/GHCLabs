@@ -127,11 +127,50 @@ FT.On("START_LOOT_ROLL", function(rollID, rollTime)
     local ok, link = pcall(GetLootRollItemLink, rollID)
     if not ok or not link then return end
     local secs = (tonumber(rollTime) or 60000) / 1000
-    LW.Add(Loot.ItemID(link), link, { rollID = rollID, ends = time() + secs + 2 })
+    local e = LW.Add(Loot.ItemID(link), link, { rollID = rollID, ends = time() + secs + 2 })
+    -- (v1.9) what the game lets you roll, for the window's Need / Greed / Pass
+    if e and GetLootRollItemInfo then
+        local ok2, _, _, _, _, _, canNeed, canGreed = pcall(GetLootRollItemInfo, rollID)
+        if ok2 then e.canNeed, e.canGreed = canNeed ~= false, canGreed ~= false end
+    end
 end)
+-- Forever sends this the moment you roll (seen in recordings), and when the roll ends
 FT.On("CANCEL_LOOT_ROLL", function(rollID)
-    for _, e in ipairs(LW.list) do if e.rollID == rollID then e.ends = math.min(e.ends, time() + 4) end end
+    for _, e in ipairs(LW.list) do if e.rollID == rollID then e.rolled = e.rolled or true; e.ends = math.min(e.ends, time() + 4) end end
 end)
+
+-- (v1.9) the window's Need / Greed / Pass: the game's roll for you (1 Need, 2 Greed, 0 Pass). Pass when you're the
+-- one named (or the call isn't out yet) also tells the raid you don't want it: the next one in line gets it.
+LW.ROLL = { need = 1, greed = 2, pass = 0 }
+function LW.Roll(e, what)
+    if not e then return false end
+    local kind = LW.ROLL[what]
+    if kind == nil then return false end
+    if what == "pass" and e.declineOnPass then FT.Calls.NotForMe(e.id) end
+    local ok = false
+    if e.rollID and RollOnLoot then ok = pcall(RollOnLoot, e.rollID, kind) end
+    if not ok and not (e.practice or e.test) then
+        FT.Print(L["couldn't roll for you: use the game's roll window for this one."])
+        return false
+    end
+    e.rolled = what
+    e.ends = math.min(e.ends or time(), time() + 4)
+    Changed()
+    return true
+end
+
+-- the top of the score for an item, from this copy's own numbers: who'd be #1, #2, #3 (no officer needed)
+function LW.Top(id, n)
+    local ok, _, _, rank = pcall(FT.Advisor.Pick, id)
+    local out = {}
+    if ok and type(rank) == "table" then
+        for _, r in ipairs(rank) do
+            if not r.excluded and r.who then out[#out + 1] = r.who end
+            if #out >= (n or 3) then break end
+        end
+    end
+    return out
+end
 -- master loot: the officer opening the boss sees it too
 FT.On("LOOT_READY", function()
     if not (Loot.MasterLoot() and Loot.Recording() and FT.Officers.IsMe() and GetNumLootItems) then return end
@@ -223,7 +262,13 @@ function LW.RaiderView(e)
             v.line = L["Nobody can use it: main spec roll."]
         elseif not call and IsInRaid and IsInRaid() and not (e.practice or e.test) and not Team.Lead("raid") then
             v.state = "noofficer"
+            v.top = LW.Top(id)
             v.line = L["No officer with GHCLabs here tonight: main spec roll."]
+        elseif not call and not (IsInRaid and IsInRaid()) then
+            -- (v1.9) a 5-man or solo: nobody calls it, but say who the score puts first
+            v.state = "party"
+            v.top = LW.Top(id)
+            v.line = L["In a group the addon doesn't call it: a normal roll. In a raid, this is who it would go to."]
         else
             v.state = "deciding"
             v.line = L["The addon is picking. Don't roll yet."]

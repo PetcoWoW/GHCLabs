@@ -544,6 +544,7 @@ local function Build()
     end)
     gear:FitText(22)
     gear:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    gear:SetTip(L["Settings"], L["The look (Cozy, Classic or Dark), text size, and the loot window."])
     -- the test mode (Extra/Logic10.lua): made-up raiders everywhere, nothing reaches anyone
     local testBtn = UI.Button(header, L["Test"], nil, 22, "default", function() if FT.TestPanel then FT.TestPanel.Show() end end)
     testBtn:FitText(22)

@@ -44,7 +44,21 @@ end
 
 -- channel: "GUILD", "RAID", "PARTY" or "WHISPER" (with target). The same message to the same place is only
 -- queued once.
+-- (v1.9) whoever we've heard from, by short name: the full name the game gave ("Jolly Forever"), so a whisper to a
+-- raider on another realm reaches them
+Comm.full = {}
+function Comm.Full(name)
+    if type(name) ~= "string" or name:find("[%s%-]") then return name end
+    return Comm.full[name] or name
+end
+function Comm.Heard(full)
+    if type(full) ~= "string" or (issecretvalue and issecretvalue(full)) or not full:find("[%s%-]") then return end
+    local s = FT.Roster and FT.Roster.Short(full)
+    if s and s ~= full then Comm.full[s] = full end
+end
+
 function Comm.Send(text, channel, target)
+    if channel == "WHISPER" then target = Comm.Full(target) end
     if channel == "GUILD" and not (IsInGuild and IsInGuild()) then return end
     if channel == "RAID" and not (IsInRaid and IsInRaid()) then return end
     if channel == "PARTY" and not (IsInGroup and IsInGroup()) then return end
@@ -84,6 +98,7 @@ FT.On("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return end
     local fields = {}
     for part in (text .. "\t"):gmatch("(.-)\t") do fields[#fields + 1] = part end
+    Comm.Heard(sender)
     local fn = handlers[fields[1]]
     if fn then fn(fields, sender, channel) end
 end)

@@ -54,6 +54,9 @@ Enum.EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog 
 Enum.AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2, Deactivating = 3 }
 mock.rolls = {}
 function GetLootRollItemLink(id) local r = mock.rolls[id] return r and r.link end
+function GetLootRollItemInfo(id) local r = mock.rolls[id] if not r then return nil end return 134400, "x", 1, 4, true, r.canNeed ~= false, true, false end
+mock.myRolls = {}
+function RollOnLoot(id, kind) if not mock.rolls[id] then error("no such roll") end mock.myRolls[id] = kind; mock.fire("CANCEL_LOOT_ROLL", id) end
 C_LootHistory = {
   GetSortedInfoForDrop = function(enc, list) return mock.lootInfo and mock.lootInfo[list] end,
   GetInfoForEncounter = function(enc) return { encounterName = "Amethrax" } end,
@@ -1169,6 +1172,22 @@ do
   if n.upgrade ~= 2 or n.parse ~= 5 or n.att ~= 2.5 or n.prep ~= 5 or n.bis ~= 5 then mock.err("score", "the fallbacks are wrong") end
   if S.WaitAfterWin(8, 6) ~= 4 or S.WaitAfterWin(8, 20) ~= 0 then mock.err("score", "a small win should halve the wait, a big one reset it") end
 end
+-- (v1.9) Forever's names: "Name Realm" (a space) is the character Name; saved long names go short once
+do
+  local S = FT.Roster.Short
+  for _, t in ipairs({ { "Grimbear Deathhoof", "Grimbear" }, { "Jolly-Forever", "Jolly" }, { "Kragg", "Kragg" }, { "Ð\195\169ath Wrath", "Ð\195\169ath" } }) do
+    if S(t[1]) ~= t[2] then mock.err("names", t[1] .. " should be " .. t[2] .. ", got " .. tostring(S(t[1]))) end
+  end
+  local db = { roster = { ["Grimbear Deathhoof"] = { t = 5, class = "DRUID" }, Grimbear = { t = 3 } },
+    drops = { { winner = "Jolly Forever", rolls = { { name = "Jolly Forever" }, { name = "Kolox Wrath" } } } },
+    shared = { rosters = { bd = { g = { ["Cro Kathos"] = 11 }, by = "Jay Doomhowl" } }, lists = { phys = { names = { "Kolox Wrath" } } } } }
+  FT.FixNames(db)
+  if db.roster.Grimbear.class ~= "DRUID" or db.roster["Grimbear Deathhoof"] then mock.err("names", "the newer long roster entry didn't win") end
+  if db.drops[1].winner ~= "Jolly" or db.drops[1].rolls[2].name ~= "Kolox" then mock.err("names", "drop names not shortened") end
+  if db.shared.rosters.bd.g.Cro ~= 11 or db.shared.rosters.bd.by ~= "Jay" or db.shared.lists.phys.names[1] ~= "Kolox" then mock.err("names", "shared names not shortened") end
+  FT.Comm.Heard("Jolly Forever")
+  if FT.Comm.Full("Jolly") ~= "Jolly Forever" then mock.err("names", "a whisper to Jolly wouldn't use his full name") end
+end
 -- (v1.8) parses: tanks and healers count half the spread; damage dealers against their own class
 do
   local S = FT.Score
@@ -1922,6 +1941,49 @@ step("v1: loot window raider", function() role("raider"); FT.LootWindow.Draw() e
 check("loot window raider", GHCLabsLoot)
 step("v1: loot window goes", function() mock.run(70) end)
 if GHCLabsLoot and GHCLabsLoot:IsShown() then mock.err("loot window", "it didn't go when the roll ended") end
+-- (v1.9) Need / Greed / Pass on the window, who's #1 in a group, and whose window it is
+local inRaid0 = IsInRaid
+step("v19: loot window in a group", function()
+  role("raider")
+  FT.LootWin.Clear()
+  -- a fresh drop of it: no earlier call
+  if FT.Auto and FT.Auto.decided then FT.Auto.decided[18832] = nil end
+  for i = #FT.Calls.list, 1, -1 do if FT.Calls.list[i].id == 18832 then table.remove(FT.Calls.list, i) end end
+  IsInRaid = function() return false end
+  mock.rolls[501] = { link = "|cnIQ4:|Hitem:18832::::::::60:::::|h[Brutality Blade]|h|r" }
+  mock.fire("START_LOOT_ROLL", 501, 180000)
+  if not FT.LootWin.Shown() then FT.LootWin.Add(18832, mock.rolls[501].link, { rollID = 501, ends = mock.now + 180, practice = true }) end
+  FT.LootWindow.Draw()
+  local w = GHCLabsLoot
+  if (w.brand:GetText() or "") ~= "GHCLabs" then mock.err("loot window", "no GHCLabs on the window") end
+  if not w.rolls[1]:IsShown() then mock.err("loot window", "no Need / Greed / Pass") end
+  local e = FT.LootWin.Shown()
+  local v = FT.LootWin.RaiderView(e)
+  if v.state ~= "party" or not (v.top and v.top[1]) then mock.err("loot window", "in a group it doesn't say who's #1 (" .. tostring(v.state) .. ")") end
+  if not (w.label:GetText() or ""):find("#1") then mock.err("loot window", "the window doesn't show #1: " .. tostring(w.label:GetText())) end
+end)
+check("loot window group", GHCLabsLoot)
+step("v19: roll from the window", function()
+  GHCLabsLoot.rolls[1].onClick(GHCLabsLoot.rolls[1])
+  if mock.myRolls[501] ~= 1 then mock.err("loot window", "Need on the window didn't roll Need: " .. tostring(mock.myRolls[501])) end
+  FT.LootWindow.Draw()
+  if GHCLabsLoot.rolls[1]:IsShown() then mock.err("loot window", "the roll buttons stayed after rolling") end
+  if not (GHCLabsLoot.rolledLine:GetText() or ""):find("Need") then mock.err("loot window", "it doesn't say what you rolled") end
+  IsInRaid = inRaid0
+end)
+check("loot window rolled", GHCLabsLoot)
+step("v19: officer roll row", function()
+  role("officer")
+  IsInRaid = inRaid0
+  FT.LootWin.Clear()
+  FT.Calls.Open(19019, nil, true, { close = true })
+  mock.rolls[502] = { link = "|cnIQ4:|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" }
+  FT.LootWin.Add(19019, mock.rolls[502].link, { rollID = 502, practice = true, ends = mock.now + 180 })
+  FT.LootWindow.Draw()
+  if not GHCLabsLoot.rolls[3]:IsShown() then mock.err("loot window", "officers have no Need / Greed / Pass") end
+end)
+check("loot window officer rolls", GHCLabsLoot)
+step("v19: clear", function() FT.LootWin.Clear() end)
 step("v1: officer again", function() role("officer") end)
 -- the fix line on the Officer tab: only when something went wrong
 step("v1: fix line", function() FT.Show("officer") end)

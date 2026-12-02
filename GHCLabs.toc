@@ -52,6 +52,7 @@ Extra\Logic11.lua
 Extra\Logic12.lua
 Extra\Logic13.lua
 Extra\Logic14.lua
+Extra\Logic15.lua
 Extra\UI5.lua
 Extra\UI6.lua
 Extra\UI7.lua

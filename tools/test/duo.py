@@ -79,6 +79,10 @@ Enum.EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog 
 Enum.AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2, Deactivating = 3 }
 mock.rolls = {}
 function GetLootRollItemLink(id) local r = mock.rolls[id] return r and r.link end
+-- what the game lets you roll (Forever: texture, name, count, quality, bop, canNeed, canGreed, ...)
+function GetLootRollItemInfo(id) local r = mock.rolls[id] if not r then return nil end return 134400, "x", 1, 4, true, r.canNeed ~= false, true, false end
+mock.myRolls = {}
+function RollOnLoot(id, kind) if not mock.rolls[id] then error("no such roll") end mock.myRolls[id] = kind; mock.fire("CANCEL_LOOT_ROLL", id) end
 C_LootHistory = {
   GetSortedInfoForDrop = function(enc, list) return mock.lootInfo and mock.lootInfo[list] end,
   GetInfoForEncounter = function(enc) return { encounterName = "Amethrax" } end,
@@ -120,9 +124,9 @@ def lua_list(xs):
 def guild_rows():
     rows = []
     for name, rank, cname, ctok, _ in COPIES:
-        rows.append('{ "%s-%s", %d, "%s", "%s" }' % (name, REALM, rank, cname, ctok))
+        rows.append('{ "%s %s", %d, "%s", "%s" }' % (name, REALM, rank, cname, ctok))
     for name, rank in OUTSIDE:
-        rows.append('{ "%s-%s", %d, "Warrior", "WARRIOR" }' % (name, REALM, rank))
+        rows.append('{ "%s %s", %d, "Warrior", "WARRIOR" }' % (name, REALM, rank))
     return ', '.join(rows)
 
 
@@ -200,10 +204,10 @@ class Duo:
                 for m in sent[c.sent_seen:]:
                     moved = True
                     self.delivered += 1
-                    sender = '%s-%s' % (c.name, REALM)
+                    sender = '%s %s' % (c.name, REALM)
                     ch = m['channel']
                     if ch == 'WHISPER':
-                        target = str(m['target'] or '').split('-')[0]
+                        target = re.split(r'[- ]', str(m['target'] or ''))[0]
                         if target in self.by:
                             self.by[target].fire('CHAT_MSG_ADDON', m['prefix'], m['text'], 'WHISPER', sender)
                     else:
@@ -309,7 +313,7 @@ def main():
 
     def drop(item, approve=None):
         roll_id[0] += 1
-        link = '|cffa335ee|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
+        link = '|cnIQ4:|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
         for c in d.copies:
             c.ev('mock.rolls[%d] = { link = "%s" }' % (roll_id[0], link.replace('"', '\\"')))
             c.fire('START_LOOT_ROLL', roll_id[0], 60000)
@@ -326,10 +330,10 @@ def main():
     def won(item, winner, rolls):
         """the game's loot history: rolls = [(name, state)] (state 0 Need, 5 Pass); winner may be None"""
         list_id[0] += 1
-        link = '|cffa335ee|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
-        infos = ', '.join('{ playerName = "%s", playerClass = "HUNTER", state = %d, roll = %d, isWinner = %s }'
+        link = '|cnIQ4:|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
+        infos = ', '.join('{ playerName = "%s Doomhowl", playerClass = "HUNTER", state = %d, roll = %d, isWinner = %s }'
                           % (n, s, 60 if n == winner else 20, 'true' if n == winner else 'false') for n, s in rolls)
-        w = ('winner = { playerName = "%s" }' % winner) if winner else 'allPassed = true'
+        w = ('winner = { playerName = "%s Doomhowl" }' % winner) if winner else 'allPassed = true'
         for c in d.copies:
             c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = { %s }, %s } }'
                           % (list_id[0], link.replace('"', '\\"'), infos, w))
@@ -358,12 +362,13 @@ def main():
     won(40001, 'Vexx', [('Vexx', 0), ('Shivv', 5), ('Jay', 5)])
     d.check(jay.ev('return FT.Factors.Wait("Vexx")') == 0, "Vexx's wait starts over after his win")
 
-    d.scene('Epic 2: Not for me')
+    d.scene('Epic 2: the named raider clicks Pass')
     drop(40002, approve='Shivv')
     rc = raid_chat(jay)
     first = [m for m in rc if 'Chestguard' in m]
     d.check(any('goes to Shivv' in m for m in first), 'raid chat names Shivv for epic 2 (%s)' % (first[-1] if first else '-'))
-    shivv.ev('FT.Calls.NotForMe(40002)')
+    # Shivv's window: Pass (he's the one named, so it says he doesn't want it)
+    shivv.ev('local e = FT.LootWin.Shown() FT.LootWindow.Draw() FT.LootWin.Roll(e, "pass")')
     d.tick(3)
     rc = raid_chat(jay)
     d.check(any('Shivv said not for me' in m for m in rc), 'raid chat: "Shivv said not for me."')
