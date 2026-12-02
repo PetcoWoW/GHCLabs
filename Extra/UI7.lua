@@ -294,12 +294,14 @@ end
 -- words the other /ghc handlers take, besides page names (anything else gets the list of commands)
 local KNOWN = { reset = true, test = true, ["test off"] = true, ["test end"] = true, comms = true, msg = true,
     practice = true, talents = true, launchreset = true, ["launch reset"] = true, raidhelper = true, rh = true,
-    record = true, ["record clear"] = true }
+    record = true, ["record clear"] = true, version = true, v = true }
 local slash = SlashCmdList["GHCLABS"]
 SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if m == "launchreset" or m == "launch reset" then LR.Ask() return end
     if m == "raidhelper" or m == "rh" then RHWin.Show() return end
+    -- (v1.9) which version this copy is running (after an update: check it took)
+    if m == "version" or m == "v" then FT.Print(string.format(L["version %s."], tostring(FT.VERSION))) return end
     -- (v1.9) /ghc look dark (or cozy, classic): the look, and a reload to show it
     local look = m:match("^look%s+(%a+)$") or (m == "dark" and "dark") or nil
     if look then
@@ -310,7 +312,7 @@ SlashCmdList["GHCLABS"] = function(msg)
     end
     local page = (FT.Pages and FT.Pages[m]) or (Lab.INSIDE and Lab.INSIDE[m]) or (Lab.MOVED and Lab.MOVED[m])
     if m ~= "" and not page and not KNOWN[m] and not m:find("^rec") and not m:find("^look") then
-        FT.Print(L["commands: /ghc (open), /ghc record (start or stop recording), /ghc practice, /ghc look dark, /ghc reset (window back to the middle)."])
+        FT.Print(L["commands: /ghc (open), /ghc record (start or stop recording), /ghc version, /ghc practice, /ghc look dark, /ghc reset (window back to the middle)."])
     end
     return slash(msg)
 end

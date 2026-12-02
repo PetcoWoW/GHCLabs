@@ -1,0 +1,3 @@
+-- GHCLabs: kept empty on purpose. The game only picks up new files in the TOC after a full restart (a /reload
+-- isn't enough), so later updates put new code here and only ever need a /reload.
+local ADDON, FT = ...
