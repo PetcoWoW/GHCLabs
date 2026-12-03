@@ -10,15 +10,17 @@ FT = FT or {}
 local S = {}
 FT.Score = S
 
--- (v1.8) geared: "Came geared", only in the first raid weeks (S.Launch); its weight is 0 the rest of the time
+-- (v1.11) geared: "Gear and enchants" (was "Came geared", launch weeks only): 5 points all season, more in the
+-- first raid weeks (S.Launch). Every gear slot and every raid enchant counts the same (Logic8 F.Geared).
 S.FACTORS = { "upgrade", "bis", "wait", "parse", "att", "prep", "geared" }
-S.NAMES = { upgrade = "Upgrade", bis = "BiS", wait = "Waiting", parse = "Parses", att = "Attendance", prep = "Prep", geared = "Came geared" }
-S.WEIGHTS = { upgrade = 30, bis = 15, wait = 25, parse = 10, att = 10, prep = 10, geared = 0 }
+S.NAMES = { upgrade = "Upgrade", bis = "BiS", wait = "Waiting", parse = "Parses", att = "Attendance", prep = "Prep", geared = "Gear and enchants" }
+S.WEIGHTS = { upgrade = 30, bis = 15, wait = 20, parse = 10, att = 10, prep = 10, geared = 5 }
 -- an upgrade this many % or more is a full grade (v1.8: was 25, which handed the launch weeks to whoever came in
 -- the worst gear; now any real upgrade counts about the same)
 S.UP_FULL = 5
--- Came geared's points in each of the first raid weeks, taken from Waiting (nobody has waited yet then)
-S.LAUNCH = { 20, 20, 10 }
+-- extra Gear and enchants points in each of the first raid weeks, taken from Waiting (nobody has waited yet then):
+-- 20, 20, 15 in all (as before v1.11), then 5 for the rest of the season
+S.LAUNCH = { 15, 15, 5 }
 -- (v1.10) chase items (officers mark them: a legendary's parts, the best trinkets): Jay wants them to go to whoever
 -- performs, so parses and attendance count for more and the upgrade size for less. Same 100.
 S.CHASE = { upgrade = 20, bis = 10, wait = 15, parse = 30, att = 15, prep = 10, geared = 0 }
@@ -41,7 +43,7 @@ local function Round1(x) return math.floor(x * 10 + 0.5) / 10 end
 --               spread, v1.8)
 --   c.attended  raid nights attended in the window      c.nights  raid nights in the window so far
 --   c.prep      0..1 share of boss pulls with flask or elixirs plus food (nil: none recorded yet)
---   c.geared    0..1 share of their spec's pre-raid BiS slots they have at that level or better (nil: gear unknown)
+--   c.geared    0..1 share of their gear slots and raid enchants that count (Logic8 F.Geared; nil: gear unknown)
 function S.Grades(c)
     local g = {}
     if c.unreadable then g.upgrade = 5
@@ -60,7 +62,7 @@ function S.Grades(c)
     return g
 end
 
--- the weights for raid week n since launch (1 = the first): Came geared takes its points from Waiting
+-- the weights for raid week n since launch (1 = the first): Gear and enchants takes extra points from Waiting
 function S.Launch(w, week)
     local take = week and S.LAUNCH[week]
     if not take then return w end

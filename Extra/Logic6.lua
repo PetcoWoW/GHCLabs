@@ -69,7 +69,8 @@ Comm.On("V", function(f, sender)
 end)
 
 -- the loot score's weights (v1.4): shared.scoreWeights = { ts, upgrade, bis, wait, parse, att, prep, regular }
-local SKEYS = { "upgrade", "bis", "wait", "parse", "att", "prep", "regular" }
+-- (v1.11) geared last, so older copies (which read the first seven) still line up
+local SKEYS = { "upgrade", "bis", "wait", "parse", "att", "prep", "regular", "geared" }
 local function SendScoreWeights(channel, target)
     local s = FT.db.shared.scoreWeights
     if not (s and s.ts) then return end
@@ -105,7 +106,7 @@ function Advisor.WeightsStart()
     end
     return FT.Time()
 end
-local NAMES = { upgrade = L["Upgrade"], bis = L["BiS"], wait = L["Waiting"], parse = L["Parses"], att = L["Attendance"], prep = L["Prep"], regular = L["Regulars first"] }
+local NAMES = { upgrade = L["Upgrade"], bis = L["BiS"], wait = L["Waiting"], parse = L["Parses"], att = L["Attendance"], prep = L["Prep"], regular = L["Regulars first"], geared = L["Gear and enchants"] }
 local function Announce(prev, w)
     local bits = {}
     for _, k in ipairs(SKEYS) do
@@ -186,14 +187,36 @@ local W = {
     casters = { ITEM_MOD_SPELL_POWER_SHORT = 1, ITEM_MOD_INTELLECT_SHORT = 0.4, ITEM_MOD_CRIT_RATING_SHORT = 0.9, ITEM_MOD_HIT_RATING_SHORT = 1.2, ITEM_MOD_HASTE_RATING_SHORT = 0.8, ITEM_MOD_SPIRIT_SHORT = 0.1, ITEM_MOD_STAMINA_SHORT = 0.1 },
     healers = { ITEM_MOD_SPELL_POWER_SHORT = 1, ITEM_MOD_SPELL_HEALING_DONE_SHORT = 1, ITEM_MOD_INTELLECT_SHORT = 0.6, ITEM_MOD_MANA_REGENERATION_SHORT = 1.2, ITEM_MOD_SPIRIT_SHORT = 0.5, ITEM_MOD_CRIT_RATING_SHORT = 0.5, ITEM_MOD_HASTE_RATING_SHORT = 0.5, ITEM_MOD_STAMINA_SHORT = 0.1 },
     tanks = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 1.2, ITEM_MOD_DODGE_RATING_SHORT = 1, ITEM_MOD_PARRY_RATING_SHORT = 0.9, ITEM_MOD_BLOCK_RATING_SHORT = 0.5, ITEM_MOD_AGILITY_SHORT = 0.6, ITEM_MOD_STRENGTH_SHORT = 0.4, RESISTANCE0_NAME = 0.04, ITEM_MOD_HIT_RATING_SHORT = 0.4 },
+    -- (v1.11) bears: no block or parry; Dire Bear Form multiplies armour on gear, and Forever's Thick Hide turns
+    -- defense into armour (Icy Veins, Method, conquestcapped: armour and stamina first, defense to 440, then agility).
+    -- The Classic study had bears at 31% exact with the plain tank weights.
+    bears = { ITEM_MOD_STAMINA_SHORT = 1, RESISTANCE0_NAME = 0.18, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 1.4, ITEM_MOD_AGILITY_SHORT = 0.8, ITEM_MOD_DODGE_RATING_SHORT = 0.9, ITEM_MOD_STRENGTH_SHORT = 0.3, ITEM_MOD_HIT_RATING_SHORT = 0.4, ITEM_MOD_EXPERTISE_RATING_SHORT = 0.4 },
 }
+-- (v1.11) healers each their own (Forever stat priorities from Icy Veins, Method and Warcraft Tavern; healing power = 1).
+-- Healing power and spell power on an item are both counted at 1; spell damage alone is worth nothing to a healer.
+-- The Classic study had healers at 31% exact with one shared set; these are still blended 50/50 with what each spec's
+-- own pre-raid BiS items carry (Advisor.Learned).
+local HEALERS = {
+    ["holy-priest"] = { mp5 = 1.1, spi = 0.65, int = 0.45, crit = 0.25, haste = 0.3 },
+    ["discipline-priest"] = { mp5 = 1.0, spi = 0.5, int = 0.55, crit = 0.3, haste = 0.3 },
+    ["restoration-druid"] = { mp5 = 0.9, spi = 0.55, int = 0.55, crit = 0.3, haste = 0.3 },
+    ["holy-paladin"] = { mp5 = 0.9, spi = 0.1, int = 0.65, crit = 0.65, haste = 0.35 },
+    ["restoration-shaman"] = { mp5 = 1.1, spi = 0.25, int = 0.55, crit = 0.55, haste = 0.35 },
+}
+for slug, h in pairs(HEALERS) do
+    W[slug] = { ITEM_MOD_SPELL_HEALING_DONE_SHORT = 1, ITEM_MOD_SPELL_POWER_SHORT = 1, ITEM_MOD_MANA_REGENERATION_SHORT = h.mp5,
+        ITEM_MOD_SPIRIT_SHORT = h.spi, ITEM_MOD_INTELLECT_SHORT = h.int, ITEM_MOD_CRIT_RATING_SHORT = h.crit, ITEM_MOD_CRIT_SPELL_RATING_SHORT = h.crit,
+        ITEM_MOD_HASTE_RATING_SHORT = h.haste, ITEM_MOD_HASTE_SPELL_RATING_SHORT = h.haste, ITEM_MOD_STAMINA_SHORT = 0.05 }
+end
+Advisor.HEALER_WEIGHTS = HEALERS
 
 local function Base(slug)
     local s = FT.PREP.specs[slug or ""]
     local tags = {}
     for _, t in ipairs(s and s[1] or {}) do tags[t] = true end
+    if slug == "feral-tank-druid" then return W.bears end
     if tags.tanks then return W.tanks end
-    if tags.healers then return W.healers end
+    if tags.healers then return W[slug or ""] or W.healers end
     if tags.casters then return W.casters end
     if tags.hunters then return W.hunters end
     if tags.agility then return W.agility end
@@ -211,7 +234,8 @@ local function SimWeights(slug)
     if not tank then return sim.dps, sim end
     local w = {}
     for k, v in pairs(sim.threat or sim.dps) do w[k] = v * 0.5 end
-    for k, v in pairs(W.tanks) do w[k] = (w[k] or 0) + v * 0.5 end
+    -- (v1.11) bears survive on armour, not block and parry
+    for k, v in pairs(slug == "feral-tank-druid" and W.bears or W.tanks) do w[k] = (w[k] or 0) + v * 0.5 end
     return w, sim
 end
 function Advisor.HasSim(slug) return SimWeights(slug) ~= nil end
@@ -441,7 +465,7 @@ end
 -- "advisor's call" / "officers' call" (the officer log; raid chat names only who)
 function Calls.Words(how)
     if how == "officer" then return L["officers' call"] end
-    if how == "advisor" or how == "default" then return L["advisor's call"] end
+    if how == "advisor" or how == "default" then return L["the score's call"] end
     if how == "roll" then return L["roll-off"] end
     return nil
 end
@@ -482,6 +506,16 @@ function Calls.RecordPass(who, id, rank)
     return small
 end
 -- second place on a call: the first one in play after the winner (a roll-off's loser is known after the roll)
+function Calls.LostOut(rank, who, id)
+    local won = {}
+    if who then
+        local roll = Calls.RollOf(who)
+        if roll then for _, n in ipairs(roll) do won[n] = true end else won[who] = true end
+    end
+    for _, r in ipairs(rank or {}) do
+        if not r.excluded and r.total and not won[r.who] then Calls.Bonus(r.who, id) end
+    end
+end
 function Calls.RunnerUp(rank, who)
     if not who or Calls.RollOf(who) then return nil end
     for _, r in ipairs(rank or {}) do
@@ -497,7 +531,9 @@ local function Finish(e, who, how, by)
     e.status, e.who, e.how, e.by = "called", who, how, by
     e.deadline = nil
     e.runner = Calls.RunnerUp(e.rank, who)
-    if e.runner and not e.practice then Calls.Bonus(e.runner, e.id) end
+    -- (v1.11, the fairness audit) everyone in line who lost out gets one extra night of waiting (at most one a night,
+    -- F.Wait): the simulator showed casters going 5 nights dry with only the runner-up getting it; with everyone, 4
+    if not e.practice then Calls.LostOut(e.rank, who, e.id) end
     if who then Auto.Give(e.id, who, e.practice, how, e.runner) end
     -- (v1.10) a roll-off: officers get the whole picture in chat (only on their screens)
     if how == "roll" and FT.Officers.IsMe() then
@@ -586,8 +622,8 @@ function Calls.ExplainText(x)
     local reason = gapKey and string.format(GAP_WORDS[gapKey], roll and roll[1] or who) or ""
     reason = reason:sub(1, 1):upper() .. reason:sub(2)
     local place
-    if x.runner then place = L["You were #2: one night closer next time."]
-    elseif x.place then place = string.format(L["You were #%d. Your wait keeps growing."], x.place)
+    if x.runner then place = L["You were #2: an extra night of waiting."]
+    elseif x.place then place = string.format(L["You were #%d: an extra night of waiting."], x.place)
     else place = L["Your wait keeps growing."] end
     return { line = place .. " " .. reason .. ".",
         chat = string.format(L["GHC (only you see this): %s went to %s. %s %s."], link, who, place, reason) }

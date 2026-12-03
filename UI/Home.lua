@@ -546,7 +546,10 @@ local function Note(k, c, g)
         local denom = math.max(FT.Score.ATT_MIN, math.min(FT.Score.ATT_WINDOW, c.nights or FT.Score.ATT_WINDOW))
         return string.format(L["%d of the last %d raid nights"], c.attended or 0, denom)
     elseif k == "geared" then
-        return c.gearedOf and string.format(L["%d of %d slots at pre-raid level"], c.gearedHave or 0, c.gearedOf) or L["gear not seen yet"]
+        local eh, eo = FT.Factors.EnchantCount(D.me)
+        local t = c.gearedOf and string.format(L["%d/%d gear"], c.gearedHave or 0, c.gearedOf) or L["gear not seen yet"]
+        if eh and eo and eo > 0 then t = t .. ", " .. string.format(L["%s/%d enchants"], (eh == math.floor(eh)) and tostring(eh) or string.format("%.1f", eh), eo) end
+        return t
     elseif k == "prep" then
         return c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no pulls yet"]
     else
@@ -579,11 +582,13 @@ local function ShowPlace()
         local pct = math.floor(100 * m.total / math.max(1, m.max) + 0.5)
         c.big:SetText(pct .. "%")
         c.meter:SetValue(pct / 10, pct >= 70 and "up" or "accent")
-        -- (v1.8) the first raid weeks: Came geared in Waiting's row (nobody has waited yet)
-        local launch = (FT.Advisor.ScoreWeights().geared or 0) > 0
+        -- (v1.8) the first raid weeks: Gear and enchants in Waiting's row (nobody has waited yet). (v1.11) after them, in
+        -- Prep's row when your gear and enchants are what's short, else Waiting/Attendance/Prep/Parses as before
+        local launch = (FT.Score.LAUNCH[FT.Factors.LaunchWeek()] or 0) > 0
         for i, f in ipairs(FACTORS) do
             local r = c.rows[i]
-            if launch and f[1] == "wait" then f = { "geared", L["Came geared"] } end
+            if launch and f[1] == "wait" then f = { "geared", L["Gear"] } end
+            if not launch and f[1] == "prep" and (m.grades.geared or 10) < (m.grades.prep or 0) and (m.grades.geared or 10) < 8 then f = { "geared", L["Gear"] } end
             r.name:SetText(f[2])
             local g = m.grades[f[1]] or 0
             r.val:SetText(N1(g))

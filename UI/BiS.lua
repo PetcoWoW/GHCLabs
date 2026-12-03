@@ -53,7 +53,26 @@ local function Rows(sl)
         if not found then out[#out + 1] = { id = simId, sim = true, extra = true } end
     end
     for i, r in ipairs(out) do r.rank = i end
+    -- (v1.11) My picks: on your own spec, what you wear in this slot when it isn't listed (you may use it on purpose)
+    if spec and spec == FT.Team.MySpec() and GetInventoryItemID then
+        for _, inv in ipairs(INV[sl] or {}) do
+            local ok, have = pcall(GetInventoryItemID, "player", inv)
+            local listed = false
+            for _, r in ipairs(out) do if r.id == have then listed = true end end
+            if ok and have and not listed then out[#out + 1] = { id = have, rank = #out + 1, worn = true } end
+        end
+    end
     return out
+end
+local function MineHere() return spec and spec == FT.Team.MySpec() end
+-- your pick's state in words
+local function PickState(id)
+    local MP = FT.MyPicks
+    if not (MP and MineHere() and MP.Get(slot) == id) then return nil end
+    local by = MP.Approved(FT.Data.me, slot, id)
+    if by then return FT.C("up", string.format(L["Your pick  ·  OK'd by %s"], by)) end
+    if MP.Close(FT.Data.me, slot, id) then return FT.C("up", L["Your pick  ·  close enough: counts"]) end
+    return FT.C("gold", L["Your pick  ·  waiting for an officer"])
 end
 
 local function Best(sl)
@@ -239,7 +258,10 @@ local function BuildSlotList(p)
                 return
             end
             row.sub.fitText = nil
-            if r.picked then
+            if r.worn then
+                row.rank:SetText(FT.C("muted", L["you"]))
+                row.sub:SetText(L["Not on the list  ·  you wear it"])
+            elseif r.picked then
                 row.sub:SetText(FT.C("accent", string.format(L["Officer's pick (%s)"], r.by or "?")))
             elseif r.sim then
                 -- MythicSim's pick: BiS too
@@ -249,17 +271,28 @@ local function BuildSlotList(p)
             else
                 row.sub:SetText(L["wowtbc.gg's pick"])
             end
-            if Wearing(slot, r.id) then
+            local ps = PickState(r.id)
+            if ps then
+                UI.FitBits(row.right, ps)
+            elseif Wearing(slot, r.id) and not MineHere() then
                 row.right:SetText(FT.C("up", L["You wear it"]))
-            elseif Lab.Officer() and r.rank > 1 then
-                row.right:SetText(FT.C("muted", L["Click: make it the best"]))
+            elseif Lab.Officer() and r.rank > 1 and not r.worn then
+                row.right:SetText(FT.C("muted", MineHere() and L["Click: best  ·  Right: mine"] or L["Click: make it the best"]))
+            elseif MineHere() then
+                row.right:SetText(FT.C("muted", (Wearing(slot, r.id) and (L["You wear it"] .. "  ·  ") or "") .. L["Click: my pick"]))
             else
                 row.right:SetText("")
             end
         end,
-        onClick = function(r)
+        onClick = function(r, button)
             if Modified(r.id) then return end
-            if not r.search and Lab.Officer() and r.rank > 1 then
+            -- (v1.11) My picks: your own spec, click (officers: right-click) marks the piece you really use; again unmarks it
+            if not r.search and MineHere() and FT.MyPicks and (button == "RightButton" or not Lab.Officer() or r.worn) then
+                FT.MyPicks.Set(slot, FT.MyPicks.Get(slot) ~= r.id and r.id or nil)
+                P.Show()
+                return
+            end
+            if not r.search and Lab.Officer() and r.rank > 1 and not r.worn then
                 FT.Share.SetPick(spec, phase, slot, r.id)
                 P.Show()
             end
@@ -481,7 +514,8 @@ function P.ShowList()
         enchLine = FT.C("accent", L["Enchant"]) .. "  " .. ench[2]
             .. (has and FT.C("up", "  ·  " .. L["yours is enchanted"]) or (mine and mine.ench and FT.C("gold", "  ·  " .. L["yours isn't yet"]) or "")) .. "\n"
     end
-    P.slotNote:SetText(enchLine .. (Lab.Officer() and L["Officers: click an item to make it the best. Everyone gets the change."]
+    P.slotNote:SetText(enchLine .. (MineHere() and L["Click the piece you really use: it becomes your pick."]
+        or Lab.Officer() and L["Officers: click an item to make it the best. Everyone gets the change."]
         or L["Best first. Hover for the tooltip and where it comes from."]))
     P.reset:SetShown(Lab.Officer() and FT.Share.Pick(spec, phase, slot) ~= nil)
     P.list:SetEmptyText(L["Nothing listed for this slot."])
@@ -527,6 +561,7 @@ function P.Dirty() if P.list then P.list:Refresh() end end
 FT.On("FT_SHARED_CHANGED", function(kind)
     if kind == "picks" and P.box and P.box:IsVisible() then P.Show() end
 end)
+FT.On("FT_MYPICKS", function() if P.box and P.box:IsVisible() then P.Show() end end)
 FT.On("PLAYER_EQUIPMENT_CHANGED", function()
     if P.box and P.box:IsVisible() then P.Show() end
 end)

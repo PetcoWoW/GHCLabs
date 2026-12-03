@@ -52,7 +52,8 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   officers can give (shown on the roster and in the Why; no penalty). Pugs are never in line on a Core call. Every
   clock is the game server's.
 - **Enchants** (v1.10): the BiS robot also reads wowtbc.gg's recommended enchant per slot; Me › BiS shows it
-  and whether yours is enchanted, and Came geared counts each recommended enchant as half a slot.
+  and whether yours is enchanted, and Gear and enchants counts each recommended enchant (v1.11: as a full slot;
+  leveling enchants such as Minor and Lesser count half).
 - **The loot window** (v1.10): small, with Need / Greed / Pass on it; everyone sees the top 3 with their scores
   and what put #1 ahead; once you've rolled it shrinks to one line; officers' Why opens beside it. Settings: Small,
   Normal or Large.
@@ -107,12 +108,23 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   roster in one step. Officers, tanks and healers are spread out, the rest go by standing, whoever doesn't fit (or
   Raid-Helper benched) is on the bench; it's shared at once, the raid's start shows in everyone's own time, and
   guild chat gets one line (`GHC: the Hyjal Summit roster is up...`).
-- **Came geared** (v1.8): in the first two raid weeks (half in the third) Came geared takes 20 of Waiting's 25 points
-  (nobody has waited yet): how much of a realistic pre-raid set each raider has, worn or ever seen on them. Per slot,
-  a full point for the realistic or the best pre-raid pick, anything within 1.5% of either, or anything as good; half
-  a point for something further down either list. The simulator: raiders who ground their pre-raid gear now get 0.77
-  epics a night in the launch weeks to 0.65 for those who didn't (it was 0.65 to 0.79), and the undergeared still
-  catch up after (0.67 to 0.60). Home shows it in Waiting's place in those weeks.
+- **Gear and enchants** (v1.8 as Came geared; v1.11 all season): 5 points all season, plus 15, 15 and 5 taken from
+  Waiting in the first three raid weeks (nobody has waited yet). Each gear slot and each raid enchant counts. A slot's
+  credit goes by how close your piece really is to your spec's #1 realistic pre-raid pick, not its place on a list:
+  within 3% (by the lists, or by its stats: raid gear that beats it included) a full slot, within 8% three quarters,
+  anything else on the lists half. Leveling enchants count half. Home shows it in Waiting's place in the launch weeks,
+  and in Prep's place after them when it's what you're short on.
+- **The clarity batch** (v1.11): How it works says what every part gives with this week's exact numbers, shows three
+  worked examples (a newcomer and a veteran; 2nd vs 1st BiS; their BiS vs a big upgrade) run through the real score,
+  says plainly that it's fixed math, not AI, and copies the rules for Discord. After every call **everyone** can press
+  Why on the loot window: the raid lead's copy sends every candidate's points (`XR`), so raiders see what officers see:
+  who beat whom by how much and the biggest difference, every candidate's points (which add up to their score), and
+  Copy for Discord for answering a dispute. My loot says what decided each call. **My picks**: on the BiS tab, click
+  the piece you really use (a tank's mitigation piece, a hit-cap piece); within 8% of the #1 it counts in full, else
+  once an officer OKs it (Officer › Advisor lists them). **Tier**: the piece that gives you your 2-piece bonus counts
+  as at least a 2.5% upgrade. **Healers** each have their own stat weights (Forever guides), **bears** value armour
+  and defense and never block or parry. A raid epic nobody can use: main spec roll, and if everyone passes it's
+  disenchanted for the guild bank (tier crafting needs Malleable Essence from Barrow Deeps and Hyjal items).
 - **Tonight's wins, shared** (v1.8): the lead's copy tells the raid each win; a copy that joins or comes back asks for
   tonight's wins, so an officer who stepped out can't hand someone a second epic. Loot calls go ahead of other
   addon messages (a roster or a batch of names can't hold up a call).
@@ -202,9 +214,20 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 ## The simulator
 
 `python3 tools/sim/run.py . --runs 1000`: plays a season of raids (25 raiders, Barrow Deeps and Hyjal every week)
-through the real scoring code and checks it against eight fairness targets (droughts, fairness within a class,
-roll-offs, double wins, efficiency, attendance pays, prep pays, skill). Any change to the score has to keep all
-eight. `--weights upgrade=35,wait=20` tries other weights.
+through the real scoring code and checks it against its fairness targets. `--weights upgrade=35,wait=20` tries other
+weights; `--set WAIT_CAP=8` other constants.
+
+(v1.11) **The audit.** What drops now follows Classic's 603 boss epics (36% wanted by nobody, the rest by their line
+of work and as often shared between lines as Classic's items were); late joiners' nights before they joined no
+longer count as missed; the runner-up's extra night is in; seasons are repeatable. Raiders have personalities
+(loot-motivated, parse-focused, new players who get better each week, casual) and a frustration level from the loot
+psychology study (a lost upgrade stings, more when the winner came less and waited less, half when it was a fair
+roll-off). New targets: nobody starved (a late joiner gets at least half their role's rate), every role's droughts,
+enchanting pays but no more than 1.15x, gaming doesn't pay (the same season with one raider passing on small
+upgrades to keep their wait ends no better geared), and every loss that looks unfair has an answer. The frustration
+lines are *watch* items until real raid nights can calibrate them. Two old targets were set on the old, even drop
+mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the launch weeks "at least as much" to
+"within 5%".
 
 ## Checks
 

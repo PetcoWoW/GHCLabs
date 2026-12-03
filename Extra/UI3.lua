@@ -600,6 +600,7 @@ local ROWS = {
     { "parse", L["Parses"], L["How well they play for their gear."] },
     { "att", L["Attendance"], L["The last 8 raid nights."] },
     { "prep", L["Prep"], L["Flask, elixirs and food at each boss pull."] },
+    { "geared", L["Gear and enchants"], L["Pre-raid gear and raid enchants (launch weeks add 15, 15, 5)."] },
     { "regular", L["Regulars first at"], L["Share of the last 8 raid nights (%)."] },
 }
 local RECIPE = {
@@ -608,14 +609,15 @@ local RECIPE = {
     L["3. The highest score wins. Within 3 points: those two roll off."],
     L["4. One epic a night. A win resets your wait; a small win halves it."],
     L["5. Nobody gains from it: main spec roll."],
-    L["6. The first two raid weeks, Came geared takes 20 of Waiting's points (10 in the third)."],
+    L["6. Gear and enchants: 5 all season; the first two raid weeks it takes 15 more from Waiting (5 in the third)."],
+    L["7. Gear credit goes by how close a piece is to the #1: within 3% full, within 8% 3/4, else on the list 1/2."],
 }
 function Value(w, key)
     if key == "regular" then return w.regular or 75 end
     if key == "pp" then return (w.perf or 0) + (w.prep or 0) end
     return w[key] or 0
 end
-local SCORE_KEYS = { upgrade = true, bis = true, wait = true, parse = true, att = true, prep = true, regular = true }
+local SCORE_KEYS = { upgrade = true, bis = true, wait = true, parse = true, att = true, prep = true, regular = true, geared = true }
 function Step(key, d)
     if SCORE_KEYS[key] then
         local w = FT.Advisor.EditWeights()
@@ -702,6 +704,24 @@ function AD.Build(p)
     AD.notes = UI.Text(AD.card, 12, "text")
     AD.notes:SetPoint("TOPLEFT", AD.bigSub, "BOTTOMLEFT", 0, -16)
     AD.notes:SetPoint("RIGHT", -16, 0)
+    -- (v1.11) My picks waiting for an OK: a raider uses a piece that isn't close to their BiS (a tank's mitigation piece,
+    -- a hit-cap piece). OK: it counts as their best in Gear and enchants. No: it counts by its stats, as before.
+    AD.pickHead = UI.Text(AD.card, 12, "muted")
+    AD.pickRows = {}
+    for i = 1, 5 do
+        local r = CreateFrame("Button", nil, AD.card)
+        r:SetHeight(UI.RowH(26))
+        r.text = UI.Text(r, 12, "text")
+        r.ok = UI.Button(r, L["OK"], 40, 22, "primary", function() if r.item then FT.MyPicks.SetOk(r.item.who, r.item.slot, r.item.id); AD.Show() end end)
+        r.no = UI.Button(r, L["No"], 40, 22, "default", function() if r.item then FT.MyPicks.SetOk(r.item.who, r.item.slot, 0); AD.Show() end end)
+        r.no:SetPoint("RIGHT", 0, 0)
+        r.ok:SetPoint("RIGHT", r.no, "LEFT", -4, 0)
+        r.text:SetPoint("LEFT", 0, 0)
+        r.text:SetPoint("RIGHT", r.ok, "LEFT", -8, 0)
+        r:SetScript("OnEnter", function(self) if self.item then Lab.ItemTip(self, self.item.id) end end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        AD.pickRows[i] = r
+    end
 end
 
 function AD.Show()
@@ -709,7 +729,7 @@ function AD.Show()
     local ew = FT.Advisor.EditWeights()
     for _, k in ipairs(FT.Score.FACTORS) do sum = sum + (ew[k] or 0) end
     local waiting = ew.from and ew.from > FT.Time()
-    UI.FitBits(AD.lead, string.format(L["How the addon scores each epic. The six weights add up to %d."], sum) .. "  " ..
+    UI.FitBits(AD.lead, string.format(L["How the addon scores each epic. The weights add up to %d."], sum) .. "  " ..
         (waiting and FT.C("gold", string.format(L["These start at the weekly reset (%s); until then the old ones count."], date("%a %H:%M", ew.from)))
         or L["Changes after this week's first kill start at the next weekly reset."]))
     if AD.on.SetChecked then AD.on:SetChecked(FT.Advisor.On()) end
@@ -764,6 +784,27 @@ function AD.Show()
     AD.notes:SetWidth(nw)
     AD.notes:SetText(table.concat(lines, "\n"))
     AD.notes:SetHeight(n * ((size or 12) + 3))
+    -- raiders' picks waiting for an OK
+    local waiting = FT.MyPicks and FT.MyPicks.Waiting() or {}
+    local room = math.floor(((AD.card:GetHeight() or 300) - 14 - (AD.card:GetTop() or 0) + (AD.notes:GetBottom() or 0) - 40) / (UI.RowH(26) + 4))
+    AD.pickHead:ClearAllPoints()
+    AD.pickHead:SetPoint("TOPLEFT", AD.notes, "BOTTOMLEFT", 0, -16)
+    AD.pickHead:SetPoint("RIGHT", AD.card, "RIGHT", -16, 0)
+    UI.FitBits(AD.pickHead, #waiting > 0 and string.format(L["Raider picks to check (%d): OK counts it as their best"], #waiting) or L["No raider picks to check."])
+    local prev = AD.pickHead
+    for i, r in ipairs(AD.pickRows) do
+        local it = waiting[i]
+        r.item = it
+        local show = it ~= nil and i <= math.max(0, room)
+        r:SetShown(show)
+        if show then
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -4)
+            r:SetPoint("RIGHT", AD.card, "RIGHT", -16, 0)
+            UI.FitBits(r.text, Lab.Who(it.who) .. FT.C("muted", "  " .. it.slot .. "  ") .. FT.ItemText(it.id))
+            prev = r
+        end
+    end
 end
 
 ---------------------------------------------------------------------------

@@ -105,10 +105,21 @@ local function Build()
     win.whyBox = UI.Panel(win.side, "bg2", "line")
     win.whySum = UI.Text(win.whyBox, 12, "text")
     win.whyRows = {}
+    -- (v1.11) the breakdown as text for Discord: the answer to "why didn't I get it"
+    win.whyCopy = UI.Button(win.whyBox, L["Copy for Discord"], nil, 22, "default", function()
+        local e = LW.Shown()
+        if e then Lab.ShowCopy(L["Why this call went how it did"], FT.Why.Discord(e), L["Copy it, then paste it in Discord."]) end
+    end)
+    win.whyCopy:FitText(20)
+    win.whyNote = UI.Text(win.whyBox, 11, "dim")
+    -- (v1.11) Why for everyone after the call, also from the one-line view
+    win.cWhy = UI.Button(win, L["Why?"], nil, 20, "default", function() win.whyOpen = true; FT.LootWindow.Draw() end)
+    win.cWhy:FitText(16)
+    win.cWhy:Hide()
     win.box:EnableMouse(true)
     win.box:SetScript("OnMouseUp", function()
         local e = LW.Shown()
-        if e and Lab.Officer() and Lab.StarOf(e.id) == "GOLD" then win.whyOpen = not win.whyOpen; FT.LootWindow.Draw() end
+        if e and Lab.StarOf(e.id) == "GOLD" and (Lab.Officer() or FT.LootWindow.Decided(e)) then win.whyOpen = not win.whyOpen; FT.LootWindow.Draw() end
     end)
     win:Hide()
 end
@@ -216,10 +227,14 @@ local function ShowRow(r, on)
     for _, t in pairs(r.segs) do t:SetShown(on) end
 end
 
--- the Why list under the buttons; returns its height
+-- the Why list beside the window: one plain line on top (who got it, by how much, the biggest difference), the key,
+-- then every candidate: name and score, how it ended for them, a bar of their parts, and the points that add up to it.
+-- (v1.11) the same for officers and raiders: raiders see it once the call is out. Points, not grades, so the numbers
+-- on a row add up to its score.
 local function DrawWhy(e, rank)
     local box = win.whyBox
-    local ex = FT.Advisor.Explain(e.id, rank)
+    local call
+    if not rank then rank, call = FT.Why.RankOf(e) end
     -- beside the window, on whichever side has room
     local side = win.side
     side:ClearAllPoints()
@@ -233,13 +248,26 @@ local function DrawWhy(e, rank)
     box:Show()
     local w = SIDE_W - 40
     local by = 10
-    by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. ex.summary, by, 12, w) + 6
-    -- the key: which colour is which factor
+    if not rank then
+        by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. L["The breakdown comes from the raid lead's copy right after the call. Nothing yet: their addon may be out of date."], by, 12, w) + 6
+        win.whyKey = win.whyKey or UI.Text(box, 11, "muted")
+        win.whyKey:Hide()
+        for i = 1, #win.whyRows do ShowRow(win.whyRows[i], false) end
+        win.whyCopy:Hide(); win.whyNote:Hide()
+        box:SetHeight(by)
+        side:SetHeight(by + 16)
+        return by
+    end
+    local ex = FT.Advisor.Explain(e.id, rank)
+    local head = FT.Why.Headline(rank, (call or FT.Calls.Find(e.id) or {}).who) or ex.summary
+    if rank.chase then head = FT.C("orange", L["Chase item: parses and attendance count for more."]) .. " " .. head end
+    by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. head, by, 12, w) + 6
+    -- the key: which colour is which part, and the most it can give
     win.whyKey = win.whyKey or UI.Text(box, 11, "muted")
     local key = {}
-    local wts = FT.Advisor.ScoreWeights()
+    local wts = rank.weights or (rank.chase and FT.Advisor.ChaseWeights()) or FT.Advisor.ScoreWeights()
     for _, k in ipairs(FT.Score.FACTORS) do
-        if (wts[k] or 0) > 0 then key[#key + 1] = Hex(FCOL[k]) .. "■|r " .. L[FT.Score.NAMES[k]] end
+        if (wts[k] or 0) > 0 then key[#key + 1] = Hex(FCOL[k]) .. "■|r " .. L[FT.Score.NAMES[k]] .. FT.C("dim", " " .. tostring(wts[k])) end
     end
     win.whyKey:Show()
     by = by + Stack(win.whyKey, table.concat(key, "   "), by, 12, w) + 8
@@ -250,10 +278,11 @@ local function DrawWhy(e, rank)
         r.status:ClearAllPoints(); r.status:SetPoint("TOPRIGHT", box, "TOPRIGHT", -12, -by)
         r.status:SetWidth(math.floor(w * 0.45))
         r.name:SetPoint("RIGHT", r.status, "LEFT", -8, 0)
-        UI.FitBits(r.name, Lab.Who(x.who) .. (x.total and FT.C("accent", "  " .. tostring(x.total)) or ""))
+        local you = x.who == D.me and FT.C("up", "  " .. L["(you)"]) or ""
+        UI.FitBits(r.name, Lab.Who(x.who) .. (x.total and FT.C("accent", "  " .. tostring(x.total)) or "") .. you)
         UI.FitBits(r.status, FT.C(x.color, x.status))
         by = by + UI.Size(13) + 4
-        -- the bar: out of 100, split into the six parts
+        -- the bar: out of 100, split into the parts
         local barH = 6
         r.track:ClearAllPoints(); r.track:SetPoint("TOPLEFT", 12, -by); r.track:SetSize(w, barH)
         local xoff = 0
@@ -267,13 +296,28 @@ local function DrawWhy(e, rank)
         end
         if not x.points then r.track:Hide() end
         by = by + barH + 4
+        -- the points that make the score (each part in its colour), then the notes
+        local bits = {}
+        for _, n in ipairs(x.detail or {}) do if not tostring(n):find("%d") or tostring(n):find("%%") then bits[#bits + 1] = n end end
+        local pts = {}
+        if x.points then
+            for _, k in ipairs(FT.Score.FACTORS) do
+                if (wts[k] or 0) > 0 then
+                    local v = x.points[k] or 0
+                    pts[#pts + 1] = Hex(FCOL[k]) .. L[FT.Score.NAMES[k]] .. "|r " .. ((v == math.floor(v)) and tostring(math.floor(v)) or string.format("%.1f", v))
+                end
+            end
+        end
+        local line = table.concat(pts, "  ") .. (#bits > 0 and ((#pts > 0 and "  ·  " or "") .. table.concat(bits, "  ·  ")) or "")
         r.detail:ClearAllPoints(); r.detail:SetPoint("TOPLEFT", 12, -by)
-        r.detail:SetWidth(w)
-        UI.FitBits(r.detail, table.concat(x.detail, "  ·  "))
-        r.detail:SetShown(#x.detail > 0)
-        by = by + (#x.detail > 0 and (UI.Size(11) + 10) or 6)
+        r.detail:SetShown(line ~= "")
+        local dh = line ~= "" and UI.Wrap(r.detail, line, w) or 0
+        by = by + (line ~= "" and (dh + 8) or 6)
     end
     for i = #ex.rows + 1, #win.whyRows do ShowRow(win.whyRows[i], false) end
+    by = by + Stack(win.whyNote, L["Fixed math, not AI: the same numbers always give the same result."], by, 12, w) + 8
+    win.whyCopy:ClearAllPoints(); win.whyCopy:SetPoint("TOPLEFT", 12, -by); win.whyCopy:Show()
+    by = by + win.whyCopy:GetHeight() + 10
     box:SetHeight(by)
     side:SetHeight(by + 16)
     return by
@@ -284,12 +328,14 @@ local function Draw()
     if not e then if win then win:Hide() end return end
     if not win then Build() end
     local officer = Lab.Officer()
-    local whyOpen = officer and win.whyOpen and Lab.StarOf(e.id) == "GOLD" and not e.open
+    -- (v1.11) raiders too, once the call is out
+    local whyOpen = win.whyOpen and Lab.StarOf(e.id) == "GOLD" and not e.open and (officer or FT.LootWindow.Decided(e))
     W = W_SMALL
     win:SetWidth(W)
     win:SetScale((FT.S.scale or 1) * (tonumber(FT.S.lootSize) or 1))
     win.whyBox:Hide()
     win.side:SetShown(false)
+    win.cWhy:Hide()
     win.prev:SetShown(n > 1)
     win.next:SetShown(n > 1)
     win.page:SetShown(n > 1)
@@ -322,6 +368,9 @@ local function Draw()
         local v = (kind == "GOLD") and LW.RaiderView(e) or {}
         local going = (v.state == "going" and v.who) and string.format(L["  ·  going to %s"], v.who) or ""
         sub = string.format(L["You rolled %s"], ({ need = L["Need"], greed = L["Greed"], pass = L["Pass"] })[e.rolled] or e.rolled) .. going
+        if kind == "GOLD" and FT.LootWindow.Decided(e) then
+            win.cWhy:ClearAllPoints(); win.cWhy:SetPoint("RIGHT", win.x, "LEFT", -4, 0); win.cWhy:Show()
+        end
     end
     local sh = Stack(win.sub, sub, y + UI.Size(14) + 4, textX, textW)
     y = y + math.max(32, UI.Size(14) + 4 + sh) + 10
@@ -352,7 +401,7 @@ local function Draw()
             btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; Draw() end },
                 { L["Change"], function(self) FT.Pages.calls.PickMenu(self, e.id) end } }
         elseif v.pick then
-            label = v.left and string.format(L["Too close: your pick  ·  %d s left in the roll"], v.left + FT.Calls.EARLY) or L["The advisor's call"]
+            label = v.left and string.format(L["Too close: your pick  ·  %d s left in the roll"], v.left + FT.Calls.EARLY) or L["The score's call"]
             tint = "gold"
             big = roll and Names(roll) or Lab.Who(v.pick)
             why = v.why
@@ -389,6 +438,10 @@ local function Draw()
                 nextLine = string.format(L["Next: %s"], table.concat(rest, ", "))
             end
             e.declineOnPass = v.canDecline and true or nil
+            -- (v1.11) once it's called: Why, the same breakdown officers see
+            if v.state == "going" or v.state == "roll-off" then
+                btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; Draw() end } }
+            end
         else
             label, big = L["Main spec roll"], L["Roll for it"]
         end
@@ -414,8 +467,7 @@ local function Draw()
     h = RollRow(e, kind, y)
     if h > 0 then y = y + h + 8 end
     if whyOpen then
-        local v = LW.OfficerView(e)
-        DrawWhy(e, v.rank)
+        DrawWhy(e, officer and LW.OfficerView(e).rank or nil)
     end
     h = Stack(win.mine, mine, y)
     if h > 0 then y = y + h + 8 end
@@ -423,7 +475,15 @@ local function Draw()
     win:SetHeight(y + 4)
     win:Show()
 end
-FT.LootWindow = { Draw = Draw, Frame = function() return win end }
+-- a gold call that's out: raiders may open Why
+local function Decided(e)
+    if not e then return false end
+    local c = FT.Calls.Find(e.id)
+    if c and c.status == "called" then return true end
+    local v = LW.RaiderView(e)
+    return v and (v.state == "going" or v.state == "roll-off") or false
+end
+FT.LootWindow = { Draw = Draw, Frame = function() return win end, Decided = Decided }
 
 FT.On("FT_LOOTWIN", function() Draw() end)
 FT.On("FT_VIEW_CHANGED", function() if win and win:IsShown() then Draw() end end)

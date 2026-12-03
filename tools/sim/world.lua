@@ -2,7 +2,8 @@
 -- score (Data/Extra4.lua, passed in as S). Returns what happened, for tools/sim/run.py to add up.
 --   Each week: Barrow Deeps (two 10-man groups, 8 bosses, a purple each) and Hyjal (20, 13 bosses, 2 each).
 --   Raiders differ in how often they come, how prepared they come, how well they play, and the gear they start in.
-local S, seed, weeks, weights = ...
+local S, seed, weeks, weights, opts = ...
+opts = opts or {}
 
 math.randomseed(seed)
 local R = math.random
@@ -25,17 +26,27 @@ local ROSTER = {
     { "Dawnmend", "heal", "plate" }, { "Totemz", "heal", "mail" }, { "Bloomz", "heal", "leather" },
 }
 local SLOTS = 15
--- how much an item's stats suit each line of work
-local FIT = {
-    str = { str = 1, tank = 0.8 }, agi = { agi = 1, bear = 0.95, str = 0.7 }, tank = { tank = 1, str = 0.75, bear = 0.9 },
-    spell = { spell = 1, heal = 0.45 }, heal = { heal = 1, spell = 0.5 },
-}
--- the kinds of purple that drop: stats + armour (nil = cloak, ring, neck, trinket: any armour)
+-- (v1.11, the fairness audit) what drops, calibrated on Classic's 603 boss epics (the Classic loot study): 36% are
+-- wanted by nobody; the rest by their main line of work (the count = how many of the 387 wanted ones), any armour (nil:
+-- cloaks, rings, necks, trinkets, weapons) or one armour type. Before v1.11 every kind was equally likely.
+local JUNK = 0.36
 local KINDS = {
-    { "str", "plate" }, { "tank", "plate" }, { "heal", "plate" }, { "agi", "leather" }, { "spell", "leather" },
-    { "heal", "leather" }, { "agi", "mail" }, { "heal", "mail" }, { "spell", "cloth" }, { "heal", "cloth" },
-    { "spell", "cloth" }, { "str", nil }, { "agi", nil }, { "spell", nil }, { "heal", nil }, { "tank", nil },
+    { "spell", "cloth", 52 }, { "agi", nil, 43 }, { "spell", nil, 36 }, { "tank", "plate", 27 }, { "heal", nil, 26 },
+    { "agi", "leather", 25 }, { "str", nil, 22 }, { "str", "plate", 22 }, { "tank", nil, 27 }, { "heal", "cloth", 21 },
+    { "agi", "mail", 16 }, { "heal", "leather", 13 }, { "heal", "mail", 9 }, { "heal", "plate", 9 }, { "spell", "mail", 7 },
+    { "bear", nil, 7 }, { "spell", "leather", 6 }, { "bear", "leather", 6 }, { "agi", "cloth", 4 }, { "str", "mail", 4 },
+    { "str", "leather", 4 }, { "str", "cloth", 1 },
 }
+local KTOTAL = 0
+for _, k in ipairs(KINDS) do KTOTAL = KTOTAL + k[3] end
+-- how often an item wanted by one line of work is wanted by another too (Classic, same study): str items by agi 72%...
+local ALSO = {
+    str = { agi = 0.72, bear = 0.17, tank = 0.24 }, agi = { str = 0.55, bear = 0.2, tank = 0.09 },
+    bear = { str = 0.29, agi = 0.45, tank = 0.27, spell = 0.09, heal = 0.15 }, tank = { str = 0.28, agi = 0.13, bear = 0.18, heal = 0.09 },
+    spell = { heal = 0.25, bear = 0.05 }, heal = { spell = 0.25, bear = 0.08, tank = 0.07 },
+}
+-- who can wear what: plate wearers anything, mail wearers mail and below, leather leather and cloth
+local WEARS = { plate = 4, mail = 3, leather = 2, cloth = 1 }
 
 local P = {}
 for _, r in ipairs(ROSTER) do
@@ -43,29 +54,82 @@ for _, r in ipairs(ROSTER) do
         attP = Clamp(Normal(0.86, 0.12), 0.45, 1), prepP = Clamp(Normal(0.75, 0.2), 0.2, 1),
         skill = Clamp(Normal(50, 22), 1, 99), addon = R() < 0.95,
         wait = 0, attended = {}, preps = {}, kills = 0, loot = 0, nights = 0,
-        drought = 0, worstDrought = 0, upNights = 0, early = 0, earlyNights = 0 }
+        drought = 0, worstDrought = 0, upNights = 0, early = 0, earlyNights = 0,
+        -- (v1.11) how many of their raid enchants they keep on (Gear and enchants counts them)
+        ench = Clamp(Normal(0.75, 0.25), 0, 1) }
     -- (v1.8) half the guild ground their pre-raid BiS before launch: better starting gear, and Came geared knows it
     p.ground = R() < 0.5
     local base = p.ground and Normal(104, 3) or Normal(96, 3)
-    p.geared = Clamp(p.ground and Normal(0.8, 0.1) or Normal(0.3, 0.12), 0, 1)
     for s = 1, SLOTS do p.gear[s] = Normal(base, 5); p.bis[s] = p.gear[s] + Normal(18, 4) end
+    if p.ground then p.ench = Clamp(p.ench + 0.15, 0, 1) end
     p.tank = (p.work == "tank" or p.work == "bear")
+    -- (v1.11, the audit) who they are (Jay: some are loot-motivated, some live for parses, some are new and get
+    -- better, some are casual; it's a team game with a leaderboard, so everyone tries to improve):
+    --   sens = how hard a lost item hits them (the loot psychology study: losses weigh about twice a win)
+    local x = R()
+    if x < 0.30 then
+        p.persona, p.sens = "loot-motivated", 1.5
+        p.attP = Clamp(Normal(0.9, 0.08), 0.6, 1)
+    elseif x < 0.55 then
+        p.persona, p.sens = "parse-focused", 0.8
+        p.skill, p.prepP = Clamp(Normal(72, 14), 1, 99), Clamp(Normal(0.9, 0.08), 0.5, 1)
+    elseif x < 0.75 then
+        p.persona, p.sens = "new", 1.0
+        p.skill, p.prepP, p.learn = Clamp(Normal(28, 12), 1, 99), Clamp(Normal(0.55, 0.15), 0.2, 1), 3
+    else
+        p.persona, p.sens = "casual", 0.7
+        p.attP, p.prepP = Clamp(Normal(0.68, 0.14), 0.4, 1), Clamp(Normal(0.55, 0.2), 0.2, 1)
+    end
+    p.frust, p.hot, p.quitRisk = 0, 0, false
     P[#P + 1] = p
 end
 -- (v1.10) two fresh raiders join in week 6 in greens, when everyone else is geared: everything is an upgrade for them
+-- (v1.11, audit) which two is random each season (before: always the last two on the roster, both healers)
 local JOIN = 6
-for i = #P - 1, #P do
+local joiners = {}
+while #joiners < 2 do
+    local i = R(1, #P)
+    if not P[i].join then P[i].join = JOIN; joiners[#joiners + 1] = i end
+end
+for _, i in ipairs(joiners) do
     local p = P[i]
-    p.join, p.ground, p.geared = JOIN, false, 0.05
+    p.join, p.ground, p.ench = JOIN, false, 0.2
     for s = 1, SLOTS do p.gear[s] = Normal(88, 3); p.bis[s] = p.gear[s] + Normal(30, 4) end
 end
 
+-- (v1.11) the gamer: one raider who passes on anything under a 10% upgrade to keep their wait growing (the audit
+-- runs each season twice, with them honest and gaming, and compares how geared they end up)
+if opts.gamer then P[opts.gamer].gamer = true end
+-- (v1.11) the enchant test: one raider's enchants set to all or none, the rest of the season the same
+if opts.enchWho then P[opts.enchWho].ench = opts.enchTo end
+
+-- Gear and enchants as the addon measures it (Logic8 F.Geared): each slot against the realistic pre-raid level (100):
+-- within 3% full, within 8% three quarters, a listed blue (85+) half, greens nothing; each raid enchant a slot too
+local ENCH_SLOTS = 9
+local function Geared(p)
+    local have = 0
+    for s = 1, SLOTS do
+        local g = p.gear[s]
+        have = have + (g >= 97 and 1 or g >= 92 and 0.75 or g >= 85 and 0.5 or 0)
+    end
+    have = have + ENCH_SLOTS * p.ench
+    return have / (SLOTS + ENCH_SLOTS)
+end
+
+-- which lines of work want this drop: its own, and the others as often as Classic's items were shared
+local function Wanted(kind)
+    local w = { [kind[1]] = 1 }
+    -- (in a fixed order: pairs() order changes between runs, which made seasons unrepeatable)
+    for _, other in ipairs({ "str", "agi", "bear", "tank", "spell", "heal" }) do
+        local share = (ALSO[kind[1]] or {})[other]
+        if share and R() < share then w[other] = Clamp(Normal(0.9, 0.05), 0.75, 1) end
+    end
+    return w
+end
 local function Fit(p, kind)
-    if kind[2] and kind[2] ~= p.armour then return 0 end
-    local f = FIT[kind[1]] and FIT[kind[1]][p.work]
-    if kind[1] == "tank" and p.work == "bear" then f = 0.9 end
-    if kind[1] == "agi" and p.work == "bear" then f = 0.95 end
-    return f or 0
+    if kind.junk then return 0 end
+    if kind[2] and WEARS[kind[2]] > WEARS[p.armour] then return 0 end
+    return kind.want[p.work] or 0
 end
 
 -- each raider's parse that night against their own line of work: skill, a bit of gear, a lot of noise
@@ -104,6 +168,7 @@ local function Drop(group, kind, power, wonTonight)
             local up = 100 * (new - p.gear[slot]) / p.gear[slot]
             c.realUp, c.new = up, new
             if up <= 0 then c.out = "not an upgrade"
+            elseif p.gamer and up < 10 then c.out = "passed"
             else
                 if up > maxUp then maxUp = up end
                 c.up = p.addon and up or nil
@@ -118,7 +183,7 @@ local function Drop(group, kind, power, wonTonight)
                 local prep, pk = Window(p.preps, 4)
                 c.prep = pk > 0 and prep / pk or nil
                 c.wonTonight = wonTonight[p.who]
-                c.geared = p.addon and p.geared or nil
+                c.geared = p.addon and Geared(p) or nil
             end
         end
         cands[#cands + 1] = c
@@ -140,6 +205,12 @@ local function Drop(group, kind, power, wonTonight)
         if other then stats.doubles = stats.doubles + 1 else stats.secondOk = (stats.secondOk or 0) + 1 end
     end
     wonTonight[who] = true
+    -- (v1.11, audit fix) runner-up credit, as the addon does it (Logic6 Calls.RunnerUp, Logic3): second place on a
+    -- clear call, or the roll-off's loser, gets one more night of waiting. The simulator didn't have it before v1.11.
+    local runner
+    if r.roll then runner = (r.roll[1] == who) and r.roll[2] or r.roll[1]
+    else for _, c in ipairs(r.ranked) do if not c.out and c.who ~= who then runner = c.who break end end end
+    if runner then for _, c in ipairs(cands) do if c.who == runner then c.p.bonus = (c.p.bonus or 0) + 1 end end end
     local p = w.p
     p.gear[w.slot] = math.max(p.gear[w.slot], w.new)
     p.wait = S.WaitAfterWin(p.wait, w.realUp)
@@ -149,23 +220,60 @@ local function Drop(group, kind, power, wonTonight)
     if maxUp > 0 then stats.eff = stats.eff + w.realUp / maxUp; stats.effN = stats.effN + 1 end
     -- who wanted it and didn't get it: an upgrade they saw go elsewhere tonight
     for _, c in ipairs(cands) do if not c.out and c.who ~= who then c.p.sawUpgrade = true end end
+    -- (v1.11, the audit) how the losers feel about it (the loot psychology study): a lost upgrade stings; it stings
+    -- more when the winner looks like they deserved it less (came less AND waited less: relative deprivation), and
+    -- for parse-focused raiders when the winner plays clearly worse; a fair roll-off stings half as much
+    local wa = Window(p.attended, 8)
+    for _, c in ipairs(cands) do
+        local q = c.p
+        if q ~= p and (c.realUp or 0) >= 5 and c.out ~= "can't use it" and c.out ~= "not an upgrade" and c.out ~= "passed" then
+            local hurt = 1
+            local qa = Window(q.attended, 8)
+            local looksUnfair = wa < qa and (w.wait or 0) < (c.wait or q.wait)
+            if looksUnfair then
+                hurt = hurt + 1.5
+                stats.unfairLook = (stats.unfairLook or 0) + 1
+                -- the line that answers it: what the winner had more of (never answerless)
+                -- (out of play: regulars first or one a night, which is its own answer)
+                if c.points and w.points then
+                    local best, gap = S.BiggestGap(c, w)
+                    stats.answered = (stats.answered or 0) + ((best and gap and gap > 0) and 1 or 0)
+                else stats.answered = (stats.answered or 0) + ((c.out and c.out ~= "") and 1 or 0) end
+            end
+            if q.persona == "parse-focused" and (p.lastParse or 50) + 25 < (q.lastParse or 50) then hurt = hurt + 1 end
+            if r.roll and (c.who == r.roll[1] or c.who == r.roll[2]) then hurt = hurt * 0.5 end
+            q.frust = q.frust + hurt * q.sens
+            stats.losses = (stats.losses or 0) + 1
+        end
+    end
+    p.frust = math.max(0, p.frust - 2.5)
 end
 
 local function Night(groups, bosses, perBoss, here)
     night = night + 1
     local wonTonight = {}
-    for _, p in ipairs(P) do p.sawUpgrade, p.gotTonight = false, false end
+    for _, p in ipairs(P) do p.sawUpgrade, p.gotTonight, p.bonus = false, false, 0 end
     for _, g in ipairs(groups) do
         for _ = 1, bosses do
             for _ = 1, perBoss do
-                local kind = KINDS[R(1, #KINDS)]
+                local kind
+                if R() < JUNK then kind = { junk = true }
+                else
+                    local x = R() * KTOTAL
+                    for _, k in ipairs(KINDS) do x = x - k[3]; if x <= 0 then kind = { k[1], k[2] } break end end
+                    kind = kind or { KINDS[1][1], KINDS[1][2] }
+                    kind.want = Wanted(kind)
+                end
                 Drop(g, kind, Normal(119, 4), wonTonight)
             end
         end
     end
     for _, p in ipairs(P) do
         local came = here[p.who]
-        p.attended[#p.attended + 1] = came and 1 or 0
+        -- (v1.11, audit fix) attendance counts from a raider's first night, as the addon does (F.Attendance): before
+        -- v1.11 the nights before a late raider joined counted as missed, which shut them out as non-regulars
+        if p.join and week < p.join then came = nil
+        else p.attended[#p.attended + 1] = came and 1 or 0 end
         if came then
             p.nights = p.nights + 1
             if week <= 2 then p.earlyNights = p.earlyNights + 1 end
@@ -173,15 +281,25 @@ local function Night(groups, bosses, perBoss, here)
             p.kills = p.kills + bosses
             p.lastParse = ParsePct(p, P)
             if not p.gotTonight then p.wait = p.wait + 1 end
+            -- (v1.11) lost out on an upgrade tonight (in line, someone else got it): one extra night, at most one a
+            -- night, as the addon does it (Logic6 Calls.LostOut, Logic8 F.Wait). --set RUNNER_ONLY=1: v1.10's rule
+            if (S.RUNNER_ONLY or 0) > 0 then p.wait = p.wait + (p.bonus or 0)
+            elseif p.sawUpgrade and not p.gotTonight then p.wait = p.wait + 1 end
             -- a drought night: an upgrade of theirs dropped and went to someone else
             if p.gotTonight then p.drought = 0
             elseif p.sawUpgrade then p.drought = p.drought + 1; if p.drought > p.worstDrought then p.worstDrought = p.drought end end
         end
+        p.frust = p.frust * 0.85
     end
 end
 
 for wk = 1, weeks do
     week = wk
+    -- (v1.11) everyone gets a little better each week (a team game with a leaderboard); new players a lot
+    for _, p in ipairs(P) do
+        p.skill = Clamp(p.skill + 0.5 + (p.learn or 0), 1, 99)
+        if p.learn then p.prepP = Clamp(p.prepP + 0.03, 0, 1) end
+    end
     -- who comes this week, by their own chance of coming
     local came, here = {}, {}
     local before = {}
@@ -197,6 +315,11 @@ for wk = 1, weeks do
     local g = {}
     for i, p in ipairs(came2) do if i <= 20 then g[#g + 1] = p end end
     Night({ g }, 13, 2, here2)
+    -- (v1.11) at risk of quitting: frustrated past 8 at the end of two weeks in a row
+    for _, p in ipairs(P) do
+        if p.frust >= 8 then p.hot = p.hot + 1; if p.hot >= 2 then p.quitRisk = true end else p.hot = 0 end
+        p.peak = math.max(p.peak or 0, p.frust)
+    end
     -- (v1.10) the four weeks after the late raiders join: everyone's purples and nights
     if wk >= JOIN and wk < JOIN + 4 then
         for _, p in ipairs(P) do
@@ -210,6 +333,8 @@ local out = { stats = stats, raiders = {} }
 for _, p in ipairs(P) do
     out.raiders[#out.raiders + 1] = { who = p.who, loot = p.loot, nights = p.nights, attP = p.attP, prepP = p.prepP,
         skill = p.skill, drought = p.worstDrought, ground = p.ground, early = p.early, earlyNights = p.earlyNights, addon = p.addon, kind = p.work .. "/" .. p.armour,
-        join = p.join, winLoot = p.winLoot or 0, winNights = p.winNights or 0 }
+        join = p.join, winLoot = p.winLoot or 0, winNights = p.winNights or 0, ench = p.ench, work = p.work,
+        gearSum = (function() local t = 0 for s = 1, SLOTS do t = t + p.gear[s] end return t end)(), gamer = p.gamer,
+        persona = p.persona, quitRisk = p.quitRisk, peak = p.peak or 0 }
 end
 return out

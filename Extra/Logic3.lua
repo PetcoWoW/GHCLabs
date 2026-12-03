@@ -96,7 +96,9 @@ end
 -- the decision in raid chat: who, and who decided; nothing else
 function Auto.DecisionText(id, link, who, how, wait)
     link = LinkOf(id, link)
-    if not who then return string.format(L["GHC: %s: nobody can use it. Main spec roll."], link) end
+    -- (v1.11) a raid drop nobody needs feeds the guild's tier crafts (Malleable Essence only comes from disenchanting
+    -- Barrow Deeps and Hyjal items)
+    if not who then return string.format(L["GHC: %s: nobody can use it. Main spec roll; if everyone passes, it's disenchanted for the guild bank."], link) end
     local roll = FT.Calls.RollOf(who)
     if roll then
         -- (v1.10) with their scores, so the raid sees how close it was

@@ -1,3 +1,424 @@
--- GHCLabs: kept empty on purpose. The game only picks up new files in the TOC after a full restart (a /reload
--- isn't enough), so later updates put new code here and only ever need a /reload.
+-- GHCLabs (v1.11): the clarity batch.
+--   Leveling enchants count half in Gear and enchants (everything else in full).
+--   My picks: a raider marks the piece they really use in a slot; it counts as their best once an officer OKs it, or
+--   by itself when its stats are within 8% of the #1.
+--   Tier: a set piece that gives you your 2-piece bonus counts as at least a 2.5% upgrade.
+--   The full breakdown for everyone: the raid lead's copy sends every candidate's points after each call, so anyone
+--   can press Why and see what officers see. Plain words for it, and a copy for Discord.
+--   The rules for Discord, with this week's exact numbers.
 local ADDON, FT = ...
+local L, Comm = FT.L, FT.Comm
+local F, Advisor, Score, Calls = FT.Factors, FT.Advisor, FT.Score, FT.Calls
+local D = FT.Data
+
+---------------------------------------------------------------------------
+-- Leveling enchants (from MythicSim's enchant data: Minor, Lesser, the early armor kits, profession gloves; Lesser
+-- Arcanums and Minor Speed are raid enchants and count in full)
+---------------------------------------------------------------------------
+FT.WEAK_ENCHANTS = { [1] = true, [15] = true, [24] = true, [34] = true, [44] = true, [63] = true, [65] = true, [66] = true,
+    [241] = true, [242] = true, [243] = true, [246] = true, [247] = true, [248] = true, [249] = true, [250] = true,
+    [255] = true, [256] = true, [723] = true, [744] = true, [783] = true, [804] = true, [805] = true, [823] = true,
+    [844] = true, [845] = true, [846] = true, [847] = true, [849] = true, [853] = true, [854] = true, [863] = true,
+    [865] = true, [866] = true, [906] = true, [909] = true, [924] = true, [930] = true, [931] = true, [1897] = true,
+    [2603] = true, [2618] = true, [8203] = true, [8204] = true, [8208] = true, [8209] = true, [8210] = true,
+    [8481] = true, [8484] = true, [8487] = true, [8734] = true }
+
+---------------------------------------------------------------------------
+-- My picks. db.myPicks[slot] = id (mine); db.raiderPicks[who] = { ts, picks = { [slot] = id } } (everyone's, as sent);
+-- db.shared.pickOk[who|slot] = { id, ts, by } (officers' OKs, shared like the officers' BiS picks).
+--   "MP" ts, "slot=id;slot=id"             a raider's picks (GUILD), from the raider
+--   "MO" ts, who, slot, id (0 = taken back)  an officer's OK (GUILD; whispered to catch someone up)
+---------------------------------------------------------------------------
+local MP = {}
+FT.MyPicks = MP
+
+local function OkDB()
+    FT.db.shared.pickOk = FT.db.shared.pickOk or {}
+    return FT.db.shared.pickOk
+end
+local function Mine() FT.db.myPicks = FT.db.myPicks or {}; return FT.db.myPicks end
+local function Theirs(who)
+    if who == (D.me or FT.Me()) then return Mine() end
+    local r = FT.db.raiderPicks and FT.db.raiderPicks[who]
+    return r and r.picks or {}
+end
+
+-- an officer's OK on this pick (the id must match: a new pick needs a new OK)
+function MP.Approved(who, slot, id)
+    local o = OkDB()[who .. "|" .. slot]
+    return o and o.id == id and o.by or nil
+end
+-- close enough to count without anyone's OK: within 8% of the #1 (by the lists or its stats)
+function MP.Close(who, slot, id)
+    local p = D.players[who] or {}
+    return F.SlotCredit and F.SlotCredit(p.slug, slot, id) >= F.STEP_NEAR
+end
+-- { [slot] = { id, ok, why } }: ok when an officer OK'd it or it's close enough
+function F.PicksOf(who)
+    local out = {}
+    for slot, id in pairs(Theirs(who)) do
+        local by = MP.Approved(who, slot, id)
+        local close = not by and MP.Close(who, slot, id)
+        out[slot] = { id = id, ok = (by or close) and true or false, by = by, close = close or nil }
+    end
+    return out
+end
+
+local function SendMine(channel, target)
+    local t = {}
+    for slot, id in pairs(Mine()) do t[#t + 1] = slot .. "=" .. id end
+    table.sort(t)
+    Comm.Send(table.concat({ "MP", tostring(FT.db.myPicksTs or FT.Time()), table.concat(t, ";") }, "\t"), channel, target)
+end
+-- set (or clear, id nil) my pick for a slot
+function MP.Set(slot, id)
+    if not (FT.db and slot) then return end
+    Mine()[slot] = id
+    FT.db.myPicksTs = FT.Time()
+    SendMine("GUILD")
+    if FT.Advisor.ClearStats then FT.Advisor.ClearStats() end
+    FT.Fire("FT_MYPICKS")
+end
+function MP.Get(slot) return FT.db and Mine()[slot] end
+
+Comm.On("MP", function(f, sender)
+    local who = FT.Roster.Short(sender)
+    local ts = tonumber(f[2])
+    if not (who and ts) or who == (D.me or FT.Me()) then return end
+    FT.db.raiderPicks = FT.db.raiderPicks or {}
+    local cur = FT.db.raiderPicks[who]
+    if cur and cur.ts >= ts then return end
+    local picks = {}
+    for slot, id in (f[3] or ""):gmatch("([^=;]+)=(%d+)") do
+        if F.GEAR_SLOTS and F.GEAR_SLOTS[slot] then picks[slot] = tonumber(id) end
+    end
+    FT.db.raiderPicks[who] = { ts = ts, picks = picks }
+    FT.Fire("FT_MYPICKS", who)
+end)
+
+local function SendOk(key, channel, target)
+    local o = OkDB()[key]
+    if not o then return end
+    local who, slot = key:match("^(.-)|(.*)$")
+    Comm.Send(table.concat({ "MO", tostring(o.ts), who, slot, tostring(o.id or 0) }, "\t"), channel, target)
+end
+-- an officer OKs (id) or takes back (nil) a raider's pick
+function MP.SetOk(who, slot, id)
+    if not FT.Officers.IsMe() then return false end
+    local key = who .. "|" .. slot
+    local ts = math.max(FT.Time(), ((OkDB()[key] or {}).ts or 0) + 1)
+    OkDB()[key] = { id = id, ts = ts, by = FT.Me() }
+    if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
+    SendOk(key, "GUILD")
+    FT.Fire("FT_MYPICKS", who)
+    return true
+end
+Comm.On("MO", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local ts, who, slot, id = tonumber(f[2]), f[3], f[4], tonumber(f[5])
+    if not (ts and who and slot) then return end
+    local key = who .. "|" .. slot
+    local cur = OkDB()[key]
+    if cur and cur.ts >= ts then return end
+    OkDB()[key] = { id = (id and id > 0) and id or nil, ts = ts, by = FT.Roster.Short(sender) }
+    if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
+    FT.Fire("FT_MYPICKS", who)
+end)
+-- catching someone up: the OKs newer than their copy go with the rest of the officers' changes
+local catchUp0 = FT.Share.CatchUp
+function FT.Share.CatchUp(name, theirStamp)
+    catchUp0(name, theirStamp)
+    if not FT.Officers.IsMe() then return end
+    theirStamp = tonumber(theirStamp) or 0
+    for key, o in pairs(OkDB()) do if (o.ts or 0) > theirStamp then SendOk(key, "WHISPER", name) end end
+end
+-- my picks go out at login and when I join a raid group (at most every 10 minutes), so the lead's copy has them
+local lastSent = 0
+local function Announce()
+    if not (FT.db and next(Mine()) and FT.Time() - lastSent > 600) then return end
+    lastSent = FT.Time()
+    SendMine("GUILD")
+end
+FT.On("PLAYER_ENTERING_WORLD", function() C_Timer.After(30, Announce) end)
+FT.On("GROUP_ROSTER_UPDATE", function() if IsInRaid and IsInRaid() then Announce() end end)
+
+-- the picks waiting for an officer: { { who, slot, id } } (officers' list)
+function MP.Waiting()
+    local out = {}
+    for who, r in pairs(FT.db and FT.db.raiderPicks or {}) do
+        for slot, id in pairs(r.picks or {}) do
+            if not MP.Approved(who, slot, id) and not MP.Close(who, slot, id) then out[#out + 1] = { who = who, slot = slot, id = id } end
+        end
+    end
+    table.sort(out, function(a, b) return a.who == b.who and a.slot < b.slot or a.who < b.who end)
+    return out
+end
+
+---------------------------------------------------------------------------
+-- Tier: the piece that gives you your 2-piece bonus counts as at least a small upgrade (Forever's 2-piece bonuses
+-- are flat: +1% hit, +7 defense, +10 spirit...). Pieces of the set you own, worn or seen on you.
+---------------------------------------------------------------------------
+function F.SetOf(id)
+    if not id then return nil end
+    local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not f then return nil end
+    local ok, a = pcall(function() return select(16, f(id)) end)
+    return ok and tonumber(a) and tonumber(a) > 0 and tonumber(a) or nil
+end
+function F.SetPieces(who, setID, skip)
+    local g = Advisor.Gear(who)
+    local seen, n = {}, 0
+    local function Count(x) if x and not seen[x] and x ~= skip and F.SetOf(x) == setID then seen[x] = true; n = n + 1 end end
+    for _, x in pairs(g and g.slots or {}) do Count(x) end
+    for _, x in ipairs(g and g.bag or {}) do Count(x) end
+    return n
+end
+-- the 2-piece floor on one candidate's numbers (c.up: their upgrade %, nil when their gear isn't known)
+function F.TierBump(c, who, id)
+    local set = F.SetOf(id)
+    if set and c.up ~= nil and F.SetPieces(who, set, id) == 1 then
+        local floor = Score.UP_FULL / 2
+        if c.up < floor then c.up, c.setTwo = floor, true end
+    end
+    return c
+end
+local For0 = F.For
+function F.For(who, id)
+    local c = For0(who, id)
+    if D.live and c then F.TierBump(c, who, id) end
+    return c
+end
+
+---------------------------------------------------------------------------
+-- The full breakdown for everyone. After each call the raid lead's copy sends every candidate it scored:
+--   "XR" id, winner, the weights (7, comma), rows: who,total,7 points (comma),out ; joined with "|"
+-- Every copy keeps it on the call, so Why shows the same thing officers see.
+---------------------------------------------------------------------------
+local Why = {}
+FT.Why = Why
+local SKIP_OUT = { [L["not in this raid"]] = true, [L["can't use it"]] = true, [L["not for their spec"]] = true }
+
+local function Num(x) x = tonumber(x) or 0; return (x == math.floor(x)) and tostring(math.floor(x)) or string.format("%.1f", x) end
+
+function Why.Pack(e)
+    local rank, w = e.rank, Advisor.ScoreWeights()
+    if e.rank and e.rank.chase then w = Advisor.ChaseWeights() end
+    local wt, rows = {}, {}
+    for i, k in ipairs(Score.FACTORS) do wt[i] = Num(w[k] or 0) end
+    for _, r in ipairs(rank or {}) do
+        if not (r.excluded and SKIP_OUT[r.excluded]) and #rows < 20 then
+            local p = {}
+            for i, k in ipairs(Score.FACTORS) do p[i] = r.points and Num(r.points[k] or 0) or "" end
+            rows[#rows + 1] = table.concat({ r.who, r.total and Num(r.total) or "", table.concat(p, ","), ((r.excluded or ""):gsub("[|,\t]", " ")),
+                tostring(r.wait or "") }, ",")
+        end
+    end
+    return table.concat({ "XR", tostring(e.id), e.who or "", table.concat(wt, ","), table.concat(rows, "|"), e.rank and e.rank.chase and "1" or "" }, "\t")
+end
+function Why.Unpack(f)
+    local id = tonumber(f[2])
+    if not id then return nil end
+    local w, i = {}, 0
+    for v in (f[4] or ""):gmatch("[^,]+") do i = i + 1; if Score.FACTORS[i] then w[Score.FACTORS[i]] = tonumber(v) end end
+    local rank = {}
+    for row in (f[5] or ""):gmatch("[^|]+") do
+        local parts = {}
+        for v in (row .. ","):gmatch("([^,]*),") do parts[#parts + 1] = v end
+        local nf = #Score.FACTORS
+        local r = { who = parts[1], total = tonumber(parts[2]) }
+        if parts[3] ~= "" then
+            r.points, r.grades = {}, {}
+            for j, k in ipairs(Score.FACTORS) do
+                r.points[k] = tonumber(parts[2 + j]) or 0
+                r.grades[k] = (w[k] or 0) > 0 and math.floor(r.points[k] * 100 / w[k] + 0.5) / 10 or 0
+            end
+        end
+        local out = parts[3 + nf]
+        r.excluded = (out and out ~= "") and out or nil
+        r.wait = tonumber(parts[4 + nf])
+        -- the same fields Advisor.Rank's rows have (the officer pages and the loot log read them)
+        r.score = r.total or -1
+        r.reasons = r.excluded and { FT.C("down", r.excluded) } or { string.format(L["score %s"], tostring(r.total)) }
+        rank[#rank + 1] = r
+    end
+    rank.weights = w
+    rank.chase = f[6] == "1" or nil
+    if rank[1] and rank[2] and not rank[2].excluded and rank[1].total and rank[2].total and rank[1].total - rank[2].total <= Score.CLOSE then
+        rank.roll = { rank[1].who, rank[2].who }
+    end
+    return id, f[3], rank
+end
+
+local send0 = Calls.SendExplain
+function Calls.SendExplain(e)
+    send0(e)
+    if e and e.rank and not e.practice and not (FT.Test and FT.Test.on) and IsInRaid and IsInRaid() then
+        Comm.Send(Why.Pack(e), "RAID")
+    end
+end
+Comm.On("XR", function(f, sender)
+    if not FT.Officers.Is(sender) then return end
+    local id, who, rank = Why.Unpack(f)
+    if not id then return end
+    local e = Calls.Find(id)
+    if not e then
+        e = { id = id, kind = "GOLD", t = FT.Time(), status = "called", who = who ~= "" and who or nil }
+        Calls.list[#Calls.list + 1] = e
+    end
+    -- the lead's own copy keeps its full ranking (it has the extra notes); everyone else takes this one
+    if not e.rank or not FT.Officers.IsMe() then e.rank, e.weights = rank, rank.weights end
+    -- (v1.11) the extra night for everyone in line who lost out, on every copy (each copy's own Me reads it)
+    if not e.lostOut then e.lostOut = true; Calls.LostOut(rank, e.who or (who ~= "" and who or nil), id) end
+    e.fullWhy = true
+    FT.Fire("FT_CALLS_CHANGED")
+    FT.Fire("FT_LOOTWIN")
+end)
+
+-- the ranking a Why shows: the call's own (the lead's, or as sent), else (test, practice) this copy's own count
+function Why.RankOf(e)
+    if not e then return nil end
+    local call = Calls.Find(e.id)
+    if call and call.rank then return call.rank, call end
+    if (FT.Test and FT.Test.on) or e.practice or e.test or FT.Officers.IsMe() then
+        local ok, rank = pcall(Advisor.Rank, e.id)
+        if ok then return rank, call end
+    end
+    return nil, call
+end
+
+-- the deciding factor between the winner and the next one, in plain words: { text, key, gap }
+local PLAIN = {
+    upgrade = L["a bigger upgrade"], bis = L["it's closer to their BiS"], wait = L["waited longer"], parse = L["better parses"],
+    att = L["came to more raids"], prep = L["came better prepared"], geared = L["more of their gear and enchants"],
+}
+function Why.Decider(a, b)
+    if not (a and b and a.points and b.points) then return nil end
+    local key, gap = Score.BiggestGap(b, a)
+    if not key or not gap or gap <= 0 then return nil end
+    local what = PLAIN[key] or key
+    if key == "wait" and a.wait and b.wait and a.wait > b.wait then
+        what = string.format(a.wait - b.wait == 1 and L["waited 1 more night"] or L["waited %d more nights"], a.wait - b.wait)
+    end
+    return { text = what, key = key, gap = gap }
+end
+-- the one line on top: who got it and the reason, against the next one
+function Why.Headline(rank, winner)
+    if not rank then return nil end
+    local inPlay = {}
+    for _, r in ipairs(rank) do if not r.excluded and r.total then inPlay[#inPlay + 1] = r end end
+    local a, b = inPlay[1], inPlay[2]
+    if not a then return L["Nobody could use it: main spec roll."] end
+    if rank.roll and b then
+        return string.format(L["%s %s and %s %s are within %d points: too close to call, so they rolled off."], a.who, Num(a.total), b.who, Num(b.total), Score.CLOSE)
+    end
+    if not b then return string.format(L["%s %s: the only one who could use it."], a.who, Num(a.total)) end
+    local d = Why.Decider(a, b)
+    local t = string.format(L["%s %s beat %s %s by %s points."], a.who, Num(a.total), b.who, Num(b.total), Num(a.total - b.total))
+    if d then t = t .. " " .. string.format(L["Biggest difference: %s (%s more points)."], d.text, Num(d.gap)) end
+    if winner and winner ~= a.who and not Calls.RollOf(winner) then t = t .. " " .. string.format(L["An officer gave it to %s instead."], winner) end
+    return t
+end
+
+-- the breakdown as Discord text, for answering "why didn't I get it": every candidate, every part, the numbers that add up
+function Why.Discord(e, rank)
+    rank = rank or Why.RankOf(e)
+    if not rank then return "" end
+    local w = rank.weights or (rank.chase and Advisor.ChaseWeights()) or Advisor.ScoreWeights()
+    local name = e.link and FT.LinkText and FT.LinkText(e.link):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or FT.ItemText(e.id)
+    local out = { "**" .. tostring(name):gsub("[%[%]]", "") .. "**  " .. (Why.Headline(rank, e.who) or "") }
+    local head = {}
+    for _, k in ipairs(Score.FACTORS) do if (w[k] or 0) > 0 then head[#head + 1] = string.format("%s /%s", L[Score.NAMES[k]], Num(w[k])) end end
+    out[#out + 1] = "```"
+    out[#out + 1] = L["Parts (points / most possible):"] .. " " .. table.concat(head, ", ")
+    for i, r in ipairs(rank) do
+        if i > 15 then break end
+        if r.points then
+            local bits = {}
+            for _, k in ipairs(Score.FACTORS) do if (w[k] or 0) > 0 then bits[#bits + 1] = string.format("%s %s", L[Score.NAMES[k]], Num(r.points[k] or 0)) end end
+            out[#out + 1] = string.format("%-12s %5s = %s", r.who, Num(r.total), table.concat(bits, " + "))
+        elseif r.excluded then
+            out[#out + 1] = string.format("%-12s   out: %s", r.who, r.excluded)
+        end
+    end
+    out[#out + 1] = "```"
+    out[#out + 1] = L["Fixed math, not AI: the same numbers always give the same result. Every part is explained in GHCLabs, Loot, How it works."]
+    return table.concat(out, "\n")
+end
+
+---------------------------------------------------------------------------
+-- The rules for Discord: this week's exact numbers
+---------------------------------------------------------------------------
+local Rules = {}
+FT.RulesText = Rules
+function Rules.Discord()
+    local w = Advisor.ScoreWeights()
+    local function P(k) return Num(w[k] or 0) end
+    local wk = F.LaunchWeek and F.LaunchWeek() or 99
+    local launch = Score.LAUNCH[wk]
+    local t = {
+        "**" .. L["How GHCLabs hands out epics"] .. "**",
+        L["Fixed math, not AI. Every epic: everyone in the raid who can use it gets a score out of 100. Highest score gets it. Two scores within 3 points roll Need. Everything that isn't epic: main spec roll."],
+        "",
+        "**" .. L["The score"] .. "**" .. (launch and ("  (" .. string.format(L["raid week %d: Gear and enchants is bigger this week"], wk) .. ")") or ""),
+        string.format(L["- **Upgrade, up to %s**: how much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more = full points, 2.5%% = half. Not an upgrade: you're not in line."], P("upgrade")),
+        string.format(L["- **BiS, up to %s**: it's your spec's best-in-slot = full points; otherwise the share of the gap to your BiS it closes (closes half = half)."], P("bis")),
+        string.format(L["- **Waiting, up to %s**: raid nights you came since your last epic, 10 nights = full. A win resets it; a small win (under 10%%) halves it. In line on a call and someone else got it: one extra night (at most one a night)."], P("wait")),
+        string.format(L["- **Parses, up to %s**: your damage against your own class in similar gear (healers: a duty grade). Tanks and healers count half the spread. Under 3 kills: the middle."], P("parse")),
+        string.format(L["- **Attendance, up to %s**: raid nights you came, of the last 8 (bench counts). 75%% or more makes you a regular: regulars come first."], P("att")),
+        string.format(L["- **Prep, up to %s**: boss pulls you came with a flask or elixirs, plus food."], P("prep")),
+        string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant. A piece within 3%% of your spec's #1 pre-raid pick = full slot, within 8%% = 3/4, anything else on the list = 1/2. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),
+        "",
+        "**" .. L["Around the score"] .. "**",
+        L["- One epic a night each, unless nobody else needs the next one."],
+        L["- Chase items (officers mark them): parses 30 and attendance 15 count for more."],
+        L["- My picks: use a piece that isn't on your BiS list? Mark it on the BiS tab. Within 8% of the #1 it counts by itself; otherwise an officer OKs it."],
+        L["- Tier: a set piece that gives you your 2-piece bonus counts as at least a 2.5% upgrade."],
+        L["- Nobody can use it: main spec roll; if everyone passes, it's disenchanted for the guild bank (tier-crafting essence)."],
+        L["- Officers can change any call; raid chat says so, and why."],
+        L["- After every call anyone can press Why in the loot window: every candidate's points, and what decided it."],
+    }
+    return table.concat(t, "\n")
+end
+
+---------------------------------------------------------------------------
+-- Worked examples for How it works: real inputs through the real score, so the numbers always match the rules
+---------------------------------------------------------------------------
+Rules.EXAMPLES = {
+    {
+        title = L["A newcomer and a veteran"],
+        item = L["A belt that's a big upgrade for both."],
+        a = { who = "Kael", note = L["new: 3 nights, all of them"], up = 12, bis = 0.6, wait = 3, attended = 3, nights = 3, parse = 50, kills = 2, prep = 0.8, geared = 0.7 },
+        b = { who = "Brakka", note = L["veteran: 8 of 8, 7 nights waiting"], up = 6, bis = 0.4, wait = 7, attended = 8, nights = 8, parse = 55, kills = 24, prep = 0.9, geared = 0.9 },
+        foot = L["Kael's bigger upgrade closes most of the gap, but 7 nights of waiting carry Brakka. Kael's wait keeps growing: his turn comes."],
+    },
+    {
+        title = L["2nd BiS vs 1st BiS"],
+        item = L["Same upgrade, same nights. Sela brought 2nd-BiS pieces (2% behind), Rynn 1st BiS everywhere:"],
+        a = { who = "Sela", note = L["2nd BiS in most slots"], up = 8, bis = 0.5, wait = 5, attended = 8, nights = 8, parse = 60, kills = 20, prep = 0.85, geared = 0.92 },
+        b = { who = "Rynn", note = L["1st BiS everywhere"], up = 8, bis = 0.5, wait = 5, attended = 8, nights = 8, parse = 60, kills = 20, prep = 0.85, geared = 1.0 },
+        foot = L["Within 3% of the #1 counts as a full slot, so Sela's cheaper 2nd BiS costs her under half a point. Rynn's full BiS still counts."],
+    },
+    {
+        title = L["Their BiS vs a big upgrade"],
+        item = L["Felstriker drops. Two rogues can use it:"],
+        a = { who = "Vexx", note = L["big upgrade, 6 nights waiting"], up = 9, bis = 0.7, wait = 6, attended = 7, nights = 8, parse = 45, kills = 20, prep = 0.7, geared = 0.8 },
+        b = { who = "Shivv", note = L["it's his BiS, came every raid"], up = 5, bis = 1, wait = 4, attended = 8, nights = 8, parse = 70, kills = 20, prep = 0.9, geared = 0.9 },
+        foot = L["Any upgrade of 5% or more is the same 30 points, so finishing a BiS slot and showing up count for more. Vexx's wait keeps growing."],
+    },
+}
+function Rules.Example(i)
+    local ex = Rules.EXAMPLES[i]
+    if not ex then return nil end
+    local w = Score.WEIGHTS
+    local out = { title = ex.title, item = ex.item, foot = ex.foot, rows = {} }
+    for _, k in ipairs({ "a", "b" }) do
+        local c = ex[k]
+        local g = Score.Grades(c)
+        local pts, total = Score.Points(g, w)
+        out.rows[#out.rows + 1] = { who = c.who, note = c.note, total = total, points = pts, wait = c.wait }
+    end
+    table.sort(out.rows, function(x, y) return x.total > y.total end)
+    out.close = out.rows[1].total - out.rows[2].total <= Score.CLOSE
+    out.decider = Why.Decider(out.rows[1], out.rows[2])
+    return out
+end

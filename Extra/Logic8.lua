@@ -1343,8 +1343,13 @@ function F.Wait(who)
             if not t.small then events[#events + 1] = { t = t.t or 0, pass = true } end
         else events[#events + 1] = { t = t, pass = true } end
     end
-    -- runner-up credit (v1.7): second place on an epic, or the roll-off's loser, gets one more night
-    for _, b in ipairs(FT.db and FT.db.bonus and FT.db.bonus[who] or {}) do events[#events + 1] = { t = b.t or 0, bonus = true } end
+    -- runner-up credit (v1.7): second place on an epic, or the roll-off's loser, gets one more night. (v1.11) Anyone
+    -- in line who lost out gets it, at most one a raid night (a night runs 6am to 6am server time)
+    local nightOf = {}
+    for _, b in ipairs(FT.db and FT.db.bonus and FT.db.bonus[who] or {}) do
+        local n = math.floor(((b.t or 0) - 6 * 3600) / 86400)
+        if not nightOf[n] then nightOf[n] = true; events[#events + 1] = { t = b.t or 0, bonus = true } end
+    end
     table.sort(events, function(x, y) return x.t < y.t end)
     local wait = 0
     for _, e in ipairs(events) do
@@ -1468,16 +1473,31 @@ local function SHash2(s)
     return h
 end
 
--- (v1.8) Came geared: how much of a sensible pre-raid set they have, worn or seen on them. The bar is the
--- realistic pre-raid list (wowtbc.gg's "pre-raid-realistic"), not the absolute best: per slot, a full point for the
--- realistic pick, the best pick, anything within 1.5% of the pick on either list, or anything that scores as well;
--- half a point for something further down either list (they ground something for the slot). Without lists for the
--- spec, MythicSim's pre-raid picks. Returns share 0..1, slots (rounded), out of (nil when their gear isn't known).
+-- (v1.11) Gear and enchants (v1.8's Came geared, now all season): how much of a sensible pre-raid set they have, worn
+-- or seen on them, and their raid enchants. The bar per slot is the spec's #1 on the realistic pre-raid list
+-- (wowtbc.gg's "pre-raid-realistic"), and credit goes by how close your piece really is to it, not by its place on a
+-- list (the raiders' worry: a 2nd or 3rd BiS that's nearly as good shouldn't cost much):
+--   full: the #1 of either list, anything within 3% of it on either list, or anything whose stats score within 3%
+--         (raid gear that beats it included);
+--   3/4:  anything within 8% (on a list, or by its stats);
+--   1/2:  anything further down either list;
+--   your pick (My picks, Logic19) counts in full once an officer OKs it.
+-- Each slot wowtbc.gg recommends an enchant for counts as a slot of its own: any enchant on it counts in full, a
+-- leveling enchant (Minor, Lesser...) half. Returns share 0..1, gear slots (rounded), out of, and the details.
 local GEAR_SLOTS = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest = { 5 }, wrist = { 9 },
     hands = { 10 }, waist = { 6 }, legs = { 7 }, feet = { 8 }, ["finger 1"] = { 11, 12 }, ["finger 2"] = { 11, 12 },
     ["trinket 1"] = { 13, 14 }, ["trinket 2"] = { 13, 14 }, weapon = { 16 }, ["off hand"] = { 17 }, ranged = { 18 } }
-F.CLOSE_PCT = -1.5
--- per slot: full = { id = true }, half = { id = true }, bar = the realistic pick
+F.GEAR_SLOTS = GEAR_SLOTS
+F.CLOSE_PCT = -3     -- within this % of the #1: full
+F.NEAR_PCT = -8      -- within this %: three quarters
+F.STEP_FULL, F.STEP_NEAR, F.STEP_LISTED = 1, 0.75, 0.5
+-- what a list's % behind the #1 is worth
+function F.StepOf(pct)
+    if pct == nil or pct >= F.CLOSE_PCT then return F.STEP_FULL end
+    if pct >= F.NEAR_PCT then return F.STEP_NEAR end
+    return F.STEP_LISTED
+end
+-- per slot: credit = { id = step }, bar = the realistic pick
 local gearLists = {}
 local function GearLists(slug)
     slug = slug or ""
@@ -1488,14 +1508,15 @@ local function GearLists(slug)
         out = {}
         local real = lists["pre-raid-realistic"] or lists["pre-raid"] or {}
         for slotName, g in pairs(real) do
-            if GEAR_SLOTS[slotName] and g[1] then out[slotName] = { full = {}, half = {}, bar = g[1][1] } end
+            if GEAR_SLOTS[slotName] and g[1] then out[slotName] = { credit = {}, bar = g[1][1] } end
         end
         for _, phase in ipairs({ "pre-raid-realistic", "pre-raid" }) do
             for slotName, g in pairs(lists[phase] or {}) do
                 local o = out[slotName]
                 if o then
                     for _, e in ipairs(g) do
-                        if e[2] == nil or e[2] >= F.CLOSE_PCT then o.full[e[1]] = true else o.half[e[1]] = true end
+                        local st = F.StepOf(e[2])
+                        if st > (o.credit[e[1]] or 0) then o.credit[e[1]] = st end
                     end
                 end
             end
@@ -1505,12 +1526,30 @@ local function GearLists(slug)
         if picks then
             out = {}
             for slotName, id in pairs(picks) do
-                if GEAR_SLOTS[slotName] then out[slotName] = { full = { [id] = true }, half = {}, bar = id } end
+                if GEAR_SLOTS[slotName] then out[slotName] = { credit = { [id] = 1 }, bar = id } end
             end
         end
     end
     gearLists[slug] = out or false
     return out
+end
+F.GearLists = GearLists
+-- what one item is worth in a slot for this spec: its list credit, or its stats against the bar's
+function F.SlotCredit(slug, slotName, id, lists)
+    lists = lists or GearLists(slug)
+    local o = lists and lists[slotName]
+    if not (o and id) then return 0 end
+    local best = o.credit[id] or 0
+    if best < 1 then
+        local bar = Advisor.StatScore(o.bar, slug)
+        local sc = bar and bar > 0 and Advisor.StatScore(id, slug)
+        if sc then
+            local pct = 100 * (sc - bar) / bar
+            local st = pct >= F.CLOSE_PCT and F.STEP_FULL or pct >= F.NEAR_PCT and F.STEP_NEAR or 0
+            if st > best then best = st end
+        end
+    end
+    return best
 end
 function F.Geared(who)
     local p = D.players[who] or {}
@@ -1534,26 +1573,20 @@ function F.Geared(who)
         end
         return ids
     end
-    -- full points first (a ring or trinket counts for one slot only), then anything as good as the bar, then halves
-    local got, used = {}, {}
-    for _, slotName in ipairs(names) do
-        for _, x in ipairs(Owned(slotName)) do
-            if not got[slotName] and not used[x] and lists[slotName].full[x] then used[x], got[slotName] = true, 1 end
-        end
-    end
-    for _, slotName in ipairs(names) do
-        if not got[slotName] then
-            local bar = Advisor.StatScore(lists[slotName].bar, p.slug)
-            for _, x in ipairs(bar and Owned(slotName) or {}) do
-                local sc = not got[slotName] and not used[x] and Advisor.StatScore(x, p.slug)
-                if sc and sc >= bar then used[x], got[slotName] = true, 1 end
-            end
-        end
-    end
-    for _, slotName in ipairs(names) do
-        if not got[slotName] then
-            for _, x in ipairs(Owned(slotName)) do
-                if not got[slotName] and not used[x] and lists[slotName].half[x] then used[x], got[slotName] = true, 0.5 end
+    -- best piece per slot (a ring or trinket counts for one slot only): the slots that can earn the most go first
+    local picks = F.PicksOf and F.PicksOf(who) or {}
+    local got, used, detail = {}, {}, {}
+    for _, want in ipairs({ 1, 0.75, 0.5 }) do
+        for _, slotName in ipairs(names) do
+            if not got[slotName] then
+                for _, x in ipairs(Owned(slotName)) do
+                    if not got[slotName] and not used[x] then
+                        local c = F.SlotCredit(p.slug, slotName, x, lists)
+                        local pk = picks[slotName]
+                        if pk and pk.id == x and pk.ok then c = 1 end
+                        if c >= want then used[x], got[slotName], detail[slotName] = true, c, x end
+                    end
+                end
             end
         end
     end
@@ -1561,20 +1594,12 @@ function F.Geared(who)
     for _, v in pairs(got) do have = have + v end
     local n = #names
     if n == 0 then return nil end
-    -- (v1.10) enchants count too: each slot wowtbc.gg recommends an enchant for is worth half a gear slot, and it
-    -- counts when that slot has any enchant on it. Copies too old to say what's enchanted aren't marked down for it.
+    -- (v1.11) enchants: each slot wowtbc.gg recommends one for is a slot of its own (was half a slot in v1.10). Copies too
+    -- old to say what's enchanted aren't marked down for it.
     local slotsHave, slotsOf = have, n
-    local rec = F.Enchants(p.slug)
-    if rec and g.ench then
-        for slotName in pairs(rec) do
-            local inv = GEAR_SLOTS[slotName]
-            if inv then
-                n = n + 0.5
-                for _, sx in ipairs(inv) do if g.ench[sx] and g.slots[sx] then have = have + 0.5 break end end
-            end
-        end
-    end
-    return have / n, math.floor(slotsHave + 0.5), slotsOf
+    local eh, eo = F.EnchantCount(who)
+    if eh and eo and eo > 0 then n, have = n + eo, have + eh end
+    return have / n, math.floor(slotsHave + 0.5), slotsOf, { slots = got, items = detail, ench = eh, enchOf = eo }
 end
 -- (v1.10) the enchants wowtbc.gg recommends for a spec: { [slot] = { id, name } } (the realistic list, else the first)
 function F.Enchants(slug)
@@ -1582,7 +1607,14 @@ function F.Enchants(slug)
     if not E then return nil end
     return E["pre-raid-realistic"] or E[(FT.BiSData.phases or {})[1] or ""] or select(2, next(E))
 end
--- how many of those your gear has (nil: not known)
+-- (v1.11) a leveling enchant (Minor, Lesser, the early armor kits, profession gloves): half; anything else in full.
+-- ench[slot] is the enchant's id from the item link (true from copies older than v1.11: counted in full)
+function F.EnchantWorth(e)
+    if not e then return 0 end
+    if e == true then return 1 end
+    return (FT.WEAK_ENCHANTS and FT.WEAK_ENCHANTS[e]) and 0.5 or 1
+end
+-- how many of those your gear has (nil: not known); weak enchants count half
 function F.EnchantCount(who)
     local p = D.players[who] or {}
     local rec, g = F.Enchants(p.slug), Advisor.Gear(who)
@@ -1592,7 +1624,9 @@ function F.EnchantCount(who)
         local inv = GEAR_SLOTS[slotName]
         if inv then
             of = of + 1
-            for _, sx in ipairs(inv) do if g.ench[sx] and g.slots and g.slots[sx] then have = have + 1 break end end
+            for _, sx in ipairs(inv) do
+                if g.ench[sx] and g.slots and g.slots[sx] then have = have + F.EnchantWorth(g.ench[sx]) break end
+            end
         end
     end
     return have, of
@@ -1693,7 +1727,7 @@ function F.Mine(who)
         c.prep = F.Prep(who)
         c.parse, c.kills = F.Parse(who)
     end
-    c.geared, c.gearedHave, c.gearedOf = F.Geared(who)
+    c.geared, c.gearedHave, c.gearedOf, c.gearedDetail = F.Geared(who)
     local g = Score.Grades(c)
     local w = Advisor.ScoreWeights()
     local pts, total, max = {}, 0, 0
@@ -1738,6 +1772,14 @@ end
 local function BaseWeights()
     local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
     local e = Advisor.EffectiveWeights and Advisor.EffectiveWeights(w)
+    -- (v1.11) weights officers set before Gear and enchants counted all season: its 5 come out of their Waiting
+    if e and e.geared == nil then
+        local c = {}
+        for k, v in pairs(e) do c[k] = v end
+        c.geared = math.min(Score.WEIGHTS.geared, c.wait or 0)
+        c.wait = (c.wait or 0) - c.geared
+        e = c
+    end
     if e then return e end
     if type(w) == "table" and w.upgrade and not Advisor.EffectiveWeights then return w end
     return Score.WEIGHTS

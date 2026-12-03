@@ -1087,7 +1087,8 @@ step("v18: launch weeks, Came geared", function()
   local S = FT.Score
   local w1 = S.Launch(S.WEIGHTS, 1)
   if w1.geared ~= 20 or w1.wait ~= 5 then mock.err("launch", "week 1 weights: geared " .. tostring(w1.geared) .. ", wait " .. tostring(w1.wait)) end
-  if S.Launch(S.WEIGHTS, 3).geared ~= 10 or S.Launch(S.WEIGHTS, 4) ~= S.WEIGHTS then mock.err("launch", "week 3 is half, week 4 is off") end
+  -- (v1.11) week 3: 10; after: 5 all season (Gear and enchants)
+  if S.Launch(S.WEIGHTS, 3).geared ~= 10 or S.Launch(S.WEIGHTS, 4) ~= S.WEIGHTS or S.WEIGHTS.geared ~= 5 then mock.err("launch", "week 3 is 10, then 5 all season") end
   Recipe({ 30, 60, -5, -5 }, function()
     local g0 = FT.Factors.Geared
     FT.Factors.Geared = function(who) if who == "Aa" then return 0.9, 14, 16 elseif who == "Bb" then return 0.2, 3, 16 end end
@@ -1096,13 +1097,13 @@ step("v18: launch weeks, Came geared", function()
     if who ~= "Aa" then mock.err("launch", "week 1: the raider who came geared (Aa) should beat the bigger upgrade, got " .. tostring(who)) end
     local ex = FT.Advisor.Explain(55501, rank)
     local shown
-    for _, r in ipairs(ex.rows) do if table.concat(r.detail or {}, " "):find("Came geared") then shown = true end end
-    if not shown then mock.err("launch", "the officers' Why doesn't show Came geared in week 1") end
+    for _, r in ipairs(ex.rows) do if table.concat(r.detail or {}, " "):find("Gear and enchants") then shown = true end end
+    if not shown then mock.err("launch", "the officers' Why doesn't show Gear and enchants in week 1") end
     FT.Factors.weekOverride = 99
     _, _, rank = FT.Advisor.Pick(55501)
-    if Row(rank, "Aa").total ~= Row(rank, "Bb").total then mock.err("launch", "Came geared still counts after the launch weeks") end
-    ex = FT.Advisor.Explain(55501, rank)
-    for _, r in ipairs(ex.rows) do if table.concat(r.detail or {}, " "):find("Came geared") then mock.err("launch", "Came geared shows after the launch weeks") end end
+    -- (v1.11) after the launch weeks it still counts, 5 points: 0.7 of a grade apart is 3.5 points
+    local d = Row(rank, "Aa").total - Row(rank, "Bb").total
+    if math.abs(d - 3.5) > 0.11 then mock.err("launch", "Gear and enchants after the launch weeks should be 3.5 points apart, got " .. tostring(d)) end
     FT.Factors.Geared = g0
   end)
   -- the measure itself: the pre-raid picks they have (worn or seen), out of the spec's list
@@ -1117,8 +1118,10 @@ step("v18: launch weeks, Came geared", function()
     A.Gear = function(who) if who == "Gz" then return { slots = { [1] = real.head[1][1], [11] = max["finger 1"][1][1], [16] = real.weapon[1][1], [7] = far, [5] = 1 } } end return gear0(who) end
     FT.db.gearSeen = { Gz = { [12] = { list = { { id = real["finger 2"][1][1], t = time() } } } } }
     local share, have, n = FT.Factors.Geared("Gz")
-    local want = 4 + ((real.legs[#real.legs][2] or 0) >= -1.5 and 1 or 0.5)
-    if math.abs(share * n - want) > 0.01 then mock.err("launch", "Came geared counted " .. tostring(share * n) .. " of " .. tostring(n) .. ", not " .. want) end
+    -- (v1.11) by how close: within 3% full, within 8% three quarters, else half (stats can only raise it)
+    local lp = real.legs[#real.legs][2] or 0
+    local want = 4 + (lp >= -3 and 1 or lp >= -8 and 0.75 or 0.5)
+    if share * n < want - 0.01 or share * n > 5.01 then mock.err("launch", "Gear and enchants counted " .. tostring(share * n) .. " of " .. tostring(n) .. ", not " .. want) end
     A.Gear = gear0
     D.players.Gz = nil
     FT.db.gearSeen = nil
@@ -1135,8 +1138,13 @@ step("v18: launch weeks, Came geared", function()
     A.Gear = function(who) if who == "Gc" then return { slots = slots, ench = { [1] = true, [5] = true } } end return gear0(who) end
     local s1, h1, n1 = FT.Factors.Geared("Gc")
     local eh, eo = FT.Factors.EnchantCount("Gc")
-    if not (s0 and s1 and s1 * (n1 + 2) > s0 * n0 - 0.01) then mock.err("enchants", "enchants changed nothing in Came geared: " .. tostring(s0) .. " " .. tostring(s1)) end
-    if math.abs(s1 * (n1 + 2) - (s0 * n0 + 1)) > 0.01 then mock.err("enchants", "2 of 4 enchants should add 1 slot of 2: " .. tostring(s1 * (n1 + 2)) .. " vs " .. tostring(s0 * n0 + 1)) end
+    if not (s0 and s1 and s1 > s0 - 0.5) then mock.err("enchants", "enchants changed nothing in Gear and enchants: " .. tostring(s0) .. " " .. tostring(s1)) end
+    -- (v1.11) each recommended enchant is a slot of its own: 2 of 4 add 2 of 4 slots
+    if math.abs(s1 * (n0 + 4) - (s0 * n0 + 2)) > 0.01 then mock.err("enchants", "2 of 4 enchants should add 2 slots of 4: " .. tostring(s1 * (n0 + 4)) .. " vs " .. tostring(s0 * n0 + 2)) end
+    -- a leveling enchant counts half
+    A.Gear = function(who) if who == "Gc" then return { slots = slots, ench = { [1] = 2583, [5] = 847 } } end return gear0(who) end
+    local eh2 = FT.Factors.EnchantCount("Gc")
+    if eh2 ~= 1.5 then mock.err("enchants", "a Minor enchant should count half: " .. tostring(eh2) .. " of 2") end
     if not (eh == 2 and eo == 4) then mock.err("enchants", "enchant count " .. tostring(eh) .. " of " .. tostring(eo)) end
     if h1 ~= h0 or n1 ~= n0 then mock.err("enchants", "the pieces count changed with enchants") end
     A.Gear = gear0
@@ -1145,6 +1153,98 @@ step("v18: launch weeks, Came geared", function()
   end
 end)
 -- (v1.10) gear capture reads enchants from the links and sends them as a fourth part
+-- (v1.11) the clarity batch: BiS steps, My picks, leveling enchants, healer and bear weights, tier, the full Why
+step("v111: rules of the batch", function()
+  local F, A = FT.Factors, FT.Advisor
+  -- credit by how close: within 3% full, within 8% three quarters, else half
+  if F.StepOf(0) ~= 1 or F.StepOf(-3) ~= 1 or F.StepOf(-3.1) ~= 0.75 or F.StepOf(-8) ~= 0.75 or F.StepOf(-8.5) ~= 0.5 or F.StepOf(nil) ~= 1 then
+    mock.err("v111", "the BiS steps are wrong") end
+  -- leveling enchants half, raid enchants and unknown ids full, old copies (true) full
+  if F.EnchantWorth(847) ~= 0.5 or F.EnchantWorth(2583) ~= 1 or F.EnchantWorth(true) ~= 1 or F.EnchantWorth(911) ~= 1 then mock.err("v111", "enchant worth is wrong") end
+  -- healers each their own: a crit piece is worth more to a holy paladin than a holy priest; spell damage nothing
+  local gs0 = C_Item.GetItemStats
+  C_Item.GetItemStats = function(link)
+    local id = tonumber(tostring(link):match("item:(%d+)"))
+    if id == 990001 then return { ITEM_MOD_CRIT_RATING_SHORT = 14 } end
+    if id == 990002 then return { RESISTANCE0_NAME = 500 } end
+    if id == 990003 then return { ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 20 } end
+    return gs0 and gs0(link)
+  end
+  A.ResetWeightsCache()
+  local pal, pri = A.StatScore(990001, "holy-paladin") or 0, A.StatScore(990001, "holy-priest") or 0
+  if not (pal > pri) then mock.err("v111", "crit should be worth more to a holy paladin than a holy priest: " .. pal .. " vs " .. pri) end
+  local bear, war = A.StatScore(990002, "feral-tank-druid") or 0, A.StatScore(990002, "protection-warrior") or 0
+  if not (bear > war * 3) then mock.err("v111", "armour should be worth far more to a bear: " .. bear .. " vs " .. war) end
+  if (A.StatScore(990003, "restoration-shaman") or 0) > 0.01 then mock.err("v111", "spell damage alone is worth something to a healer") end
+  C_Item.GetItemStats = gs0
+  A.ResetWeightsCache()
+  -- tier: the piece that gives you the 2-piece counts as at least 2.5%; not the 3rd or 4th
+  local so, sp = F.SetOf, F.SetPieces
+  F.SetOf = function(id) return (id == 77001 or id == 77002) and 501 or nil end
+  F.SetPieces = function(who, set, skip) return who == "Aa" and 1 or 2 end
+  local c = F.TierBump({ up = 1 }, "Aa", 77002)
+  if c.up ~= 2.5 or not c.setTwo then mock.err("v111", "the 2-piece floor didn't apply: " .. tostring(c.up)) end
+  c = F.TierBump({ up = 1 }, "Bb", 77002)
+  if c.up ~= 1 then mock.err("v111", "the 2-piece floor applied to a 3rd piece") end
+  c = F.TierBump({ up = 8 }, "Aa", 77002)
+  if c.up ~= 8 then mock.err("v111", "the 2-piece floor lowered a bigger upgrade") end
+  F.SetOf, F.SetPieces = so, sp
+  -- My picks: a raider's pick, an officer's OK (only from an officer), the waiting list
+  local MP = FT.MyPicks
+  FT.db.raiderPicks = { Zz = { ts = 1, picks = { head = 12345 } } }
+  local close0 = MP.Close
+  MP.Close = function() return false end
+  if #MP.Waiting() ~= 1 then mock.err("v111", "a far pick isn't waiting for an officer") end
+  if F.PicksOf("Zz").head.ok then mock.err("v111", "a far pick counts before an officer's OK") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MO\t" .. tostring(mock.now + 1) .. "\tZz\thead\t12345", "GUILD", "Shivv-Doomhowl")
+  local isOff = FT.Officers.Is
+  FT.Officers.Is = function(n) return tostring(n):find("Jelly") ~= nil or isOff(n) end
+  if F.PicksOf("Zz").head.ok and not isOff("Shivv-Doomhowl") then mock.err("v111", "a raider's OK counted") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MO\t" .. tostring(mock.now + 2) .. "\tZz\thead\t12345", "GUILD", "Jelly-Doomhowl")
+  if not F.PicksOf("Zz").head.ok then mock.err("v111", "an officer's OK didn't count") end
+  if #MP.Waiting() ~= 0 then mock.err("v111", "an OK'd pick is still waiting") end
+  -- a new pick needs a new OK
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MP\t" .. tostring(mock.now + 3) .. "\thead=12399;nonsense=5", "GUILD", "Zz-Doomhowl")
+  if F.PicksOf("Zz").head.ok then mock.err("v111", "a changed pick kept the old OK") end
+  if FT.db.raiderPicks.Zz.picks.nonsense then mock.err("v111", "a pick for a slot that doesn't exist was kept") end
+  FT.Officers.Is = isOff
+  MP.Close = close0
+  FT.db.raiderPicks = nil
+  FT.db.shared.pickOk = nil
+  -- the full Why: packed by the lead, read back the same by everyone
+  local rank = A.Rank(19019)
+  local packed = FT.Why.Pack({ id = 19019, who = rank[1] and rank[1].who, rank = rank })
+  local f = {}
+  for v in (packed .. "\t"):gmatch("([^\t]*)\t") do f[#f + 1] = v end
+  local id, who, back = FT.Why.Unpack(f)
+  if id ~= 19019 then mock.err("v111", "the Why's message lost the item") end
+  local n = 0
+  for _, r in ipairs(rank) do
+    if r.total and not r.excluded then
+      n = n + 1
+      local b
+      for _, x in ipairs(back) do if x.who == r.who then b = x end end
+      if not (b and math.abs((b.total or 0) - r.total) < 0.06) then mock.err("v111", "the Why's message changed " .. r.who .. "'s score") break end
+      local sum = 0
+      for _, k in ipairs(FT.Score.FACTORS) do sum = sum + (b.points[k] or 0) end
+      if math.abs(sum - r.total) > 0.2 then mock.err("v111", r.who .. "'s parts don't add up to the score: " .. sum .. " vs " .. r.total) break end
+    end
+  end
+  if n == 0 then mock.err("v111", "nobody in play to check the Why's message with") end
+  if #packed > 255 * 8 then mock.err("v111", "the Why's message is too long: " .. #packed) end
+  -- lost out: everyone in line who didn't get it gets an extra night, at most one a night
+  local b0 = FT.db.bonus
+  FT.db.bonus = {}
+  FT.Calls.LostOut({ { who = "Qa", total = 70 }, { who = "Qb", total = 60 }, { who = "Qc", excluded = "can't use it" } }, "Qa", 555)
+  if not (FT.db.bonus.Qb and #FT.db.bonus.Qb == 1) or FT.db.bonus.Qa or FT.db.bonus.Qc then mock.err("v111", "the lost-out night went to the wrong people") end
+  local t0 = FT.Time()
+  FT.db.bonus.Qd = { { t = t0, id = 1 }, { t = t0 + 60, id = 2 }, { t = t0 + 86400, id = 3 } }
+  local w = FT.Factors.Wait("Qd")
+  if w ~= 2 then mock.err("v111", "lost-out nights should count once a night: " .. tostring(w)) end
+  FT.db.bonus = b0
+  -- nobody can use it: the line says it's disenchanted for the bank
+  if not FT.Auto.DecisionText(19019, nil, nil):find("disenchanted for the guild bank") then mock.err("v111", "the nobody line doesn't say where it goes") end
+end)
 step("v110: enchants go out with the gear", function()
   local link0, id0 = GetInventoryItemLink, GetInventoryItemID
   GetInventoryItemID = function(_, slot) if slot == 1 then return 20000 elseif slot == 5 then return 20001 end end
@@ -1157,7 +1257,7 @@ step("v110: enchants go out with the gear", function()
   local part4
   for i = n0 + 1, #mock.sent do if mock.sent[i].text:find("^Q\t[%d%.]+\t4\t") then part4 = mock.sent[i].text end end
   if not part4 then mock.err("enchants", "no enchant part in the gear message")
-  elseif not part4:match("\t1$") then mock.err("enchants", "the enchanted slots read wrong: " .. part4) end
+  elseif not part4:match("\t1:2583$") then mock.err("enchants", "the enchanted slots read wrong (v1.11: slot:enchant): " .. part4) end
   local me = FT.db.gear[FT.Me()]
   if not (me and me.ench and me.ench[1] and not me.ench[5]) then mock.err("enchants", "my own gear doesn't keep which slots are enchanted") end
   -- and a raider's copy reads it
@@ -1166,6 +1266,10 @@ step("v110: enchants go out with the gear", function()
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Q\t" .. ts .. "\t4\tcombat-rogue\t1,5", "GUILD", "Shivv-Doomhowl")
   local g = FT.db.gear.Shivv
   if not (g and g.ench and g.ench[1] and g.ench[5]) then mock.err("enchants", "the enchant part from another copy wasn't kept") end
+  -- (v1.11) with the enchant's id
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Q\t" .. ts .. "\t4\tcombat-rogue\t1:2583,5:847", "GUILD", "Shivv-Doomhowl")
+  g = FT.db.gear.Shivv
+  if not (g and g.ench and g.ench[1] == 2583 and g.ench[5] == 847) then mock.err("enchants", "the enchant ids from another copy weren't kept") end
   GetInventoryItemLink, GetInventoryItemID = link0, id0
 end)
 step("v14: within 3 points rolls off", function()
@@ -1248,7 +1352,8 @@ do
   local want = { upgrade = 5, bis = 5, wait = 6, parse = 7, att = 7.5, prep = 7.5 }
   for k, v in pairs(want) do if g[k] ~= v then mock.err("score", k .. " graded " .. tostring(g[k]) .. ", not " .. v) end end
   local _, total = S.Points(g)
-  if total ~= 59.5 then mock.err("score", "the total is " .. tostring(total) .. ", not 59.5") end
+  -- (v1.11) Waiting 20 and Gear and enchants 5 (no gear seen: half)
+  if total ~= 59 then mock.err("score", "the total is " .. tostring(total) .. ", not 59") end
   local n = S.Grades({ up = nil, tank = true, nights = 1, attended = 1 })
   if n.upgrade ~= 2 or n.parse ~= 5 or n.att ~= 2.5 or n.prep ~= 5 or n.bis ~= 5 then mock.err("score", "the fallbacks are wrong") end
   if S.WaitAfterWin(8, 6) ~= 4 or S.WaitAfterWin(8, 20) ~= 0 then mock.err("score", "a small win should halve the wait, a big one reset it") end
@@ -1475,7 +1580,7 @@ step("v18: home in a launch week", function()
   FT.Factors.weekOverride = 1
   FT.Show("home")
   local r = FT.Pages.home.place.rows[1]
-  if (r.name:GetText() or "") ~= "Came geared" then mock.err("launch", "Home's first row isn't Came geared in week 1: " .. tostring(r.name:GetText())) end
+  if (r.name:GetText() or "") ~= "Gear" then mock.err("launch", "Home's first row isn't Gear in week 1: " .. tostring(r.name:GetText())) end
 end)
 check("v18 home launch week", GHCLabsFrame)
 step("v18: home after", function()
@@ -1498,14 +1603,27 @@ do
   local open = 0
   for _, r in ipairs(R.partRows) do if r.card:IsShown() and r.name:IsShown() then open = open + 1 end end
   if open ~= #R.partRows then mock.err("rules", "not every part has a card (" .. open .. " shown)") end
-  local want = { upgrade = "30", bis = "15", wait = "25", parse = "10", att = "10", prep = "10", geared = "20" }
+  local want = { upgrade = "30", bis = "15", wait = "20", parse = "10", att = "10", prep = "10", geared = "5" }
   for _, r in ipairs(R.partRows) do if not (r.pts:GetText() or ""):find(want[r.key], 1, true) then mock.err("rules", r.key .. " doesn't show its weight: " .. tostring(r.pts:GetText())) end end
   for _, r in ipairs(R.partRows) do
     if Words(r.words) > 40 then mock.err("rules", "a part's card is too long: " .. r.words) end
     if r.key ~= "upgrade" and r.key ~= "bis" and not (r.you:GetText() or ""):find("You") then mock.err("rules", r.key .. "'s card doesn't say where you stand") end
   end
   for _, r in ipairs(R.ruleRows) do if Words(r.words) > 20 then mock.err("rules", "a rule is too long: " .. r.words) end end
-  if not (R.exFoot:GetText() or ""):find("roll Need") then mock.err("rules", "the example doesn't end in the call") end
+  -- (v1.11) three worked examples, one at a time; each ends in the call, the third in a roll-off
+  if not (R.exFoot:GetText() or ""):find("gets it") then mock.err("rules", "the first example doesn't end in the call: " .. tostring(R.exFoot:GetText())) end
+  if not (R.lead:GetText() or ""):find("not AI") then mock.err("rules", "How it works doesn't say it's fixed math, not AI") end
+  for i = 1, #FT.RulesText.EXAMPLES do
+    local ex = FT.RulesText.Example(i)
+    if i == 2 and not ex.close then mock.err("rules", "example 2 (2nd vs 1st BiS) should be too close to call") end
+    if i ~= 2 and ex.close then mock.err("rules", "example " .. i .. " should have a clear winner") end
+  end
+  if FT.RulesText.Example(1).rows[1].who ~= "Brakka" then mock.err("rules", "example 1: the veteran should win") end
+  local e2 = FT.RulesText.Example(2)
+  if e2.rows[1].total - e2.rows[2].total > 0.5 then mock.err("rules", "example 2: 2nd BiS should cost under half a point") end
+  if FT.RulesText.Example(3).rows[1].who ~= "Shivv" then mock.err("rules", "example 3: BiS and attendance should win") end
+  local dtxt = FT.RulesText.Discord()
+  for _, k in ipairs({ "Upgrade, up to 30", "Waiting, up to 20", "Gear and enchants, up to 5", "not AI" }) do if not dtxt:find(k, 1, true) then mock.err("rules", "the Discord rules miss: " .. k) end end
   check("rules with the six parts", GHCLabsFrame)
 end
 -- v1.4 MythicSim: sim stat weights, either source counts as BiS, hybrid specs, the Talents page
@@ -1927,7 +2045,11 @@ do
     for _, r in ipairs(w.whyRows or {}) do if r.name:IsShown() then rows = rows + 1 end end
     if rows < 3 then mock.err("why", "the Why shows " .. rows .. " candidates") end
     local t = w.whySum:GetText() or ""
-    if not (t:find("%d: ") or t:find("roll off") or t:find("Nobody")) then mock.err("why", "the Why's sentence says nothing: " .. t) end
+    -- (v1.11) who beat whom, by how much, and the biggest difference
+    if not (t:find(" beat ") and t:find("Biggest difference") or t:find("rolled off") or t:find("Nobody") or t:find("only one")) then mock.err("why", "the Why's sentence says nothing: " .. t) end
+    if not w.whyCopy:IsShown() then mock.err("why", "no Copy for Discord on the Why") end
+    local txt = FT.Why.Discord((FT.LootWin.Shown()))
+    if not (txt:find("```") and txt:find(" = ") and txt:find("not AI")) then mock.err("why", "the Discord copy of the Why is wrong: " .. txt:sub(1, 200)) end
     if not (w.whyRows[1].detail:GetText() or ""):find("Upgrade") then mock.err("why", "a candidate's grades are missing: " .. tostring(w.whyRows[1].detail:GetText())) end
     local shown = 0
     for _, seg in pairs(w.whyRows[1].segs) do if seg:IsShown() then shown = shown + 1 end end
@@ -1947,13 +2069,25 @@ do
   for _, r in ipairs(ex.rows) do if r.status == "Roll-off" then rolls = rolls + 1 end end
   if rolls ~= 2 then mock.err("why", "a roll-off shows " .. rolls .. " rolling, not 2") end
 end
--- raiders never see the advisor's reasons
+-- (v1.11) raiders see the same Why once the call is out (Jay: nobody left answerless)
 step("v13: why as a raider", function() FT.Test.SetView("raider"); FT.Test.Play("gold"); mock.run(1); FT.LootWindow.Draw() end)
 check("v13 raider window", GHCLabsLoot)
 do
-  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and (b.label:GetText() == "Why?" or b.label:GetText() == "Hide why") then mock.err("why", "a raider sees Why") end end
-  if GHCLabsLoot.whyBox:IsShown() then mock.err("why", "a raider sees the advisor's reasons") end
+  local e = FT.LootWin.Shown()
+  local decided = e and FT.LootWindow.Decided(e)
+  local btn
+  for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and (b.label:GetText() == "Why?" or b.label:GetText() == "Hide why") then btn = b end end
+  if decided and not btn then mock.err("why", "a raider has no Why after the call") end
+  if not decided and btn then mock.err("why", "a raider sees Why before the call is out") end
+  if btn and btn.label:GetText() == "Why?" then btn.onClick(btn) end
 end
+if FT.LootWindow.Decided(FT.LootWin.Shown()) then
+  check("v13 raider why", GHCLabsLoot)
+  local rows = 0
+  for _, r in ipairs(GHCLabsLoot.whyRows or {}) do if r.name:IsShown() then rows = rows + 1 end end
+  if rows < 2 then mock.err("why", "the raider's Why shows " .. rows .. " candidates") end
+end
+step("v13: raider why shut", function() GHCLabsLoot.whyOpen = false; FT.LootWindow.Draw() end)
 step("v13: test off", function() FT.Test.SetView("officer"); FT.Test.Stop(); mock.run(1) end)
 if #FT.Loot.AllDrops() ~= drops0 then mock.err("full", "the made-up drops stayed after End test (" .. #FT.Loot.AllDrops() .. " vs " .. drops0 .. ")") end
 

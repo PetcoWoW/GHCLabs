@@ -332,7 +332,9 @@ local function MyGear()
         local ok, id = pcall(GetInventoryItemID, "player", s)
         if ok and type(id) == "number" then
             slots[s] = id
-            if EnchantOf(s) then ench[s] = true end
+            -- (v1.11) the enchant's id, so a leveling enchant can count half
+            local e = EnchantOf(s)
+            if e then ench[s] = e end
         end
     end
     -- BiS items you carry but don't wear count as yours
@@ -348,8 +350,12 @@ local function MyGear()
     return slots, bag, ench
 end
 local function EnchList(ench)
+    -- (v1.11) "slot:enchant" (v1.10 copies sent the slot alone, and read only the slot)
     local t = {}
-    for _, s in ipairs(SLOTS) do if ench and ench[s] then t[#t + 1] = tostring(s) end end
+    for _, s in ipairs(SLOTS) do
+        local e = ench and ench[s]
+        if e then t[#t + 1] = tostring(s) .. (type(e) == "number" and (":" .. e) or "") end
+    end
     return table.concat(t, ",")
 end
 
@@ -405,7 +411,7 @@ Comm.On("Q", function(f, sender)
     end
     if part == "4" then
         p.ench = {}
-        for n in (f[5] or ""):gmatch("%d+") do p.ench[tonumber(n)] = true end
+        for n, e in (f[5] or ""):gmatch("(%d+):?(%d*)") do p.ench[tonumber(n)] = tonumber(e) or true end
         if FT.db.gear[who] and FT.db.gear[who].ts == ts then FT.db.gear[who].ench = p.ench end
         return
     end

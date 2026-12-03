@@ -57,14 +57,15 @@ local PIPE = {
 }
 -- (v1.10) What decides it: one card per part, with exactly what earns its points and where you stand on it. The
 -- Questions card is gone (Jay: the cards answer them).
+-- (v1.11) exact numbers: each card's words are a format, filled with the part's points now (all, then half)
 local PARTS = {
-    { "upgrade", L["How much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5% better or more: full points. Not an upgrade: you're not in line."] },
-    { "bis", L["It's your spec's best-in-slot (wowtbc.gg or MythicSim), or how much of the gap to it it closes."] },
-    { "wait", L["Raid nights you came since your last epic. 10 nights: full points. A win resets it, a small win (under 10%) halves it."] },
-    { "parse", L["Damage against your own class in similar gear (your role if fewer than 3). Healers: a duty grade. Tanks and healers count half. Under 3 kills: the middle."] },
-    { "att", L["Raid nights you came out of the last 8 (bench counts). 75% or more makes you a regular: regulars come first."] },
-    { "prep", L["Boss pulls you came with a flask or elixirs plus food. Nothing recorded yet: the middle."] },
-    { "geared", L["The first two raid weeks (half in the third): how much of a realistic pre-raid set you brought, enchants included. Its points come from Waiting."] },
+    { "upgrade", L["How much better than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more: all %s points; 2.5%%: %s. Not an upgrade: you're not in line."] },
+    { "bis", L["Your spec's best-in-slot (wowtbc.gg or MythicSim): all %s. Otherwise the share of the gap to it that it closes: halfway there is %s."] },
+    { "wait", L["Raid nights you came since your last epic: 10 nights is all %s, 5 is %s. A win resets it, a small win halves it. Losing out on a call adds a night."] },
+    { "parse", L["Damage against your own class in similar gear (healers: a duty grade): the top is all %s, the middle %s. Tanks and healers count half. Under 3 kills: the middle."] },
+    { "att", L["Raid nights you came, of the last 8 (bench counts): all 8 is all %s, 4 is %s. 75%% or more makes you a regular: regulars come first."] },
+    { "prep", L["Boss pulls with a flask or elixirs plus food: every pull is all %s, half of them %s. Nothing recorded yet: the middle."] },
+    { "geared", L["Each gear slot and raid enchant: within 3%% of your spec's #1 pre-raid pick is a full slot, within 8%% three quarters, else on the list half. Leveling enchants half. All of them: %s."] },
 }
 -- the same, in a few words, for big text on a small window
 local SHORT = {
@@ -74,7 +75,7 @@ local SHORT = {
     parse = L["Damage against your class in similar gear. Healers: a duty grade."],
     att = L["Nights you came, of the last 8. 75% or more: a regular."],
     prep = L["Pulls with a flask or elixirs, plus food."],
-    geared = L["First raid weeks: your pre-raid set and enchants."],
+    geared = L["Your gear, close to your BiS, and raid enchants."],
 }
 -- the rules around the score, one line each
 local RULES = {
@@ -99,8 +100,14 @@ function P.Build(p)
     P.title:SetText(L["How loot works"])
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("LEFT", P.title, "RIGHT", 14, -1)
-    P.lead:SetPoint("RIGHT", -PAD, 0)
-    P.lead:SetText(L["Everyone takes turns on epics. The addon scores everyone who can use it out of 100: highest gets it."])
+    P.lead:SetText(L["Fixed math, not AI: everyone who can use an epic gets a score out of 100, and the highest gets it."])
+    -- (v1.11) the rules with this week's numbers, ready for Discord
+    P.discord = UI.Button(p, L["Copy for Discord"], nil, 24, "default", function()
+        Lab.ShowCopy(L["How loot works, for Discord"], FT.RulesText.Discord(), L["Copy it, then paste it in Discord."])
+    end)
+    P.discord:FitText(24)
+    P.discord:SetPoint("TOPRIGHT", -PAD, -PAD)
+    P.lead:SetPoint("RIGHT", P.discord, "LEFT", -12, 0)
 
     -- v1.7: on your end, five steps across
     P.pipe = Card(p, L["On your end"])
@@ -133,10 +140,17 @@ function P.Build(p)
     P.ruleRows = {}
     for i, r in ipairs(RULES) do P.ruleRows[i] = { fs = UI.Text(P.rules, 13, "text"), ask = r[1], words = r[2] } end
     -- the example
-    P.example = Card(p, L["An example"])
+    P.example = Card(p, L["Examples"])
+    P.exIndex = 1
+    P.exNext = UI.Button(P.example, L["Next example"], nil, 22, "default", function()
+        P.exIndex = P.exIndex % #FT.RulesText.EXAMPLES + 1
+        P.Layout()
+    end)
+    P.exNext:FitText(20)
+    P.exNext:SetPoint("TOPRIGHT", -12, -8)
     P.exHead = UI.Text(P.example, 14, "text")
     P.exRows = {}
-    for i = 1, 3 do
+    for i = 1, 2 do
         local who = UI.Title(P.example, 14, "text")
         local tot = UI.Title(P.example, 18, "accent", "RIGHT")
         local why = UI.Text(P.example, 13, "muted")
@@ -147,13 +161,6 @@ function P.Build(p)
     P.rows, P.cards, P.qRows = {}, {}, {}
     UI.OnSize(p, function() if P.shown then P.Layout() end end)
 end
-
--- the made-up example: Felstriker, three rogues (the doc's worked example)
-local EXAMPLE = {
-    { "Vexx", "67.5", L["Big upgrade, 6 nights waiting"] },
-    { "Shivv", "66", L["BiS for him, came to every raid"] },
-    { "Nightshiv", "58", L["Upgrade, but won an epic last week"] },
-}
 
 local function Num(x) return (x == math.floor(x)) and tostring(math.floor(x)) or string.format("%.1f", x) end
 
@@ -173,8 +180,7 @@ function P.You(key, mine, w)
     elseif key == "geared" then
         what = c.gearedOf and c.gearedOf > 0 and string.format(L["%d of %d pieces"], c.gearedHave or 0, c.gearedOf) or L["gear not seen yet"]
         local eh, eo = FT.Factors.EnchantCount and FT.Factors.EnchantCount(FT.Data.me)
-        if eh and eo and eo > 0 then what = what .. ", " .. string.format(L["%d of %d enchants"], eh, eo) end
-        if (w.geared or 0) == 0 then return FT.C("accent", L["You"]) .. "  " .. what .. FT.C("dim", "  ·  " .. L["only counts in the first raid weeks"]) end
+        if eh and eo and eo > 0 then what = what .. ", " .. string.format(L["%s of %d enchants"], Num(eh), eo) end
     end
     return FT.C("accent", L["You"]) .. "  " .. what .. FT.C("muted", "  ·  " .. of)
 end
@@ -223,7 +229,6 @@ function P.Layout()
         for _, r in ipairs(P.partRows) do
             local c = r.card
             local wt = wts[r.key] or 0
-            if r.key == "geared" and wt == 0 then wt = FT.Score.LAUNCH[1] end
             r.pts:SetText(string.format(L["up to %d"], wt))
             c:ClearAllPoints()
             c:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16 + col * (cardW + gap), rowTop)
@@ -233,7 +238,7 @@ function P.Layout()
             r.pts:SetWidth(UI.Size(14) * 5)
             local cy = 10 + UI.Size(14) + 8
             r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -cy)
-            cy = cy + UI.Wrap(r.text, short and r.short or r.words, cardW - 24) + 8
+            cy = cy + UI.Wrap(r.text, short and r.short or string.format(r.words, Num(wt), Num(wt / 2)), cardW - 24) + 8
             local you = P.You(r.key, mine, wts)
             r.you:ClearAllPoints(); r.you:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -cy)
             if you then cy = cy + UI.Wrap(r.you, you, cardW - 24) + 10 else r.you:SetText(""); cy = cy + 2 end
@@ -293,22 +298,28 @@ function P.Layout()
         P.rules:SetPoint("TOPLEFT", P.score, "BOTTOMLEFT", 0, -GAP)
         P.rules:SetSize(lw, math.max(need, room))
     end
+    -- (v1.11) the examples: real numbers through the real score (FT.RulesText.Example), one at a time
+    local ex = FT.RulesText.Example(P.exIndex)
     local y = -UI.RowH(34)
+    P.example.title:SetText(string.upper(L["Examples"]) .. "  " .. P.exIndex .. "/" .. #FT.RulesText.EXAMPLES .. "  ·  " .. string.upper(ex.title))
     P.exHead:ClearAllPoints(); P.exHead:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y)
-    y = y - UI.Wrap(P.exHead, L["Felstriker drops. Three rogues can use it:"], rw - 32) - 10
+    y = y - UI.Wrap(P.exHead, ex.item, rw - 32) - 10
     for i, r in ipairs(P.exRows) do
-        local e = EXAMPLE[i]
+        local e = ex.rows[i]
         r.who:ClearAllPoints(); r.who:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y)
-        r.who:SetText(FT.Name and FT.Name(e[1]) or e[1])
+        r.who:SetText(FT.Name and FT.Name(e.who) or e.who)
         r.tot:ClearAllPoints(); r.tot:SetPoint("TOPRIGHT", P.example, "TOPRIGHT", -16, y + 2)
-        r.tot:SetText(e[2])
+        r.tot:SetText(Num(e.total))
         r.why:ClearAllPoints(); r.why:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16 + UI.Size(14) * 6, y + 1)
         r.why:SetPoint("RIGHT", r.tot, "LEFT", -10, 0)
-        UI.FitBits(r.why, e[3])
+        UI.FitBits(r.why, e.note)
         y = y - UI.Size(18) - 8
     end
+    local d = ex.decider
+    local call = ex.close and FT.C("gold", string.format(L["%s and %s are within 3 points: they roll Need."], ex.rows[1].who, ex.rows[2].who))
+        or FT.C("up", string.format(L["%s gets it, %s ahead%s."], ex.rows[1].who, Num(ex.rows[1].total - ex.rows[2].total), d and string.format(L[": the biggest difference is %s"], d.text) or ""))
     P.exFoot:ClearAllPoints(); P.exFoot:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y - 2)
-    y = y - 2 - UI.Wrap(P.exFoot, FT.C("gold", L["Vexx and Shivv are within 3 points: too close to call, they roll Need."]) .. " " .. L["Nightshiv passes, and all three get a line saying why."], rw - 32)
+    y = y - 2 - UI.Wrap(P.exFoot, call .. " " .. ex.foot, rw - 32)
     local eh = -y + 14
     P.example:SetShown(room >= eh)
     P.example:ClearAllPoints()
@@ -520,7 +531,13 @@ function M.Show()
                     bits[#bits + 1] = t
                 end
             end
-            UI.FitBits(r.detail, #bits > 0 and ((won and "" or (FT.C("muted", L["you/them:"]) .. " ")) .. table.concat(bits, "  ·  ")) or "")
+            -- (v1.11) what decided it: the part where they were furthest ahead of you
+            local lead = ""
+            if not won and not x.out and x.winPoints and x.myPoints then
+                local k, gap = FT.Score.BiggestGap({ points = x.myPoints }, { points = x.winPoints })
+                if k and gap and gap > 0 then lead = FT.C("gold", string.format(L["Decided by %s (+%s)"], L[FT.Score.NAMES[k]], string.format("%g", math.floor(gap * 10 + 0.5) / 10))) .. "  ·  " end
+            end
+            UI.FitBits(r.detail, lead .. (#bits > 0 and ((won and "" or (FT.C("muted", L["you/them:"]) .. " ")) .. table.concat(bits, "  ·  ")) or ""))
         end
     end
     M.empty:SetShown(#calls == 0)
