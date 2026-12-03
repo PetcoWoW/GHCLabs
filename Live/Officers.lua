@@ -101,7 +101,7 @@ function Officers.Set(name, on)
     for _, n in ipairs(o.names) do if n ~= name then names[#names + 1] = n end end
     if on then names[#names + 1] = name end
     table.sort(names)
-    o.names, o.ts = names, math.max(time(), (o.ts or 0) + 1)
+    o.names, o.ts = names, math.max(FT.Time(), (o.ts or 0) + 1)
     SendOfficers("GUILD")
     FT.Fire("FT_RANKS_CHANGED")
     return true

@@ -318,11 +318,22 @@ end
 ---------------------------------------------------------------------------
 -- Gear: db.gear[name] = { ts, slug, slots = { [invSlot] = itemID }, bag = { itemID, ... } }
 ---------------------------------------------------------------------------
+-- (v1.10) the slots with an enchant on them, from the item link (item:ID:enchantID:...)
+local function EnchantOf(s)
+    if not GetInventoryItemLink then return nil end
+    local ok, link = pcall(GetInventoryItemLink, "player", s)
+    if not (ok and type(link) == "string") then return nil end
+    local e = tonumber(link:match("item:%-?%d+:(%-?%d*)") or "")
+    return e and e > 0 and e or nil
+end
 local function MyGear()
-    local slots = {}
+    local slots, ench = {}, {}
     for _, s in ipairs(SLOTS) do
         local ok, id = pcall(GetInventoryItemID, "player", s)
-        if ok and type(id) == "number" then slots[s] = id end
+        if ok and type(id) == "number" then
+            slots[s] = id
+            if EnchantOf(s) then ench[s] = true end
+        end
     end
     -- BiS items you carry but don't wear count as yours
     local bag, want = {}, SlotIndex()[Team.MySpec() or ""] or {}
@@ -334,27 +345,34 @@ local function MyGear()
             end
         end
     end
-    return slots, bag
+    return slots, bag, ench
+end
+local function EnchList(ench)
+    local t = {}
+    for _, s in ipairs(SLOTS) do if ench and ench[s] then t[#t + 1] = tostring(s) end end
+    return table.concat(t, ",")
 end
 
 local lastGear
 local function SendGear(force)
     if not FT.db then return end
-    local slots, bag = MyGear()
+    local slots, bag, ench = MyGear()
     local parts = {}
     for _, s in ipairs(SLOTS) do parts[#parts + 1] = tostring(slots[s] or 0) end
-    local sig = table.concat(parts, ",") .. "|" .. table.concat(bag, ",")
+    local sig = table.concat(parts, ",") .. "|" .. table.concat(bag, ",") .. "|" .. EnchList(ench)
     local me = FT.Me()
-    FT.db.gear[me] = { ts = time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit() }
+    FT.db.gear[me] = { ts = FT.Time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit(), ench = ench }
     if Advisor.NoteSeen then Advisor.NoteSeen(me, FT.db.gear[me]) end
     if sig == lastGear and not force then return end
     lastGear = sig
     -- two parts: the 17 slots, then the BiS items in the bags
-    local ts = tostring(time())
+    local ts = tostring(FT.Time())
     Comm.Send(table.concat({ "Q", ts, "1", Team.MySpec() or "", table.concat(parts, ",") }, "\t"), "GUILD")
     Comm.Send(table.concat({ "Q", ts, "2", Team.MySpec() or "", table.concat(bag, ",", 1, math.min(#bag, 25)) }, "\t"), "GUILD")
     -- your hit chance from gear (Forever: one Hit for melee, ranged and spells), for the advisor's hit cap check
     Comm.Send(table.concat({ "Q", ts, "3", Team.MySpec() or "", tostring(Advisor.MyHit() or "") }, "\t"), "GUILD")
+    -- (v1.10) which slots are enchanted (Came geared counts them)
+    Comm.Send(table.concat({ "Q", ts, "4", Team.MySpec() or "", EnchList(ench) }, "\t"), "GUILD")
 end
 
 -- your own hit from gear and talents: spell hit for casters, melee/ranged hit for everyone else
@@ -385,6 +403,12 @@ Comm.On("Q", function(f, sender)
         if FT.db.gear[who] and FT.db.gear[who].ts == ts then FT.db.gear[who].hit = p.hit end
         return
     end
+    if part == "4" then
+        p.ench = {}
+        for n in (f[5] or ""):gmatch("%d+") do p.ench[tonumber(n)] = true end
+        if FT.db.gear[who] and FT.db.gear[who].ts == ts then FT.db.gear[who].ench = p.ench end
+        return
+    end
     if part == "1" then
         p.slots = {}
         local i = 0
@@ -398,7 +422,7 @@ Comm.On("Q", function(f, sender)
         for n in (f[5] or ""):gmatch("%d+") do p.bag[#p.bag + 1] = tonumber(n) end
     end
     if p.slots then
-        FT.db.gear[who] = { ts = ts, slug = p.slug, slots = p.slots, bag = p.bag or {}, hit = p.hit }
+        FT.db.gear[who] = { ts = ts, slug = p.slug, slots = p.slots, bag = p.bag or {}, hit = p.hit, ench = p.ench }
         if Advisor.NoteSeen then Advisor.NoteSeen(who, FT.db.gear[who]) end
         Team.Dirty()
     end
@@ -479,7 +503,7 @@ end
 function Advisor.Set(on)
     if not FT.Officers.IsMe() then return false end
     local cur = FT.db.shared.advisor
-    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
     FT.db.shared.advisor = { ts = ts, on = on and true or false, by = FT.Me() }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     Comm.Send(table.concat({ "A", tostring(ts), on and "1" or "0" }, "\t"), "GUILD")

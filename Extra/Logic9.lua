@@ -87,7 +87,7 @@ function LW.Add(id, link, opts)
     for _, e in ipairs(LW.list) do
         if (opts.rollID and e.rollID == opts.rollID) then return end
     end
-    local e = { id = id, link = link, t = time(), ends = opts.ends or (time() + 60), rollID = opts.rollID,
+    local e = { id = id, link = link, t = FT.Time(), ends = opts.ends or (FT.Time() + 60), rollID = opts.rollID,
         practice = opts.practice, test = opts.test, group = opts.group, open = open }
     LW.list[#LW.list + 1] = e
     LW.current = #LW.list
@@ -116,7 +116,7 @@ C_Timer.NewTicker(1, function()
     if #LW.list == 0 then return end
     local gone = false
     for i = #LW.list, 1, -1 do
-        if time() > (LW.list[i].ends or 0) then table.remove(LW.list, i); gone = true end
+        if FT.Time() > (LW.list[i].ends or 0) then table.remove(LW.list, i); gone = true end
     end
     if gone then LW.current = math.min(LW.current or 1, #LW.list); Changed() end
 end)
@@ -127,7 +127,7 @@ FT.On("START_LOOT_ROLL", function(rollID, rollTime)
     local ok, link = pcall(GetLootRollItemLink, rollID)
     if not ok or not link then return end
     local secs = (tonumber(rollTime) or 60000) / 1000
-    local e = LW.Add(Loot.ItemID(link), link, { rollID = rollID, ends = time() + secs + 2 })
+    local e = LW.Add(Loot.ItemID(link), link, { rollID = rollID, ends = FT.Time() + secs + 2 })
     -- (v1.9) what the game lets you roll, for the window's Need / Greed / Pass
     if e and GetLootRollItemInfo then
         local ok2, _, _, _, _, _, canNeed, canGreed = pcall(GetLootRollItemInfo, rollID)
@@ -136,12 +136,59 @@ FT.On("START_LOOT_ROLL", function(rollID, rollTime)
 end)
 -- Forever sends this the moment you roll (seen in recordings), and when the roll ends
 FT.On("CANCEL_LOOT_ROLL", function(rollID)
-    for _, e in ipairs(LW.list) do if e.rollID == rollID then e.gameTook = true; e.rolled = e.rolled or true; e.ends = math.min(e.ends, time() + 4) end end
+    for _, e in ipairs(LW.list) do if e.rollID == rollID then e.gameTook = true; e.rolled = e.rolled or true; e.ends = math.min(e.ends, FT.Time() + 4) end end
 end)
 
 -- (v1.9) the window's Need / Greed / Pass: the game's roll for you (1 Need, 2 Greed, 0 Pass). Pass when you're the
 -- one named (or the call isn't out yet) also tells the raid you don't want it: the next one in line gets it.
 LW.ROLL = { need = 1, greed = 2, pass = 0 }
+
+-- (v1.10) the top 3 by score, for everyone's window, and what put #1 ahead of #2 ("waited 2 more nights").
+-- Worked out once per drop (and again every 10 seconds at most).
+local EDGE = {
+    upgrade = L["a bigger upgrade"], bis = L["it finishes their BiS"], parse = L["better parses for their gear"],
+    att = L["comes more often"], prep = L["comes better prepared"], geared = L["came geared"],
+}
+function LW.Edge(a, b)
+    if not (a and b and a.points and b.points) then return nil end
+    if (a.total or 0) - (b.total or 0) <= FT.Score.CLOSE then
+        return string.format(L["%s and %s are within %d points: they roll off."], a.who, b.who, FT.Score.CLOSE)
+    end
+    local best, gap = nil, 0
+    for k, v in pairs(a.points) do
+        local d = v - (b.points[k] or 0)
+        if d > gap then best, gap = k, d end
+    end
+    if not best then return nil end
+    local why
+    if best == "wait" then
+        local more = (a.wait or 0) - (b.wait or 0)
+        why = more > 0 and string.format(more == 1 and L["waited 1 more night"] or L["waited %d more nights"], more) or L["waited longer"]
+    else why = EDGE[best] or best end
+    return string.format(L["%s is ahead of %s on: %s."], a.who, b.who, why)
+end
+function LW.Top3(e)
+    if not (e and e.id) or Lab.StarOf(e.id) ~= "GOLD" or not FT.Advisor then return nil end
+    -- once it's called, the list stays as it was when it was called (the win itself would knock the winner out of a
+    -- fresh count); the call's own ranking first, when this copy has it
+    if e.top3 and (e.top3Frozen or FT.Time() - (e.top3At or 0) < 10) then return e.top3 end
+    local call = FT.Calls and FT.Calls.Find and FT.Calls.Find(e.id)
+    local ok, rank = true, call and call.rank
+    if not rank then ok, rank = pcall(FT.Advisor.Rank, e.id) end
+    local out = { rows = {} }
+    if ok and rank then
+        for _, r in ipairs(rank) do
+            if not r.excluded and r.total then out.rows[#out.rows + 1] = r end
+            if #out.rows >= 3 then break end
+        end
+        out.edge = LW.Edge(out.rows[1], out.rows[2])
+    end
+    e.top3, e.top3At = out, FT.Time()
+    local v = LW.RaiderView and LW.RaiderView(e)
+    if call and call.status == "called" then e.top3Frozen = true end
+    if v and (v.state == "going" or v.state == "roll-off") then e.top3Frozen = true end
+    return out
+end
 -- (v1.10) the rolls clicked on our window (by roll), so the game's "this will bind to you" popup is answered for
 -- them, and hidden: they clicked Need on purpose (Gargul's auto-roll does the same)
 LW.clicked = {}
@@ -170,7 +217,7 @@ function LW.Roll(e, what)
     end
     local wasRolled = e.rolled
     e.rolled = what
-    e.ends = math.min(e.ends or time(), time() + 4)
+    e.ends = math.min(e.ends or FT.Time(), FT.Time() + 4)
     -- (v1.10) the game says it took the roll (CANCEL_LOOT_ROLL, at once in Forever). Nothing in 3 seconds: it didn't,
     -- so say so in chat and bring the buttons back
     if e.rollID and not (e.practice or e.test) and not e.gameTook then
@@ -179,7 +226,7 @@ function LW.Roll(e, what)
             if FT.Rec then FT.Rec.Note("CLICK_RESULT", what, rollID, e.gameTook and "took" or "nothing") end
             if e.gameTook then return end
             e.rolled = wasRolled
-            e.ends = math.max(e.ends or 0, time() + 30)
+            e.ends = math.max(e.ends or 0, FT.Time() + 30)
             FT.Print(L["the game didn't take that roll: use the game's roll window for this one."])
             Changed()
         end)
@@ -208,8 +255,8 @@ FT.On("LOOT_READY", function()
         local id = ok and Loot.ItemID(link)
         if id then
             local dup = false
-            for _, e in ipairs(LW.list) do if e.id == id and time() - e.t < 120 then dup = true end end
-            if not dup then LW.Add(id, link, { ends = time() + 90 }) end
+            for _, e in ipairs(LW.list) do if e.id == id and FT.Time() - e.t < 120 then dup = true end end
+            if not dup then LW.Add(id, link, { ends = FT.Time() + 90 }) end
         end
     end
 end)
@@ -220,7 +267,7 @@ FT.On("FT_SHARED_CHANGED", function(kind) if kind == "stars" and #LW.list > 0 th
 local practiceDrop = FT.Practice.Drop
 function FT.Practice.Drop(...)
     local d = practiceDrop(...)
-    if d and d.itemID then LW.Add(d.itemID, d.link, { practice = true, ends = time() + 45 }) end
+    if d and d.itemID then LW.Add(d.itemID, d.link, { practice = true, ends = FT.Time() + 45 }) end
     return d
 end
 
@@ -239,7 +286,7 @@ function LW.OfficerView(e)
         v.roll = call.roll
         v.tank, v.question = call.tank, call.question
         v.waiting = call.status == "waiting"
-        v.left = call.deadline and math.max(0, call.deadline - time()) or nil
+        v.left = call.deadline and math.max(0, call.deadline - FT.Time()) or nil
         if call.status == "called" then v.who, v.how, v.by = call.who, call.how, call.by end
     end
     if not call then v.roll = rank and rank.roll end
@@ -272,7 +319,12 @@ function LW.RaiderView(e)
     if kind == "GOLD" then
         local call = Calls.Find(id)
         local d = Auto.decided[id]
-        if d and time() - d.t < 3 * 3600 then v.who, v.how, v.roll = d.who, d.how, d.names end
+        if d and FT.Time() - d.t < 3 * 3600 then v.who, v.how, v.roll = d.who, d.how, (not d.pair) and d.names or nil end
+        -- (v1.10) two copies: both of them need
+        if d and d.pair and FT.Time() - d.t < 3 * 3600 then
+            v.who = d.names[1] .. " " .. L["and"] .. " " .. d.names[2]
+            if d.pair[D.me] then v.mine = FT.C("up", L["It's yours: click Need (there are two)."]) end
+        end
         if not v.who and not v.roll and call and call.status == "called" then
             v.who, v.how = call.who, call.how
             v.roll = Calls.RollOf(call.who)
@@ -284,7 +336,7 @@ function LW.RaiderView(e)
             for _, n in ipairs(v.roll) do if n == D.me then v.mine = v.mine or FT.C("up", L["You're in the roll-off: click Need."]) end end
         elseif v.who then
             v.state = "going"
-            v.line = string.format(L["%s needs, everyone else passes."], v.who)
+            v.line = (d and d.pair) and string.format(L["%s need, everyone else passes."], v.who) or string.format(L["%s needs, everyone else passes."], v.who)
             if v.who == D.me then v.mine = v.mine or FT.C("up", L["It's yours: click Need."]) end
         elseif call and call.status == "called" then
             v.state = "nobody"
@@ -354,7 +406,7 @@ function Mats.SetTo(id, to)
     if not D.live and SAMPLE_TO then SAMPLE_TO[id] = (to and to ~= "") and to or nil; FT.Fire("FT_MATS_CHANGED") return true end
     if not (id and FT.Officers.IsMe()) then return false end
     local cur = MatsTo()[id]
-    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
     MatsTo()[id] = { ts = ts, to = (to and to ~= "") and to or nil, by = Me() }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     SendTo(id, "GUILD")
@@ -381,7 +433,7 @@ end
 -- one mat looted
 function Mats.Note(who, id, n, t)
     local list = FT.db.mats
-    t = t or time()
+    t = t or FT.Time()
     -- the same line heard twice (two copies sending it)
     for i = #list, math.max(1, #list - 20), -1 do
         local m = list[i]
@@ -428,8 +480,8 @@ function Auto.Traded(from, itemID, to)
     local d = traded(from, itemID, to)
     if Mats.Is(itemID) then
         for _, m in ipairs(FT.db.mats) do
-            if m.who == from and m.id == itemID and not m.given and time() - m.t < 14 * 86400 then
-                m.given = { to = to, t = time() }
+            if m.who == from and m.id == itemID and not m.given and FT.Time() - m.t < 14 * 86400 then
+                m.given = { to = to, t = FT.Time() }
             end
         end
         FT.Fire("FT_MATS_CHANGED")
@@ -440,7 +492,7 @@ end
 -- officers mark it given by hand (the guild bank, or a trade the addon didn't see)
 function Mats.MarkGiven(who, id)
     for _, m in ipairs(Mats.List()) do
-        if m.who == who and m.id == id and not m.given then m.given = { to = Mats.Where(id) or "bank", t = time(), by = Me() } end
+        if m.who == who and m.id == id and not m.given then m.given = { to = Mats.Where(id) or "bank", t = FT.Time(), by = Me() } end
     end
     FT.Fire("FT_MATS_CHANGED")
 end
@@ -452,7 +504,7 @@ local sampleMats
 local function SampleMats()
     if sampleMats then return sampleMats end
     sampleMats = {}
-    local t = time() - 2 * 86400
+    local t = FT.Time() - 2 * 86400
     for i, m in ipairs(SAMPLE_MATS) do
         sampleMats[i] = { t = t + i * 400, week = Loot.Week(t), who = m[1], id = m[2], n = m[3], zone = L["Barrow Deeps"],
             given = m[4] and { to = "Sarge", t = t + 3600 } or nil }
@@ -468,7 +520,7 @@ function Mats.Where(id) if D.live then return Mats.To(id) end return SAMPLE_TO[i
 function Mats.Rows(who)
     local by, order = {}, {}
     for _, m in ipairs(Mats.List()) do
-        if (not who or m.who == who) and time() - m.t < 21 * 86400 then
+        if (not who or m.who == who) and FT.Time() - m.t < 21 * 86400 then
             local key = m.who .. ":" .. m.id
             local r = by[key]
             if not r then r = { who = m.who, id = m.id, n = 0, owed = 0, last = m.t }; by[key] = r; order[#order + 1] = key end
@@ -522,7 +574,7 @@ function Now.Rows()
     end
     -- someone kept a purple that went to someone else: out of every purple until they trade it
     for who, o in pairs(FT.db.owes or {}) do
-        if time() - (o.t or 0) < 7 * 86400 then
+        if FT.Time() - (o.t or 0) < 7 * 86400 then
             rows[#rows + 1] = { text = string.format(L["%s still has %s, which went to %s. They're out of every epic until they trade it."], FT.Name(who), FT.ItemText(o.id), FT.Name(o.to)),
                 fix = { L["Clear it"], function() FT.db.owes[who] = nil; FT.Fire("FT_LOOT_CHANGED") end } }
         end
@@ -542,7 +594,7 @@ FT.LootLog = Log
 local function LogDB() FT.db.lootlog = FT.db.lootlog or {}; return FT.db.lootlog end
 function Log.Add(e)
     local list = LogDB()
-    e.t = e.t or time()
+    e.t = e.t or FT.Time()
     list[#list + 1] = e
     while #list > 500 do table.remove(list, 1) end
     FT.Fire("FT_LOG_CHANGED")
@@ -654,7 +706,7 @@ end
 
 function SR.Set(list)
     local db = SRDB()
-    db.list, db.ts = list or {}, time()
+    db.list, db.ts = list or {}, FT.Time()
     -- the raid's copies get it too: Z ts id:name.name,...
     local items = {}
     for id, names in pairs(db.list) do items[#items + 1] = id .. ":" .. table.concat(names, ".") end
@@ -698,7 +750,7 @@ function SR.Hard(id) return HRDB()[id] == true end
 function SR.SetHard(id, on)
     if not FT.Officers.IsMe() then return false end
     HRDB()[id] = on and true or nil
-    Comm.Send(table.concat({ "I", tostring(time()), tostring(id), on and "1" or "0" }, "\t"), "GUILD")
+    Comm.Send(table.concat({ "I", tostring(FT.Time()), tostring(id), on and "1" or "0" }, "\t"), "GUILD")
     FT.Fire("FT_SOFTRES_CHANGED")
     return true
 end

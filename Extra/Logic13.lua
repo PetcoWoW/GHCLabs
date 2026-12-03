@@ -69,7 +69,7 @@ local function Add(entry)
     local r = DB()
     if not (r and r.on) then return end
     entry.t = GetTime and math.floor(GetTime() * 1000 + 0.5) / 1000 or 0
-    entry.w = time()
+    entry.w = FT.Time()
     r.list[#r.list + 1] = entry
     if #r.list > MAX then table.remove(r.list, 1) end
 end
@@ -216,7 +216,7 @@ function Rec.Start(auto)
     if r.on then if not auto then FT.Print(RED .. L["already recording."] .. "|r " .. L["/ghc record again to stop."]) end return end
     r.on = true
     r.auto = auto and true or nil
-    r.started = time()
+    r.started = FT.Time()
     r.version = FT.VERSION
     r.me = UnitName("player")
     local x = SNAP.PLAYER_ENTERING_WORLD()
@@ -316,7 +316,7 @@ end)
 ---------------------------------------------------------------------------
 Rec.AUTO_UNTIL = 1797465600   -- 2026-12-17 00:00 UTC
 function Rec.Wanted()
-    if time() >= Rec.AUTO_UNTIL then return false end
+    if FT.Time() >= Rec.AUTO_UNTIL then return false end
     if IsInRaid and IsInRaid() then return true end
     if not (IsInGroup and IsInGroup()) then return false end
     local _, kind = GetInstanceInfo()

@@ -56,6 +56,12 @@ function P.Build(p)
     local lwReset = UI.Button(p, L["Put it back"], nil, 22, "default", function() if FT.ResetLootWindow then FT.ResetLootWindow() else FT.db.lootPos = nil end end)
     lwReset:FitText(26)
     lwReset:SetPoint("TOPLEFT", 640, y)
+    -- (v1.10) how big it is, on the same row: raiders said it covered too much
+    P.lootSize = UI.Segmented(p, { { 0.8, L["Small"] }, { 1, L["Normal"] }, { 1.15, L["Large"] } }, function(v)
+        FT.S.lootSize = v
+        if FT.LootWindow and FT.LootWindow.Frame() then FT.LootWindow.Draw() end
+    end, 22)
+    P.lootSize:SetPoint("LEFT", lwReset, "RIGHT", 12, 0)
 
     y = y - step
     Row(p, y, L["Try it out"], L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."])
@@ -110,6 +116,7 @@ end
 function P.Show()
     P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic") and FT.S.look or "cozy")
     P.size:SetValue(tonumber(FT.S.textSize) or 0)
+    P.lootSize:SetValue(tonumber(FT.S.lootSize) or 1)
     if P.sample.SetChecked then P.sample:SetChecked(FT.S.sample and true or false) end
     local officer = FT.Officers.IsMe()
     P.call:SetShown(officer)

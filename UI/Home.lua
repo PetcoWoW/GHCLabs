@@ -21,7 +21,7 @@ local function Clock(h, m)
 end
 
 local function Until(t)
-    local s = t - time()
+    local s = t - FT.Time()
     if s <= 0 then
         local ago = math.floor(-s / 60)
         return ago < 2 and L["starting now"] or string.format(L["started %d min ago"], ago)

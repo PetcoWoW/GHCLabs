@@ -37,7 +37,7 @@ function Auto.Expect(id)
     local kind = Lab.StarOf(id)
     if kind ~= "GOLD" then return nil end
     local d = decided[id]
-    if d and time() - d.t < 3 * 3600 then return d.who end
+    if d and FT.Time() - d.t < 3 * 3600 then return d.who end
     -- an officers' copy: the advisor's pick (what it will most likely be); raiders' copies wait for the decision
     if FT.Officers.IsMe() or (FT.Test and FT.Test.on) then
         if FT.Advisor and FT.Advisor.On() then return (FT.Advisor.Pick(id)) end
@@ -48,18 +48,24 @@ end
 
 -- the call for a gold item, settled once: tonight's drop expects that raider (and an officer can change it)
 local function Decide(id, who, by, how)
+    -- (v1.10) two copies, one call: both names
+    local pair = FT.Calls and FT.Calls.PairOf and FT.Calls.PairOf(who)
+    if pair then
+        decided[id] = { pair = { [pair[1]] = true, [pair[2]] = true }, names = pair, won = {}, t = FT.Time(), by = by, how = "two" }
+        return
+    end
     local roll = FT.Calls and FT.Calls.RollOf(who)
     if roll then
         local set = {}
         for _, n in ipairs(roll) do set[n] = true end
-        decided[id] = { roll = set, names = roll, t = time(), by = by, how = "roll" }
+        decided[id] = { roll = set, names = roll, t = FT.Time(), by = by, how = "roll" }
         return
     end
-    decided[id] = { who = who, t = time(), by = by, how = how }
+    decided[id] = { who = who, t = FT.Time(), by = by, how = how }
     local all = Loot.AllDrops()
     for i = #all, math.max(1, #all - 40), -1 do
         local d = all[i]
-        if d.itemID == id and time() - (d.time or 0) < 3 * 3600 then
+        if d.itemID == id and FT.Time() - (d.time or 0) < 3 * 3600 then
             d.expect, d.noExpect = who, nil
             if d.winner then d.settled = nil; Loot.Changed(d) end
             break
@@ -68,11 +74,13 @@ local function Decide(id, who, by, how)
 end
 
 -- an officer gives a gold item to someone (the advisor's pick or anyone else): every copy in the raid hears it
-function Auto.Give(id, who, practice, how, runner)
+function Auto.Give(id, who, practice, how, runner, note)
     if not (id and who) then return end
     if FT.Officers.IsMe() and not practice then
         Decide(id, who, FT.Me(), how)
-        Comm.Send(table.concat({ "K", tostring(time()), tostring(id), who, how or "officer", runner or "" }, "\t"), "RAID")
+        -- (v1.10) an officer's reason rides along (field 7)
+        note = note or (FT.Calls and FT.Calls.Find and FT.Calls.Find(id) and FT.Calls.Find(id).note) or ""
+        Comm.Send(table.concat({ "K", tostring(FT.Time()), tostring(id), who, how or "officer", runner or "", (tostring(note):gsub("\t", " ")) }, "\t"), "RAID")
     else
         Decide(id, who, FT.Me(), how)
     end
@@ -90,7 +98,26 @@ function Auto.DecisionText(id, link, who, how, wait)
     link = LinkOf(id, link)
     if not who then return string.format(L["GHC: %s: nobody can use it. Main spec roll."], link) end
     local roll = FT.Calls.RollOf(who)
-    if roll then return string.format(L["GHC: %s: too close to call. %s roll Need, everyone else pass."], link, table.concat(roll, " and ")) end
+    if roll then
+        -- (v1.10) with their scores, so the raid sees how close it was
+        local call = FT.Calls.Find and FT.Calls.Find(id)
+        local score = {}
+        for _, r in ipairs(call and call.rank or {}) do if r.who and r.total then score[r.who] = r.total end end
+        local names = {}
+        for _, n in ipairs(roll) do names[#names + 1] = score[n] and string.format("%s (%s)", n, tostring(score[n])) or n end
+        return string.format(L["GHC: %s: too close to call. %s roll Need, the game's roll decides; everyone else pass."], link, table.concat(names, " and "))
+    end
+    -- (v1.10) an officer's call says so, with their reason
+    if how == "officer" then
+        local call = FT.Calls.Find and FT.Calls.Find(id)
+        local note = call and call.note and call.note ~= "" and call.note
+        -- (v1.10) an officer who changes a call to themselves: the raid sees it said plainly
+        local own = call and call.by and call.by == who
+        if own then return string.format(L["GHC: %s goes to %s. Officer call by %s for themselves%s."], link, who, who, note and (": " .. note) or "") end
+        return string.format(L["GHC: %s goes to %s. Officer call%s."], link, who, note and (": " .. note) or "")
+    end
+    -- (v1.10) chase items say so: performance counted for more
+    if FT.Share.Chase and FT.Share.Chase(id) then return string.format(L["GHC: %s goes to %s. Chase item, performance first. Grats!"], link, who) end
     -- (v1.7) the win line: grats, and what was earned
     if wait and wait >= 2 then return string.format(L["GHC: %s goes to %s. Grats, waited %d nights."], link, who, wait) end
     return string.format(L["GHC: %s goes to %s. Grats!"], link, who)
@@ -140,7 +167,7 @@ end
 local called = {}
 local function Call(id, link, key, ends)
     if not id or called[key] then return end
-    called[key] = time()
+    called[key] = FT.Time()
     -- no officer with the addon in the raid (v1.7): one copy says so once a night, and epics are main spec rolls
     if not Team.Lead("raid") then
         if Lab.StarOf(id) == "GOLD" and Team.FirstCopy() == Me() and FT.db and FT.db.noOfficerSaid ~= date("%Y-%m-%d") then
@@ -165,7 +192,7 @@ FT.On("START_LOOT_ROLL", function(rollID, rollTime)
     local ok, link = pcall(GetLootRollItemLink, rollID)
     if not ok or not link then return end
     local id = Loot.ItemID(link)
-    Call(id, link, "roll:" .. tostring(rollID), time() + (tonumber(rollTime) or 60000) / 1000)
+    Call(id, link, "roll:" .. tostring(rollID), FT.Time() + (tonumber(rollTime) or 60000) / 1000)
 end)
 
 -- master loot: the master looter opens the boss
@@ -176,9 +203,9 @@ FT.On("LOOT_READY", function()
         local ok, link = pcall(GetLootSlotLink, slot)
         local id = ok and Loot.ItemID(link)
         if id and Lab.StarOf(id) then
-            local key = "ml:" .. id .. ":" .. math.floor(time() / 600)
+            local key = "ml:" .. id .. ":" .. math.floor(FT.Time() / 600)
             if not called[key] then
-                called[key] = time()
+                called[key] = FT.Time()
                 Auto.Say(Auto.CallText(id, link))
             end
         end
@@ -206,7 +233,7 @@ end
 local function AllPassed(d)
     if d.nextSaid or not (d.allPassed and d.itemID) or Lab.StarOf(d.itemID) ~= "GOLD" then return end
     local dd = decided[d.itemID]
-    local expect = d.expect or (dd and time() - dd.t < 3 * 3600 and (dd.who or (dd.names and dd.names[1])))
+    local expect = d.expect or (dd and FT.Time() - dd.t < 3 * 3600 and (dd.who or (dd.names and dd.names[1])))
     if not expect then return end
     d.nextSaid = true
     local nextUp = Auto.PassedOn(d, expect)
@@ -226,7 +253,13 @@ local function Settle(d)
     local expect = d.expect
     -- a roll-off: whichever of them won it; anyone else should trade it to the higher roller of them
     local dd = decided[d.itemID]
-    if dd and dd.roll and time() - dd.t < 3 * 3600 then
+    -- (v1.10) two copies: each of the pair gets one; whoever won a second one trades it to the other
+    if dd and dd.pair and FT.Time() - dd.t < 3 * 3600 then
+        local a, b = dd.names[1], dd.names[2]
+        if dd.pair[d.winner] and not dd.won[d.winner] then expect = d.winner
+        else expect = (not dd.won[a]) and a or ((not dd.won[b]) and b or nil) end
+        if expect then dd.won[expect] = true end
+    elseif dd and dd.roll and FT.Time() - dd.t < 3 * 3600 then
         if dd.roll[d.winner] then
             expect = d.winner
             -- the roll-off's loser gets the runner-up night (v1.7)
@@ -256,7 +289,7 @@ local function Settle(d)
         -- until they trade it, they're out of every purple
         if not practice and not d.test then
             FT.db.owes = FT.db.owes or {}
-            FT.db.owes[d.winner] = { id = d.itemID, to = expect, t = time() }
+            FT.db.owes[d.winner] = { id = d.itemID, to = expect, t = FT.Time() }
         end
         local text = string.format(L["GHC: %s went to %s, but it's %s's. %s, please trade it to %s: the game gives you two hours."],
             LinkOf(d.itemID, d.link), d.winner, expect, d.winner, expect)
@@ -310,7 +343,7 @@ local function Traded(from, itemID, to)
     local all = Loot.AllDrops()
     for i = #all, math.max(1, #all - 60), -1 do
         local d = all[i]
-        if d.itemID == itemID and d.winner == from and time() - (d.time or 0) < 3 * 3600 then
+        if d.itemID == itemID and d.winner == from and FT.Time() - (d.time or 0) < 3 * 3600 then
             -- a trade settles what they owed
             local o = FT.db.owes and FT.db.owes[from]
             if o and o.id == itemID then FT.db.owes[from] = nil end
@@ -330,7 +363,7 @@ FT.On("UI_INFO_MESSAGE", function(_, msg)
     if not t.who then return end
     for _, id in ipairs(t.items or {}) do
         if Traded(Me(), id, t.who) then
-            local text = table.concat({ "X", tostring(time()), tostring(id), t.who }, "\t")
+            local text = table.concat({ "X", tostring(FT.Time()), tostring(id), t.who }, "\t")
             Comm.Send(text, "RAID")
             Comm.Send(text, "GUILD")
         end
@@ -432,7 +465,7 @@ function Practice.Drop()
     end
     if best then best.winner = true end
     local link = LinkOf(id)
-    local d = { practice = true, itemID = id, link = link, time = time(), boss = L["Practice"], zone = L["Practice"], rolls = rolls,
+    local d = { practice = true, itemID = id, link = link, time = FT.Time(), boss = L["Practice"], zone = L["Practice"], rolls = rolls,
         winner = best and best.name, expect = expect }
     if kind and FT.Calls and FT.Officers.IsMe() then
         -- officers: the drop lands on the Officer tab's Calls, as on a raid night

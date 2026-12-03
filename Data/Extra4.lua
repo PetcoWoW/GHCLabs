@@ -19,6 +19,9 @@ S.WEIGHTS = { upgrade = 30, bis = 15, wait = 25, parse = 10, att = 10, prep = 10
 S.UP_FULL = 5
 -- Came geared's points in each of the first raid weeks, taken from Waiting (nobody has waited yet then)
 S.LAUNCH = { 20, 20, 10 }
+-- (v1.10) chase items (officers mark them: a legendary's parts, the best trinkets): Jay wants them to go to whoever
+-- performs, so parses and attendance count for more and the upgrade size for less. Same 100.
+S.CHASE = { upgrade = 20, bis = 10, wait = 15, parse = 30, att = 15, prep = 10, geared = 0 }
 S.CLOSE = 3        -- two scores this close roll off
 S.SMALL = 10       -- a win under this % upgrade is small: the wait halves instead of resetting
 S.WAIT_CAP = 10    -- raid nights of waiting that count (10 = a full grade)

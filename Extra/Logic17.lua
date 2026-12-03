@@ -21,7 +21,7 @@ local function Short(n) return FT.Roster.Short(n) end
 local sampleDB
 local function Sample()
     if sampleDB then return sampleDB, sampleDB.shared.bank end
-    local now = time()
+    local now = FT.Time()
     local log = {}
     local function Add(ago, who, kind, id, n, gold, value) log[#log + 1] = { t = now - ago * 3600, who = who, kind = kind, id = id, n = n, gold = gold, value = value, tab = id and 1 or 9 } end
     Add(300, "Sarge", "deposit", nil, nil, 2500000)
@@ -102,7 +102,7 @@ function Bank.Banker()
     return (FT.Team.Lead and FT.Team.Lead("raid")) or Me()
 end
 
-local function Stamp() return time() end
+local function Stamp() return FT.Time() end
 function Bank.SetPolicy(id, policy)
     if not FT.Officers.IsMe() then return end
     local _, s = DB()
@@ -136,13 +136,13 @@ end)
 ---------------------------------------------------------------------------
 -- The call: a BoE the guild sells names the banker, and goes on the sales list
 ---------------------------------------------------------------------------
-local function DayOf(t) return math.floor((t or time()) / 86400) end
+local function DayOf(t) return math.floor((t or FT.Time()) / 86400) end
 function Bank.SaleDropped(id, link, practice)
     if practice or not id then return end
     local db = DB()
     local day = DayOf()
     for _, x in ipairs(db.bankSales) do if x.id == id and x.day == day then return end end
-    db.bankSales[#db.bankSales + 1] = { id = id, link = link, t = time(), day = day, holder = Bank.Banker(), state = "dropped" }
+    db.bankSales[#db.bankSales + 1] = { id = id, link = link, t = FT.Time(), day = day, holder = Bank.Banker(), state = "dropped" }
     while #db.bankSales > 200 do table.remove(db.bankSales, 1) end
     FT.Fire("FT_BANK_CHANGED")
 end
@@ -151,7 +151,7 @@ local baseOpen = Calls.Open
 function Calls.Open(id, link, practice, opts)
     if id and Bank.GuildItem(id) and not (FT.Modes and FT.Modes.Open() and not practice) then
         if Calls.Find(id) and not practice then return end
-        local e = { id = id, link = link, kind = "GUILD", t = time(), practice = practice, group = opts and opts.group }
+        local e = { id = id, link = link, kind = "GUILD", t = FT.Time(), practice = practice, group = opts and opts.group }
         Calls.list[#Calls.list + 1] = e
         Calls.Finish(e, Bank.Banker(), "guild", Me())
         Bank.SaleDropped(id, link, practice)
@@ -173,7 +173,7 @@ end)
 -- an officer: sold for this much (gold, copper)
 function Bank.MarkSold(sale, copper)
     if not (FT.Officers.IsMe() and sale) then return end
-    sale.state, sale.gold, sale.soldAt = "sold", copper, time()
+    sale.state, sale.gold, sale.soldAt = "sold", copper, FT.Time()
     Comm.Send(table.concat({ "BX", tostring(sale.id), tostring(sale.day), tostring(copper or 0) }, "\t"), "GUILD")
     FT.Fire("FT_BANK_CHANGED")
 end
@@ -187,7 +187,7 @@ Comm.On("BX", function(f, sender)
         found = { id = id, day = day, t = (day or 0) * 86400, state = "dropped" }
         db.bankSales[#db.bankSales + 1] = found
     end
-    found.state, found.gold, found.soldAt = "sold", gold, time()
+    found.state, found.gold, found.soldAt = "sold", gold, FT.Time()
     FT.Fire("FT_BANK_CHANGED")
 end)
 
@@ -234,7 +234,7 @@ Bank.Merge = Merge
 local function Ago(y, m, d, h) return ((((y or 0) * 12 + (m or 0)) * 30 + (d or 0)) * 24 + (h or 0)) * 3600 end
 function Bank.ReadLog()
     if not (GetNumGuildBankTabs and GetNumGuildBankTransactions and GetGuildBankTransaction) then return end
-    local now = time()
+    local now = FT.Time()
     local list = {}
     for tab = 1, GetNumGuildBankTabs() do
         for i = 1, GetNumGuildBankTransactions(tab) or 0 do
@@ -337,7 +337,7 @@ end
 ---------------------------------------------------------------------------
 -- who gave the most (gold plus what their items are worth) in the last `days` (nil: ever): { who, gold, value, items }
 function Bank.Donors(days)
-    local since = days and (time() - days * 86400) or 0
+    local since = days and (FT.Time() - days * 86400) or 0
     local by = {}
     for _, e in ipairs(DB().bankLog) do
         if e.kind == "deposit" and (e.t or 0) >= since and e.who and e.who ~= "?" then
@@ -389,8 +389,8 @@ end
 function Bank.SaveProject(p)
     if not (FT.Officers.IsMe() and p) then return end
     local _, s = DB()
-    p.id = p.id or (tostring(time()) .. math.random(10, 99))
-    p.ts, p.by, p.start = time(), Me(), p.start or time()
+    p.id = p.id or (tostring(FT.Time()) .. math.random(10, 99))
+    p.ts, p.by, p.start = FT.Time(), Me(), p.start or FT.Time()
     s.projects[p.id] = p
     Comm.Send(table.concat({ "BJ", tostring(p.ts), p.id, (p.name or ""):gsub("\t", " "), p.who or "", tostring(p.gold or 0), PackItems(p.items),
         tostring(p.start or 0), tostring(p.done or 0), p.by or "" }, "\t"), "GUILD")
@@ -466,7 +466,7 @@ function Bank.ExportDiscord()
         lines[#lines + 1] = string.format("**%s**%s: %d%% there", p.name or "Project", p.who and (" for " .. p.who) or "", math.floor(pr.share * 100 + 0.5))
     end
     local sold = 0
-    for _, s in ipairs(DB().bankSales) do if s.state == "sold" and (s.soldAt or 0) > time() - 30 * 86400 then sold = sold + (s.gold or 0) end end
+    for _, s in ipairs(DB().bankSales) do if s.state == "sold" and (s.soldAt or 0) > FT.Time() - 30 * 86400 then sold = sold + (s.gold or 0) end end
     if sold > 0 then lines[#lines + 1] = string.format("BoEs sold for the guild, last 30 days: %sg", Gold(sold)) end
     return table.concat(lines, "\n")
 end

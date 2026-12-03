@@ -37,9 +37,25 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   handed over.
 - **Loot:** **My loot** (the raider's own corner: every call you were in, with your score and the winner's and
   your six parts against theirs; the epics our raids drop that you could use, with your score on each; what you
-  bring to every epic), **Past nights** (every drop and the loot log), **How it works** ("On your end": five steps from the drop to your private line; what decides it in three lines, the six
-  parts of the score behind a button, a worked example ending in a roll-off, and ten questions answered in a line
-  each).
+  bring to every epic), **Past nights** (every drop and the loot log), **How it works** ("On your end": five steps from the drop to your private line; then (v1.10) a card per part of
+  the score with its points, exactly what earns them and where you stand on it ("You: 3 nights · 7.5 of 25
+  points"), the rules around the score (close calls, chase items, officer changes, one a night, pugs) and a worked
+  example; the questions are gone).
+- **Close calls, chase items, edge cases** (v1.10): two within 3 points roll off at once (raid chat shows both
+  scores; officers get both scores and why in their own chat). An officer who changes a call is asked why (optional);
+  raid chat shows it, and says so plainly if they gave it to themselves. Officers mark **chase items** in the star
+  editor: those are scored with parses 30, attendance 15, upgrade 20, waiting 15, BiS 10, prep 10. Two of the same
+  epic from one boss: #1 and #2 one each. A winner who hasn't rolled gets one nudge with 45 seconds left and the
+  item moves to the next one with 20 left. After a /reload mid-roll the loot window comes back and the call is
+  asked for again. Officers are told at the first pull if the loot method or threshold means epics won't roll.
+  Practice mode switches off in a raid. Recipes: anyone with the profession rolls Need. **Trial** is a raid job
+  officers can give (shown on the roster and in the Why; no penalty). Pugs are never in line on a Core call. Every
+  clock is the game server's.
+- **Enchants** (v1.10): the BiS robot also reads wowtbc.gg's recommended enchant per slot; Me › BiS shows it
+  and whether yours is enchanted, and Came geared counts each recommended enchant as half a slot.
+- **The loot window** (v1.10): small, with Need / Greed / Pass on it; everyone sees the top 3 with their scores
+  and what put #1 ahead; once you've rolled it shrinks to one line; officers' Why opens beside it. Settings: Small,
+  Normal or Large.
 - **Raid:** a lobby: "You're in: Raid 1 · Group 2", "You're not on this roster" or "No roster yet", then the
   groups everyone sees, and what the raid brings.
 - **Leaderboard:** this week's highlights (most prepared, most raids, biggest upgrade), then three boards: Damage,
@@ -164,7 +180,8 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   parses); at every boss pull each copy notes whether you came prepared.
 - **Looks:** Cozy (the default: warm browns and gold), Classic, Dark.
 
-- **Install:** WowUp → Get Addons → Install from URL → `https://github.com/PetcoWoW/GHCLabs`
+- **Install:** WowUp → Get Addons → Install from URL → `https://github.com/PetcoWoW/GHCLabs`, or the CurseForge
+  app from the project's link (an unlisted project: it updates like any addon once CurseForge's review passes)
 - **Open:** the minimap button (the treasure chest) or `/ghc` (`/ghc reset` puts the window back in the middle)
 - **What it sends:** a hidden hello (name, class, level, spec, version) to the guild when you log in and to the
   raid when you join one, your wishlist, and how ready you are for the next raid; officers' copies also send the
@@ -175,7 +192,8 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 
 ## The robots
 
-- **Release** (`.github/workflows/release.yml`): every push to main is checked, then published for WowUp.
+- **Release** (`.github/workflows/release.yml`): every push to main is checked, then published for WowUp and
+  uploaded to CurseForge (the `CF_API_TOKEN` secret and the `CF_PROJECT_ID` variable; skipped without them).
 - **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
   (`tools/bis/build.py`); when they change, a commit and a release.
 - **MythicSim** (by hand): `tools/sims/mythicsim.json` is a snapshot of mythicsim.com/wow-forever's stat weights,

@@ -29,7 +29,7 @@ local function SampleMemory()
     samplePerf, samplePrep = {}, {}
     local bosses = {}
     for _, b in ipairs(FT.Sample.raidInfo.bd.bosses) do bosses[#bosses + 1] = b[1] end
-    local now = time()
+    local now = FT.Time()
     for name, p in pairs(FT.Sample.players) do
         local skill = 40 + Hash(name) % 55
         local list, prep = {}, {}
@@ -269,7 +269,7 @@ FT.On("ENCOUNTER_END", function(_, name, _, _, success)
     if success ~= 1 and success ~= true then Memory.EndDuty(); return end
     local zone, kind = GetInstanceInfo()
     if kind ~= "raid" and not (FT.Practice and FT.Practice.on) then return end
-    pending = { t = time(), zone = zone, boss = name }
+    pending = { t = FT.Time(), zone = zone, boss = name }
     C_Timer.After(2, ReadMeter)
 end)
 FT.On("PLAYER_REGEN_ENABLED", function() if pending then C_Timer.After(1.5, ReadMeter) end end)
@@ -503,7 +503,7 @@ function Memory.CheckMe()
     for _, c in ipairs(FT.PREP.ForSpec(Team.MySpec() or "")) do want[c.kind] = (want[c.kind] or 0) + 1 end
     local flask, elixirs, food = Memory.MyBuffs()
     local ok = (want.flask == 0 or flask) and elixirs >= math.min(want.elixir, 2) and (want.food == 0 or food)
-    return { t = time(), flask = flask, elixirs = elixirs, food = food, ok = ok and true or false }
+    return { t = FT.Time(), flask = flask, elixirs = elixirs, food = food, ok = ok and true or false }
 end
 
 function Memory.NotePrep(name, e)

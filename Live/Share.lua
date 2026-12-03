@@ -28,7 +28,7 @@ local WEEK = 7 * 24 * 60
 
 -- your offset from UTC in minutes (Pacific: -480 in winter)
 local function Offset()
-    local now = time()
+    local now = FT.Time()
     local loc, utc = date("*t", now), date("!*t", now)
     loc.isdst = false
     return math.floor((time(loc) - time(utc)) / 60 + 0.5)
@@ -52,7 +52,7 @@ function Share.Schedule() local s = DB() return s and s.schedule end
 function Share.NextRaid()
     local sc = Share.Schedule()
     if not (sc and sc.slots and #sc.slots > 0) then return nil end
-    local now = time()
+    local now = FT.Time()
     local t = date("!*t", now)
     local nowM = ((t.wday - 1) * 1440 + t.hour * 60 + t.min)
     local best
@@ -79,7 +79,7 @@ function Share.SetSchedule(wdays, hour, minute, raid, size)
     local slots = {}
     for _, d in ipairs(wdays) do slots[#slots + 1] = Share.ToUTC(d, hour, minute) end
     table.sort(slots)
-    local ts = time()
+    local ts = FT.Time()
     DB().schedule = { ts = ts, by = FT.Me(), slots = slots, raid = raid, size = size }
     Bump(ts)
     SendSchedule("GUILD")
@@ -147,7 +147,7 @@ end
 local function SendStar(itemID, channel, target)
     local t = DB().stars[itemID]
     if not t then return end
-    Comm.Send(table.concat({ "T", tostring(t.ts), tostring(itemID), t.star, t.role or "", t.classes or "", t.specs or "" }, "\t"), channel, target)
+    Comm.Send(table.concat({ "T", tostring(t.ts), tostring(itemID), t.star, t.role or "", t.classes or "", t.specs or "", t.chase and "1" or "" }, "\t"), channel, target)
 end
 
 -- the classes a gold item is for ("WARRIOR,PALADIN"), nil = anyone on its list (Extra/Logic8.lua)
@@ -173,11 +173,32 @@ end
 function Share.SetStar(itemID, star, role, classes, specs)
     if not (itemID and FT.Officers.IsMe()) then return false end
     local cur = DB().stars[itemID]
-    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
     if classes == nil and cur and star == "GOLD" then classes = cur.classes end
     if specs == nil and cur and star == "GOLD" then specs = cur.specs end
-    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, specs = (specs ~= "" and specs) or nil, ts = ts, by = FT.Me() }
+    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, specs = (specs ~= "" and specs) or nil, ts = ts, by = FT.Me(),
+        chase = (star == "GOLD" and cur and cur.chase) or nil }
     Bump(ts)
+    SendStar(itemID, "GUILD")
+    FT.Fire("FT_SHARED_CHANGED", "stars", itemID)
+    return true
+end
+
+-- (v1.10) chase items: the ones the whole raid wants (a legendary's parts, the best trinkets). Officers mark them;
+-- the addon calls them with the chase recipe (Score.CHASE: performance counts for more). Rides on the star.
+function Share.Chase(itemID)
+    local s = DB()
+    local t = s and itemID and s.stars[itemID]
+    return (t and t.star == "GOLD" and t.chase) and true or false
+end
+function Share.SetChase(itemID, on)
+    if not (itemID and FT.Officers.IsMe()) then return false end
+    local cur = DB().stars[itemID]
+    if not (cur and cur.star == "GOLD") then return false end
+    cur.chase = on and true or nil
+    cur.ts = math.max(FT.Time(), cur.ts + 1)
+    cur.by = FT.Me()
+    Bump(cur.ts)
     SendStar(itemID, "GUILD")
     FT.Fire("FT_SHARED_CHANGED", "stars", itemID)
     return true
@@ -189,7 +210,8 @@ Comm.On("T", function(f, sender)
     if not (ts and id) then return end
     local cur = DB().stars[id]
     if cur and cur.ts >= ts then return end
-    DB().stars[id] = { star = f[4], role = f[5] ~= "" and f[5] or nil, classes = (f[6] and f[6] ~= "") and f[6] or nil, specs = (f[7] and f[7] ~= "") and f[7] or nil, ts = ts, by = FT.Roster.Short(sender) }
+    DB().stars[id] = { star = f[4], role = f[5] ~= "" and f[5] or nil, classes = (f[6] and f[6] ~= "") and f[6] or nil, specs = (f[7] and f[7] ~= "") and f[7] or nil, ts = ts, by = FT.Roster.Short(sender),
+        chase = (f[8] == "1") or nil }
     Bump(ts)
     FT.Fire("FT_SHARED_CHANGED", "stars", id)
 end)
@@ -215,7 +237,7 @@ end
 -- id 0 / nil: back to wowtbc.gg's pick
 function Share.SetPick(spec, phase, slot, id)
     if not FT.Officers.IsMe() then return false end
-    local ts = time()
+    local ts = FT.Time()
     local key = PickKey(spec, phase, slot)
     DB().picks[key] = { id = (id and id > 0) and id or nil, ts = ts, by = FT.Me() }
     Bump(ts)

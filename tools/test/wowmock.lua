@@ -20,7 +20,7 @@ local clock0 = os.clock()
 function GetTime() return mock.now - 1795560000 end
 -- (v1.10) whole seconds, as the game's time() is
 function time(t) if t then return os.time(t) end return math.floor(mock.now) end
-function GetServerTime() return mock.now end
+function GetServerTime() return math.floor(mock.now) end
 date = function(fmt, t) return os.date(fmt, t or mock.now) end
 debugprofilestop = function() return (os.clock() - clock0) * 1000 end
 

@@ -29,7 +29,7 @@ end
 function IsInGuild() return true end
 mock.rank = 1
 mock.guild = { { "Jay-Doomhowl", 1, true }, { "Kragg-Doomhowl", 0, true }, { "Shivv-Doomhowl", 4, true }, { "Mendi-Doomhowl", 4, false } }
-for _, n in ipairs({ "Brakk", "Hexxa", "Arrowyn", "Totemz", "Frostbyte", "Bloomz" }) do table.insert(mock.guild, { n .. "-Doomhowl", 4, true }) end
+for _, n in ipairs({ "Brakk", "Hexxa", "Arrowyn", "Totemz", "Frostbyte", "Bloomz", "Aa", "Bb", "Cc", "Dd", "Ee", "Zz" }) do table.insert(mock.guild, { n .. "-Doomhowl", 4, true }) end
 function GetGuildInfo(u) if u == "player" then return "Get Some Help", "Officer", mock.rank end end
 function GetNumGuildMembers() return #mock.guild end
 function GetGuildRosterInfo(i) local g = mock.guild[i] if g then return g[1], "Rank", g[2], 60, "Warrior", "", "", "", g[3] end end
@@ -661,7 +661,7 @@ step("team: the loot call", function()
   if not e then mock.err("loot call", "no call opened (open mode: " .. tostring(FT.Modes.Open()) .. ", lead: " .. tostring(FT.Team.IsLead("raid")) .. ")") end
   if e and e.status == "waiting" then FT.Calls.Approve(19019, advPick); mock.run(2) end
   local said
-  for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find("goes to " .. tostring(advPick)) then said = true end end
+  for _, c in ipairs(mock.chat) do if c.channel == "RAID" and (c.msg:find("goes to " .. tostring(advPick)) or (c.msg:find("too close to call") and c.msg:find(tostring(advPick), 1, true))) then said = true end end
   if not said then mock.err("loot call", "no raid line naming the advisor's pick " .. tostring(advPick) .. ": " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
   local k
   for _, m in ipairs(mock.sent) do if m.text:find("^K\t") and m.channel == "RAID" then k = true end end
@@ -1122,7 +1122,51 @@ step("v18: launch weeks, Came geared", function()
     A.Gear = gear0
     D.players.Gz = nil
     FT.db.gearSeen = nil
+    -- (v1.10) enchants: each slot wowtbc.gg recommends one for is worth half a slot; unknown enchants mark nobody down
+    local rs = "combat-rogue"
+    local R2 = FT.BiSData.lists[rs]["pre-raid-realistic"]
+    local ench0 = FT.BiSData.enchants
+    local E4 = { chest = { 20025, "Enchant Chest - Greater Stats" }, hands = { 20012, "Enchant Gloves - Greater Agility" }, head = { 15402, "Lesser Arcanum of Voracity" }, weapon = { 20034, "Enchant Weapon - Crusader" } }
+    FT.BiSData.enchants = { [rs] = { ["pre-raid"] = E4, ["pre-raid-realistic"] = E4 } }
+    D.players.Gc = { class = "ROGUE", slug = rs, role = "phys" }
+    local slots = { [1] = R2.head[1][1], [5] = R2.chest and R2.chest[1][1] or 1, [10] = R2.hands and R2.hands[1][1] or 1, [16] = R2.weapon[1][1] }
+    A.Gear = function(who) if who == "Gc" then return { slots = slots } end return gear0(who) end
+    local s0, h0, n0 = FT.Factors.Geared("Gc")
+    A.Gear = function(who) if who == "Gc" then return { slots = slots, ench = { [1] = true, [5] = true } } end return gear0(who) end
+    local s1, h1, n1 = FT.Factors.Geared("Gc")
+    local eh, eo = FT.Factors.EnchantCount("Gc")
+    if not (s0 and s1 and s1 * (n1 + 2) > s0 * n0 - 0.01) then mock.err("enchants", "enchants changed nothing in Came geared: " .. tostring(s0) .. " " .. tostring(s1)) end
+    if math.abs(s1 * (n1 + 2) - (s0 * n0 + 1)) > 0.01 then mock.err("enchants", "2 of 4 enchants should add 1 slot of 2: " .. tostring(s1 * (n1 + 2)) .. " vs " .. tostring(s0 * n0 + 1)) end
+    if not (eh == 2 and eo == 4) then mock.err("enchants", "enchant count " .. tostring(eh) .. " of " .. tostring(eo)) end
+    if h1 ~= h0 or n1 ~= n0 then mock.err("enchants", "the pieces count changed with enchants") end
+    A.Gear = gear0
+    D.players.Gc = nil
+    FT.BiSData.enchants = ench0
   end
+end)
+-- (v1.10) gear capture reads enchants from the links and sends them as a fourth part
+step("v110: enchants go out with the gear", function()
+  local link0, id0 = GetInventoryItemLink, GetInventoryItemID
+  GetInventoryItemID = function(_, slot) if slot == 1 then return 20000 elseif slot == 5 then return 20001 end end
+  GetInventoryItemLink = function(_, slot)
+    if slot == 1 then return "|cffa335ee|Hitem:20000:2583::::::::60:::::|h[Helm]|h|r" elseif slot == 5 then return "|cffa335ee|Hitem:20001::::::::60:::::|h[Chest]|h|r" end
+  end
+  local n0 = #mock.sent
+  FT.Advisor.SendGear(true)
+  mock.run(15)
+  local part4
+  for i = n0 + 1, #mock.sent do if mock.sent[i].text:find("^Q\t[%d%.]+\t4\t") then part4 = mock.sent[i].text end end
+  if not part4 then mock.err("enchants", "no enchant part in the gear message")
+  elseif not part4:match("\t1$") then mock.err("enchants", "the enchanted slots read wrong: " .. part4) end
+  local me = FT.db.gear[FT.Me()]
+  if not (me and me.ench and me.ench[1] and not me.ench[5]) then mock.err("enchants", "my own gear doesn't keep which slots are enchanted") end
+  -- and a raider's copy reads it
+  local ts = tostring(mock.now + 5)
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Q\t" .. ts .. "\t1\tcombat-rogue\t20000,0,0,0,20001", "GUILD", "Shivv-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "Q\t" .. ts .. "\t4\tcombat-rogue\t1,5", "GUILD", "Shivv-Doomhowl")
+  local g = FT.db.gear.Shivv
+  if not (g and g.ench and g.ench[1] and g.ench[5]) then mock.err("enchants", "the enchant part from another copy wasn't kept") end
+  GetInventoryItemLink, GetInventoryItemID = link0, id0
 end)
 step("v14: within 3 points rolls off", function()
   Recipe({ 3, 18, 16, -5 }, function()
@@ -1264,7 +1308,7 @@ step("v12: roll-off call", function()
     if not (e and e.roll) then mock.err("roll-off", "the call isn't a roll-off (" .. tostring(FT.Loot.Recording()) .. ", lead " .. tostring(FT.Team.IsLead("raid")) .. ", call " .. tostring(e and e.status) .. ", pick " .. tostring(e and e.pick) .. ")") return end
     mock.run(70)
     local said
-    for _, c in ipairs(mock.chat) do if c.channel == "RAID" and c.msg:find("Bb and Cc roll Need") then said = true end end
+    for _, c in ipairs(mock.chat) do if c.channel == "RAID" and (c.msg:find("Bb and Cc roll Need") or c.msg:find("Bb %([%d%.]+%) and Cc %([%d%.]+%) roll Need")) then said = true end end
     if not said then mock.err("roll-off", "raid chat didn't name the two who roll: " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
     -- someone else wins it: trade it to the higher roller of the two
     mock.chat = {}
@@ -1446,16 +1490,21 @@ do
   local function Words(t) local n = 0 for _ in tostring(t):gmatch("%S+") do n = n + 1 end return n end
   step("v12: rules", function() FT.Show("rules") end)
   for _, c in ipairs(FT.Pages.rules.cards) do if Words(c.text) > 16 then mock.err("rules", "a card is too long: " .. c.text) end end
-  -- How it works: three steps, the six parts with their weights, an example, the questions; each answer short
+  -- (v1.10) How it works: five steps, a card per part (its points, exactly what earns them, where you stand), the
+  -- rules around it, an example; no Questions card
   local R = FT.Pages.rules
   if #R.stepRows ~= 5 then mock.err("rules", "not five steps on your end") end
-  R.more.onClick(R.more)
+  if R.faq or (R.qRows and #R.qRows > 0) then mock.err("rules", "the Questions card is back") end
   local open = 0
-  for _, r in ipairs(R.partRows) do if r.name:IsShown() then open = open + 1 end end
-  if open < 3 then mock.err("rules", "the six parts don't open (" .. open .. " shown)") end
+  for _, r in ipairs(R.partRows) do if r.card:IsShown() and r.name:IsShown() then open = open + 1 end end
+  if open ~= #R.partRows then mock.err("rules", "not every part has a card (" .. open .. " shown)") end
   local want = { upgrade = "30", bis = "15", wait = "25", parse = "10", att = "10", prep = "10", geared = "20" }
-  for _, r in ipairs(R.partRows) do if (r.pts:GetText() or "") ~= want[r.key] then mock.err("rules", r.key .. " doesn't show its weight") end end
-  for _, r in ipairs(R.qRows) do if Words(r.words) > 20 then mock.err("rules", "an answer is too long: " .. r.words) end end
+  for _, r in ipairs(R.partRows) do if not (r.pts:GetText() or ""):find(want[r.key], 1, true) then mock.err("rules", r.key .. " doesn't show its weight: " .. tostring(r.pts:GetText())) end end
+  for _, r in ipairs(R.partRows) do
+    if Words(r.words) > 40 then mock.err("rules", "a part's card is too long: " .. r.words) end
+    if r.key ~= "upgrade" and r.key ~= "bis" and not (r.you:GetText() or ""):find("You") then mock.err("rules", r.key .. "'s card doesn't say where you stand") end
+  end
+  for _, r in ipairs(R.ruleRows) do if Words(r.words) > 20 then mock.err("rules", "a rule is too long: " .. r.words) end end
   if not (R.exFoot:GetText() or ""):find("roll Need") then mock.err("rules", "the example doesn't end in the call") end
   check("rules with the six parts", GHCLabsFrame)
 end
@@ -2024,7 +2073,7 @@ step("v19: roll from the window", function()
   if mock.myRolls[501] ~= 1 then mock.err("loot window", "Need on the window didn't roll Need: " .. tostring(mock.myRolls[501])) end
   FT.LootWindow.Draw()
   if GHCLabsLoot.rolls[1]:IsShown() then mock.err("loot window", "the roll buttons stayed after rolling") end
-  if not (GHCLabsLoot.rolledLine:GetText() or ""):find("Need") then mock.err("loot window", "it doesn't say what you rolled") end
+  if not ((GHCLabsLoot.rolledLine:GetText() or "") .. (GHCLabsLoot.sub and GHCLabsLoot.sub:GetText() or "")):find("Need") then mock.err("loot window", "it doesn't say what you rolled") end
   IsInRaid = inRaid0
 end)
 check("loot window rolled", GHCLabsLoot)
@@ -2488,19 +2537,112 @@ step("pipeline: a clear pick goes out at once, with the win line", function()
     if e and e.runner ~= "Bb" then mock.err("pipeline", "the runner-up isn't Bb: " .. tostring(e and e.runner)) end
   end)
 end)
-step("pipeline: a close call waits for an officer, with no timer of ours", function()
+-- (v1.10) Jay: "it needs to be a roll off ... the add-on should just do it": a close call rolls off at once, and an
+-- officer can still change it on the loot window
+step("pipeline: a close call rolls off at once, an officer can change it", function()
   Recipe({ 3, 18, 16, -5 }, function()
     Fresh(55501)
+    local p0 = #mock.prints
     local e = FT.Calls.Open(55501, "[Test Breastplate]", true)
-    if not (e and e.status == "waiting" and e.roll) then
+    if not (e and e.status == "called" and e.roll and e.how == "roll") then
       local t = {}
       for _, r in ipairs(e and e.rank or {}) do t[#t + 1] = r.who .. "=" .. tostring(r.total or r.excluded) end
-      mock.err("pipeline", "a close call didn't wait: " .. tostring(e and e.status) .. " " .. tostring(e and e.who) .. " " .. table.concat(t, " ")) return end
-    mock.run(20)
-    if e.status ~= "waiting" then mock.err("pipeline", "a close call went out by itself after 20 seconds") end
+      mock.err("pipeline", "a close call didn't roll off at once: " .. tostring(e and e.status) .. " " .. tostring(e and e.who) .. " " .. table.concat(t, " ")) return end
+    local brief
+    for i = p0 + 1, #mock.prints do if mock.prints[i]:find("Roll%-off on") and mock.prints[i]:find("apart") then brief = true end end
+    if not brief then mock.err("pipeline", "officers didn't get the roll-off brief (who, scores, how far apart)") end
     FT.Calls.Approve(55501, "Bb")
     if not (e.status == "called" and e.who == "Bb") then mock.err("pipeline", "an officer's pick on a close call didn't stick") end
   end)
+end)
+-- (v1.10) the edge cases: a winner who doesn't roll, recipes, loot settings, practice in a raid, a reload mid-roll
+step("v110: a winner who doesn't roll", function()
+  Recipe({ 3, 4, 2, 50 }, function()
+    Fresh(55501)
+    local e = FT.Calls.Open(55501, "[Test Breastplate]", true)
+    if not (e and e.who == "Dd") then mock.err("afk", "setup: Dd should have it, got " .. tostring(e and e.who)) return end
+    e.practice = nil
+    -- (the raid lead's copy, in a raid)
+    local lead0, raid0 = FT.Team.IsLead, IsInRaid
+    FT.Team.IsLead = function() return true end
+    IsInRaid = function() return true end
+    mock.chat = {}
+    e.ends = FT.Time() + 58
+    FT.Edge.Watch()
+    e.ends = FT.Time() + 40
+    FT.Edge.Watch(); mock.run(2)
+    local nudged
+    for _, c in ipairs(mock.chat) do if c.msg:find("Dd, ") and c.msg:find("roll Need") then nudged = true end end
+    if not nudged then mock.err("afk", "no nudge with 40 seconds left: " .. tostring(mock.chat[1] and mock.chat[1].msg)) end
+    e.ends = FT.Time() + 15
+    FT.Edge.Watch(); mock.run(2)
+    if e.who ~= "Bb" then mock.err("afk", "with 15 seconds left and no roll, it didn't move to the runner-up Bb: " .. tostring(e.who)) end
+    local moved
+    for _, c in ipairs(mock.chat) do if c.msg:find("Dd didn't roll") and c.msg:find("goes to Bb instead") then moved = true end end
+    if not moved then mock.err("afk", "raid chat wasn't told it moved") end
+    -- one who did roll stays
+    Fresh(55501)
+    local e2 = FT.Calls.Open(55501, "[Test Breastplate]", true)
+    e2.practice = nil
+    local w2 = e2.who
+    FT.Edge.clicked = { ["55501:" .. tostring(w2)] = FT.Time() }
+    e2.ends = FT.Time() + 58
+    FT.Edge.Watch()
+    e2.ends = FT.Time() + 15
+    FT.Edge.Watch()
+    if e2.who ~= w2 then mock.err("afk", "it moved from " .. tostring(w2) .. " though they rolled Need") end
+    -- a call that went out with little time left (the clock ran out on a close one) is never moved
+    Fresh(55501)
+    local e3 = FT.Calls.Open(55501, "[Test Breastplate]", true)
+    e3.practice = nil
+    local w3 = e3.who
+    e3.ends = FT.Time() + 12
+    FT.Edge.Watch()
+    if e3.who ~= w3 then mock.err("afk", "a call made with 12 seconds left was moved") end
+    FT.Edge.clicked = nil
+    FT.Team.IsLead, IsInRaid = lead0, raid0
+    Fresh(55501)
+  end)
+end)
+step("v110: recipes, loot settings, practice in a raid", function()
+  local inst0, gii0, cgii = GetItemInfoInstant, GetItemInfoInstant, C_Item and C_Item.GetItemInfoInstant
+  local function Fake(id) if id == 55777 then return 55777, "Recipe", "Tailoring", "", 134939, 9, 2 end return gii0(id) end
+  GetItemInfoInstant = Fake
+  if C_Item then C_Item.GetItemInfoInstant = Fake end
+  local p0 = #mock.prints
+  local c = FT.Calls.Open(55777, "[Pattern: Test Robe]", true)
+  local said
+  for i = p0 + 1, #mock.prints do if mock.prints[i]:find("is a recipe") and mock.prints[i]:find("profession rolls Need") then said = true end end
+  if c or not said then mock.err("recipes", "a recipe wasn't called as 'anyone with the profession rolls Need'") end
+  GetItemInfoInstant = gii0
+  if C_Item then C_Item.GetItemInfoInstant = cgii end
+  local m0 = mock.lootMethod
+  mock.lootMethod = "freeforall"
+  if not FT.Edge.LootProblem() then mock.err("loot settings", "free for all wasn't flagged") end
+  mock.lootMethod = "group"
+  if FT.Edge.LootProblem() then mock.err("loot settings", "group loot was flagged") end
+  mock.lootMethod = m0
+  local test0, ii0 = FT.Test.on, IsInInstance
+  FT.Test.on = false
+  FT.Practice.on = true
+  IsInInstance = function() return true, "raid" end
+  FT.Edge.CheckPractice()
+  if FT.Practice.on then mock.err("practice", "practice mode stayed on in a raid") end
+  IsInInstance, FT.Test.on = ii0, test0
+end)
+step("v110: a reload mid-roll", function()
+  FT.LootWin.Clear()
+  local link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
+  mock.rolls[77] = { link = link }
+  FT.db.openRolls = { [77] = { link = link, ends = FT.Time() + 50 }, [78] = { link = link, ends = FT.Time() - 5 } }
+  local n = FT.Edge.AfterReload()
+  if n ~= 1 then mock.err("reload", "rolls brought back after a reload: " .. tostring(n) .. ", not 1") end
+  local e = FT.LootWin.Shown()
+  if not (e and e.rollID == 77) then mock.err("reload", "the loot window didn't come back for the open roll") end
+  if FT.db.openRolls[78] then mock.err("reload", "a finished roll was kept") end
+  FT.LootWin.Clear()
+  mock.rolls[77] = nil
+  FT.db.openRolls = {}
 end)
 step("pipeline: Not for me picks again", function()
   Recipe({ 3, 4, 2, 50 }, function()
@@ -2938,7 +3080,11 @@ print(string.format("time: %d steps over budget", slow))
 '''
 if os.environ.get('GHC_SHOTS'):
     lua.execute('mock.shotsOn = true; mock.shots = {}')
-lua.execute('return function(...) ' + script + ' end')(ns)
+try:
+    lua.execute('return function(...) ' + script + ' end')(ns)
+except Exception as ex:
+    for e in list(lua.eval('mock.errors').values())[:40]: print('ERR-BEFORE-CRASH', e)
+    raise
 if os.environ.get('GHC_SHOTS'):
     import json
     def py(v):

@@ -90,6 +90,11 @@ function UnitName(u)
   return nil
 end
 function GetRealmName() return "Doomhowl" end
+-- (v1.10) some players' computer clocks are off (by up to two hours here): time() is theirs, GetServerTime() the
+-- server's, the same for everyone
+local SKEW = @SKEW@
+function time(t) if t then return os.time(t) end return math.floor(mock.now) + SKEW end
+function GetServerTime() return math.floor(mock.now) end
 function UnitClass() return CLASSNAME, CLASS, 3 end
 function UnitInRaid(n) if not mock.inRaid then return nil end for i, x in ipairs(mock.raid) do if x == n or Split(x) == n then return i end end end
 function IsInGuild() return true end
@@ -220,7 +225,8 @@ class Copy:
         self.name = name
         self.lua = L51.LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute(open(os.path.join(HERE, 'wowmock.lua')).read())
-        setup = (SETUP.replace('@MELAST@', last(name)).replace('@ME@', first(name)).replace('@RANK@', str(rank)).replace('@CLASSNAME@', cname)
+        skew = [0, 0, 3600, -5400, 7200, -2700][sum(map(ord, name)) % 6]
+        setup = (SETUP.replace('@SKEW@', str(skew)).replace('@MELAST@', last(name)).replace('@ME@', first(name)).replace('@RANK@', str(rank)).replace('@CLASSNAME@', cname)
                  .replace('@CLASS@', ctok).replace('@CHEST@', str(chest)).replace('@RAID@', lua_list([full(t) for t in RAID]))
                  .replace('@GUILD@', guild_rows()).replace('@ITEMS@', items_lua()))
         self.lua.execute(setup)
@@ -467,7 +473,7 @@ def main():
     d.check(any('please trade it' in m for m in raid_chat(jay)) or any('please trade it' in p for p in jay.prints()),
             '%s won it instead of %s: the trade line' % (wrong, target))
     d.check(jay.ev('return FT.Factors.Owes("%s") ~= nil' % wrong), '%s owes a trade until it\'s done' % wrong)
-    d[wrong].ev('FT.Comm.Send(table.concat({ "X", tostring(time()), "40003", "%s" }, "\\t"), "RAID")' % target)
+    d[wrong].ev('FT.Comm.Send(table.concat({ "X", tostring(FT.Time()), "40003", "%s" }, "\\t"), "RAID")' % target)
     d.tick(3)
     d.check(jay.ev('return FT.Factors.Owes("%s") == nil' % wrong), 'the trade clears it')
 
@@ -506,7 +512,7 @@ def main():
     d.check(any('tonight' in p and 'went out' in p for p in shivv.prints()), "Shivv's end-of-night line")
 
     d.scene("Raid-Helper: a pasted event becomes everyone's roster")
-    start = int(jay.ev('return math.floor(time())')) + 2 * 86400
+    start = int(jay.ev('return FT.Time()')) + 2 * 86400
     ups = ','.join('{"className":"%s","specName":"%s","roleName":"%s","name":"%s","userId":"%d","position":%d,"status":"primary"}' % x
                    for x in [('Mage', 'Arcane', 'Ranged', 'jay', 901, 1), ('Hunter', 'Marksmanship', 'Ranged', 'Vexx', 902, 2),
                              ('Hunter', 'Marksmanship', 'Ranged', 'shivv', 903, 3), ('Bench', 'Bench', 'Bench', 'Brakk', 904, 4)])

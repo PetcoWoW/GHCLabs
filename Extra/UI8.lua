@@ -116,7 +116,7 @@ local function Rows()
         out[#out + 1] = { head = L["Gold"] }
         if b then
             local then30
-            for _, m in ipairs(db.bankMoney) do if m.t >= time() - 30 * 86400 then then30 = then30 or m end end
+            for _, m in ipairs(db.bankMoney) do if m.t >= FT.Time() - 30 * 86400 then then30 = then30 or m end end
             local trend = then30 and then30.money and string.format(L["  ·  30 days ago %s"], Gold(then30.money)) or ""
             out[#out + 1] = { text = string.format(L["%s in the guild bank"], Gold(b.money)), sub = string.format(L["read %s by %s"], FT.AgoTime(b.ts), FT.Name(b.by or "?")) .. trend }
         else
@@ -162,7 +162,7 @@ local function Rows()
         local spent = 0
         for i = #db.bankLog, 1, -1 do
             local e = db.bankLog[i]
-            if (e.t or 0) < time() - 30 * 86400 then break end
+            if (e.t or 0) < FT.Time() - 30 * 86400 then break end
             if e.kind == "withdraw" then
                 if spent == 0 then out[#out + 1] = { head = L["Taken out, last 30 days"] } end
                 out[#out + 1] = LedgerRow(e)
@@ -182,7 +182,7 @@ local function Rows()
             for id, n in pairs(p.items or {}) do need[#need + 1] = (pr.items[id] or 0) .. "/" .. n .. " " .. FT.ItemText(id) end
             local r = { text = (p.name or "") .. (p.who and ("  ·  " .. string.format(L["for %s"], FT.Name(p.who))) or "") .. (p.done and FT.C("muted", "  " .. L["(done)"]) or ""),
                 sub = table.concat(need, "  ·  "), right = math.floor(pr.share * 100 + 0.5) .. "%" }
-            if Officer() and not p.done then r.b1 = { L["Done"], function() p.done = time(); Bank.SaveProject(p); BK.Show() end } end
+            if Officer() and not p.done then r.b1 = { L["Done"], function() p.done = FT.Time(); Bank.SaveProject(p); BK.Show() end } end
             out[#out + 1] = r
         end
     end

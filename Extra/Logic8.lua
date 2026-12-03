@@ -254,14 +254,14 @@ local function Remember(op)
     for _, o in ipairs(ops) do if o.ts == op.ts and o.name == op.name then return false end end
     ops[#ops + 1] = op
     table.sort(ops, function(a, b) return a.ts < b.ts end)
-    while #ops > 40 or (ops[1] and time() - ops[1].ts > 2 * 86400) do table.remove(ops, 1) end
+    while #ops > 40 or (ops[1] and FT.Time() - ops[1].ts > 2 * 86400) do table.remove(ops, 1) end
     return true
 end
 
 -- the lead's copy: a gold winner to the bottom of their list
 function Team.Bottom(name, role)
     if not Team.Place(name, role, 999) then return false end
-    local op = { ts = time(), role = role, name = name, by = Me() }
+    local op = { ts = FT.Time(), role = role, name = name, by = Me() }
     Remember(op)
     Comm.Send(table.concat({ "O", tostring(op.ts), role, name }, "\t"), "GUILD")
     return true
@@ -280,7 +280,7 @@ end)
 function Team.AfterList(role, ts, by)
     local again = false
     for _, op in ipairs(Ops()) do
-        if op.role == role and (op.ts > ts or (op.by ~= by and op.ts >= ts - 900 and time() - op.ts < 3600)) then
+        if op.role == role and (op.ts > ts or (op.by ~= by and op.ts >= ts - 900 and FT.Time() - op.ts < 3600)) then
             if ApplyOp(op) then again = true end
         end
     end
@@ -650,7 +650,7 @@ local function Save(g, key, specs)
     end
     if not FT.Officers.IsMe() then return false end
     local cur = Rosters()[key]
-    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
     Rosters()[key] = { ts = ts, by = Me(), g = g, specs = specs }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     if not sendSoon[key] then
@@ -812,7 +812,7 @@ end
 local function PutPreset(key, name, g)
     Presets()[key] = Presets()[key] or {}
     local cur = Presets()[key][name]
-    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
     Presets()[key][name] = { ts = ts, g = g, by = Me() }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     if D.live then SendPreset(key, name, "GUILD") end
@@ -899,7 +899,10 @@ Comm.On("G", function(f, sender)
 end)
 
 -- raid roles officers hand out: enchanter, skinner, gatherer, crafter. shared.roles[name] = { ts, r = "a,b" }
-R.ROLES = { { "enchanter", L["Enchanter"] }, { "skinner", L["Skinner"] }, { "gatherer", L["Gatherer"] }, { "crafter", L["Crafter"] } }
+-- (v1.10) Trial: a label officers give a new raider. No penalty of its own (attendance already starts them lower);
+-- it shows on the roster and in the officers' Why
+R.ROLES = { { "enchanter", L["Enchanter"] }, { "skinner", L["Skinner"] }, { "gatherer", L["Gatherer"] }, { "crafter", L["Crafter"] }, { "trial", L["Trial"] } }
+function R.Trial(name) return FT.Feature("raidRoles") ~= false and R.Roles(name).trial == true end
 local sampleRoles = { Hexxa = { enchanter = true }, Gutsnare = { skinner = true }, Bloomz = { gatherer = true }, Brakk = { crafter = true } }
 local function RolesDB() FT.db.shared.roles = FT.db.shared.roles or {}; return FT.db.shared.roles end
 function R.Roles(name)
@@ -934,7 +937,7 @@ function R.SetRole(name, role, on)
     for r in pairs(cur) do t[#t + 1] = r end
     table.sort(t)
     local old = RolesDB()[name]
-    local ts = math.max(time(), (old and old.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (old and old.ts or 0) + 1)
     RolesDB()[name] = { ts = ts, r = table.concat(t, ",") }
     if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
     Comm.Send(table.concat({ "E", tostring(ts), name, RolesDB()[name].r }, "\t"), "GUILD")
@@ -1089,7 +1092,7 @@ end
 local function RecentWins(who)
     local n = 0
     for _, d in ipairs(FT.Loot.Drops()) do
-        if d.winner == who and time() - (d.time or 0) < 21 * 86400 and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then
+        if d.winner == who and FT.Time() - (d.time or 0) < 21 * 86400 and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then
             n = n + ((FT.Share.Star(d.itemID) == "GOLD") and 2 or 1)
         end
     end
@@ -1244,7 +1247,7 @@ function Advisor.NoteSeen(who, g)
     FT.db.gearSeen = FT.db.gearSeen or {}
     local seen = FT.db.gearSeen[who] or {}
     FT.db.gearSeen[who] = seen
-    local now = time()
+    local now = FT.Time()
     local slug = (D.players[who] and D.players[who].slug) or (FT.Team and FT.Team.SpecOf and FT.Team.SpecOf(who))
     for slot, id in pairs(g.slots) do
         local cur = seen[slot] or { list = {} }
@@ -1558,7 +1561,41 @@ function F.Geared(who)
     for _, v in pairs(got) do have = have + v end
     local n = #names
     if n == 0 then return nil end
-    return have / n, math.floor(have + 0.5), n
+    -- (v1.10) enchants count too: each slot wowtbc.gg recommends an enchant for is worth half a gear slot, and it
+    -- counts when that slot has any enchant on it. Copies too old to say what's enchanted aren't marked down for it.
+    local slotsHave, slotsOf = have, n
+    local rec = F.Enchants(p.slug)
+    if rec and g.ench then
+        for slotName in pairs(rec) do
+            local inv = GEAR_SLOTS[slotName]
+            if inv then
+                n = n + 0.5
+                for _, sx in ipairs(inv) do if g.ench[sx] and g.slots[sx] then have = have + 0.5 break end end
+            end
+        end
+    end
+    return have / n, math.floor(slotsHave + 0.5), slotsOf
+end
+-- (v1.10) the enchants wowtbc.gg recommends for a spec: { [slot] = { id, name } } (the realistic list, else the first)
+function F.Enchants(slug)
+    local E = FT.BiSData and FT.BiSData.enchants and FT.BiSData.enchants[slug or ""]
+    if not E then return nil end
+    return E["pre-raid-realistic"] or E[(FT.BiSData.phases or {})[1] or ""] or select(2, next(E))
+end
+-- how many of those your gear has (nil: not known)
+function F.EnchantCount(who)
+    local p = D.players[who] or {}
+    local rec, g = F.Enchants(p.slug), Advisor.Gear(who)
+    if not (rec and g and g.ench) then return nil end
+    local have, of = 0, 0
+    for slotName in pairs(rec) do
+        local inv = GEAR_SLOTS[slotName]
+        if inv then
+            of = of + 1
+            for _, sx in ipairs(inv) do if g.ench[sx] and g.slots and g.slots[sx] then have = have + 1 break end end
+        end
+    end
+    return have, of
 end
 -- the raid week since launch (1 = the first week with a raid): the weeks before this one with a boss kill, plus one
 function F.LaunchWeek()
@@ -1673,17 +1710,19 @@ end
 function F.WonTonight()
     local out = {}
     for _, d in ipairs(FT.Loot.Drops()) do
-        if time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then out[d.winner] = true end
+        -- (v1.10) not the drop being ranked right now: its own win would knock its winner out of its own list
+        local same = F.current and d.itemID == F.current and FT.Time() - (d.time or 0) < 600
+        if not same and FT.Time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then out[d.winner] = true end
     end
     for _, e in ipairs(FT.Calls and FT.Calls.list or {}) do
-        if e.status == "called" and e.who and time() - (e.t or 0) < 6 * 3600 and not e.who:find("+", 1, true) and e.id ~= F.current then out[e.who] = true end
+        if e.status == "called" and e.who and FT.Time() - (e.t or 0) < 6 * 3600 and not e.who:find("+", 1, true) and e.id ~= F.current then out[e.who] = true end
     end
     return out
 end
 -- someone who kept an item that went to someone else, and hasn't traded it yet
 function F.Owes(who)
     local o = FT.db and FT.db.owes and FT.db.owes[who]
-    return o and time() - (o.t or 0) < 7 * 86400 and o or nil
+    return o and FT.Time() - (o.t or 0) < 7 * 86400 and o or nil
 end
 
 local function Pool()
@@ -1706,10 +1745,17 @@ end
 function Advisor.ScoreWeights()
     return Score.Launch(BaseWeights(), F.LaunchWeek())
 end
+-- (v1.10) the chase recipe (Score.CHASE), with the officers' regulars line kept
+function Advisor.ChaseWeights()
+    local out = {}
+    for k, v in pairs(Score.CHASE) do out[k] = v end
+    out.regular = BaseWeights().regular
+    return out
+end
 
 -- every candidate, the pick first: { who, total, grades, points, up, wears, hit, cap, excluded = words or nil }
 -- the list also says .roll = { a, b }, .readable, .nobody, .tankRule
-function Advisor.Rank(id)
+function Advisor.Rank(id, skip)
     Team.Sync()
     F.current = id
     local roles = Advisor.RolesFor(id)
@@ -1723,6 +1769,10 @@ function Advisor.Rank(id)
         elseif roles and p.role and not roles[p.role] then out = L["not for their spec"]
         elseif F.Owes(who) then out = L["owes a trade"] end
         if not out and F.declined[id] and F.declined[id][who] then out = L["said not for me"] end
+        -- (v1.10) Jay: pugs are a different loot system (Open mode). If one is in a Core raid, they're never in line.
+        if not out and D.live and not (FT.Test and FT.Test.on) and FT.Officers.InGuild and not FT.Officers.InGuild(who) then out = L["not in the guild"] end
+        -- (v1.10) the same item twice on one boss: whoever has the first copy is out of the second
+        if not out and skip and skip[who] then out = L["gets the other one"] end
         local c
         if out then c = { who = who, out = out }
         else
@@ -1751,6 +1801,8 @@ function Advisor.Rank(id)
     end
     local w = Advisor.ScoreWeights()
     Score.REGULAR = (w.regular or 75) / 100
+    local chase = FT.Share.Chase and FT.Share.Chase(id)
+    if chase then w = Advisor.ChaseWeights() end
     local r = Score.Decide(cands, w)
     F.current = nil
     local rows = {}
@@ -1762,6 +1814,7 @@ function Advisor.Rank(id)
     end
     if Advisor.testRoll and rows[1] and rows[2] and not rows[2].excluded then r.roll = { rows[1].who, rows[2].who } end
     rows.roll, rows.readable, rows.nobody, rows.tankRule, rows.front = r.roll, roles ~= nil, r.nobody, tankRule, r.pick
+    rows.chase = chase or nil
     return rows
 end
 
@@ -1784,8 +1837,8 @@ function Advisor.Because(c)
 end
 
 -- who it goes to, one line why, the ranking, and whether it's sure (not a roll-off)
-function Advisor.Pick(id)
-    local r = Advisor.Rank(id)
+function Advisor.Pick(id, skip)
+    local r = Advisor.Rank(id, skip)
     local top = r[1]
     if not top or top.excluded then return nil, L["nobody can use it"], r, false end
     if r.roll then
@@ -1807,6 +1860,7 @@ function Advisor.Explain(id, rank)
         summary = string.format(L["%s %s: %s."], top.who, tostring(top.total), Advisor.Because(top))
         if rank.tankRule then summary = summary .. " " .. L["Tanks first on this item."] end
     end
+    if rank.chase then summary = FT.C("orange", L["Chase item: parses and attendance count for more."]) .. " " .. summary end
     -- the pick wears worse than their best: scored against the best already, but worth a look
     if top and not top.excluded and top.worse then
         summary = summary .. " " .. FT.C("gold", string.format(L["%s wears worse than their best in this slot (%d%% under); scored against their best."], top.who, top.worse))
@@ -1830,6 +1884,7 @@ function Advisor.Explain(id, rank)
         end
         if r.worse then table.insert(d, 1, FT.C("gold", string.format(L["wearing %d%% under their best"], r.worse))) end
         if r.noAddon then table.insert(d, 1, FT.C("orange", L["no addon"])) end
+        if FT.RaidRoster.Trial(r.who) then table.insert(d, 1, FT.C("accent", L["Trial"])) end
         rows[#rows + 1] = { who = r.who, total = r.total, points = r.points, status = status, color = color, worse = r.worse,
             line = r.total and string.format(L["score %s"], tostring(r.total)) or "", detail = d }
     end

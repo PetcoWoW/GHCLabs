@@ -36,7 +36,7 @@ end
 function Prep.SetResist(key, school, target)
     if not (key and FT.Officers.IsMe()) then return false end
     local cur = Shared().prep[key]
-    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
     Shared().prep[key] = { ts = ts, by = Me(), school = school, target = tonumber(target) }
     if ts > (Shared().stamp or 0) then Shared().stamp = ts end
     SendSettings(key, "GUILD")
@@ -127,9 +127,9 @@ local function SendStatus(force)
         return
     end
     lastSig, lastSent = sig, GetTime()
-    Comm.Send("R\t" .. time() .. "\t" .. sig, "GUILD")
+    Comm.Send("R\t" .. FT.Time() .. "\t" .. sig, "GUILD")
     -- your own, for your officer screen
-    if FT.Officers.IsMe() then Prep.Note(Me(), time(), { strsplit("\t", sig) }) end
+    if FT.Officers.IsMe() then Prep.Note(Me(), FT.Time(), { strsplit("\t", sig) }) end
 end
 Prep.SendStatus = SendStatus
 
@@ -169,7 +169,7 @@ function Prep.Board()
         if seen[name] then return end
         seen[name] = true
         local r = FT.db.ready[name]
-        if r and (time() - r.ts > 7 * 86400 or (key and r.key ~= key)) then r = nil end
+        if r and (FT.Time() - r.ts > 7 * 86400 or (key and r.key ~= key)) then r = nil end
         out[#out + 1] = { name = name, r = r }
     end
     for _, role in ipairs(Team.ROLES) do for _, n in ipairs(D.live and Team.LiveList(role) or {}) do Add(n) end end

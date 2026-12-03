@@ -23,6 +23,7 @@ KNOWN = [
 ]
 SLOTS = ["head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet",
          "finger 1", "finger 2", "trinket 1", "trinket 2", "weapon", "off hand", "ranged"]
+ENCHANTS = {}
 RARITY = {"poor": 0, "common": 1, "uncommon": 2, "rare": 3, "epic": 4, "legendary": 5, "artifact": 6}
 UA = {"User-Agent": "GHCLabs-BiS-robot (github.com/PetcoWoW/GHCLabs)"}
 
@@ -62,6 +63,8 @@ def lua_str(s):
 
 def build(src_dir=None):
     specs, lists, items, phases = [], {}, {}, []
+    global ENCHANTS
+    ENCHANTS = {}
     for slug in slugs(src_dir):
         data = fetch(PAGE.format(slug=slug), src_dir)
         if not data:
@@ -88,6 +91,13 @@ def build(src_dir=None):
                 lists[slug][phase] = out
                 if phase not in phases:
                     phases.append(phase)
+            # (v1.10) the enchant wowtbc.gg recommends per slot: { slot: { id, name } } (an item or spell id)
+            ench = {}
+            for slot, e in (body.get("enchants") or {}).items():
+                if isinstance(e, dict) and e.get("name"):
+                    ench[str(slot)] = (int(e.get("id") or 0), str(e["name"]))
+            if ench:
+                ENCHANTS.setdefault(slug, {})[phase] = ench
         for g in ctx.get("gearData") or []:
             if isinstance(g, dict) and g.get("id"):
                 items[int(g["id"])] = {
@@ -132,6 +142,17 @@ def write(specs, lists, items, phases):
                     rows = ", ".join(("{ %d, %s }" % (iid, round(float(d), 2))) if isinstance(d, (int, float)) else ("{ %d }" % iid) for iid, d, _ in slots[slot])
                     L.append(f"        [{lua_str(slot)}] = {{ {rows} }},")
             L.append("      },")
+        L.append("    },")
+    L.append("  },")
+    L.append("  -- (v1.10) enchants[spec][phase][slot] = { id, name }: the enchant wowtbc.gg recommends")
+    L.append("  enchants = {")
+    for slug, _, _ in specs:
+        if slug not in ENCHANTS:
+            continue
+        L.append(f"    [{lua_str(slug)}] = {{")
+        for phase, ench in ENCHANTS[slug].items():
+            rows = ", ".join(f"[{lua_str(sl)}] = {{ {iid}, {lua_str(nm)} }}" for sl, (iid, nm) in sorted(ench.items()))
+            L.append(f"      [{lua_str(phase)}] = {{ {rows} }},")
         L.append("    },")
     L.append("  },")
     L.append("  -- items[id] = { name, quality, source, source type, icon }")

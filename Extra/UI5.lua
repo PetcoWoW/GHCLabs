@@ -8,8 +8,10 @@ local ADDON, FT = ...
 local UI, L, D = FT.UI, FT.L, FT.Data
 local Lab, LW, Classes, Star = FT.Lab, FT.LootWin, FT.Classes, FT.StarIt
 
-local W = 360            -- wider while an officer reads the Why
-local W_SMALL, W_WHY = 360, 560
+-- (v1.10) compact: raiders said it covered too much of the screen. Narrower, smaller text, no footer, a thin bar
+-- once you've rolled, and the officers' Why opens beside it instead of widening it
+local W = 290
+local W_SMALL, SIDE_W = 290, 400
 
 local win
 
@@ -40,15 +42,20 @@ local function Build()
     win:RegisterForDrag("LeftButton")
     win:SetScript("OnDragStart", function(self) self:StartMoving() end)
     win:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); SavePos() end)
-    win:SetScale(FT.S.scale or 1)
+    win:SetScale((FT.S.scale or 1) * (tonumber(FT.S.lootSize) or 1))
     UI.Skin(win, "popup", "bg1")
     Place()
+    -- the officers' Why, beside the window
+    win.side = CreateFrame("Frame", nil, win, UI.EdgeTemplate())
+    win.side:SetSize(SIDE_W, 200)
+    UI.Skin(win.side, "popup", "bg1")
+    win.side:Hide()
 
     win.x = UI.CloseButton(win, function() local e = LW.Shown(); if e then LW.Remove(e) end end, 24)
     win.x:SetPoint("TOPRIGHT", -4, -4)
     -- (v1.9) whose window this is: other addons' popups look alike
-    win.brand = UI.Text(win, 12, "accent")
-    win.brand:SetPoint("TOPLEFT", 16, -14)
+    win.brand = UI.Text(win, 11, "accent")
+    win.brand:SetPoint("TOPLEFT", 12, -12)
     win.brand:SetText("GHCLabs")
     win.prev = UI.Button(win, "<", 24, 22, "default", function() LW.Step(-1) end)
     win.prev:SetPoint("LEFT", win.brand, "RIGHT", 10, 0)
@@ -59,11 +66,11 @@ local function Build()
     win.tag = UI.Text(win, 11, "orange", "RIGHT")
     win.tag:SetPoint("RIGHT", win.x, "LEFT", -6, 0)
 
-    win.icon = UI.Icon(win, 40)
-    win.star = Lab.Star(win, 20)
+    win.icon = UI.Icon(win, 32)
+    win.star = Lab.Star(win, 16)
     win.star:SetPoint("CENTER", win.icon, "TOPRIGHT", -2, -2)
-    win.name = UI.Text(win, 15, "text")
-    win.sub = UI.Text(win, 12, "muted")
+    win.name = UI.Text(win, 14, "text")
+    win.sub = UI.Text(win, 11, "muted")
     win.iconBtn = CreateFrame("Button", nil, win)
     win.iconBtn:SetAllPoints(win.icon)
     win.iconBtn:SetScript("OnEnter", function(self)
@@ -76,27 +83,27 @@ local function Build()
     win.iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     win.box = UI.Panel(win, "bg2", "line")
-    win.label = UI.Text(win.box, 12, "muted")
-    win.big = UI.Title(win.box, 18, "text")
-    win.why = UI.Text(win.box, 12, "muted")
+    win.label = UI.Text(win.box, 11, "muted")
+    win.big = UI.Title(win.box, 15, "text")
+    win.why = UI.Text(win.box, 11, "muted")
 
-    win.nextLine = UI.Text(win, 12, "muted")
+    win.nextLine = UI.Text(win, 11, "muted")
     win.btns = {}
     for i = 1, 3 do
-        win.btns[i] = UI.Button(win, "", 100, 30, i == 1 and "primary" or "default")
+        win.btns[i] = UI.Button(win, "", 100, 26, i == 1 and "primary" or "default")
     end
     -- (v1.9) Need / Greed / Pass: the game's roll, from here
     win.rolls = {}
     for i, what in ipairs({ "need", "greed", "pass" }) do
-        win.rolls[i] = UI.Button(win, "", 100, 30, "default")
+        win.rolls[i] = UI.Button(win, "", 100, 26, "default")
         win.rolls[i].what = what
     end
-    win.rolledLine = UI.Text(win, 12, "muted")
-    win.mine = UI.Text(win, 13, "text")
+    win.rolledLine = UI.Text(win, 11, "muted")
+    win.mine = UI.Text(win, 12, "text")
     win.foot = UI.Text(win, 11, "dim")
-    -- officers: why the advisor thinks so (click the pick, or Why)
-    win.whyBox = UI.Panel(win, "bg2", "line")
-    win.whySum = UI.Text(win.whyBox, 13, "text")
+    -- officers: why the advisor thinks so (click the pick, or Why), in the side panel
+    win.whyBox = UI.Panel(win.side, "bg2", "line")
+    win.whySum = UI.Text(win.whyBox, 12, "text")
     win.whyRows = {}
     win.box:EnableMouse(true)
     win.box:SetScript("OnMouseUp", function()
@@ -111,8 +118,8 @@ local function Stack(fs, text, y, x, w)
     fs:ClearAllPoints()
     if not text or text == "" then fs:SetText(""); fs:Hide() return 0 end
     fs:Show()
-    fs:SetPoint("TOPLEFT", x or 16, -y)
-    return UI.Wrap(fs, text, w or (W - 32)) or fs:GetHeight()
+    fs:SetPoint("TOPLEFT", x or 12, -y)
+    return UI.Wrap(fs, text, w or (W - 24)) or fs:GetHeight()
 end
 
 local function Buttons(list, y)
@@ -127,13 +134,13 @@ local function Buttons(list, y)
         end
     end
     if n == 0 then return 0 end
-    local gap = 8
-    local bw = math.floor((W - 32 - gap * (n - 1)) / n)
+    local gap = 6
+    local bw = math.floor((W - 24 - gap * (n - 1)) / n)
     for i = 1, n do
         local b = win.btns[i]
         b:SetWidth(bw)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", 16 + (i - 1) * (bw + gap), -y)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * (bw + gap), -y)
     end
     return win.btns[1]:GetHeight()
 end
@@ -156,13 +163,13 @@ local function RollRow(e, kind, y)
     local me = D.me
     local mineNow = (v.state == "going" and v.who == me) or (v.state == "roll-off" and v.roll and (v.roll[1] == me or v.roll[2] == me))
     local othersNow = (v.state == "going" and v.who ~= me) or v.state == "roll-off" and not mineNow
-    local gap = 8
-    local bw = math.floor((W - 32 - gap * 2) / 3)
+    local gap = 6
+    local bw = math.floor((W - 24 - gap * 2) / 3)
     for i, b in ipairs(win.rolls) do
         b:SetLabel(ROLL_WORD[b.what])
         b:SetWidth(bw)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", 16 + (i - 1) * (bw + gap), -y)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * (bw + gap), -y)
         b.onClick = function() LW.Roll(e, b.what) end
         local usable = true
         if b.what == "need" then usable = e.canNeed ~= false end
@@ -210,14 +217,21 @@ local function ShowRow(r, on)
 end
 
 -- the Why list under the buttons; returns its height
-local function DrawWhy(e, rank, y)
+local function DrawWhy(e, rank)
     local box = win.whyBox
     local ex = FT.Advisor.Explain(e.id, rank)
+    -- beside the window, on whichever side has room
+    local side = win.side
+    side:ClearAllPoints()
+    local right = (win:GetRight() or 0) * win:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    if right + SIDE_W + 20 > UIParent:GetWidth() then side:SetPoint("TOPRIGHT", win, "TOPLEFT", -6, 0)
+    else side:SetPoint("TOPLEFT", win, "TOPRIGHT", 6, 0) end
+    side:Show()
     box:ClearAllPoints()
-    box:SetPoint("TOPLEFT", 12, -y)
-    box:SetPoint("RIGHT", win, "RIGHT", -12, 0)
+    box:SetPoint("TOPLEFT", 8, -8)
+    box:SetPoint("RIGHT", side, "RIGHT", -8, 0)
     box:Show()
-    local w = W - 48
+    local w = SIDE_W - 40
     local by = 10
     by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. ex.summary, by, 12, w) + 6
     -- the key: which colour is which factor
@@ -261,6 +275,7 @@ local function DrawWhy(e, rank, y)
     end
     for i = #ex.rows + 1, #win.whyRows do ShowRow(win.whyRows[i], false) end
     box:SetHeight(by)
+    side:SetHeight(by + 16)
     return by
 end
 
@@ -270,9 +285,11 @@ local function Draw()
     if not win then Build() end
     local officer = Lab.Officer()
     local whyOpen = officer and win.whyOpen and Lab.StarOf(e.id) == "GOLD" and not e.open
-    W = whyOpen and W_WHY or W_SMALL
+    W = W_SMALL
     win:SetWidth(W)
+    win:SetScale((FT.S.scale or 1) * (tonumber(FT.S.lootSize) or 1))
     win.whyBox:Hide()
+    win.side:SetShown(false)
     win.prev:SetShown(n > 1)
     win.next:SetShown(n > 1)
     win.page:SetShown(n > 1)
@@ -282,24 +299,41 @@ local function Draw()
     win.brand:SetText((FT.Rec and FT.Rec.On()) and ("GHCLabs  |cffff3030REC|r") or "GHCLabs")
     win.tag:SetText(e.test and (n > 1 and L["TEST"] or L["TEST  ·  only you see this"]) or (e.practice and L["PRACTICE"] or ""))
 
-    local y = 40
+    local y = 32
     win.icon:ClearAllPoints()
-    win.icon:SetPoint("TOPLEFT", 16, -y)
+    win.icon:SetPoint("TOPLEFT", 12, -y)
     win.icon:SetItem(e.id)
     local kind, role = Lab.StarOf(e.id)
     win.star:SetStar(kind)
     Lab.Glow(win.icon, kind)
-    local textX, textW = 66, W - 66 - 16
+    local textX, textW = 52, W - 52 - 12
     win.name:ClearAllPoints()
     win.name:SetPoint("TOPLEFT", textX, -y)
     win.name:SetWidth(textW)
     UI.FitBits(win.name, e.link and FT.LinkText(e.link) or FT.ItemText(e.id))
     local sub
-    if kind == "GOLD" then sub = FT.C("gold", L["In line"])
+    if kind == "GOLD" then sub = FT.C("gold", L["In line"]) .. (FT.Share.Chase(e.id) and ("  ·  " .. FT.C("orange", L["Chase item"])) or "")
     else sub = L["Main spec roll"] end
     if e.group then sub = sub .. "  ·  " .. string.format(L["Group %d"], e.group) end
-    local sh = Stack(win.sub, sub, y + UI.Size(15) + 6, textX, textW)
-    y = y + math.max(40, UI.Size(15) + 6 + sh) + 12
+    -- (v1.10) rolled already (and no officer's Why open): one thin line, what you rolled and who it's going to
+    -- (officers keep the full window on gold items: Change stays until the roll ends)
+    local collapsed = e.rolled and e.rolled ~= true and not whyOpen and not e.open and not (officer and kind == "GOLD")
+    if collapsed then
+        local v = (kind == "GOLD") and LW.RaiderView(e) or {}
+        local going = (v.state == "going" and v.who) and string.format(L["  ·  going to %s"], v.who) or ""
+        sub = string.format(L["You rolled %s"], ({ need = L["Need"], greed = L["Greed"], pass = L["Pass"] })[e.rolled] or e.rolled) .. going
+    end
+    local sh = Stack(win.sub, sub, y + UI.Size(14) + 4, textX, textW)
+    y = y + math.max(32, UI.Size(14) + 4 + sh) + 10
+    if collapsed then
+        for _, f in ipairs({ win.box, win.nextLine, win.mine, win.foot, win.rolledLine }) do f:Hide() end
+        for _, b in ipairs(win.btns) do b:Hide() end
+        for _, b in ipairs(win.rolls) do b:Hide() end
+        win:SetHeight(y + 2)
+        win:Show()
+        return
+    end
+    win.box:Show()
 
     -- the box: who it goes to. Officers: the advisor's call, the seconds left, and Change. Raiders: the result.
     local label, big, why, tint, nextLine, btns, mine
@@ -336,14 +370,20 @@ local function Draw()
             if v.state == "going" then label, big, tint = L["Going to"], Lab.Who(v.who), "up"
             elseif v.state == "roll-off" then label, big, tint = L["Roll-off"], Names(v.roll), "gold"
             elseif v.state == "deciding" then
-                local left = math.max(0, (e.ends or time()) - time())
+                local left = math.max(0, (e.ends or FT.Time()) - FT.Time())
                 label, big, tint = string.format(L["Roll ends in %d s"], left), L["Hold your roll"], "gold"
             elseif (v.state == "party" or v.state == "noofficer") and v.top and v.top[1] then
                 label, big, tint = L["#1 by the score"], Lab.Who(v.top[1]), "gold"
                 if v.top[1] == D.me then mine = FT.C("up", L["That's you."]) end
             elseif v.state == "noofficer" then label, big = L["No officer here"], L["Main spec roll"]
             else label, big = L["In line"], L["Main spec roll"] end
-            if v.top and #v.top > 1 then
+            -- (v1.10) everyone sees the top 3 with their scores, and what put #1 ahead of #2
+            local t3 = LW.Top3 and LW.Top3(e)
+            if t3 and #t3.rows > 0 then
+                local bits = {}
+                for k, r in ipairs(t3.rows) do bits[#bits + 1] = string.format("%d. %s %s", k, Lab.Who(r.who), FT.C("accent", tostring(r.total))) end
+                nextLine = table.concat(bits, "   ") .. (t3.edge and ("\n" .. t3.edge) or "")
+            elseif v.top and #v.top > 1 then
                 local rest = {}
                 for k = 2, #v.top do rest[#rest + 1] = Lab.Who(v.top[k]) end
                 nextLine = string.format(L["Next: %s"], table.concat(rest, ", "))
@@ -358,30 +398,29 @@ local function Draw()
     win.box:SetPoint("TOPLEFT", 12, -y)
     win.box:SetPoint("RIGHT", win, "RIGHT", -12, 0)
     UI.SetTexColor(win.box.bg, tint or "bg2", tint and 0.14 or 1)
-    local by = 10
-    local w = W - 24 - 24
-    by = by + Stack(win.label, label, by, 12, w) + 2
-    by = by + Stack(win.big, big, by, 12, w) + 2
+    local by = 8
+    local w = W - 24 - 20
+    by = by + Stack(win.label, label, by, 10, w) + 1
+    by = by + Stack(win.big, big, by, 10, w) + 1
     UI.SetTextColor(win.label, tint == "gold" and "gold" or (tint == "up" and "up" or "muted"))
-    by = by + Stack(win.why, why, by, 12, w) + 10
+    by = by + Stack(win.why, why, by, 10, w) + 8
     win.box:SetHeight(by)
-    y = y + by + 10
+    y = y + by + 8
 
     local h = Stack(win.nextLine, nextLine, y)
-    if h > 0 then y = y + h + 8 end
+    if h > 0 then y = y + h + 6 end
     h = Buttons(btns, y)
-    if h > 0 then y = y + h + 10 end
+    if h > 0 then y = y + h + 8 end
     h = RollRow(e, kind, y)
-    if h > 0 then y = y + h + 10 end
+    if h > 0 then y = y + h + 8 end
     if whyOpen then
         local v = LW.OfficerView(e)
-        y = y + DrawWhy(e, v.rank, y) + 10
+        DrawWhy(e, v.rank)
     end
     h = Stack(win.mine, mine, y)
     if h > 0 then y = y + h + 8 end
-    local foot = officer and L["Raiders only see who it goes to."] or L["This window closes when the roll ends."]
-    y = y + Stack(win.foot, foot, y) + 14
-    win:SetHeight(y)
+    win.foot:Hide()
+    win:SetHeight(y + 4)
     win:Show()
 end
 FT.LootWindow = { Draw = Draw, Frame = function() return win end }
@@ -469,6 +508,9 @@ local function BuildEditor()
         ed.specs[i] = b
     end
     ed.hr = UI.Check(ed, L["Hard reserve in pug raids (the guild keeps it)"], function(on) ed.state.hr = on end)
+    -- (v1.10) chase items: called with the chase recipe (performance counts for more)
+    ed.chase = UI.Check(ed, L["Chase item: performance counts for more"], function(on) ed.state.chase = on end)
+    ed.chase:SetTip(L["Chase item"], L["The ones everyone wants (a legendary's parts, the best trinkets). Scored with parses 30, attendance 15, upgrade 20, waiting 15, BiS 10, prep 10."])
     ed.save = UI.Button(ed, L["Save and share"], nil, 28, "primary", function()
         local s = ed.state
         local list, specs = {}, {}
@@ -477,6 +519,7 @@ local function BuildEditor()
         table.sort(specs)
         Star.Set(s.id, s.kind, s.kind == "GOLD" and s.role or nil, s.kind == "GOLD" and (#list > 0 and list or "") or nil, s.kind == "GOLD" and specs or nil)
         if FT.SoftRes and (s.hr or false) ~= FT.SoftRes.Hard(s.id) and D.live then FT.SoftRes.SetHard(s.id, s.hr) end
+        if s.kind == "GOLD" and (s.chase or false) ~= FT.Share.Chase(s.id) then FT.Share.SetChase(s.id, s.chase) end
         ed:Hide()
         if ed.onDone then ed.onDone() end
     end)
@@ -523,12 +566,16 @@ local function BuildEditor()
         elseif gold then ed.hr:SetPoint("TOPLEFT", ed.cls[7], "BOTTOMLEFT", 0, -12)
         else ed.hr:SetPoint("TOPLEFT", ed.kind, "BOTTOMLEFT", 0, -14) end
         if ed.hr.SetChecked then ed.hr:SetChecked(s.hr and true or false) end
+        ed.chase:ClearAllPoints()
+        ed.chase:SetPoint("TOPLEFT", ed.hr, "BOTTOMLEFT", 0, -8)
+        ed.chase:SetShown(gold)
+        if ed.chase.SetChecked then ed.chase:SetChecked(s.chase and true or false) end
         local n = 0
         for _ in pairs(s.classes) do n = n + 1 end
         UI.FitBits(ed.hint, gold and (n == 0 and L["No class ticked: anyone on the list."] or string.format(L["%d classes"], n))
             or (s.kind == "SILVER" and L["A roll, main spec first."] or L["Main spec over off spec."]))
         local ts = tonumber(FT.S.textSize) or 0
-        ed:SetHeight(gold and (UI.RowH(390) + 10 * ts + rows * (28 + 2 * ts)) or UI.RowH(220))
+        ed:SetHeight(gold and (UI.RowH(420) + 11 * ts + rows * (28 + 2 * ts)) or UI.RowH(220))
     end
 end
 
@@ -546,7 +593,7 @@ function FT.OpenStarEditor(id, onDone)
     local have = Classes.SpecsOf(id)
     if have then for x in pairs(have) do specs[x] = true end
     else for _, x in ipairs(Classes.SuggestSpecs(id, clist)) do specs[x] = true end end
-    ed.state = { id = id, kind = kind, role = role, classes = classes, specs = specs, hr = FT.SoftRes and FT.SoftRes.Hard(id) }
+    ed.state = { id = id, kind = kind, role = role, classes = classes, specs = specs, hr = FT.SoftRes and FT.SoftRes.Hard(id), chase = FT.Share.Chase(id) }
     ed.onDone = onDone
     ed.icon:SetItem(id)
     ed.name:SetText(FT.ItemText(id))

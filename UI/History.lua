@@ -262,7 +262,7 @@ function P.Build(p)
             row.sub:SetPoint("RIGHT", -12, 0)
         end,
         update = function(row, e)
-            row.when:SetText(date("%a %H:%M", e.t or time()))
+            row.when:SetText(date("%a %H:%M", e.t or FT.Time()))
             local t, sub = FT.LootLog.Text(e, Lab.Officer())
             UI.FitBits(row.text, t or "")
             UI.FitBits(row.sub, sub or "")
@@ -277,7 +277,7 @@ end
 local sampleLog
 local function SampleLog()
     if sampleLog then return sampleLog end
-    local t = time() - 2 * 86400
+    local t = FT.Time() - 2 * 86400
     sampleLog = {
         { t = t, kind = "call", id = 12590, who = "Shivv", how = "advisor", by = "Brakk", pick = "Shivv", next = "Shivv 84, Kragg 71, Bladewyn 66" },
         { t = t + 600, kind = "move", who = "Shivv", role = "phys" },

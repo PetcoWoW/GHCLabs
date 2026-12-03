@@ -31,7 +31,7 @@ Comm.On("Y", function(f, sender)
     if f[2] == "req" then
         if not FT.Officers.Is(sender) then return end
         local ids = MyBags()
-        local ts = tostring(time())
+        local ts = tostring(FT.Time())
         local parts, cur = {}, {}
         for _, id in ipairs(ids) do
             cur[#cur + 1] = tostring(id)

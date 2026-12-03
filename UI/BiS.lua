@@ -324,7 +324,8 @@ local function Search(q)
                 parts[#parts + 1] = w.spec .. " " .. (SLOT_NAME[w.slot] or w.slot):lower() .. (w.rank > 1 and (" #" .. w.rank) or "")
             end
             out[#out + 1] = { id = n.id, rank = best, search = true,
-                where = table.concat(parts, ", ") .. (#where > 3 and (" " .. string.format(L["and %d more"], #where - 3)) or "") }
+                -- (" · " between them: a narrow window drops the last ones whole instead of cutting one)
+                where = table.concat(parts, "  ·  ") .. (#where > 3 and ("  ·  " .. string.format(L["and %d more"], #where - 3)) or "") }
             if #out >= 60 then break end
         end
     end
@@ -468,8 +469,20 @@ function P.ShowList()
     end
     local rows = Rows(slot)
     P.slotTitle:SetText(SLOT_NAME[slot])
-    P.slotNote:SetText(Lab.Officer() and L["Officers: click an item to make it the best. Everyone gets the change."]
-        or L["Best first. Hover for the tooltip and where it comes from."])
+    -- (v1.10) the enchant wowtbc.gg recommends for this slot, and whether yours has one (Came geared counts it)
+    local E = Data().enchants and Data().enchants[spec or ""]
+    local ench = E and ((E[phase] or E["pre-raid-realistic"] or {})[slot])
+    local enchLine = ""
+    if ench and ench[2] then
+        local mine = FT.Advisor.Gear and FT.Advisor.Gear(FT.Data.me)
+        local inv = ({ head = 1, neck = 2, shoulder = 3, back = 15, chest = 5, wrist = 9, hands = 10, waist = 6, legs = 7, feet = 8,
+            weapon = 16, ["off hand"] = 17, ranged = 18 })[slot]
+        local has = mine and mine.ench and inv and mine.ench[inv]
+        enchLine = FT.C("accent", L["Enchant"]) .. "  " .. ench[2]
+            .. (has and FT.C("up", "  ·  " .. L["yours is enchanted"]) or (mine and mine.ench and FT.C("gold", "  ·  " .. L["yours isn't yet"]) or "")) .. "\n"
+    end
+    P.slotNote:SetText(enchLine .. (Lab.Officer() and L["Officers: click an item to make it the best. Everyone gets the change."]
+        or L["Best first. Hover for the tooltip and where it comes from."]))
     P.reset:SetShown(Lab.Officer() and FT.Share.Pick(spec, phase, slot) ~= nil)
     P.list:SetEmptyText(L["Nothing listed for this slot."])
     P.list:SetItems(rows)

@@ -37,12 +37,12 @@ end
 -- game doesn't say)
 local WEEK_S = 7 * 86400
 function Loot.Week(t)
-    t = t or time()
+    t = t or FT.Time()
     local anchor = FT.db and FT.db.resetAt
     if C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset then
         local ok, secs = pcall(C_DateAndTime.GetSecondsUntilWeeklyReset)
         if ok and type(secs) == "number" and secs > 0 and not Secret(secs) then
-            anchor = time() + math.floor(secs)
+            anchor = FT.Time() + math.floor(secs)
             if FT.db then FT.db.resetAt = anchor end
         end
     end
@@ -90,8 +90,8 @@ end
 local function NewDrop(key, link)
     local zone, kind, size = Where()
     local boss
-    if lastBoss and lastBossAt and time() - lastBossAt < 600 then boss = lastBoss end
-    local d = { key = key, link = link, itemID = ItemID(link), time = time(), rolls = {}, zone = zone, kind = kind, size = size, boss = boss }
+    if lastBoss and lastBossAt and FT.Time() - lastBossAt < 600 then boss = lastBoss end
+    local d = { key = key, link = link, itemID = ItemID(link), time = FT.Time(), rolls = {}, zone = zone, kind = kind, size = size, boss = boss }
     d.week = Loot.Week(d.time)
     if kind ~= "raid" then d.practice = true end
     Loot.dirty = true
@@ -115,7 +115,7 @@ local function UnlinkedDrop(itemID)
     local h = FT.db.drops
     for i = #h, math.max(1, #h - 30), -1 do
         local d = h[i]
-        if d.itemID == itemID and not d.rollID and not d.winner and not d.allPassed and time() - d.time < 300 then return d end
+        if d.itemID == itemID and not d.rollID and not d.winner and not d.allPassed and FT.Time() - d.time < 300 then return d end
     end
 end
 
@@ -220,9 +220,9 @@ local function DropForChat(itemID, link)
     end
     if best then
         local a = active[best]
-        return (a.dropKey and index[a.dropKey]) or NewDrop("chat:" .. best .. ":" .. time(), link)
+        return (a.dropKey and index[a.dropKey]) or NewDrop("chat:" .. best .. ":" .. FT.Time(), link)
     end
-    return UnlinkedDrop(itemID) or NewDrop("chat:" .. itemID .. ":" .. time() .. ":" .. math.random(100000), link)
+    return UnlinkedDrop(itemID) or NewDrop("chat:" .. itemID .. ":" .. FT.Time() .. ":" .. math.random(100000), link)
 end
 
 local function OnChat(msg)
@@ -275,7 +275,7 @@ Loot.GroupNames = GroupNames
 FT.On("ENCOUNTER_END", function(encounterID, name, _, groupSize, success)
     if success ~= 1 and success ~= true then return end
     if Secret(name) then name = nil end
-    lastBoss, lastBossAt = name, time()
+    lastBoss, lastBossAt = name, FT.Time()
     local zone, kind, size = Where()
     if kind ~= "raid" then return end
     local k = FT.db.kills
@@ -286,7 +286,7 @@ FT.On("ENCOUNTER_END", function(encounterID, name, _, groupSize, success)
         local ok, ros = pcall(R.Get)
         for n, grp in pairs(ok and ros and ros.g or {}) do if grp == 0 then bench[#bench + 1] = n end end
     end
-    k[#k + 1] = { time = time(), boss = name, zone = zone, size = groupSize or size, names = GroupNames(), bench = bench }
+    k[#k + 1] = { time = FT.Time(), boss = name, zone = zone, size = groupSize or size, names = GroupNames(), bench = bench }
     while #k > MAX_KILLS do table.remove(k, 1) end
     FT.Fire("FT_LOOT_CHANGED")
 end)
@@ -364,7 +364,7 @@ local function OnGiven(msg)
             local q = tonumber(tostring(link):match("|cnIQ(%d):") or "") or QHEX[(tostring(link):match("|c%x%x(%x%x%x%x%x%x)") or ""):lower()]
             if not q then q = select(2, FT.Item(itemID)) end
             if (q or 0) < 3 then return end
-            local d = NewDrop("ml:" .. itemID .. ":" .. time() .. ":" .. math.random(100000), link)
+            local d = NewDrop("ml:" .. itemID .. ":" .. FT.Time() .. ":" .. math.random(100000), link)
             d.winner, d.how = FT.Roster.Short(who), "master"
             Changed(d)
             return
@@ -396,7 +396,7 @@ function Loot.AllDrops() return FT.db and FT.db.drops or {} end
 -- add a drop by hand (a practice drop): the same shape the game's drops get
 function Loot.Add(d)
     local h = FT.db.drops
-    d.key = d.key or ("practice:" .. time() .. ":" .. math.random(100000))
+    d.key = d.key or ("practice:" .. FT.Time() .. ":" .. math.random(100000))
     d.week = d.week or Loot.Week(d.time)
     h[#h + 1] = d
     index[d.key] = d

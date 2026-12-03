@@ -13,6 +13,16 @@ FT.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
 -- the logo for now: the game's own treasure chest icon (nothing to ship)
 FT.LOGO = "Interface\\Icons\\INV_Box_01"
 
+-- (v1.10) now, by the game server's clock: a player whose computer clock is off by an hour would otherwise disagree
+-- with everyone about "tonight", catch-ups, the launch reset and the bank's ledger
+function FT.Time()
+    if GetServerTime then
+        local ok, t = pcall(GetServerTime)
+        if ok and t then return t end
+    end
+    return time()
+end
+
 -- (v1.10) who I am, the way every copy keys me: my first name, or "First Last" when someone else shares my first
 -- name (Forever names are first + last: Live/Roster.lua)
 function FT.Me()
@@ -150,7 +160,7 @@ end
 -- "5 min ago", "3 h ago", "2 days ago" from a time
 function FT.AgoTime(t)
     if not t then return "" end
-    local s = time() - t
+    local s = FT.Time() - t
     if s < 120 then return FT.L["just now"] end
     if s < 3600 then return string.format(FT.L["%d min ago"], math.floor(s / 60)) end
     if s < 86400 then return string.format(FT.L["%d h ago"], math.floor(s / 3600)) end

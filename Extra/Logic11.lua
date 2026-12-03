@@ -45,12 +45,12 @@ local function Read()
     local money = GetGuildBankMoney and GetGuildBankMoney() or 0
     -- (v1.10) everyone reads it now; a raider may see fewer tabs than an officer, so a recent officer's read stays
     local cur = FT.db.bank
-    if not FT.Officers.IsMe() and cur and cur.byOfficer and time() - (cur.ts or 0) < 12 * 3600 then
+    if not FT.Officers.IsMe() and cur and cur.byOfficer and FT.Time() - (cur.ts or 0) < 12 * 3600 then
         cur.money = money
         FT.Fire("FT_BANK_CHANGED")
         return
     end
-    FT.db.bank = { ts = time(), by = Me(), money = money, tabs = tabs, byOfficer = FT.Officers.IsMe() or nil }
+    FT.db.bank = { ts = FT.Time(), by = Me(), money = money, tabs = tabs, byOfficer = FT.Officers.IsMe() or nil }
     FT.Fire("FT_BANK_CHANGED")
     Bank.Share()
 end
@@ -65,7 +65,7 @@ local function ReadLog()
             local id = link and FT.Loot.ItemID(link)
             if kind == "deposit" and name and id and Mats.Is(id) then
                 local ago = ((((y or 0) * 12 + (m or 0)) * 30 + (d or 0)) * 24 + (h or 0)) * 3600
-                local t = time() - ago
+                local t = FT.Time() - ago
                 for _, x in ipairs(FT.db.mats) do
                     if x.who == FT.Roster.Short(name) and x.id == id and not x.given and x.t <= t + 3600 then
                         x.given = { to = "bank", t = t }
@@ -119,8 +119,8 @@ function Bank.Share()
         sig[#sig + 1] = table.concat(ids, ",")
     end
     local s = table.concat(sig, "|") .. "|" .. tostring(b.money)
-    if s == lastSig or time() - lastSent < 60 then return end
-    lastSig, lastSent = s, time()
+    if s == lastSig or FT.Time() - lastSent < 60 then return end
+    lastSig, lastSent = s, FT.Time()
     for ti, t in ipairs(b.tabs) do
         local parts, cur, len = {}, {}, 0
         for _, v in ipairs(t.ids) do
@@ -141,7 +141,7 @@ Comm.On("U", function(f, sender)
     -- (v1.10) everyone hears it; a non-officer's read only fills in when there's no recent officer's
     local fromOfficer = FT.Officers.Is(FT.Roster.Short(sender))
     local now = FT.db.bank
-    if not fromOfficer and now and now.byOfficer and time() - (now.ts or 0) < 12 * 3600 then return end
+    if not fromOfficer and now and now.byOfficer and FT.Time() - (now.ts or 0) < 12 * 3600 then return end
     local ts, money, ti, tabs, pi, parts = tonumber(f[2]), tonumber(f[3]), tonumber(f[4]), tonumber(f[5]), tonumber(f[6]), tonumber(f[7])
     if not (ts and ti and tabs and pi and parts) then return end
     local cur = FT.db.bank
@@ -191,7 +191,7 @@ function Bank.Sample()
         if #cons < 14 then cons[c[1] or c.id] = 5 + ((c[1] or c.id or 0) % 17) end
     end
     for _, id in ipairs({ 17010, 17011, 11382, 12360, 12803, 7078, 7076, 12364 }) do mats[id] = 2 + id % 9 end
-    sample = { ts = time() - 5 * 3600, by = "Sarge", money = 48230000, sample = true,
+    sample = { ts = FT.Time() - 5 * 3600, by = "Sarge", money = 48230000, sample = true,
         tabs = { { name = L["Raid consumables"], items = cons }, { name = L["Raid mats"], items = mats } } }
     return sample
 end

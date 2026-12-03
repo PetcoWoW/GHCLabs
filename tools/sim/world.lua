@@ -52,6 +52,13 @@ for _, r in ipairs(ROSTER) do
     p.tank = (p.work == "tank" or p.work == "bear")
     P[#P + 1] = p
 end
+-- (v1.10) two fresh raiders join in week 6 in greens, when everyone else is geared: everything is an upgrade for them
+local JOIN = 6
+for i = #P - 1, #P do
+    local p = P[i]
+    p.join, p.ground, p.geared = JOIN, false, 0.05
+    for s = 1, SLOTS do p.gear[s] = Normal(88, 3); p.bis[s] = p.gear[s] + Normal(30, 4) end
+end
 
 local function Fit(p, kind)
     if kind[2] and kind[2] ~= p.armour then return 0 end
@@ -177,22 +184,32 @@ for wk = 1, weeks do
     week = wk
     -- who comes this week, by their own chance of coming
     local came, here = {}, {}
-    for _, p in ipairs(P) do if R() < p.attP then came[#came + 1] = p; here[p.who] = true end end
+    local before = {}
+    for _, p in ipairs(P) do before[p] = p.loot end
+    for _, p in ipairs(P) do if R() < p.attP and wk >= (p.join or 1) then came[#came + 1] = p; here[p.who] = true end end
     -- Barrow Deeps: two tens (the rest benched: counted as attended, no loot)
     local g1, g2 = {}, {}
     for i, p in ipairs(came) do if i <= 10 then g1[#g1 + 1] = p elseif i <= 20 then g2[#g2 + 1] = p end end
     Night({ g1, g2 }, 8, 1, here)
     -- Hyjal: one twenty, two purples a boss
     local came2, here2 = {}, {}
-    for _, p in ipairs(P) do if R() < p.attP then came2[#came2 + 1] = p; here2[p.who] = true end end
+    for _, p in ipairs(P) do if R() < p.attP and wk >= (p.join or 1) then came2[#came2 + 1] = p; here2[p.who] = true end end
     local g = {}
     for i, p in ipairs(came2) do if i <= 20 then g[#g + 1] = p end end
     Night({ g }, 13, 2, here2)
+    -- (v1.10) the four weeks after the late raiders join: everyone's purples and nights
+    if wk >= JOIN and wk < JOIN + 4 then
+        for _, p in ipairs(P) do
+            p.winLoot = (p.winLoot or 0) + (p.loot - before[p])
+            p.winNights = (p.winNights or 0) + (here[p.who] and 1 or 0) + (here2[p.who] and 1 or 0)
+        end
+    end
 end
 
 local out = { stats = stats, raiders = {} }
 for _, p in ipairs(P) do
     out.raiders[#out.raiders + 1] = { who = p.who, loot = p.loot, nights = p.nights, attP = p.attP, prepP = p.prepP,
-        skill = p.skill, drought = p.worstDrought, ground = p.ground, early = p.early, earlyNights = p.earlyNights, addon = p.addon, kind = p.work .. "/" .. p.armour }
+        skill = p.skill, drought = p.worstDrought, ground = p.ground, early = p.early, earlyNights = p.earlyNights, addon = p.addon, kind = p.work .. "/" .. p.armour,
+        join = p.join, winLoot = p.winLoot or 0, winNights = p.winNights or 0 }
 end
 return out

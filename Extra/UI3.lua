@@ -342,7 +342,26 @@ local function PickMenu(anchor, id)
         b:SetShown(o ~= nil)
         if o then
             b:SetLabel(o[1])
-            b.onClick = function() pickMenu:Hide(); FT.Calls.Approve(id, o[2]); if C.Show then pcall(C.Show) end; if FT.LootWindow then FT.LootWindow.Draw() end end
+            b.onClick = function()
+                pickMenu:Hide()
+                local function Done(note)
+                    FT.Calls.Approve(id, o[2], note)
+                    if C.Show then pcall(C.Show) end
+                    if FT.LootWindow then FT.LootWindow.Draw() end
+                end
+                -- (v1.10) overruling the advisor: a few words why, shown with the call in raid chat (optional)
+                local call = FT.Calls.Find(id)
+                if call and o[2] ~= FT.Calls.Choice(call) and not FT.Calls.RollOf(o[2]) then
+                    UI.Confirm({
+                        title = L["Why the change?"],
+                        text = L["A few words raid chat shows with the call, like \"legendary quest progress\". Leave it empty to just call it."],
+                        input = "", ok = L["Call it"],
+                        onOK = function(text) Done((text or ""):gsub("^%s+", ""):gsub("%s+$", "")) end,
+                    })
+                else
+                    Done()
+                end
+            end
         end
     end
     local other = pickMenu.btns[4]
@@ -369,7 +388,7 @@ C.PickMenu = PickMenu
 local function StatusText(e)
     if e.status == "waiting" then
         if e.held then return FT.C("gold", L["Held for you"]) end
-        return FT.C("gold", string.format(L["Waiting for you: %d s"], math.max(0, (e.deadline or time()) - time())))
+        return FT.C("gold", string.format(L["Waiting for you: %d s"], math.max(0, (e.deadline or FT.Time()) - FT.Time())))
     end
     local how = e.how == "officer" and L["by an officer"] or e.how == "auto" and L["by the advisor, after the wait"] or L["by the advisor"]
     if not e.who then return FT.C("muted", e.kind == "SILVER" and L["Silver: main spec roll"] or L["Nobody it's an upgrade for: main spec roll"]) end
@@ -435,7 +454,7 @@ function C.Show()
     local rows = {}
     for i = #FT.Calls.list, 1, -1 do
         local e = FT.Calls.list[i]
-        if time() - e.t < 12 * 3600 then rows[#rows + 1] = e end
+        if FT.Time() - e.t < 12 * 3600 then rows[#rows + 1] = e end
     end
     C.list:SetItems(rows)
 end
@@ -689,7 +708,7 @@ function AD.Show()
     local sum = 0
     local ew = FT.Advisor.EditWeights()
     for _, k in ipairs(FT.Score.FACTORS) do sum = sum + (ew[k] or 0) end
-    local waiting = ew.from and ew.from > time()
+    local waiting = ew.from and ew.from > FT.Time()
     UI.FitBits(AD.lead, string.format(L["How the addon scores each epic. The six weights add up to %d."], sum) .. "  " ..
         (waiting and FT.C("gold", string.format(L["These start at the weekly reset (%s); until then the old ones count."], date("%a %H:%M", ew.from)))
         or L["Changes after this week's first kill start at the next weekly reset."]))

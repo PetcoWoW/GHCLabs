@@ -92,6 +92,13 @@ FT.BiSData = {
       },
     },
   },
+  -- (v1.10) enchants[spec][phase][slot] = { id, name }: the enchant wowtbc.gg recommends
+  enchants = {
+    ["combat-rogue"] = {
+      ["pre-raid"] = { ["chest"] = { 20025, "Enchant Chest - Greater Stats" }, ["hands"] = { 20012, "Enchant Gloves - Greater Agility" }, ["head"] = { 15402, "Lesser Arcanum of Voracity" }, ["weapon"] = { 20034, "Enchant Weapon - Crusader" } },
+      ["pre-raid-realistic"] = { ["chest"] = { 20025, "Enchant Chest - Greater Stats" }, ["hands"] = { 20012, "Enchant Gloves - Greater Agility" }, ["head"] = { 15402, "Lesser Arcanum of Voracity" }, ["weapon"] = { 20034, "Enchant Weapon - Crusader" } },
+    },
+  },
   -- items[id] = { name, quality, source, source type, icon }
   items = {
     [20000] = { "Item 20000", 4, "Warder Stilgiss", "Blackrock Depths", "inv_helmet_08" },

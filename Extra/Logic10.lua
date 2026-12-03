@@ -110,7 +110,7 @@ local LAST_RAID = {
     { 13360, "Bloomz", "Elder Tangleclaw" }, { 6622, "Bladewyn", "Sonya Darkhallow" },
 }
 local function Fill()
-    local now = time()
+    local now = FT.Time()
     local sh = FT.db.shared
     -- raid times: Tuesday and Thursday, 7 pm your time, Barrow Deeps
     sh.schedule = { ts = now, by = "Test", slots = { FT.Share.ToUTC(3, 19, 0), FT.Share.ToUTC(5, 19, 0) }, raid = L["Barrow Deeps"], size = 10 }
@@ -272,7 +272,7 @@ function FT.Prep.Board(...)
             local it = items[i - 1] or items[1]
             if it then missing[#missing + 1] = { it.id, it.need or 1 } end
         end
-        out[#out + 1] = { name = name, r = { ts = time() - 3600, key = "sample", done = done, total = total, missing = missing } }
+        out[#out + 1] = { name = name, r = { ts = FT.Time() - 3600, key = "sample", done = done, total = total, missing = missing } }
     end
     table.sort(out, function(a, b)
         local ra, rb = a.r.done / a.r.total, b.r.done / b.r.total
@@ -290,7 +290,7 @@ function FT.Bags.Sample(who)
     local p = D.players[who]
     for _, c in ipairs(FT.PREP.ForSpec(p and p.slug or "")) do if #ids < 14 then ids[#ids + 1] = c.id end end
     table.sort(ids)
-    return { ts = time() - 1800, ids = ids, sample = true }
+    return { ts = FT.Time() - 1800, ids = ids, sample = true }
 end
 
 -- Now: a couple of made-up flags
@@ -356,11 +356,11 @@ local function Drop(id, opts)
     if not id then return end
     opts = opts or {}
     local link = Link(id)
-    local d = { practice = true, test = true, itemID = id, link = link, time = time(), boss = opts.boss or L["Test boss"],
+    local d = { practice = true, test = true, itemID = id, link = link, time = FT.Time(), boss = opts.boss or L["Test boss"],
         zone = L["Test"], rolls = {} }
     Loot.Add(d)
     if Lab.StarOf(id) then Calls.Open(id, link, true, { close = opts.close, group = opts.group }) end
-    LW.Add(id, link, { test = true, ends = time() + (opts.secs or 60), group = opts.group })
+    LW.Add(id, link, { test = true, ends = FT.Time() + (opts.secs or 60), group = opts.group })
     return d
 end
 
@@ -403,7 +403,7 @@ function SCENES.pass()
     table.sort(ids)
     local id = Fresh(ids)
     Say(L["an item drops and everyone passes: the raid's enchanter (Officer, Roster, Raid role) is asked to disenchant it, and the Loot log writes it down."])
-    local d = { practice = true, test = true, itemID = id, link = Link(id), time = time(), boss = L["Test boss"], zone = L["Test"], rolls = {}, allPassed = true }
+    local d = { practice = true, test = true, itemID = id, link = Link(id), time = FT.Time(), boss = L["Test boss"], zone = L["Test"], rolls = {}, allPassed = true }
     Loot.Add(d)
 end
 
@@ -420,7 +420,7 @@ end
 
 function SCENES.boss()
     local info = FT.Sample.raidInfo.bd
-    local boss = info.bosses[1 + Hash(tostring(time())) % #info.bosses][1]
+    local boss = info.bosses[1 + Hash(tostring(FT.Time())) % #info.bosses][1]
     local function Top(kind)
         local rows = FT.Board.Rows("bd", kind, boss)
         local t = {}
@@ -458,12 +458,12 @@ function SCENES.pugs()
     local list = {}
     if a then list[a] = { "Kragg", "Shivv" } end
     if b then list[b] = { "Hexxa" } end
-    FT.db.softres = { ts = time(), list = list }
+    FT.db.softres = { ts = FT.Time(), list = list }
     FT.Fire("FT_SOFTRES_CHANGED")
     FT.Modes.testOpen = true
     Say(L["a pug raid (someone from outside the guild joined): no gold calls. Officers pasted softres.it's soft reserves; the loot window tells everyone who may roll."])
-    if a then LW.Add(a, Link(a), { test = true, ends = time() + 40 }) end
-    if b then LW.Add(b, Link(b), { test = true, ends = time() + 40 }) end
+    if a then LW.Add(a, Link(a), { test = true, ends = FT.Time() + 40 }) end
+    if b then LW.Add(b, Link(b), { test = true, ends = FT.Time() + 40 }) end
     After(30, function() FT.Modes.testOpen = false end)
 end
 
@@ -476,7 +476,7 @@ function SCENES.mats()
     local list = FT.Mats.List()
     local ids = { 17010, 17011 }
     local who = { "Kragg", "Totemz" }
-    for i = 1, 2 do list[#list + 1] = { t = time(), week = Loot.Week(), who = who[i], id = ids[i], n = i, zone = L["Test"] } end
+    for i = 1, 2 do list[#list + 1] = { t = FT.Time(), week = Loot.Week(), who = who[i], id = ids[i], n = i, zone = L["Test"] } end
     FT.Fire("FT_MATS_CHANGED")
     Say(L["two raiders loot crafting mats. They show on Officer, Bank, and on each raider's own profile until they hand them over."])
 end

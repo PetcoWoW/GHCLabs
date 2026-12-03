@@ -1,5 +1,5 @@
--- GHCLabs: How loot works (the page key stays "rules"): three steps, the six parts of the score in a line each,
--- one worked example, and the questions people ask. Then My loot (v1.5): every call you were in, and where you'd
+-- GHCLabs: How loot works (the page key stays "rules"): five steps, a card per part of the score (what earns it and
+-- where you stand), the rules around it and one worked example. Then My loot (v1.5): every call you were in, and where you'd
 -- stand on the purples our raids drop.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
@@ -55,27 +55,34 @@ local PIPE = {
     { L["Roll"], L["Named: click Need. Everyone else: Pass."] },
     { L["Your line"], L["A private chat line: your place, and why."] },
 }
--- the six parts: key, what it is in a line
+-- (v1.10) What decides it: one card per part, with exactly what earns its points and where you stand on it. The
+-- Questions card is gone (Jay: the cards answer them).
 local PARTS = {
-    { "upgrade", L["It beats the best you've worn, with your spec's sim stat weights. 5% better or more counts in full."] },
-    { "bis", L["It's the best-in-slot pick for your spec (wowtbc.gg or MythicSim)."] },
-    { "wait", L["Raid nights since your last epic. A win resets it, a small win halves it, second place adds a night."] },
-    { "parse", L["Damage against your own class (your role if fewer than 3), in similar gear after the launch weeks. Healers: a duty grade, not HPS. Tanks and healers count half."] },
-    { "att", L["Raid nights you came, out of the last 8."] },
-    { "prep", L["Boss pulls you came ready for: flask, food, the consumables on Me."] },
-    { "geared", L["First two raid weeks (half in the third): how much of a realistic pre-raid set you have. The absolute best isn't needed. It takes Waiting's points."] },
+    { "upgrade", L["How much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5% better or more: full points. Not an upgrade: you're not in line."] },
+    { "bis", L["It's your spec's best-in-slot (wowtbc.gg or MythicSim), or how much of the gap to it it closes."] },
+    { "wait", L["Raid nights you came since your last epic. 10 nights: full points. A win resets it, a small win (under 10%) halves it."] },
+    { "parse", L["Damage against your own class in similar gear (your role if fewer than 3). Healers: a duty grade. Tanks and healers count half. Under 3 kills: the middle."] },
+    { "att", L["Raid nights you came out of the last 8 (bench counts). 75% or more makes you a regular: regulars come first."] },
+    { "prep", L["Boss pulls you came with a flask or elixirs plus food. Nothing recorded yet: the middle."] },
+    { "geared", L["The first two raid weeks (half in the third): how much of a realistic pre-raid set you brought, enchants included. Its points come from Waiting."] },
 }
-local QUESTIONS = {
-    { L["Why didn't I get it?"], L["Read your private line, or Loot > My loot: the winner's score and what cost you most."] },
-    { L["Don't want it?"], L["Click Pass on the GHCLabs window. The next in line gets it."] },
-    { L["What if I pass?"], L["On a small upgrade your wait stays. On a real one it resets, like a win."] },
-    { L["Wrong person got it?"], L["They trade it to who it was for. Until they do, they're out of every epic."] },
-    { L["Two epics in a night?"], L["One a night each, unless nobody else can use the second."] },
-    { L["Wear worse gear first?"], L["Doesn't help: it counts the best piece you've worn, carried or won here."] },
-    { L["Who comes first?"], L["Regulars: 75% of the last 8 raid nights. Others when no regular can use it."] },
-    { L["Pug raids?"], L["No scores: soft reserves (softres.it), then roll."] },
-    { L["Can officers change it?"], L["Yes, any call. It's rare, and it shows in Past nights."] },
-    { L["What does it send?"], L["Hidden addon messages. Officers' copies see your gear; nobody else does."] },
+-- the same, in a few words, for big text on a small window
+local SHORT = {
+    upgrade = L["Better than your best in that slot. 5% or more: full points."],
+    bis = L["Your spec's best-in-slot, or how close it gets you."],
+    wait = L["Raid nights since your last epic. 10: full points."],
+    parse = L["Damage against your class in similar gear. Healers: a duty grade."],
+    att = L["Nights you came, of the last 8. 75% or more: a regular."],
+    prep = L["Pulls with a flask or elixirs, plus food."],
+    geared = L["First raid weeks: your pre-raid set and enchants."],
+}
+-- the rules around the score, one line each
+local RULES = {
+    { L["Too close"], L["Within 3 points: those two roll Need. Officers get both scores."] },
+    { L["Chase items"], L["Performance first: parses 30, attendance 15."] },
+    { L["Officers"], L["Can change a call. Raid chat says so, and why."] },
+    { L["One a night"], L["One epic each, unless nobody else needs the next."] },
+    { L["Pug raids"], L["Soft reserves, then roll. Pugs aren't in line."] },
 }
 
 local function Card(p, title)
@@ -93,7 +100,7 @@ function P.Build(p)
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("LEFT", P.title, "RIGHT", 14, -1)
     P.lead:SetPoint("RIGHT", -PAD, 0)
-    P.lead:SetText(L["Everyone takes turns on epics. The addon picks whose turn: who it helps most, and who's waited longest."])
+    P.lead:SetText(L["Everyone takes turns on epics. The addon scores everyone who can use it out of 100: highest gets it."])
 
     -- v1.7: on your end, five steps across
     P.pipe = Card(p, L["On your end"])
@@ -109,19 +116,22 @@ function P.Build(p)
         P.pipeRows[i] = { n = n, t = t, x = x, words = st[2], arrow = arrow }
     end
     P.stepRows = P.pipeRows
-    -- what decides it: three plain lines, the six parts behind a button
+    -- what decides it: a card per part
     P.score = Card(p, L["What decides it"])
-    P.sumLines = {}
-    for i = 1, 3 do P.sumLines[i] = UI.Text(P.score, 13, "text") end
-    P.more = UI.Button(P.score, L["See all the parts"], nil, 24, "default", function() P.details = not P.details; P.Layout() end)
     P.partRows = {}
     for i, part in ipairs(PARTS) do
-        local name = UI.Title(P.score, 14, "text")
-        name:SetText(L[FT.Score.NAMES[part[1]]])
-        local pts = UI.Title(P.score, 14, "accent", "RIGHT")
-        local tx = UI.Text(P.score, 13, "muted")
-        P.partRows[i] = { key = part[1], name = name, pts = pts, text = tx, words = part[2] }
+        local c = UI.Panel(P.score, "bg2", "line")
+        c.name = UI.Title(c, 14, "text")
+        c.name:SetText(L[FT.Score.NAMES[part[1]]])
+        c.pts = UI.Title(c, 14, "accent", "RIGHT")
+        c.text = UI.Text(c, 12, "muted")
+        c.you = UI.Text(c, 12, "text")
+        P.partRows[i] = { key = part[1], card = c, name = c.name, pts = c.pts, text = c.text, you = c.you, words = part[2], short = SHORT[part[1]] }
     end
+    -- the rules around it
+    P.rules = Card(p, L["Around the score"])
+    P.ruleRows = {}
+    for i, r in ipairs(RULES) do P.ruleRows[i] = { fs = UI.Text(P.rules, 13, "text"), ask = r[1], words = r[2] } end
     -- the example
     P.example = Card(p, L["An example"])
     P.exHead = UI.Text(P.example, 14, "text")
@@ -133,16 +143,8 @@ function P.Build(p)
         P.exRows[i] = { who = who, tot = tot, why = why }
     end
     P.exFoot = UI.Text(P.example, 13, "text")
-    -- the questions
-    P.faq = Card(p, L["Questions"])
-    P.qRows = {}
-    -- each question and its answer on one wrapped line
-    for i, q in ipairs(QUESTIONS) do
-        local a = UI.Text(P.faq, 13, "text")
-        P.qRows[i] = { q = a, a = a, ask = q[1], words = q[2] }
-    end
     -- (kept for the tests: the old rules' rows)
-    P.rows, P.cards = {}, {}
+    P.rows, P.cards, P.qRows = {}, {}, {}
     UI.OnSize(p, function() if P.shown then P.Layout() end end)
 end
 
@@ -152,6 +154,30 @@ local EXAMPLE = {
     { "Shivv", "66", L["BiS for him, came to every raid"] },
     { "Nightshiv", "58", L["Upgrade, but won an epic last week"] },
 }
+
+local function Num(x) return (x == math.floor(x)) and tostring(math.floor(x)) or string.format("%.1f", x) end
+
+-- where you stand on one part, in words (nil: it depends on the item)
+function P.You(key, mine, w)
+    if key == "upgrade" or key == "bis" then return FT.C("dim", L["Depends on the item: Me > BiS shows yours."]) end
+    if not mine then return nil end
+    local c, pts = mine.c or {}, mine.points or {}
+    local of = string.format(L["%s of %d points"], Num(pts[key] or 0), w[key] or 0)
+    local what
+    if key == "wait" then what = string.format((c.wait or 0) == 1 and L["1 night"] or L["%d nights"], c.wait or 0)
+    elseif key == "att" then
+        what = string.format(L["%d of %d nights"], c.attended or 0, math.max(FT.Score.ATT_MIN, math.min(FT.Score.ATT_WINDOW, c.nights or 8)))
+        if mine.regular then what = what .. ", " .. L["a regular"] end
+    elseif key == "prep" then what = c.prep and string.format(L["%d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["none recorded yet"]
+    elseif key == "parse" then what = (c.parse and (c.kills or 0) >= 3) and string.format(L["parse %d"], math.floor(c.parse + 0.5)) or L["under 3 kills yet"]
+    elseif key == "geared" then
+        what = c.gearedOf and c.gearedOf > 0 and string.format(L["%d of %d pieces"], c.gearedHave or 0, c.gearedOf) or L["gear not seen yet"]
+        local eh, eo = FT.Factors.EnchantCount and FT.Factors.EnchantCount(FT.Data.me)
+        if eh and eo and eo > 0 then what = what .. ", " .. string.format(L["%d of %d enchants"], eh, eo) end
+        if (w.geared or 0) == 0 then return FT.C("accent", L["You"]) .. "  " .. what .. FT.C("dim", "  ·  " .. L["only counts in the first raid weeks"]) end
+    end
+    return FT.C("accent", L["You"]) .. "  " .. what .. FT.C("muted", "  ·  " .. of)
+end
 
 function P.Layout()
     local p = P.pipe:GetParent()
@@ -182,58 +208,92 @@ function P.Layout()
     local ph = -y0 + deepest + 16
     P.pipe:ClearAllPoints(); P.pipe:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -top); P.pipe:SetSize(w, ph)
     local below = h - top - bottom - ph - GAP
-    local lw = math.floor((w - GAP) * 0.5)
-    local rw = w - GAP - lw
-    -- left: the questions, as many as there's room for (big text: the last ones go)
-    local y = -UI.RowH(34)
-    for _, r in ipairs(P.qRows) do
-        r.a:ClearAllPoints(); r.a:SetPoint("TOPLEFT", P.faq, "TOPLEFT", 16, y)
-        local th = UI.Wrap(r.a, FT.C("accent", r.ask) .. "  " .. r.words, lw - 32)
-        r.a:SetShown(-y + th + 8 <= below)
-        if r.a:IsShown() then y = y - th - 8 + ts end
-    end
-    P.faq:ClearAllPoints(); P.faq:SetPoint("TOPLEFT", P.pipe, "BOTTOMLEFT", 0, -GAP)
-    P.faq:SetSize(lw, math.max(-y + 6, below))
-    -- right: what decides it (three lines; the six parts on request), then the example
+
+    -- what decides it: the parts that count now (Came geared shows outside the first weeks too, marked)
     local wts = FT.Advisor.ScoreWeights()
-    local function W(k) return L[FT.Score.NAMES[k]] .. " " .. tostring(wts[k] or 0) end
-    local SUM = {
-        FT.C("accent", L["Who it helps most"]) .. "   " .. W("upgrade") .. "  ·  " .. W("bis"),
-        FT.C("accent", L["Who's waited longest"]) .. "   " .. W("wait"),
-        FT.C("accent", L["Who shows up ready"]) .. "   " .. W("att") .. "  ·  " .. W("prep") .. "  ·  " .. W("parse")
-            .. ((wts.geared or 0) > 0 and ("  ·  " .. W("geared")) or ""),
-    }
-    y = -UI.RowH(34)
-    for i, fs in ipairs(P.sumLines) do
-        fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16, y)
-        y = y - UI.Wrap(fs, SUM[i], rw - 32) - 8 + ts
-    end
-    P.more:SetLabel(P.details and L["Fewer details"] or L["See all the parts"])
-    if P.more.FitText then P.more:FitText(24) end
-    P.more:ClearAllPoints(); P.more:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16, y - 2)
-    y = y - UI.ControlH(24) - 12
-    local nameW = UI.Size(14) * 7
-    for _, r in ipairs(P.partRows) do
-        -- Came geared outside the first weeks: what it is then
-        r.pts:SetText(tostring(r.key == "geared" and (wts.geared or 0) == 0 and FT.Score.LAUNCH[1] or (wts[r.key] or 0)))
-        for _, f in ipairs({ r.name, r.pts, r.text }) do f:SetShown(P.details == true) end
-        -- big text: the parts that don't fit go
-        if P.details and -y + UI.Size(14) * 2 + 16 > below then
-            for _, f in ipairs({ r.name, r.pts, r.text }) do f:Hide() end
-        elseif P.details then
-            r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16, y)
-            r.name:SetWidth(nameW)
-            r.pts:ClearAllPoints(); r.pts:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16 + nameW, y)
-            r.pts:SetWidth(UI.Size(14) * 2.4)
-            r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16 + nameW + UI.Size(14) * 2.4 + 14, y + 1)
-            local th = UI.Wrap(r.text, r.words, rw - nameW - UI.Size(14) * 2.4 - 46)
-            y = y - math.max(th, UI.Size(14) + 2) - 10 + ts
+    local ok, mine = pcall(FT.Factors.Mine, FT.Data.me)
+    if not ok then mine = nil end
+    local gap = 10
+    local cols, cardW, rowTop, rowH, col, placed
+    -- the grid, in `cols` columns; short = the short words (big text on a small window)
+    local function Grid(nc, short)
+        cols = nc
+        cardW = math.floor((w - 32 - gap * (cols - 1)) / cols)
+        rowTop, rowH, col, placed = -UI.RowH(34), 0, 0, {}
+        for _, r in ipairs(P.partRows) do
+            local c = r.card
+            local wt = wts[r.key] or 0
+            if r.key == "geared" and wt == 0 then wt = FT.Score.LAUNCH[1] end
+            r.pts:SetText(string.format(L["up to %d"], wt))
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16 + col * (cardW + gap), rowTop)
+            c:SetWidth(cardW)
+            r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -10)
+            r.pts:ClearAllPoints(); r.pts:SetPoint("TOPRIGHT", c, "TOPRIGHT", -12, -10)
+            r.pts:SetWidth(UI.Size(14) * 5)
+            local cy = 10 + UI.Size(14) + 8
+            r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -cy)
+            cy = cy + UI.Wrap(r.text, short and r.short or r.words, cardW - 24) + 8
+            local you = P.You(r.key, mine, wts)
+            r.you:ClearAllPoints(); r.you:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -cy)
+            if you then cy = cy + UI.Wrap(r.you, you, cardW - 24) + 10 else r.you:SetText(""); cy = cy + 2 end
+            placed[#placed + 1] = { c = c, h = cy, row = rowTop }
+            rowH = math.max(rowH, cy)
+            col = col + 1
+            if col >= cols then
+                for _, x in ipairs(placed) do if x.row == rowTop then x.c:SetHeight(rowH) end end
+                rowTop, rowH, col = rowTop - rowH - gap, 0, 0
+            end
         end
+        -- how tall it comes out (with the last row, if it's not full)
+        return -rowTop + (col > 0 and rowH + gap or 0) + 6
     end
-    local sh = -y + 4
-    P.score:ClearAllPoints(); P.score:SetPoint("TOPLEFT", P.faq, "TOPRIGHT", GAP, 0); P.score:SetSize(rw, sh)
-    -- the example fills what's left (hidden when the six parts need the room)
-    y = -UI.RowH(34)
+    -- 4 across, else 3 when the window is narrow; the short words when it would run off the bottom
+    local nc = w < 900 and 3 or 4
+    if Grid(nc, false) > below then
+        if nc == 3 and Grid(4, false) <= below then nc = 4 end
+        if Grid(nc, false) > below then Grid(nc, true) end
+    end
+    -- the rules around it: in the row's empty cells when there are some, else under the parts
+    -- (the ones that don't fit in maxH go, the least important last in the list)
+    local function Rules(width, maxH)
+        local ry = -UI.RowH(30)
+        for _, r in ipairs(P.ruleRows) do
+            r.fs:ClearAllPoints(); r.fs:SetPoint("TOPLEFT", P.rules, "TOPLEFT", 12, ry)
+            local th = UI.Wrap(r.fs, FT.C("accent", r.ask) .. "  " .. r.words, width - 24)
+            local fits = not maxH or (-ry + th + 6) <= maxH
+            r.fs:SetShown(fits)
+            if fits then ry = ry - th - 6 + ts end
+        end
+        return -ry + 4
+    end
+    P.rules:SetParent(col > 0 and P.score or p)
+    P.rules:Show()
+    P.rules:ClearAllPoints()
+    if col > 0 then
+        local rw0 = cols * (cardW + gap) - gap - col * (cardW + gap)
+        local need = Rules(rw0, math.max(rowH, below + rowTop - 6))
+        rowH = math.max(rowH, need)
+        for _, x in ipairs(placed) do if x.row == rowTop then x.c:SetHeight(rowH) end end
+        P.rules:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16 + col * (cardW + gap), rowTop)
+        P.rules:SetSize(rw0, rowH)
+        rowTop = rowTop - rowH - gap
+    end
+    local sh = -rowTop + 6
+    P.score:ClearAllPoints(); P.score:SetPoint("TOPLEFT", P.pipe, "BOTTOMLEFT", 0, -GAP); P.score:SetSize(w, sh)
+
+    -- under it: the rules (when they didn't fit in a row) and the example, if there's room
+    local room = below - sh - GAP
+    local lw, rw = 0, w
+    if col == 0 then
+        lw = math.floor((w - GAP) * 0.55)
+        rw = w - GAP - lw
+        local need = Rules(lw, room)
+        P.rules:SetShown(room >= UI.RowH(80))
+        P.rules:SetPoint("TOPLEFT", P.score, "BOTTOMLEFT", 0, -GAP)
+        P.rules:SetSize(lw, math.max(need, room))
+    end
+    local y = -UI.RowH(34)
     P.exHead:ClearAllPoints(); P.exHead:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y)
     y = y - UI.Wrap(P.exHead, L["Felstriker drops. Three rogues can use it:"], rw - 32) - 10
     for i, r in ipairs(P.exRows) do
@@ -250,11 +310,11 @@ function P.Layout()
     P.exFoot:ClearAllPoints(); P.exFoot:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y - 2)
     y = y - 2 - UI.Wrap(P.exFoot, FT.C("gold", L["Vexx and Shivv are within 3 points: too close to call, they roll Need."]) .. " " .. L["Nightshiv passes, and all three get a line saying why."], rw - 32)
     local eh = -y + 14
-    local room = below - sh - GAP
     P.example:SetShown(room >= eh)
-    P.example:ClearAllPoints(); P.example:SetPoint("TOPLEFT", P.score, "BOTTOMLEFT", 0, -GAP)
+    P.example:ClearAllPoints()
+    if col == 0 then P.example:SetPoint("TOPLEFT", P.rules, "TOPRIGHT", GAP, 0)
+    else P.example:SetPoint("TOPLEFT", P.score, "BOTTOMLEFT", 0, -GAP) end
     P.example:SetSize(rw, math.max(eh, room))
-    if not P.example:IsShown() then P.score:SetHeight(math.max(sh, below)) end
 end
 
 function P.Show()
@@ -445,7 +505,7 @@ function M.Show()
             elseif x.winner == D.me then line = FT.C("up", string.format(L["You got it, %s."], tostring(x.myTotal)))
             elseif FT.Calls.RollOf(x.winner) then line = FT.C("gold", string.format(L["Roll-off: %s to your %s."], tostring(x.winTotal), tostring(x.myTotal)))
             else line = string.format(L["%s got it, %s to your %s."], x.winner or "?", tostring(x.winTotal or "-"), tostring(x.myTotal or "-")) end
-            UI.FitBits(r.sub, line .. "  ·  " .. FT.C("dim", date("%a %d %b", x.t or time())))
+            UI.FitBits(r.sub, line .. "  ·  " .. FT.C("dim", date("%a %d %b", x.t or FT.Time())))
             local won = x.winner == D.me
             r.right:SetText(x.out and FT.C("dim", "-") or FT.C(won and "up" or "accent", tostring(x.myTotal or "-")))
             -- your six parts (and the winner's, when it wasn't you)

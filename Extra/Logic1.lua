@@ -31,7 +31,7 @@ local function Stamp(ts)
 end
 
 -- a timestamp newer than `cur`, even twice in one second
-local function NextTS(cur) return math.max(time(), (cur or 0) + 1) end
+local function NextTS(cur) return math.max(FT.Time(), (cur or 0) + 1) end
 
 -- a long list split into parts that fit an addon message (255 bytes)
 local function Parts(items, size)
@@ -100,7 +100,7 @@ end
 function Team.MyLock() return FT.S and FT.S.specLock end
 function Team.LockSpec()
     if not (FT.S and FT.S.mySpec) or Team.MyLock() then return false end
-    FT.S.specLock = time()
+    FT.S.specLock = FT.Time()
     local r = FT.db.roster[Me()]
     if r then r.locked = FT.S.specLock end
     FT.Roster.Hello("GUILD", true)
@@ -138,7 +138,7 @@ function Team.UnlockSpec(name)
         FT.Fire("FT_SPEC_LOCK")
         return true
     end
-    local ts = time()
+    local ts = FT.Time()
     Unlocks()[name] = ts
     local r = FT.db.roster[name]
     if r then r.locked = nil end
@@ -329,7 +329,7 @@ local function AutoPlace(name)
     local role = Team.SpecRole(slug)
     if role and Team.Place(name, role, 999) then
         -- the Officer tab's Now page asks an officer to check it once
-        FT.db.placed[name] = { t = time(), role = role }
+        FT.db.placed[name] = { t = FT.Time(), role = role }
         FT.Fire("FT_PLACED", name)
     end
 end
@@ -467,7 +467,7 @@ local function SlotText(id)
     return L["Item"]
 end
 
-local function Days(t) return math.max(0, math.floor((time() - (t or time())) / 86400)) end
+local function Days(t) return math.max(0, math.floor((FT.Time() - (t or FT.Time())) / 86400)) end
 
 local function Build()
     local me = Me()
@@ -605,7 +605,7 @@ function Team.TonightFrom(items, add)
     local me = Me()
     local recent = {}
     for _, d in ipairs(FT.Loot.AllDrops()) do
-        if d.itemID and time() - (d.time or 0) < 8 * 3600 then recent[#recent + 1] = d end
+        if d.itemID and FT.Time() - (d.time or 0) < 8 * 3600 then recent[#recent + 1] = d end
     end
     local tn = { raid = "bd", bosses = {}, rolls = {}, mine = {}, drops = {}, live = true }
     for _, d in ipairs(recent) do

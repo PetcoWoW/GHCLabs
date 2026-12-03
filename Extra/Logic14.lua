@@ -53,7 +53,7 @@ local wasIn = false
 FT.On("GROUP_ROSTER_UPDATE", function()
     local now = (IsInRaid and IsInRaid()) and true or false
     if now and not wasIn then
-        C_Timer.After(1, function() if IsInRaid() then Comm.Send("WQ\t" .. time(), "RAID") end end)
+        C_Timer.After(1, function() if IsInRaid() then Comm.Send("WQ\t" .. FT.Time(), "RAID") end end)
     end
     wasIn = now
 end)
@@ -61,8 +61,8 @@ local lastSent = {}
 Comm.On("WQ", function(f, sender, channel)
     if channel ~= "RAID" or not FT.Officers.IsMe() then return end
     local who = Short(sender)
-    if who == FT.Me() or (lastSent[who] and time() - lastSent[who] < 10) then return end
-    lastSent[who] = time()
+    if who == FT.Me() or (lastSent[who] and FT.Time() - lastSent[who] < 10) then return end
+    lastSent[who] = FT.Time()
     -- packed: as many wins to a message as fit (key,itemID,winner,time;...)
     local cur, len = {}, 0
     local function Flush()
@@ -70,7 +70,7 @@ Comm.On("WQ", function(f, sender, channel)
         cur, len = {}, 0
     end
     for _, d in ipairs(Loot.Drops()) do
-        if d.winner and time() - (d.time or 0) < TONIGHT and FT.InLine(d.itemID, d.link) then
+        if d.winner and FT.Time() - (d.time or 0) < TONIGHT and FT.InLine(d.itemID, d.link) then
             local it = table.concat({ tostring(d.key), tostring(d.itemID), d.winner, tostring(math.floor(d.time)) }, ",")
             if len + #it + 1 > 230 then Flush() end
             cur[#cur + 1] = it

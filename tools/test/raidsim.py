@@ -457,7 +457,7 @@ def main():
                 stuck = [c.name for c in r.here() if c.lua.eval('mock.popups') > 0]
                 r.check(not stuck, 'drop %d: no bind popup left on screen (%s)' % (it, ', '.join(stuck) or 'none'))
                 if winner and who and winner != who and winner in r.by and RNG.random() < 0.8:
-                    r.by[winner].ev('FT.Comm.Send(table.concat({ "X", tostring(time()), "%d", "%s" }, "\\t"), "RAID")' % (it, whoName))
+                    r.by[winner].ev('FT.Comm.Send(table.concat({ "X", tostring(FT.Time()), "%d", "%s" }, "\\t"), "RAID")' % (it, whoName))
                     r.tick(2)
                     # traded: it's the named raider's epic now, not the one who rolled it
                     wins[winner] -= 1

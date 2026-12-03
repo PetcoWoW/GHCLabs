@@ -959,7 +959,7 @@ local function Where()
     if IsInGroup and IsInGroup() then return "PARTY" end
 end
 local function Log(text)
-    table.insert(log, 1, { t = time(), text = text })
+    table.insert(log, 1, { t = FT.Time(), text = text })
     while #log > 12 do table.remove(log) end
     if mcFrame and mcFrame:IsShown() then MC.Draw() end
 end
@@ -1147,7 +1147,8 @@ function PE.Build(p)
             local p0 = D.players[n] or {}
             local role, place = R.RoleOf(n), nil
             for i, x in ipairs(D.lists[role or ""] or {}) do if x == n then place = i end end
-            UI.FitBits(row.text, Lab.Who(n) .. (leader and FT.C("gold", "  " .. L["guild leader"]) or (officer and FT.C("gold", "  " .. L["officer"]) or "")))
+            UI.FitBits(row.text, Lab.Who(n) .. (leader and FT.C("gold", "  " .. L["guild leader"]) or (officer and FT.C("gold", "  " .. L["officer"]) or ""))
+                .. (R.Trial(n) and FT.C("accent", "  " .. L["Trial"]) or ""))
             row.who = n
             local bits = {}
             if FT.Feature("lines") and role and place then bits[#bits + 1] = string.format(L["#%d %s"], place, D.roleName[role] or role) end

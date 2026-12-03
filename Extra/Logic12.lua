@@ -278,7 +278,7 @@ end
 function RH.SetLinks(pairsList)
     if not FT.Officers.IsMe() and D.live then return false end
     local L2, items = Links(), {}
-    local ts = time()
+    local ts = FT.Time()
     for _, p in ipairs(pairsList) do
         local cur = L2[p[1]]
         if not (cur and cur.n == p[2]) then
@@ -408,7 +408,7 @@ function RH.SetEvent(start, key, id)
     local s = Shared()
     if not s then return false end
     local cur = s.event
-    local ts = math.max(time(), (cur and cur.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
     s.event = { ts = ts, start = start, key = key, id = id, by = Me() }
     Bump(ts)
     if D.live then SendEvent("GUILD") end
@@ -434,7 +434,7 @@ function Share.NextRaid()
     local t, raid, size = nextRaid()
     local e = EventDB()
     local info = e and e.key and FT.Sample.raidInfo[e.key]
-    if e and e.start and info and e.start > time() - 3 * 3600 and (not t or e.start <= t) then
+    if e and e.start and info and e.start > FT.Time() - 3 * 3600 and (not t or e.start <= t) then
         return e.start, info.name, info.size
     end
     return t, raid, size
@@ -485,7 +485,7 @@ function RH.Announce(ev, key)
     FT.db.rhSaid = type(FT.db.rhSaid) == "table" and FT.db.rhSaid or {}
     local id = tostring(ev.id or "") .. ":" .. tostring(key)
     if FT.db.rhSaid[id] then return false end
-    FT.db.rhSaid[id] = time()
+    FT.db.rhSaid[id] = FT.Time()
     local info = FT.Sample.raidInfo[key]
     local text = string.format(L["GHC: the %s roster is up. Open GHCLabs to see your group and the start in your own time."], info and info.name or L["raid"])
     if not D.live or (FT.Test and FT.Test.on) then
@@ -553,7 +553,7 @@ end
 function LR.Run()
     if not LR.Can() then return false end
     local s = Shared()
-    local ts = math.max(time(), (s.launch and s.launch.ts or 0) + 1)
+    local ts = math.max(FT.Time(), (s.launch and s.launch.ts or 0) + 1)
     s.launch = { ts = ts, by = Me() }
     Bump(ts)
     LR.Apply(ts)

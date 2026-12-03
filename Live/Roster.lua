@@ -136,11 +136,11 @@ function Roster.Heard(name) return seenThisSession[Short(name)] or Short(name) =
 function Roster.Note(name, class, level, ver, how, spec, lock)
     if not (FT.db and name) then return end
     local short = Short(name)
-    local r = FT.db.roster[short] or { first = time() }
+    local r = FT.db.roster[short] or { first = FT.Time() }
     r.class = (class and class ~= "") and class or r.class
     r.level = tonumber(level) or r.level
     r.ver = ver or r.ver
-    r.seen = time()
+    r.seen = FT.Time()
     r.how = how or r.how
     if spec and spec ~= "" then r.spec = spec end
     -- v1.5: their spec lock, from their hello (false: not locked)

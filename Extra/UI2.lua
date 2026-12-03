@@ -419,7 +419,7 @@ function Lb.Highlights()
     if mostRaids then bits[#bits + 1] = string.format(L["Most raids: %s (%d)"], Lab.Who(mostRaids), mostN) end
     local up
     for _, u in ipairs(FT.db and FT.db.ups or {}) do
-        if time() - (u.t or 0) < 7 * 86400 and (not up or u.up > up.up) then up = u end
+        if FT.Time() - (u.t or 0) < 7 * 86400 and (not up or u.up > up.up) then up = u end
     end
     if up then bits[#bits + 1] = string.format(L["Biggest upgrade: %s (+%d%%)"], Lab.Who(up.who), up.up) end
     return #bits > 0 and (FT.C("accent", L["This week"]) .. "  ·  " .. table.concat(bits, "  ·  ")) or nil
