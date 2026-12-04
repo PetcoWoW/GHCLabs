@@ -125,6 +125,9 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   as at least a 2.5% upgrade. **Healers** each have their own stat weights (Forever guides), **bears** value armour
   and defense and never block or parry. A raid epic nobody can use: main spec roll, and if everyone passes it's
   disenchanted for the guild bank (tier crafting needs Malleable Essence from Barrow Deeps and Hyjal items).
+  On the BiS tab, another spec's list says whose it is with **Back to my spec**, **Enchants** lists every slot's
+  recommended enchant on one screen (on your own spec: which you have and what each is worth), and the doll marks
+  your slots that are missing their enchant.
 - **Tonight's wins, shared** (v1.8): the lead's copy tells the raid each win; a copy that joins or comes back asks for
   tonight's wins, so an officer who stepped out can't hand someone a second epic. Loot calls go ahead of other
   addon messages (a roster or a batch of names can't hold up a call).

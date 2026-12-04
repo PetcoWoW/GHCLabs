@@ -292,6 +292,48 @@ step("bis only missing", function() FT.Pages.bis.missing:GetScript("OnClick")(FT
 check("bis only missing", GHCLabsFrame)
 step("bis try it on", function() FT.Pages.bis.try.onClick(FT.Pages.bis.try); FT.Pages.bis.mine.onClick(FT.Pages.bis.mine) end)
 step("bis shift-click", function() mock.mod = true; FT.Pages.bis.list.opts.onClick(FT.Pages.bis.list.items[1]); mock.mod = false end)
+-- (v1.11) another spec's list says whose it is, with the way back; the enchants view lists every slot's enchant
+step("bis other spec", function()
+  FT.Show("bis")
+  local B = FT.Pages.bis
+  local my = FT.Team.MySpec()
+  local other
+  for _, sp in ipairs(FT.BiSData.specs) do if sp[1] ~= my and not other then other = sp end end
+  local cb
+  for _, b in ipairs(B.classBtns) do if b.class == other[2] then cb = b end end
+  cb:GetScript("OnClick")(cb)
+  for _, b in ipairs(B.specSegs[other[2]].buttons) do if b.value == other[1] then b.onClick() end end
+end)
+check("bis other spec", GHCLabsFrame)
+do
+  local B = FT.Pages.bis
+  if FT.Team.MySpec() and not B.back:IsShown() then mock.err("bis", "no way back to my spec on another spec's list") end
+  if not (B.slotTitle:GetText() or ""):find(" ") then mock.err("bis", "another spec's list doesn't say whose it is") end
+end
+step("bis enchants view", function() local B = FT.Pages.bis; B.ench.onClick(B.ench) end)
+check("bis enchants", GHCLabsFrame)
+do
+  local B = FT.Pages.bis
+  local items = B.list.items
+  if #items == 0 or not items[1].ench then mock.err("bis", "the enchants view lists no enchants") end
+  if (B.ench.label:GetText() or "") ~= "Items" then mock.err("bis", "the enchants button doesn't offer the way back") end
+end
+step("bis back to mine", function() local B = FT.Pages.bis; if B.back:IsShown() then B.back.onClick(B.back) end end)
+check("bis enchants mine", GHCLabsFrame)
+do
+  local B = FT.Pages.bis
+  if FT.Team.MySpec() and B.back:IsShown() then mock.err("bis", "Back to my spec is still shown on my spec") end
+  if #B.list.items > 0 and not B.list.items[1].ench then mock.err("bis", "switching spec left the enchants view") end
+end
+step("bis enchant row click", function()
+  local B = FT.Pages.bis
+  local r = B.list.items[1]
+  if r and r.ench then B.list.opts.onClick(r) end
+  B.list.opts.onEnter(B.list.rows and B.list.rows[1] or GHCLabsFrame, B.list.items[1])
+end)
+do
+  if FT.Pages.bis.list.items[1] and FT.Pages.bis.list.items[1].ench then mock.err("bis", "clicking an enchant didn't open its slot") end
+end
 -- officer actions: give, give to someone else, a star change, a BiS change, a history fix
 step("officer", function() role("officer") end)
 step("give", function() FT.Show("tonight"); FT.Pages.tonight.Select(19325); FT.Pages.tonight.Give() end)

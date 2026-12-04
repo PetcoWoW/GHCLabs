@@ -28,6 +28,8 @@ local INV = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest
 local PHASE_NAME = { ["pre-raid"] = L["Pre-raid"], ["pre-raid-realistic"] = L["Pre-raid, realistic"] }
 
 local spec, phase, slot
+-- (v1.11) the enchants view: every slot's recommended enchant on one screen
+local enchView = false
 
 local function Data() return FT.BiSData or { specs = {}, lists = {}, items = {}, phases = {} } end
 
@@ -146,14 +148,22 @@ local function SlotButton(parent, sl)
     b.tick:SetPoint("BOTTOMRIGHT", 3, -3)
     b.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
     b.tick:Hide()
+    -- (v1.11) your own spec: this slot has a recommended enchant and yours has none
+    b.noEnch = b:CreateTexture(nil, "OVERLAY")
+    b.noEnch:SetSize(14, 14)
+    b.noEnch:SetPoint("TOPLEFT", -3, 3)
+    b.noEnch:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
+    b.noEnch:Hide()
     b.slot = sl
     b:SetScript("OnClick", function(self)
         if self.id and Modified(self.id) then return end
+        enchView = false
         P.SelectSlot(self.slot)
     end)
     b:SetScript("OnEnter", function(self)
         if self.id then
-            ItemTip(self, self.id, SLOT_NAME[self.slot] .. (self.wearing and ("  ·  " .. L["you're wearing it"]) or ""))
+            ItemTip(self, self.id, SLOT_NAME[self.slot] .. (self.wearing and ("  ·  " .. L["you're wearing it"]) or "")
+                .. (self.missingEnch and ("\n" .. string.format(L["No enchant yet: %s"], self.missingEnch)) or ""))
         else
             UI.TipText(self, SLOT_NAME[self.slot], L["No pick for this slot."])
         end
@@ -169,7 +179,10 @@ local function SlotButton(parent, sl)
         end
         self.wearing = Wearing(self.slot, id)
         self.tick:SetShown(self.wearing)
-        self.sel:SetShown(self.slot == slot)
+        self.sel:SetShown(self.slot == slot and not enchView)
+        local st = P.EnchState and P.EnchState(self.slot)
+        self.missingEnch = st and st.mine and st.have == 0 and st.name or nil
+        self.noEnch:SetShown(self.missingEnch ~= nil)
     end
     return b
 end
@@ -249,6 +262,22 @@ local function BuildSlotList(p)
             row.sub:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
         end,
         update = function(row, r)
+            if r.ench then
+                -- (v1.11) the enchants view: slot, enchant, and on your own spec whether yours has it
+                row.sub.fitText = nil
+                row.rank:SetText("")
+                if r.id then row.icon:SetItem(r.id) else row.icon:SetIcon("Interface\\PaperDoll\\UI-Backpack-EmptySlot") end
+                UI.FitBits(row.name, r.st.name)
+                local sub = SLOT_NAME[r.slot] or r.slot
+                if r.st.mine and r.per then sub = sub .. "  ·  " .. string.format(L["worth %s points in Gear and enchants"], string.format("%.1f", r.per)) end
+                UI.FitBits(row.sub, sub)
+                if not r.st.mine then row.right:SetText("")
+                elseif not r.st.known then row.right:SetText(FT.C("muted", L["not seen yet"]))
+                elseif r.st.have >= 1 then row.right:SetText(FT.C("up", L["Yours is enchanted"]))
+                elseif r.st.have > 0 then row.right:SetText(FT.C("gold", L["Leveling enchant: half"]))
+                else row.right:SetText(FT.C("down", L["Missing"])) end
+                return
+            end
             row.rank:SetText(r.rank == 1 and FT.C("accent", L["BiS"]) or ("#" .. r.rank))
             row.icon:SetItem(r.id)
             row.name:SetText(FT.ItemText(r.id))
@@ -285,6 +314,7 @@ local function BuildSlotList(p)
             end
         end,
         onClick = function(r, button)
+            if r.ench then enchView = false; P.SelectSlot(r.slot) return end
             if Modified(r.id) then return end
             -- (v1.11) My picks: your own spec, click (officers: right-click) marks the piece you really use; again unmarks it
             if not r.search and MineHere() and FT.MyPicks and (button == "RightButton" or not Lab.Officer() or r.worn) then
@@ -297,7 +327,10 @@ local function BuildSlotList(p)
                 P.Show()
             end
         end,
-        onEnter = function(row, r) ItemTip(row, r.id) end,
+        onEnter = function(row, r)
+            if r.ench then UI.TipText(row, r.st.name, string.format(L["%s: wowtbc.gg's pick. Click for the slot's items."], SLOT_NAME[r.slot] or r.slot)) return end
+            ItemTip(row, r.id)
+        end,
     })
     P.list:SetPoint("TOPLEFT", P.slotNote, "BOTTOMLEFT", -12, -10)
     P.list:SetPoint("BOTTOMRIGHT", -6, 6)
@@ -474,6 +507,21 @@ function P.Build(p)
     end)
     P.try:FitText(28)
     P.try:SetPoint("RIGHT", P.mine, "LEFT", -8, 0)
+    -- (v1.11) every slot's enchant on one screen, and the way back to your own spec's list
+    P.ench = UI.Button(p, L["Enchants"], nil, 24, "default", function()
+        enchView = not enchView
+        P.query = nil
+        if P.search then P.search:SetValue("") end
+        P.Show()
+    end)
+    P.ench:FitText(28)
+    P.ench:SetPoint("RIGHT", P.try, "LEFT", -8, 0)
+    P.back = UI.Button(p, L["Back to my spec"], nil, 24, "default", function()
+        local my = FT.Team.MySpec()
+        if my and Data().lists[my] then spec = my; FT.S.bisSpec = my; P.SelectSlot(slot) end
+    end)
+    P.back:FitText(28)
+    P.back:SetPoint("RIGHT", P.ench, "LEFT", -8, 0)
 
     BuildDoll(p)
     P.doll:SetPoint("TOPLEFT", PAD, -PAD - 84)
@@ -489,8 +537,69 @@ function P.Build(p)
     P.empty:SetPoint("CENTER")
 end
 
+-- a spec's name, class and all ("Fury Warrior")
+local function SpecLabel(sl)
+    for _, sp in ipairs(Data().specs) do
+        if sp[1] == sl then
+            local cn = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[sp[2]]) or (sp[2]:sub(1, 1) .. sp[2]:sub(2):lower())
+            return sp[3] .. " " .. cn
+        end
+    end
+    return sl or "?"
+end
+P.SpecLabel = SpecLabel
+-- (v1.11) one slot's recommended enchant, and on your own spec whether yours has it:
+-- { name, mine = true when this is your spec, have = 1 / 0.5 (leveling enchant) / 0, known = your enchants are known }
+function P.EnchState(sl)
+    local E = Data().enchants and Data().enchants[spec or ""]
+    local e = E and ((E[phase] or E["pre-raid-realistic"] or {})[sl])
+    if not (e and e[2]) then return nil end
+    local out = { name = e[2], id = e[1] }
+    if spec == FT.Team.MySpec() then
+        local g = FT.Advisor.Gear and FT.Advisor.Gear(FT.Data.me)
+        if g and g.ench then
+            out.mine, out.known, out.have = true, true, 0
+            for _, inv in ipairs(INV[sl] or {}) do
+                if g.ench[inv] and g.slots and g.slots[inv] then out.have = FT.Factors.EnchantWorth(g.ench[inv]) break end
+            end
+        end
+    end
+    return out
+end
+-- what one enchant is worth to you in Gear and enchants (points), from your own count
+local function EnchPoints()
+    local ok, m = pcall(FT.Factors.Mine, FT.Data.me)
+    if not ok or not m then return nil end
+    local eh, eo = FT.Factors.EnchantCount(FT.Data.me)
+    local n = (m.c.gearedOf or 0) + (eo or 0)
+    local w = FT.Advisor.ScoreWeights().geared or 0
+    if n <= 0 or w <= 0 then return nil end
+    return w / n
+end
+local function EnchRows()
+    local out, per = {}, EnchPoints()
+    for _, sl in ipairs({ "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet", "finger 1", "finger 2", "weapon", "off hand", "ranged" }) do
+        local st = P.EnchState(sl)
+        if st then out[#out + 1] = { ench = true, slot = sl, st = st, id = Best(sl), per = per, rank = #out + 1 } end
+    end
+    return out
+end
+
 -- the right side: the chosen slot's items, or what the search found
 function P.ShowList()
+    if enchView and not P.query then
+        local rows = EnchRows()
+        local mine = spec == FT.Team.MySpec()
+        local have, of = 0, 0
+        for _, r in ipairs(rows) do if r.st.known then of = of + 1; have = have + (r.st.have or 0) end end
+        P.slotTitle:SetText(L["Enchants"] .. FT.C("muted", "  ·  " .. SpecLabel(spec)))
+        P.slotNote:SetText(mine and of > 0 and string.format(L["You have %s of %d. Each counts in Gear and enchants like a gear slot; leveling enchants (Minor, Lesser) count half."], (have == math.floor(have)) and tostring(have) or string.format("%.1f", have), of)
+            or L["wowtbc.gg's recommended enchant for each slot. Items takes you back to the slots."])
+        P.reset:Hide()
+        P.list:SetEmptyText(L["No enchants listed for this spec."])
+        P.list:SetItems(rows)
+        return
+    end
     if P.query then
         local rows = Search(P.query)
         P.slotTitle:SetText(string.format(L["\"%s\" in every list"], P.query))
@@ -501,7 +610,7 @@ function P.ShowList()
         return
     end
     local rows = Rows(slot)
-    P.slotTitle:SetText(SLOT_NAME[slot])
+    P.slotTitle:SetText(SLOT_NAME[slot] .. ((spec ~= FT.Team.MySpec()) and FT.C("muted", "  ·  " .. SpecLabel(spec)) or ""))
     -- (v1.10) the enchant wowtbc.gg recommends for this slot, and whether yours has one (Came geared counts it)
     local E = Data().enchants and Data().enchants[spec or ""]
     local ench = E and ((E[phase] or E["pre-raid-realistic"] or {})[slot])
@@ -525,7 +634,10 @@ end
 function P.Show()
     local d = Data()
     local has = spec ~= nil and d.lists[spec] ~= nil
-    for _, f in ipairs({ P.phase, P.missing, P.mine, P.try, P.lead, P.doll, P.box, P.search }) do f:SetShown(has) end
+    for _, f in ipairs({ P.phase, P.missing, P.mine, P.try, P.lead, P.doll, P.box, P.search, P.ench }) do f:SetShown(has) end
+    local my = FT.Team.MySpec()
+    P.back:SetShown(has and my ~= nil and my ~= spec and Data().lists[my] ~= nil)
+    if P.ench.SetLabel then P.ench:SetLabel(enchView and L["Items"] or L["Enchants"]) end
     for _, b in ipairs(P.classBtns) do b:SetShown(has) end
     P.empty:SetShown(not has)
     if not has then for _, seg in pairs(P.specSegs) do seg:Hide() end return end
