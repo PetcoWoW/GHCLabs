@@ -235,6 +235,20 @@ lines are *watch* items until real raid nights can calibrate them. Two old targe
 mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the launch weeks "at least as much" to
 "within 5%".
 
+## The guild test (v1.11, Dec 4)
+
+- **Guild ranks** are read by name: a rank with "Officer" in it makes officers (the top two ranks always are);
+  "Raider" and "Trial" are core and go on the raid lists by themselves ("Trial" also tags Trial); other ranks
+  only when an officer places them; "Alt" or "Bank", and anyone under max level, never by themselves. With no
+  Raider or Trial rank in the guild, everyone at max level who isn't an alt counts.
+- **Ready:** Me's Next raid card shows what's left for you (spec locked, gear seen, raid enchants, up to date).
+  Officer › People has the guild's count and **Copy for Discord**: who still needs to install, update, lock their
+  spec, log in for their gear, or enchant.
+- **Error reports:** a GHCLabs error on anyone's game reaches the officers (each once per session, ten at most),
+  listed on Officer › People and in the Discord copy.
+- No made-up loot for raiders: Barrow Deeps and Hyjal fill in from our own kills (the old stand-in tables only in
+  test mode); Onyxia keeps its real table. The Officer tab is officers-only again; test mode stays open to everyone.
+
 ## Checks
 
 `bash tools/test/run.sh`: Lua syntax, an audit, the fairness simulator, a dead-space check (every main screen,

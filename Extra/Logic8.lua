@@ -902,7 +902,11 @@ end)
 -- (v1.10) Trial: a label officers give a new raider. No penalty of its own (attendance already starts them lower);
 -- it shows on the roster and in the officers' Why
 R.ROLES = { { "enchanter", L["Enchanter"] }, { "skinner", L["Skinner"] }, { "gatherer", L["Gatherer"] }, { "crafter", L["Crafter"] }, { "trial", L["Trial"] } }
-function R.Trial(name) return FT.Feature("raidRoles") ~= false and R.Roles(name).trial == true end
+-- (v1.11) a Trial guild rank counts too
+function R.Trial(name)
+    if FT.Feature("raidRoles") == false then return false end
+    return R.Roles(name).trial == true or (FT.Officers.RankWord and FT.Officers.RankWord(FT.Officers.RankName(name), "trial")) or false
+end
 local sampleRoles = { Hexxa = { enchanter = true }, Gutsnare = { skinner = true }, Bloomz = { gatherer = true }, Brakk = { crafter = true } }
 local function RolesDB() FT.db.shared.roles = FT.db.shared.roles or {}; return FT.db.shared.roles end
 function R.Roles(name)

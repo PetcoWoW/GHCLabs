@@ -332,6 +332,15 @@ function Team.LooksLikeAlt(name)
     if type(lvl) == "number" and lvl > 0 and lvl < max then return true, string.format(L["level %d"], lvl) end
     return false
 end
+-- (v1.11) core by guild rank: when the guild has a rank named like Raider (or Trial), only those ranks and the
+-- officers go on the raid lists by themselves; with no such rank, everyone at max level who isn't an alt does
+function Team.CoreRank(name)
+    local O = FT.Officers
+    if not (O.GuildHasRank and (O.GuildHasRank("raider") or O.GuildHasRank("trial"))) then return true end
+    if O.Is(name) then return true end
+    local rank = O.RankName and O.RankName(name)
+    return O.RankWord(rank, "raider") or O.RankWord(rank, "trial")
+end
 -- off the role lists, without going on the "off" list (they come back by themselves once they qualify)
 function Team.Unplace(name)
     if not Officer() then return false end
@@ -347,7 +356,7 @@ end
 local function AutoPlace(name)
     if not (FT.db and Team.IsLead("guild")) then return end
     if Team.RoleOf(name) or IsOff(name) or not FT.Officers.InGuild(name) then return end
-    if Team.LooksLikeAlt(name) then return end
+    if Team.LooksLikeAlt(name) or not Team.CoreRank(name) then return end
     local r = FT.db.roster[name]
     local slug = (r and r.spec) or FT.PREP.classSpec[r and r.class or ""]
     local role = Team.SpecRole(slug)
@@ -363,7 +372,7 @@ local function PlaceEveryone()
     if not (FT.db and Team.IsLead("guild")) then return end
     -- (v1.11) bank alts and low alts the addon put on a list by itself come off again (not ones an officer placed)
     for name in pairs(FT.db.placed or {}) do
-        if Team.RoleOf(name) and Team.LooksLikeAlt(name) and Team.Unplace(name) then FT.db.placed[name] = nil end
+        if Team.RoleOf(name) and (Team.LooksLikeAlt(name) or not Team.CoreRank(name)) and Team.Unplace(name) then FT.db.placed[name] = nil end
     end
     for name in pairs(FT.db.roster) do
         if FT.Roster.Heard(name) then AutoPlace(name) end
@@ -548,8 +557,10 @@ local function Build()
     local OLD = FT.OLDLOOT
     for _, k in ipairs(D.raidOrder) do
         local info, old = V.raidInfo[k], OLD and OLD[k]
+        -- (v1.11, the guild test) no made-up loot for raiders: only Onyxia's real table, and the stand-ins in test mode
+        if k ~= "ony" and not (FT.Test and FT.Test.on) then old = nil end
         if #info.bosses == 0 and old then
-            info.standIn = old.from
+            info.standIn = k ~= "ony" and old.from or nil
             for _, b in ipairs(old.bosses) do
                 info.bosses[#info.bosses + 1] = { b[1], b[3], as = b[2] }
                 for _, id in ipairs(b[3]) do

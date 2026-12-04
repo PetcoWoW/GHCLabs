@@ -311,6 +311,8 @@ function P.Show()
     P.lead:SetText(string.format(L["%s: %d bosses, %d items known (%d gold, %d silver)."], info.name, #info.bosses, n, gold, silver))
     if info.standIn then
         P.note:SetText(string.format(L["Stand-in loot until our first kill here: %s's, boss by boss. Star it and mark wants to try everything; our own drops replace it."], info.standIn))
+    elseif D.live and #info.bosses == 0 then
+        P.note:SetText(L["Nothing's dropped here yet: the table fills in boss by boss from our own kills."])
     elseif D.live then
         P.note:SetText(Lab.Officer() and L["Officers: click an item for its star, its list and the classes it's for. Everyone gets it."]
             or L["What we've seen drop here. Mark the ones you want; the officers star them."])

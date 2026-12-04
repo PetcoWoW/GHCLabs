@@ -30,7 +30,8 @@ function IsInGuild() return true end
 mock.rank = 1
 mock.guild = { { "Jay-Doomhowl", 1, true }, { "Kragg-Doomhowl", 0, true }, { "Shivv-Doomhowl", 4, true }, { "Mendi-Doomhowl", 4, false } }
 for _, n in ipairs({ "Brakk", "Hexxa", "Arrowyn", "Totemz", "Frostbyte", "Bloomz", "Aa", "Bb", "Cc", "Dd", "Ee", "Zz" }) do table.insert(mock.guild, { n .. "-Doomhowl", 4, true }) end
-function GetGuildInfo(u) if u == "player" then return "Get Some Help", "Officer", mock.rank end end
+-- (v1.11) the rank's name matters now ("Officer" makes officers): ranks 0-1 are the leaders, 4 is Raider
+function GetGuildInfo(u) if u == "player" then return "Get Some Help", (mock.rank or 4) <= 1 and "Guild Master" or "Raider", mock.rank end end
 function GetNumGuildMembers() return #mock.guild end
 function GetGuildRosterInfo(i) local g = mock.guild[i] if g then return g[1], "Rank", g[2], 60, "Warrior", "", "", "", g[3] end end
 C_GuildInfo = { GuildRoster = function() end }
@@ -640,7 +641,9 @@ for _, key in ipairs({ "me", "home", "bring", "next", "raiders", "lists", "board
   check("live team " .. key, GHCLabsFrame)
 end
 -- the stand-in loot tables: raids we haven't killed in hold old raid loot
-if not (D.raidInfo.ony.standIn and #D.raidInfo.ony.bosses == 1 and D.raidInfo.hyjal.standIn) then mock.err("stand-in", "Onyxia's or Hyjal's stand-in table is missing") end
+-- (v1.11) the guild test: no made-up loot for raiders. Onyxia's real table; Barrow Deeps and Hyjal fill in from kills
+if D.raidInfo.ony.standIn or #D.raidInfo.ony.bosses ~= 1 then mock.err("stand-in", "Onyxia's real loot table is missing") end
+if D.raidInfo.hyjal.standIn or #D.raidInfo.hyjal.bosses > 0 and not (FT.Test and FT.Test.on) then mock.err("stand-in", "Hyjal shows made-up loot") end
 if D.raidInfo.bd.standIn then mock.err("stand-in", "Barrow Deeps has real drops but still shows the stand-in") end
 step("team: star a stand-in item", function()
   role("officer"); FT.Show("table"); pick(FT.Pages.table.seg, "ony")
@@ -1235,6 +1238,41 @@ step("v111: alts off the lists", function()
   if not T.LooksLikeAlt("Kwoolwhipb") then mock.err("alts", "a level 5 character wasn't seen as an alt") end
   if T.LooksLikeAlt("Kwoolwhip") then mock.err("alts", "a level 60 raider was seen as an alt") end
   FT.Officers.Info = info0
+end)
+-- (v1.11) guild ranks: Officer makes officers, Raider and Trial are core, Member isn't, Alt and Bank never
+step("v111: guild ranks", function()
+  local O, T = FT.Officers, FT.Team
+  local info0, has0 = O.Info, O.GuildHasRank
+  local R = { Offy = "Officer", Raidy = "Raider", Tri = "Trial", Memb = "Member", Banky = "Bank" }
+  O.Info = function(n) if R[n] then return { rank = R[n], level = 60 } end return info0(n) end
+  O.GuildHasRank = function(w) return w == "raider" or w == "trial" or w == "officer" end
+  if not O.Is("Offy") then mock.err("ranks", "the Officer rank didn't make an officer") end
+  if O.Is("Raidy") then mock.err("ranks", "a Raider became an officer") end
+  if not T.CoreRank("Raidy") or not T.CoreRank("Tri") or not T.CoreRank("Offy") then mock.err("ranks", "Raider, Trial or Officer isn't core") end
+  if T.CoreRank("Memb") then mock.err("ranks", "a Member is core") end
+  if not T.LooksLikeAlt("Banky") then mock.err("ranks", "a Bank rank isn't an alt") end
+  if not FT.RaidRoster.Trial("Tri") then mock.err("ranks", "the Trial rank isn't tagged Trial") end
+  -- no Raider or Trial rank in the guild: everyone at max level counts
+  O.GuildHasRank = function() return false end
+  if not T.CoreRank("Memb") then mock.err("ranks", "without a Raider rank, a member should count") end
+  O.Info, O.GuildHasRank = info0, has0
+end)
+-- (v1.11) the guild test's metrics: the ready line, who needs what, error reports reach officers
+step("v111: ready and errors", function()
+  local line = FT.Ready.MyLine()
+  if not (line:find("spec") and line:find("gear")) then mock.err("ready", "the ready line is missing parts: " .. line) end
+  if not FT.Ready.Discord():find("GHCLabs check") then mock.err("ready", "the Discord check has no title") end
+  local isMe = FT.Officers.IsMe
+  FT.Officers.IsMe = function() return true end
+  FT.db.errors = {}
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "ER\t1.5.1\tGHCLabs/Extra/Logic4.lua:392: attempt to perform arithmetic", "GUILD", "Shivv-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "ER\t1.5.1\tGHCLabs/Extra/Logic4.lua:392: attempt to perform arithmetic", "GUILD", "Shivv-Doomhowl")
+  local e = FT.Ready.Errors()
+  if not (#e == 1 and e[1].n == 2 and e[1].who == "Shivv") then mock.err("ready", "a raider's error wasn't kept once with its count") end
+  if not FT.Ready.Discord():find("Logic4.lua:392") then mock.err("ready", "the Discord copy misses the errors") end
+  FT.Ready.Report("Interface/AddOns/OtherAddon/x.lua:1: boom")
+  FT.Officers.IsMe = isMe
+  FT.Ready.ClearErrors()
 end)
 step("v111: rules of the batch", function()
   local F, A = FT.Factors, FT.Advisor
@@ -2964,6 +3002,8 @@ step("pipeline: dry spells on People", function() role("officer"); FT.Show("peop
 check("people dry spells", GHCLabsFrame)
 if not (FT.Pages.people.dry:GetText() or ""):find("Longest without an epic") then mock.err("pipeline", "People has no dry-spell line") end
 step("officer tab open to everyone, view only", function()
+  -- (v1.11) officers only by default for the guild test; this checks the switch still works
+  FT.FEATURES.officerForAll = true
   role("raider")
   if not FT.Lab.SeeOfficer() then mock.err("officer", "a raider can't see the Officer tab") end
   FT.Show("oroster")
@@ -2975,7 +3015,6 @@ step("officer tab open to everyone, view only", function()
   FT.FEATURES.officerForAll = false
   FT.Show("oroster")
   if p.view and Up(p.view) then mock.err("officer", "switch off: a raider still sees the roster planner") end
-  FT.FEATURES.officerForAll = true
   role("officer")
 end)
 check("officer view only", GHCLabsFrame)

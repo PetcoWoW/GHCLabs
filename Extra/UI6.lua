@@ -1115,9 +1115,27 @@ function PE.Build(p)
     PE.reset = UI.Button(p, L["Launch reset"], nil, 24, "default", function() FT.LaunchReset.Ask() end)
     PE.reset:FitText(26)
     PE.reset:SetPoint("TOPRIGHT", -PAD, -PAD)
+    -- (v1.11, the guild test) who's ready, who still needs what, and errors from raiders' games, for Discord
+    PE.copy = UI.Button(p, L["Copy for Discord"], nil, 24, "default", function()
+        Lab.ShowCopy(L["Who still needs what"], FT.Ready.Discord(), L["Copy it, then paste it in Discord."])
+    end)
+    PE.copy:FitText(26)
+    PE.copy:SetPoint("RIGHT", PE.reset, "LEFT", -8, 0)
+    PE.lead:SetPoint("RIGHT", PE.copy, "LEFT", -12, 0)
     PE.officers = UI.Text(p, 14, "text")
     PE.officers:SetPoint("TOPLEFT", PE.lead, "BOTTOMLEFT", 0, -12)
     PE.officers:SetPoint("RIGHT", -PAD, 0)
+    PE.ready = UI.Text(p, 14, "text")
+    PE.ready:SetPoint("TOPLEFT", PE.officers, "BOTTOMLEFT", 0, -8)
+    PE.ready:SetPoint("RIGHT", -PAD, 0)
+    PE.errs = CreateFrame("Button", nil, p)
+    PE.errs:SetPoint("TOPLEFT", PE.ready, "BOTTOMLEFT", 0, -8)
+    PE.errs:SetPoint("RIGHT", -PAD, 0)
+    PE.errs:SetHeight(UI.RowH(18))
+    PE.errs.text = UI.Text(PE.errs, 14, "text")
+    PE.errs.text:SetPoint("LEFT")
+    PE.errs.text:SetPoint("RIGHT")
+    PE.errs:SetScript("OnClick", function() Lab.ShowCopy(L["Who still needs what"], FT.Ready.Discord(), L["Copy it, then paste it in Discord."]) end)
     PE.list = UI.List(p, {
         rowHeight = UI.RowH(34),
         setup = function(row)
@@ -1155,7 +1173,14 @@ function PE.Build(p)
             local spec, locked = Team.SpecOf(n)
             bits[#bits + 1] = spec and (Team.SpecName(spec) or spec) .. (locked and FT.C("up", " " .. L["locked"]) or FT.C("gold", " " .. L["not locked"])) or FT.C("dim", L["no spec yet"])
             bits[#bits + 1] = string.format(L["%d of %d raids"], math.min(p0.att or 0, D.raids or 1), math.max(1, D.raids or 1))
-            if not (FT.db.roster[n] or n == D.me) then bits[#bits + 1] = FT.C("down", L["no GHCLabs"]) end
+            if not (FT.db.roster[n] or n == D.me) then bits[#bits + 1] = FT.C("down", L["no GHCLabs"])
+            elseif D.live and FT.Ready then
+                local x = FT.Ready.Of(n)
+                if not x.current then bits[#bits + 1] = FT.C("down", L["old version"]) end
+                if x.ench and x.enchOf and x.enchOf > 0 then
+                    bits[#bits + 1] = FT.C(x.ench >= x.enchOf and "up" or "gold", string.format(L["%s/%d ench"], (x.ench % 1 == 0) and tostring(x.ench) or string.format("%.1f", x.ench), x.enchOf))
+                end
+            end
             UI.FitBits(row.word, table.concat(bits, "  ·  "))
             local isOff = Lab.Officer()
             row.unlock:SetShown(isOff and locked == true)
@@ -1188,7 +1213,7 @@ function PE.Build(p)
     })
     -- (v1.7) the dry spells: regulars who've gone longest without an epic, so a drifting raider gets noticed
     PE.dry = UI.Text(p, 14, "text")
-    PE.dry:SetPoint("TOPLEFT", PE.officers, "BOTTOMLEFT", 0, -8)
+    PE.dry:SetPoint("TOPLEFT", PE.errs, "BOTTOMLEFT", 0, -8)
     PE.dry:SetPoint("RIGHT", -PAD, 0)
     PE.list:SetPoint("TOPLEFT", PE.dry, "BOTTOMLEFT", -8, -12)
     PE.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
@@ -1206,8 +1231,16 @@ function PE.Show()
     UI.FitBits(PE.dry, FT.C("accent", L["Longest without an epic:"]) .. " " .. (#bits > 0 and table.concat(bits, "  ·  ") or FT.C("dim", L["nobody yet"])))
     PE.list:SetItems(Everyone(), true)
     PE.reset:SetShown(FT.LaunchReset.Can() and Lab.Officer() and true or false)
+    if not PE.reset:IsShown() then PE.copy:ClearAllPoints(); PE.copy:SetPoint("TOPRIGHT", -PAD, -PAD)
+    else PE.copy:ClearAllPoints(); PE.copy:SetPoint("RIGHT", PE.reset, "LEFT", -8, 0) end
+    UI.FitBits(PE.ready, FT.C("accent", L["Ready:"]) .. " " .. (D.live and FT.Ready.Line() or FT.C("dim", L["shows the real guild once you're out of test mode"])))
+    local errs = FT.Ready.Errors()
+    UI.FitBits(PE.errs.text, FT.C("accent", L["Errors from raiders' games:"]) .. " " .. (#errs > 0
+        and (FT.C("down", tostring(#errs)) .. FT.C("muted", "  ·  " .. L["click to copy them for Discord"]))
+        or FT.C("dim", L["none"])))
 end
 FT.On("FT_RANKS_CHANGED", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)
+FT.On("FT_ERRORS", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)
 
 -- someone new says hello: a leader's copy tells them who the officers are
 local catchOfficers = Team.CatchUpMore

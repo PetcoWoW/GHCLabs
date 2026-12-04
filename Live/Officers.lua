@@ -9,7 +9,7 @@ FT.Officers = Officers
 
 Officers.TOP_RANKS = 2 -- rank index 0 (Guild Master) and 1
 local ranks = {}        -- short name -> rank index, from the guild roster
-local myRank
+local myRank, myRankName
 
 local function Secret(v) return issecretvalue and issecretvalue(v) end
 
@@ -17,8 +17,9 @@ local function Short(name) return FT.Roster and FT.Roster.Short(name) or name en
 
 local function ReadMine()
     if not (IsInGuild and IsInGuild() and GetGuildInfo) then myRank = nil return end
-    local ok, _, _, rankIndex = pcall(GetGuildInfo, "player")
+    local ok, _, rankName, rankIndex = pcall(GetGuildInfo, "player")
     if ok and type(rankIndex) == "number" and not Secret(rankIndex) then myRank = rankIndex end
+    if ok and type(rankName) == "string" and not Secret(rankName) then myRankName = rankName end
 end
 
 local function ReadRoster()
@@ -41,9 +42,14 @@ local function ReadRoster()
 end
 
 -- (v1.11) what the guild roster says about someone: { rank = rank name, level }
+local infoReadAt = -100
 function Officers.Info(name)
     local s = Short(name)
-    if not (Officers.info and Officers.info[s]) then ReadRoster() end
+    -- (someone not in the guild: read the roster again at most every 10 seconds)
+    if not (Officers.info and Officers.info[s]) and (GetTime and GetTime() or 0) - infoReadAt > 10 then
+        infoReadAt = GetTime and GetTime() or 0
+        ReadRoster()
+    end
     return Officers.info and Officers.info[s]
 end
 
@@ -70,14 +76,51 @@ function Officers.IsLeader(name)
     return r ~= nil and r < Officers.TOP_RANKS
 end
 
--- am I an officer? (a leader, or made one)
+-- (v1.11) a guild rank's name says what it is: "Officer" in the name makes officers, "Raider" core raiders, "Trial"
+-- trials, "Alt" or "Bank" alts (Extra/Logic1.lua Team.LooksLikeAlt, Team.CoreRank)
+local function RankWord(rankName, word) return type(rankName) == "string" and rankName:lower():find(word, 1, true) ~= nil end
+Officers.RankWord = RankWord
+-- (remembered until the guild roster changes: Who's next asks this for every raider and every item)
+local rankMemo = {}
+function Officers.RankName(name)
+    local s = Short(name)
+    local m = rankMemo[s]
+    if m ~= nil then return m or nil end
+    local r
+    if s == FT.Me() then
+        if myRankName == nil then ReadMine() end
+        r = myRankName
+    end
+    if not r then
+        local i = Officers.Info and Officers.Info(s)
+        r = i and i.rank
+    end
+    rankMemo[s] = r or false
+    return r
+end
+function Officers.ForgetRanks() rankMemo = {} end
+-- does any rank in the guild have this word in its name (then the addon goes by it)
+function Officers.GuildHasRank(word)
+    if not (GuildControlGetNumRanks and GuildControlGetRankName) then
+        for _, i in pairs(Officers.info or {}) do if RankWord(i.rank, word) then return true end end
+        return false
+    end
+    local ok, n = pcall(GuildControlGetNumRanks)
+    for r = 1, (ok and tonumber(n)) or 0 do
+        local ok2, nm = pcall(GuildControlGetRankName, r)
+        if ok2 and RankWord(nm, word) then return true end
+    end
+    return false
+end
+
+-- am I an officer? (a leader, made one, or on an Officer rank)
 function Officers.IsMe()
-    return Officers.IsLeaderMe() or IsAdded(FT.Me())
+    return Officers.IsLeaderMe() or IsAdded(FT.Me()) or RankWord(Officers.RankName(FT.Me()), "officer")
 end
 
 -- is this player an officer?
 function Officers.Is(name)
-    return Officers.IsLeader(name) or IsAdded(Short(name))
+    return Officers.IsLeader(name) or IsAdded(Short(name)) or RankWord(Officers.RankName(name), "officer")
 end
 
 -- every officer: { name, leader = true or nil }, leaders first
@@ -91,7 +134,11 @@ function Officers.List()
     end
     table.sort(out, function(a, b) return a.name < b.name end)
     local added = {}
-    for _, n in ipairs(Added()) do if not seen[n] then added[#added + 1] = { name = n } end end
+    for _, n in ipairs(Added()) do if not seen[n] then added[#added + 1] = { name = n }; seen[n] = true end end
+    -- (v1.11) the Officer rank
+    for s2, i in pairs(Officers.info or {}) do
+        if not seen[s2] and RankWord(i.rank, "officer") then added[#added + 1] = { name = s2, rank = true }; seen[s2] = true end
+    end
     table.sort(added, function(a, b) return a.name < b.name end)
     for _, a in ipairs(added) do out[#out + 1] = a end
     return out
@@ -147,11 +194,12 @@ FT.On("PLAYER_LOGIN", function()
 end)
 
 FT.On("GUILD_ROSTER_UPDATE", function()
+    Officers.ForgetRanks()
     ReadMine()
     ReadRoster()
     FT.Fire("FT_RANKS_CHANGED")
 end)
-FT.On("PLAYER_GUILD_UPDATE", function() ReadMine() end)
+FT.On("PLAYER_GUILD_UPDATE", function() Officers.ForgetRanks(); ReadMine() end)
 
 -- keep the roster fresh while the window is open (the game answers at most every 10 s)
 C_Timer.NewTicker(60, function()
