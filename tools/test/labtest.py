@@ -2678,6 +2678,26 @@ check("v1 settings", GHCLabsFrame)
 step("v1: advisor page", function() FT.Show("advisor") end)
 check("v1 advisor", GHCLabsFrame)
 
+-- (v1.11 fix) Forever hides some numbers in combat ("secret values"): a gear change in combat must not touch them,
+-- and your record follows once combat ends
+step("v111: gear change in combat", function()
+  local SECRET = 7.25
+  local isv, ghm, gshm, icl = rawget(_G, "issecretvalue"), rawget(_G, "GetHitModifier"), rawget(_G, "GetSpellHitModifier"), rawget(_G, "InCombatLockdown")
+  _G.issecretvalue = function(v) return v == SECRET end
+  _G.GetHitModifier = function() return SECRET end
+  _G.GetSpellHitModifier = function() return SECRET end
+  if FT.Advisor.MyHit() ~= nil then mock.err("secret", "a hidden hit value was used") end
+  local me = FT.Me()
+  local before = FT.db.gear[me] and FT.db.gear[me].ts
+  _G.InCombatLockdown = function() return true end
+  mock.fire("PLAYER_EQUIPMENT_CHANGED", 1)
+  mock.run(8)
+  if FT.db.gear[me] and FT.db.gear[me].ts ~= before then mock.err("secret", "gear was re-read in combat") end
+  _G.InCombatLockdown = function() return false end
+  mock.run(8)
+  if not (FT.db.gear[me] and FT.db.gear[me].ts ~= before) then mock.err("secret", "gear wasn't re-read after combat") end
+  rawset(_G, "issecretvalue", isv); rawset(_G, "GetHitModifier", ghm); rawset(_G, "GetSpellHitModifier", gshm); rawset(_G, "InCombatLockdown", icl)
+end)
 -- The millisecond test (as Wolf's): what each click costs once its page is built, the middle of five runs.
 -- A click answers within 50 ms (it feels instant); picking an item or switching a list within 25.
 step("ms test", function()

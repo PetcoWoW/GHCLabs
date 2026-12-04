@@ -318,11 +318,13 @@ end
 ---------------------------------------------------------------------------
 -- Gear: db.gear[name] = { ts, slug, slots = { [invSlot] = itemID }, bag = { itemID, ... } }
 ---------------------------------------------------------------------------
+-- (v1.11 fix) Forever can hide values in combat ("secret values"): never do maths or string work on those
+local function Secret(v) return issecretvalue and issecretvalue(v) end
 -- (v1.10) the slots with an enchant on them, from the item link (item:ID:enchantID:...)
 local function EnchantOf(s)
     if not GetInventoryItemLink then return nil end
     local ok, link = pcall(GetInventoryItemLink, "player", s)
-    if not (ok and type(link) == "string") then return nil end
+    if not (ok and type(link) == "string") or Secret(link) then return nil end
     local e = tonumber(link:match("item:%-?%d+:(%-?%d*)") or "")
     return e and e > 0 and e or nil
 end
@@ -330,7 +332,7 @@ local function MyGear()
     local slots, ench = {}, {}
     for _, s in ipairs(SLOTS) do
         local ok, id = pcall(GetInventoryItemID, "player", s)
-        if ok and type(id) == "number" then
+        if ok and type(id) == "number" and not Secret(id) then
             slots[s] = id
             -- (v1.11) the enchant's id, so a leveling enchant can count half
             local e = EnchantOf(s)
@@ -343,7 +345,7 @@ local function MyGear()
         for b = 0, 4 do
             for i = 1, (C_Container.GetContainerNumSlots(b) or 0) do
                 local id = C_Container.GetContainerItemID(b, i)
-                if id then for _, ids in pairs(want) do if ids[id] then bag[#bag + 1] = id break end end end
+                if id and not Secret(id) then for _, ids in pairs(want) do if ids[id] then bag[#bag + 1] = id break end end end
             end
         end
     end
@@ -366,14 +368,17 @@ local function Capture()
     if not FT.db then return nil end
     local slots, bag, ench = MyGear()
     local me = FT.Me()
-    FT.db.gear[me] = { ts = FT.Time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit(), ench = ench,
-        sentAt = FT.db.gear[me] and FT.db.gear[me].sentAt }
+    local old = FT.db.gear[me]
+    FT.db.gear[me] = { ts = FT.Time(), slug = Team.MySpec(), slots = slots, bag = bag, ench = ench,
+        hit = (Advisor.MyHit and Advisor.MyHit()) or (old and old.hit), sentAt = old and old.sentAt }
     if Advisor.NoteSeen then Advisor.NoteSeen(me, FT.db.gear[me]) end
     return slots, bag, ench
 end
 Advisor.CaptureGear = Capture
 local function SendGear(force)
     if not FT.db then return end
+    -- (v1.11 fix) never in combat: try again when it ends
+    if InCombatLockdown and InCombatLockdown() then C_Timer.After(10, function() SendGear(force) end) return end
     local slots, bag, ench = Capture()
     local parts = {}
     for _, s in ipairs(SLOTS) do parts[#parts + 1] = tostring(slots[s] or 0) end
@@ -400,7 +405,8 @@ function Advisor.MyHit()
         local f = _G[fn]
         if f then
             local ok, v = pcall(f)
-            if ok and type(v) == "number" then return math.floor(v + 0.5) end
+            -- (v1.11 fix) Forever hides some numbers in combat ("secret values"): no maths on those, ask again later
+            if ok and type(v) == "number" and not (issecretvalue and issecretvalue(v)) then return math.floor(v + 0.5) end
         end
     end
 end
@@ -481,16 +487,19 @@ FT.On("PLAYER_EQUIPMENT_CHANGED", function()
     local token = gearToken
     C_Timer.After(SETTLE, function() GearCheck(token) end)
     -- (v1.11) your own copy follows in 3 seconds
-    C_Timer.After(3, function()
+    -- (in combat Forever hides some of it: wait until combat ends)
+    local function Soon()
         if token ~= gearToken then return end
+        if InCombatLockdown and InCombatLockdown() then C_Timer.After(5, Soon) return end
         Capture()
         Team.Dirty()
-    end)
+    end
+    C_Timer.After(3, Soon)
 end)
 -- (v1.11) "Share now" on the BiS tab: send your gear to the guild now (at most every 30 seconds)
 local shareAt = 0
 function Advisor.ShareGearNow()
-    if NowS() - shareAt < 30 then return false end
+    if NowS() - shareAt < 30 or (InCombatLockdown and InCombatLockdown()) then return false end
     shareAt = NowS()
     SendGear(true); lastSentAt = NowS(); NoteTold()
     Team.Dirty()
