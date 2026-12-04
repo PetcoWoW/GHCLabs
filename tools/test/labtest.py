@@ -1221,6 +1221,21 @@ step("v18: launch weeks, Came geared", function()
 end)
 -- (v1.10) gear capture reads enchants from the links and sends them as a fourth part
 -- (v1.11) the clarity batch: BiS steps, My picks, leveling enchants, healer and bear weights, tier, the full Why
+-- (v1.11) bank alts and low alts stay off the raid lists; ones the addon put on by itself come off
+step("v111: alts off the lists", function()
+  local T = FT.Team
+  local info0 = FT.Officers.Info
+  FT.Officers.Info = function(n)
+    if n == "Kwoolwhipa" then return { rank = "Bank Alt", level = 60 } end
+    if n == "Kwoolwhipb" then return { rank = "Member", level = 5 } end
+    if n == "Kwoolwhip" then return { rank = "Raider", level = 60 } end
+    return info0(n)
+  end
+  if not T.LooksLikeAlt("Kwoolwhipa") then mock.err("alts", "a Bank Alt rank wasn't seen as an alt") end
+  if not T.LooksLikeAlt("Kwoolwhipb") then mock.err("alts", "a level 5 character wasn't seen as an alt") end
+  if T.LooksLikeAlt("Kwoolwhip") then mock.err("alts", "a level 60 raider was seen as an alt") end
+  FT.Officers.Info = info0
+end)
 step("v111: rules of the batch", function()
   local F, A = FT.Factors, FT.Advisor
   -- credit by how close: within 3% full, within 8% three quarters, else half

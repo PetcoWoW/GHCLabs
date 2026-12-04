@@ -25,15 +25,26 @@ local function ReadRoster()
     if not (GetNumGuildMembers and GetGuildRosterInfo) then return end
     local n = GetNumGuildMembers() or 0
     for i = 1, n do
-        local ok, name, _, rankIndex, _, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
+        local ok, name, rankName, rankIndex, level, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
         if ok and name and not Secret(name) and type(rankIndex) == "number" then
             local s = Short(name)
+            -- (v1.11) rank name and level: bank alts and low alts stay off the raid lists (Team.LooksLikeAlt)
+            Officers.info = Officers.info or {}
+            Officers.info[s] = { rank = type(rankName) == "string" and not Secret(rankName) and rankName or nil,
+                level = type(level) == "number" and not Secret(level) and level or nil }
             if FT.Comm and FT.Comm.Heard then FT.Comm.Heard(name) end
             ranks[s] = rankIndex
             Officers.online = Officers.online or {}
             Officers.online[s] = online and true or nil
         end
     end
+end
+
+-- (v1.11) what the guild roster says about someone: { rank = rank name, level }
+function Officers.Info(name)
+    local s = Short(name)
+    if not (Officers.info and Officers.info[s]) then ReadRoster() end
+    return Officers.info and Officers.info[s]
 end
 
 -- the officers the leaders added in the addon

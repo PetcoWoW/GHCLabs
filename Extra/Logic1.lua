@@ -320,10 +320,34 @@ function Team.FirstCopy()
     return cands[1]
 end
 
+-- (v1.11) a bank alt or a low alt, not a raider: under max level (the guild roster's level, else what their copy
+-- said), or a guild rank named like Alt or Bank. Officers can still put anyone on a list by hand.
+function Team.LooksLikeAlt(name)
+    local info = FT.Officers.Info and FT.Officers.Info(name)
+    local rank = info and info.rank and info.rank:lower() or ""
+    if rank:find("alt") or rank:find("bank") then return true, L["a bank or alt rank"] end
+    local lvl = (info and info.level) or (FT.db and FT.db.roster and FT.db.roster[name] and FT.db.roster[name].level)
+    local max = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+    if type(max) ~= "number" or max < 10 then max = 60 end
+    if type(lvl) == "number" and lvl > 0 and lvl < max then return true, string.format(L["level %d"], lvl) end
+    return false
+end
+-- off the role lists, without going on the "off" list (they come back by themselves once they qualify)
+function Team.Unplace(name)
+    if not Officer() then return false end
+    local changed = false
+    for _, r in ipairs(Team.ROLES) do
+        local out, had = Without(r, name)
+        if had then SetList(r, out); changed = true end
+    end
+    return changed
+end
+
 -- the lead's copy puts a raider with GHCLabs on a list: the bottom of the one their spec plays on
 local function AutoPlace(name)
     if not (FT.db and Team.IsLead("guild")) then return end
     if Team.RoleOf(name) or IsOff(name) or not FT.Officers.InGuild(name) then return end
+    if Team.LooksLikeAlt(name) then return end
     local r = FT.db.roster[name]
     local slug = (r and r.spec) or FT.PREP.classSpec[r and r.class or ""]
     local role = Team.SpecRole(slug)
@@ -337,6 +361,10 @@ Team.AutoPlace = AutoPlace
 
 local function PlaceEveryone()
     if not (FT.db and Team.IsLead("guild")) then return end
+    -- (v1.11) bank alts and low alts the addon put on a list by itself come off again (not ones an officer placed)
+    for name in pairs(FT.db.placed or {}) do
+        if Team.RoleOf(name) and Team.LooksLikeAlt(name) and Team.Unplace(name) then FT.db.placed[name] = nil end
+    end
     for name in pairs(FT.db.roster) do
         if FT.Roster.Heard(name) then AutoPlace(name) end
     end
