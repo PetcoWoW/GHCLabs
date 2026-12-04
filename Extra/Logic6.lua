@@ -257,7 +257,7 @@ local function Template(slug)
     blended[slug or ""] = w
     return w
 end
-function Advisor.ResetWeightsCache() blended = {}; statCache = {} end
+function Advisor.ResetWeightsCache() blended = {}; statCache = {}; if FT.Factors and FT.Factors.ClearCredit then FT.Factors.ClearCredit() end end
 
 local HIT = { ITEM_MOD_HIT_RATING_SHORT = true, ITEM_MOD_HIT_MELEE_RATING_SHORT = true, ITEM_MOD_HIT_RANGED_RATING_SHORT = true, ITEM_MOD_HIT_SPELL_RATING_SHORT = true }
 -- hit: "capped" (at the cap: hit is worth nothing more), "under" (below it: hit is worth at least as much as crit,

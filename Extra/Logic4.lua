@@ -360,17 +360,28 @@ local function EnchList(ench)
 end
 
 local lastGear
+-- (v1.11) your own copy's record of your gear, right away: your Me page and score follow within seconds (before,
+-- only when it was sent: a minute after the change, up to 10 minutes)
+local function Capture()
+    if not FT.db then return nil end
+    local slots, bag, ench = MyGear()
+    local me = FT.Me()
+    FT.db.gear[me] = { ts = FT.Time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit(), ench = ench,
+        sentAt = FT.db.gear[me] and FT.db.gear[me].sentAt }
+    if Advisor.NoteSeen then Advisor.NoteSeen(me, FT.db.gear[me]) end
+    return slots, bag, ench
+end
+Advisor.CaptureGear = Capture
 local function SendGear(force)
     if not FT.db then return end
-    local slots, bag, ench = MyGear()
+    local slots, bag, ench = Capture()
     local parts = {}
     for _, s in ipairs(SLOTS) do parts[#parts + 1] = tostring(slots[s] or 0) end
     local sig = table.concat(parts, ",") .. "|" .. table.concat(bag, ",") .. "|" .. EnchList(ench)
     local me = FT.Me()
-    FT.db.gear[me] = { ts = FT.Time(), slug = Team.MySpec(), slots = slots, bag = bag, hit = Advisor.MyHit and Advisor.MyHit(), ench = ench }
-    if Advisor.NoteSeen then Advisor.NoteSeen(me, FT.db.gear[me]) end
     if sig == lastGear and not force then return end
     lastGear = sig
+    FT.db.gear[me].sentAt = FT.Time()
     -- two parts: the 17 slots, then the BiS items in the bags
     local ts = tostring(FT.Time())
     Comm.Send(table.concat({ "Q", ts, "1", Team.MySpec() or "", table.concat(parts, ",") }, "\t"), "GUILD")
@@ -469,7 +480,22 @@ FT.On("PLAYER_EQUIPMENT_CHANGED", function()
     gearToken = gearToken + 1
     local token = gearToken
     C_Timer.After(SETTLE, function() GearCheck(token) end)
+    -- (v1.11) your own copy follows in 3 seconds
+    C_Timer.After(3, function()
+        if token ~= gearToken then return end
+        Capture()
+        Team.Dirty()
+    end)
 end)
+-- (v1.11) "Share now" on the BiS tab: send your gear to the guild now (at most every 30 seconds)
+local shareAt = 0
+function Advisor.ShareGearNow()
+    if NowS() - shareAt < 30 then return false end
+    shareAt = NowS()
+    SendGear(true); lastSentAt = NowS(); NoteTold()
+    Team.Dirty()
+    return true
+end
 
 -- the sample raiders wear made-up gear: somewhere between their spec's #2 and #6 in each slot
 local sampleGear

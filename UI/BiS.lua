@@ -30,6 +30,8 @@ local PHASE_NAME = { ["pre-raid"] = L["Pre-raid"], ["pre-raid-realistic"] = L["P
 local spec, phase, slot
 -- (v1.11) the enchants view: every slot's recommended enchant on one screen
 local enchView = false
+-- (v1.11) your gear points: what each slot and enchant adds to Gear and enchants
+local gearView = false
 
 local function Data() return FT.BiSData or { specs = {}, lists = {}, items = {}, phases = {} } end
 
@@ -157,7 +159,7 @@ local function SlotButton(parent, sl)
     b.slot = sl
     b:SetScript("OnClick", function(self)
         if self.id and Modified(self.id) then return end
-        enchView = false
+        enchView, gearView = false, false
         P.SelectSlot(self.slot)
     end)
     b:SetScript("OnEnter", function(self)
@@ -262,6 +264,17 @@ local function BuildSlotList(p)
             row.sub:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
         end,
         update = function(row, r)
+            if r.kind then
+                -- (v1.11) a gear points row: the piece (or enchant), why it counts what it counts, and its points
+                row.rank:SetText("")
+                if r.kind == "gear" and r.id then row.icon:SetItem(r.id) else row.icon:SetIcon(r.kind == "ench" and "Interface\\Icons\\Trade_Engraving" or "Interface\\PaperDoll\\UI-Backpack-EmptySlot") end
+                UI.FitBits(row.name, r.kind == "gear" and (r.id and FT.ItemText(r.id) or L["Nothing worn"]) or (L["Enchant"] .. ": " .. tostring(r.name)))
+                local share = r.credit >= 1 and L["full"] or r.credit >= 0.75 and "3/4" or r.credit > 0 and "1/2" or L["none"]
+                UI.FitBits(row.sub, (SLOT_NAME[r.slot] or r.slot) .. "  ·  " .. share .. "  ·  " .. tostring(r.how))
+                local col = r.credit >= 1 and "up" or r.credit > 0 and "gold" or "down"
+                row.right:SetText(FT.C(col, string.format("+%.2f", r.points)))
+                return
+            end
             if r.ench then
                 -- (v1.11) the enchants view: slot, enchant, and on your own spec whether yours has it
                 row.sub.fitText = nil
@@ -314,6 +327,7 @@ local function BuildSlotList(p)
             end
         end,
         onClick = function(r, button)
+            if r.kind then gearView = false; P.SelectSlot(r.slot) return end
             if r.ench then enchView = false; P.SelectSlot(r.slot) return end
             if Modified(r.id) then return end
             -- (v1.11) My picks: your own spec, click (officers: right-click) marks the piece you really use; again unmarks it
@@ -328,6 +342,8 @@ local function BuildSlotList(p)
             end
         end,
         onEnter = function(row, r)
+            if r.kind == "gear" and r.id then ItemTip(row, r.id, string.format(L["%s: +%.2f points (%s)"], SLOT_NAME[r.slot] or r.slot, r.points, tostring(r.how))) return end
+            if r.kind then UI.TipText(row, SLOT_NAME[r.slot] or r.slot, string.format(L["+%.2f points (%s)"], r.points, tostring(r.how))) return end
             if r.ench then UI.TipText(row, r.st.name, string.format(L["%s: wowtbc.gg's pick. Click for the slot's items."], SLOT_NAME[r.slot] or r.slot)) return end
             ItemTip(row, r.id)
         end,
@@ -341,6 +357,16 @@ local function BuildSlotList(p)
     end)
     P.reset:FitText(24)
     P.reset:SetPoint("TOPRIGHT", -14, -12)
+    -- (v1.11) Gear points: send your gear to the guild now, so the raid lead's copy has it
+    P.share = UI.Button(box, L["Share my gear now"], nil, 22, "default", function()
+        if FT.Advisor.ShareGearNow and FT.Advisor.ShareGearNow() then FT.Print(L["Gear shared with the guild."]) end
+        P.Show()
+    end)
+    P.share:FitText(24)
+    P.share:SetPoint("TOPRIGHT", -14, -12)
+    P.share:SetScript("OnEnter", function(self) UI.TipText(self, L["Share my gear now"], self.tip or "") end)
+    P.share:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    P.share:Hide()
 end
 
 function P.SelectSlot(sl)
@@ -510,12 +536,22 @@ function P.Build(p)
     -- (v1.11) every slot's enchant on one screen, and the way back to your own spec's list
     P.ench = UI.Button(p, L["Enchants"], nil, 24, "default", function()
         enchView = not enchView
+        gearView = false
         P.query = nil
         if P.search then P.search:SetValue("") end
         P.Show()
     end)
     P.ench:FitText(28)
     P.ench:SetPoint("RIGHT", P.try, "LEFT", -8, 0)
+    P.points = UI.Button(p, L["Gear points"], nil, 24, "default", function()
+        gearView = not gearView
+        enchView = false
+        P.query = nil
+        if P.search then P.search:SetValue("") end
+        P.Show()
+    end)
+    P.points:FitText(28)
+    P.points:SetPoint("RIGHT", P.ench, "LEFT", -8, 0)
     P.back = UI.Button(p, L["Back to my spec"], nil, 24, "default", function()
         local my = FT.Team.MySpec()
         if my and Data().lists[my] then spec = my; FT.S.bisSpec = my; P.SelectSlot(slot) end
@@ -586,7 +622,32 @@ local function EnchRows()
 end
 
 -- the right side: the chosen slot's items, or what the search found
+local function Ago(t)
+    if not t then return L["not yet"] end
+    local m = math.floor((FT.Time() - t) / 60)
+    if m < 1 then return L["just now"] end
+    if m < 60 then return string.format(L["%d min ago"], m) end
+    return string.format(L["%d h ago"], math.floor(m / 60))
+end
 function P.ShowList()
+    P.share:Hide()
+    if gearView and spec == FT.Team.MySpec() and not P.query then
+        local gp = FT.Factors.GearPoints and FT.Factors.GearPoints(FT.Data.me)
+        P.reset:Hide()
+        P.slotTitle:SetText(L["Gear points"] .. FT.C("muted", "  ·  " .. P.SpecLabel(spec)))
+        if gp then
+            UI.FitBits(P.slotNote, string.format(L["%s of %s points  ·  %s a slot  ·  sent %s"],
+                string.format("%.1f", gp.total), tostring(gp.weight), string.format("%.2f", gp.per), Ago(gp.sentAt)))
+            P.share.tip = L["Each gear slot and each raid enchant is worth the same. A slot counts the best piece you've worn in it. Your own copy updates a few seconds after you change gear; the raid lead's copy gets it when your gear is sent (Share my gear now sends it)."]
+            P.share:Show()
+            P.list:SetItems(gp.rows)
+        else
+            UI.FitBits(P.slotNote, L["Your gear hasn't been read yet: wait a few seconds after logging in."])
+            P.list:SetItems({})
+        end
+        P.list:SetEmptyText(L["Nothing to show yet."])
+        return
+    end
     if enchView and not P.query then
         local rows = EnchRows()
         local mine = spec == FT.Team.MySpec()
@@ -637,7 +698,9 @@ function P.Show()
     for _, f in ipairs({ P.phase, P.missing, P.mine, P.try, P.lead, P.doll, P.box, P.search, P.ench }) do f:SetShown(has) end
     local my = FT.Team.MySpec()
     P.back:SetShown(has and my ~= nil and my ~= spec and Data().lists[my] ~= nil)
+    P.points:SetShown(has and my ~= nil and my == spec)
     if P.ench.SetLabel then P.ench:SetLabel(enchView and L["Items"] or L["Enchants"]) end
+    if P.points.SetLabel then P.points:SetLabel(gearView and L["Items"] or L["Gear points"]) end
     for _, b in ipairs(P.classBtns) do b:SetShown(has) end
     P.empty:SetShown(not has)
     if not has then for _, seg in pairs(P.specSegs) do seg:Hide() end return end
@@ -674,6 +737,14 @@ FT.On("FT_SHARED_CHANGED", function(kind)
     if kind == "picks" and P.box and P.box:IsVisible() then P.Show() end
 end)
 FT.On("FT_MYPICKS", function() if P.box and P.box:IsVisible() then P.Show() end end)
+-- (v1.11) to open straight on your gear points (from Me)
+function P.OpenGearPoints()
+    gearView, enchView = true, false
+    P.query = nil
+    local my = FT.Team.MySpec()
+    if my and Data().lists[my] then spec = my; FT.S.bisSpec = my end
+    FT.Show("bis")
+end
 FT.On("PLAYER_EQUIPMENT_CHANGED", function()
     if P.box and P.box:IsVisible() then P.Show() end
 end)

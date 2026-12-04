@@ -325,11 +325,36 @@ do
   if FT.Team.MySpec() and B.back:IsShown() then mock.err("bis", "Back to my spec is still shown on my spec") end
   if #B.list.items > 0 and not B.list.items[1].ench then mock.err("bis", "switching spec left the enchants view") end
 end
+-- (v1.11) gear points: every slot and enchant with what it adds; the rows add up; Share now; Me's Gear row opens it
+step("bis gear points", function() FT.Pages.bis.OpenGearPoints() end)
+check("bis gear points", GHCLabsFrame)
+do
+  local B = FT.Pages.bis
+  if FT.Team.MySpec() then
+    local items = B.list.items
+    local gp = FT.Factors.GearPoints(FT.Data.me)
+    if gp and (#items == 0 or not items[1].kind) then mock.err("bis", "gear points lists nothing") end
+    if gp then
+      local sum = 0
+      for _, r in ipairs(gp.rows) do sum = sum + r.points end
+      local share = FT.Factors.Geared(FT.Data.me, true)
+      if math.abs(sum - share * gp.weight) > 0.05 then mock.err("bis", "gear points don't add up to Gear and enchants: " .. sum .. " vs " .. share * gp.weight) end
+      if not B.share:IsShown() then mock.err("bis", "no Share my gear now on gear points") end
+    end
+    if (B.points.label:GetText() or "") ~= "Items" then mock.err("bis", "the gear points button doesn't offer the way back") end
+  end
+end
+step("bis gear points share", function() local B = FT.Pages.bis; B.share.onClick(B.share); B.share.onClick(B.share) end)
+step("bis gear points row", function()
+  local B = FT.Pages.bis
+  if B.list.items[1] then B.list.opts.onEnter(B.list.rows and B.list.rows[1] or GHCLabsFrame, B.list.items[1]); B.list.opts.onClick(B.list.items[1])
+  elseif (B.points.label:GetText() or "") == "Items" then B.points.onClick(B.points) end
+end)
 step("bis enchant row click", function()
   local B = FT.Pages.bis
   local r = B.list.items[1]
   if r and r.ench then B.list.opts.onClick(r) end
-  B.list.opts.onEnter(B.list.rows and B.list.rows[1] or GHCLabsFrame, B.list.items[1])
+  if B.list.items[1] then B.list.opts.onEnter(B.list.rows and B.list.rows[1] or GHCLabsFrame, B.list.items[1]) end
 end)
 do
   if FT.Pages.bis.list.items[1] and FT.Pages.bis.list.items[1].ench then mock.err("bis", "clicking an enchant didn't open its slot") end

@@ -327,6 +327,11 @@ function P.Build(p)
         r.note = UI.Text(r, 12, "muted")
         r.note:SetPoint("LEFT", r.bar, "RIGHT", 12, 0)
         r.note:SetPoint("RIGHT")
+        -- (v1.11) the Gear row opens your gear points: what each slot and enchant adds
+        r:EnableMouse(true)
+        r:SetScript("OnMouseUp", function(self) if self.key == "geared" and FT.Pages.bis and FT.Pages.bis.OpenGearPoints then FT.Pages.bis.OpenGearPoints() end end)
+        r:SetScript("OnEnter", function(self) if self.key == "geared" then UI.TipText(self, L["Gear and enchants"], L["Click to see what each of your slots and enchants adds."]) end end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         c.rows[i] = r
         prev = r
     end
@@ -590,6 +595,7 @@ local function ShowPlace()
             if launch and f[1] == "wait" then f = { "geared", L["Gear"] } end
             if not launch and f[1] == "prep" and (m.grades.geared or 10) < (m.grades.prep or 0) and (m.grades.geared or 10) < 8 then f = { "geared", L["Gear"] } end
             r.name:SetText(f[2])
+            r.key = f[1]
             local g = m.grades[f[1]] or 0
             r.val:SetText(N1(g))
             r.bar:SetValue(g, g >= 7 and "up" or g >= 4 and "accent" or "gold")

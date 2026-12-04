@@ -422,3 +422,74 @@ function Rules.Example(i)
     out.decider = Why.Decider(out.rows[1], out.rows[2])
     return out
 end
+
+---------------------------------------------------------------------------
+-- (v1.11) Gear points: what each of your slots and enchants adds to Gear and enchants, for the BiS tab
+---------------------------------------------------------------------------
+-- why a piece gets its credit: { credit, how } (how: "BiS", "listed, 2% behind", "by its stats, 5% behind", ...)
+function F.SlotWhy(slug, slotName, id)
+    local lists = F.GearLists(slug)
+    local o = lists and lists[slotName]
+    if not (o and id) then return 0, L["nothing counted"] end
+    if o.bar == id then return 1, L["the #1"] end
+    local listed = o.credit[id]
+    local pct
+    local bar = Advisor.StatScore(o.bar, slug)
+    local sc = bar and bar > 0 and Advisor.StatScore(id, slug)
+    if sc then pct = 100 * (sc - bar) / bar end
+    local stat = pct and (pct >= F.CLOSE_PCT and 1 or pct >= F.NEAR_PCT and 0.75 or 0) or 0
+    local function P(x) return string.format("%+.0f%%", x) end
+    if (listed or 0) >= stat and listed then
+        return listed, listed >= 1 and L["on the list, within 3%"] or listed >= 0.75 and L["on the list, within 8%"] or L["further down the list"]
+    end
+    if stat > 0 then return stat, string.format(L["by its stats: %s vs the #1"], P(pct)) end
+    return 0, pct and string.format(L["by its stats: %s vs the #1"], P(pct)) or L["stats not known yet"]
+end
+-- every row: { kind = "gear"/"ench", slot, id, credit, how, points }, plus the totals
+function F.GearPoints(who)
+    local p = D.players[who] or {}
+    local share, _, _, det = F.Geared(who, true)
+    if not share or not det then return nil end
+    local w = (Advisor.ScoreWeights().geared or 0)
+    local lists = F.GearLists(p.slug) or {}
+    local n = 0
+    for _ in pairs(lists) do n = n + 1 end
+    n = n + (det.enchOf or 0)
+    local per = n > 0 and w / n or 0
+    local rows, picks = {}, F.PicksOf(who)
+    local g = Advisor.Gear(who) or {}
+    local ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet", "finger 1", "finger 2", "trinket 1", "trinket 2", "weapon", "off hand", "ranged" }
+    for _, sl in ipairs(ORDER) do
+        if lists[sl] then
+            local id = det.items[sl]
+            local credit = det.slots[sl] or 0
+            local how
+            if id then
+                local pk = picks[sl]
+                if pk and pk.id == id and pk.ok and F.SlotWhy(p.slug, sl, id) < 1 then how = L["your pick, OK'd"]
+                else _, how = F.SlotWhy(p.slug, sl, id) end
+            else
+                id = g.slots and g.slots[(F.GEAR_SLOTS[sl] or {})[1]]
+                local _, h = F.SlotWhy(p.slug, sl, id)
+                how = id and h or L["nothing worn"]
+            end
+            rows[#rows + 1] = { kind = "gear", slot = sl, id = id, credit = credit, how = how, points = credit * per }
+        end
+    end
+    local rec = F.Enchants(p.slug) or {}
+    for _, sl in ipairs(ORDER) do
+        local r = rec[sl]
+        if r then
+            local have = 0
+            for _, inv in ipairs(F.GEAR_SLOTS[sl] or {}) do
+                if g.ench and g.ench[inv] and g.slots and g.slots[inv] then have = F.EnchantWorth(g.ench[inv]) break end
+            end
+            rows[#rows + 1] = { kind = "ench", slot = sl, name = r[2], credit = g.ench and have or 0, known = g.ench ~= nil,
+                how = not g.ench and L["not seen yet"] or have >= 1 and L["enchanted"] or have > 0 and L["leveling enchant: half"] or L["missing"], points = have * per }
+        end
+    end
+    local total = 0
+    for _, r in ipairs(rows) do total = total + r.points end
+    return { rows = rows, per = per, weight = w, share = share, total = total,
+        sentAt = g.sentAt, ts = g.ts }
+end

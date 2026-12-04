@@ -1118,7 +1118,7 @@ local function Stats(id)
     if ok and type(st) == "table" and next(st) then statsCache[id] = st return st end
     return nil -- not cached yet: ask again next time
 end
-function Advisor.ClearStats() statsCache = {} end
+function Advisor.ClearStats() statsCache = {}; if FT.Factors and FT.Factors.ClearCredit then FT.Factors.ClearCredit() end end
 
 local function Has(st, ...)
     for _, k in ipairs({ ... }) do if (tonumber(st[k]) or 0) > 0 then return true end end
@@ -1535,11 +1535,18 @@ local function GearLists(slug)
 end
 F.GearLists = GearLists
 -- what one item is worth in a slot for this spec: its list credit, or its stats against the bar's
+-- (remembered per spec, slot and item: Who's next asks for every raider's every slot; cleared when the weights or
+-- item stats are reset; a piece whose stats aren't readable yet is asked again next time)
+local creditMemo = {}
+function F.ClearCredit() creditMemo = {} end
 function F.SlotCredit(slug, slotName, id, lists)
     lists = lists or GearLists(slug)
     local o = lists and lists[slotName]
     if not (o and id) then return 0 end
+    local key = (slug or "") .. "|" .. slotName .. "|" .. id
+    if creditMemo[key] then return creditMemo[key] end
     local best = o.credit[id] or 0
+    local known = true
     if best < 1 then
         local bar = Advisor.StatScore(o.bar, slug)
         local sc = bar and bar > 0 and Advisor.StatScore(id, slug)
@@ -1547,16 +1554,18 @@ function F.SlotCredit(slug, slotName, id, lists)
             local pct = 100 * (sc - bar) / bar
             local st = pct >= F.CLOSE_PCT and F.STEP_FULL or pct >= F.NEAR_PCT and F.STEP_NEAR or 0
             if st > best then best = st end
-        end
+        else known = false end
     end
+    if known then creditMemo[key] = best end
     return best
 end
-function F.Geared(who)
+function F.Geared(who, real)
     local p = D.players[who] or {}
     local lists = GearLists(p.slug)
     local g = Advisor.Gear(who)
     if not (lists and g and g.slots and next(g.slots)) then return nil end
-    if not D.live then
+    -- (the sample raiders: a made-up share, unless the slot by slot detail is asked for)
+    if not D.live and not real then
         local h = SHash2(who .. ":geared")
         local n = 16
         local have = h % 17
@@ -1576,16 +1585,24 @@ function F.Geared(who)
     -- best piece per slot (a ring or trinket counts for one slot only): the slots that can earn the most go first
     local picks = F.PicksOf and F.PicksOf(who) or {}
     local got, used, detail = {}, {}, {}
+    -- each slot's pieces and their credit, worked out once (Who's next asks this for every raider and every item)
+    local cand = {}
+    for _, slotName in ipairs(names) do
+        local t = {}
+        for _, x in ipairs(Owned(slotName)) do
+            local c = F.SlotCredit(p.slug, slotName, x, lists)
+            local pk = picks[slotName]
+            if pk and pk.id == x and pk.ok then c = 1 end
+            if c > 0 then t[#t + 1] = { x, c } end
+        end
+        cand[slotName] = t
+    end
     for _, want in ipairs({ 1, 0.75, 0.5 }) do
         for _, slotName in ipairs(names) do
             if not got[slotName] then
-                for _, x in ipairs(Owned(slotName)) do
-                    if not got[slotName] and not used[x] then
-                        local c = F.SlotCredit(p.slug, slotName, x, lists)
-                        local pk = picks[slotName]
-                        if pk and pk.id == x and pk.ok then c = 1 end
-                        if c >= want then used[x], got[slotName], detail[slotName] = true, c, x end
-                    end
+                for _, xc in ipairs(cand[slotName]) do
+                    local x, c = xc[1], xc[2]
+                    if not got[slotName] and not used[x] and c >= want then used[x], got[slotName], detail[slotName] = true, c, x end
                 end
             end
         end

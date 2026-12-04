@@ -127,7 +127,10 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   disenchanted for the guild bank (tier crafting needs Malleable Essence from Barrow Deeps and Hyjal items).
   On the BiS tab, another spec's list says whose it is with **Back to my spec**, **Enchants** lists every slot's
   recommended enchant on one screen (on your own spec: which you have and what each is worth), and the doll marks
-  your slots that are missing their enchant.
+  your slots that are missing their enchant. **Gear points** (your own spec; Me's Gear row opens it) lists every slot
+  and enchant with what it adds to Gear and enchants and why (the #1, within 3% on the list, by its stats...), when
+  your gear was last sent, and **Share my gear now**. Your own copy now follows a gear change in 3 seconds (it used to
+  wait until the gear was sent: a minute, up to 10).
 - **Tonight's wins, shared** (v1.8): the lead's copy tells the raid each win; a copy that joins or comes back asks for
   tonight's wins, so an officer who stepped out can't hand someone a second epic. Loot calls go ahead of other
   addon messages (a roster or a batch of names can't hold up a call).
