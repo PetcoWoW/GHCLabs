@@ -113,13 +113,17 @@ local function Build()
     win.whyCopy:FitText(20)
     win.whyNote = UI.Text(win.whyBox, 11, "dim")
     -- (v1.11) Why for everyone after the call, also from the one-line view
-    win.cWhy = UI.Button(win, L["Why?"], nil, 20, "default", function() win.whyOpen = true; FT.LootWindow.Draw() end)
+    win.cWhy = UI.Button(win, L["Why?"], nil, 20, "default", function() win.whyOpen = true; if FT.TestLog then FT.TestLog.Use("why (one line)") end; FT.LootWindow.Draw() end)
     win.cWhy:FitText(16)
     win.cWhy:Hide()
     win.box:EnableMouse(true)
     win.box:SetScript("OnMouseUp", function()
         local e = LW.Shown()
-        if e and Lab.StarOf(e.id) == "GOLD" and (Lab.Officer() or FT.LootWindow.Decided(e)) then win.whyOpen = not win.whyOpen; FT.LootWindow.Draw() end
+        if e and Lab.StarOf(e.id) == "GOLD" and (Lab.Officer() or FT.LootWindow.Decided(e)) then
+            win.whyOpen = not win.whyOpen
+            if win.whyOpen and FT.TestLog then FT.TestLog.Use("why (click the window)") end
+            FT.LootWindow.Draw()
+        end
     end)
     win:Hide()
 end
@@ -440,7 +444,7 @@ local function Draw()
             e.declineOnPass = v.canDecline and true or nil
             -- (v1.11) once it's called: Why, the same breakdown officers see
             if v.state == "going" or v.state == "roll-off" then
-                btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; Draw() end } }
+                btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; if win.whyOpen and FT.TestLog then FT.TestLog.Use("why (raider)") end; Draw() end } }
             end
         else
             label, big = L["Main spec roll"], L["Roll for it"]

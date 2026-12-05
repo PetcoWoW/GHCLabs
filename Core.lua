@@ -50,15 +50,26 @@ function FT.OnFirst(event, fn)
     table.insert(handlers[event], 1, fn)
 end
 
+-- (v1.11, the guild test) how long our own handlers take: a game event that keeps us busy past one frame goes into
+-- the test summary (Extra/UI9.lua), so lag shows up in the files instead of in raiders' complaints
+local clock = debugprofilestop
+local depth = 0
 function FT.Fire(event, ...)
     local list = handlers[event]
     if not list then return end
+    depth = depth + 1
+    local t0 = depth == 1 and clock and clock()
     for i = 1, #list do
         local ok, err = pcall(list[i], ...)
         if not ok then
             if FT.Rec and FT.Rec.On() then pcall(FT.Rec.Error, event, err) end
             geterrorhandler()(err)
         end
+    end
+    depth = depth - 1
+    if t0 and FT.TestLog then
+        local ms = clock() - t0
+        if ms >= 16 then pcall(FT.TestLog.Time, event, ms) end
     end
 end
 

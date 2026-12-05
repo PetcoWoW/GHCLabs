@@ -64,3 +64,11 @@ Extra\UI7.lua
 Extra\UI8.lua
 Extra\UI9.lua
 Extra\UI10.lua
+Extra\Spare1.lua
+Extra\Spare2.lua
+Extra\Spare3.lua
+Extra\Spare4.lua
+Extra\Spare5.lua
+Extra\Spare6.lua
+Extra\Spare7.lua
+Extra\Spare8.lua

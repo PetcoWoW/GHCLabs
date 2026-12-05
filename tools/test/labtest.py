@@ -1274,6 +1274,56 @@ step("v111: ready and errors", function()
   FT.Officers.IsMe = isMe
   FT.Ready.ClearErrors()
 end)
+-- (v1.11) the guild test's own summary: pages, features, messages, slow moments, rolls, feedback, the file screen
+step("v111: test summary", function()
+  local T = FT.TestLog
+  if FT.Time() >= T.UNTIL then return end
+  local t = T.DB()
+  FT.Show("bis"); FT.Show("me")
+  if not ((t.pages.loot or 0) > 0 and (t.pages.me or 0) > 0) then
+    local b = {}; for k, v in pairs(t.pages) do b[#b + 1] = k .. "=" .. v end
+    mock.err("testlog", "page opens weren't counted: " .. table.concat(b, " ")) end
+  FT.Lab.ShowCopy("x", "y"); GHCLabsCopy:Hide()
+  if not t.use["copy: x"] then mock.err("testlog", "Copy for Discord wasn't counted") end
+  T.Time("BAG_UPDATE", 40); T.Time("BAG_UPDATE", 3)
+  if not (t.lag.slow >= 1 and t.lag.worst[1].ms >= 40) then mock.err("testlog", "a slow moment wasn't kept") end
+  local sent0, got0 = t.comm.sent, t.comm.got
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "H\t1", "GUILD", "Shivv-Doomhowl")
+  if t.comm.got ~= got0 + 1 then mock.err("testlog", "a message in wasn't counted") end
+  T.Sent(0); T.Sent(9); T.Sent(5, { text = "XR\t1" })
+  if not (t.comm.sent == sent0 + 1 and t.comm.lastFail and t.comm.lastFail.kind == "XR") then mock.err("testlog", "message results weren't counted") end
+  T.Roll("need", { t = FT.Time() - 4 })
+  if not (t.rolls[#t.rolls].s == 4) then mock.err("testlog", "the time to roll wasn't kept") end
+  FT.Factors.EnchantWorth(2583); FT.Factors.EnchantWorth(424242)
+  if t.ench["2583"] or not t.ench["424242"] then mock.err("testlog", "unknown enchants: known ones kept or new ones missed") end
+  -- feedback: the box, Send, kept in your file; an officer gets someone else's
+  FT.Feedback.Ask()
+  GHCLabsConfirm.input:SetText("the Why button | is hard to find")
+  GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok)
+  local f = t.feedback[#t.feedback]
+  if not (f and f.text == "the Why button   is hard to find" and f.ver) then mock.err("feedback", "your feedback wasn't kept cleanly") end
+  local isMe = FT.Officers.IsMe
+  FT.Officers.IsMe = function() return true end
+  FT.db.feedback = {}
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "FB\t1.5.1\tbis\tenchants view is great", "GUILD", "Shivv-Doomhowl")
+  if not (#FT.Feedback.List() == 1 and FT.Feedback.List()[1].who == "Shivv") then mock.err("feedback", "an officer didn't keep a raider's feedback") end
+  if not FT.Ready.Discord():find("enchants view is great") then mock.err("feedback", "the Discord copy misses feedback") end
+  FT.Show("people")
+  FT.Officers.IsMe = isMe
+  SlashCmdList["GHCLABS"]("feedback slash works too")
+  if t.feedback[#t.feedback].text ~= "slash works too" then mock.err("feedback", "/ghc feedback text wasn't sent") end
+  SlashCmdList["GHCLABS"]("file")
+  if not GHCLabsConfirm:IsShown() then mock.err("feedback", "/ghc file shows nothing") end
+  GHCLabsConfirm.cancel.onClick(GHCLabsConfirm.cancel)
+  -- raiders can't switch the test's recording off or wipe it; officers can
+  FT.Officers.IsMe = function() return false end
+  if not FT.Rec.Locked(true) then mock.err("testlog", "a raider could wipe the test recording") end
+  FT.Officers.IsMe = function() return true end
+  if FT.Rec.Locked(true) then mock.err("testlog", "an officer can't manage the recording") end
+  FT.Officers.IsMe = isMe
+  FT.db.feedback = {}
+  FT.Show("me")
+end)
 step("v111: rules of the batch", function()
   local F, A = FT.Factors, FT.Advisor
   -- credit by how close: within 3% full, within 8% three quarters, else half

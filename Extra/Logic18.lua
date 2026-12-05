@@ -125,10 +125,12 @@ function E.Watch()
                 local nextUp = Calls.RunnerUp(c.rank, who)
                 if nextUp then
                     c.afkFrom = who
+                    if FT.TestLog then FT.TestLog.Use("afk: moved to the next") end
                     Calls.Finish(c, nextUp, "afk")
                 end
             elseif left <= E.NUDGE and not c.nudged and not E.Rolled(who, c.id, c.t or now) then
                 c.nudged = true
+                if FT.TestLog then FT.TestLog.Use("afk: nudged") end
                 Auto.Say(string.format(L["GHC: %s, %s is yours: roll Need (%d seconds left)."], who, c.link or FT.ItemText(c.id), math.floor(left)))
             end
         end

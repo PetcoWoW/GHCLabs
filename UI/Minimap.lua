@@ -39,7 +39,9 @@ local function Build()
     mb:SetScript("OnClick", function(_, button)
         if button == "RightButton" and not (IsShiftKeyDown and IsShiftKeyDown()) then
             -- (v1.9) the recorder on or off
-            if FT.Rec then if FT.Rec.On() then FT.Rec.Stop() else FT.Rec.Start() end end
+            if FT.Rec and FT.Rec.Locked and FT.Rec.Locked() then
+                FT.Print(L["this records the guild test on its own until Dec 17 and stops by itself. Nothing to do."])
+            elseif FT.Rec then if FT.Rec.On() then FT.Rec.Stop() else FT.Rec.Start() end end
             if GameTooltip:IsOwned(mb) then mb:GetScript("OnEnter")(mb) end
         elseif button == "RightButton" then
             -- officers: their tools on or off (raiders have nothing to switch)

@@ -552,9 +552,15 @@ local function Build()
     testBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0)
     testBtn:SetTip(L["Test mode"], L["Every screen fills with a made-up raid, and buttons play loot drops, a ready check, a boss kill and more. Nothing reaches the guild or the raid."])
     Lab.testBtn = testBtn
+    -- (v1.11, the guild test) one click to tell the officers something (Extra/UI10.lua)
+    local fbBtn = UI.Button(header, L["Feedback"], nil, 22, "default", function() if FT.Feedback then FT.Feedback.Ask() end end)
+    fbBtn:FitText(22)
+    fbBtn:SetPoint("RIGHT", testBtn, "LEFT", -8, 0)
+    fbBtn:SetTip(L["Feedback"], L["Tell the officers what's broken, confusing or missing. One line is plenty."])
+    Lab.fbBtn = fbBtn
     -- officers only: their tools, on by default; off shows what raiders see
     toolsCheck = UI.Check(header, L["Officer tools"], function(on) FT.SetView(on and "officer" or "raider") end)
-    toolsCheck:SetPoint("RIGHT", testBtn, "LEFT", -14, 0)
+    toolsCheck:SetPoint("RIGHT", fbBtn, "LEFT", -14, 0)
     if toolsCheck.SetChecked then toolsCheck:SetChecked(FT.state.tools) end
     ShowTools()
 

@@ -231,7 +231,7 @@ function Rec.Start(auto)
     SnapGroup(true)
     SnapGuild()
     if auto then
-        FT.Print(L["recording this group for the guild's tests (until Dec 17). Nothing to do: it saves when you log out or /reload. /ghc record never turns this off."])
+        FT.Print(L["recording this group for the guild's test (until Dec 17). Nothing to do."])
     else
         FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. Done? Right-click the minimap button (or /ghc record)."])
     end
@@ -265,6 +265,11 @@ end
 local slash = SlashCmdList["GHCLABS"]
 SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    -- (v1.11, the guild test) raiders can't switch the test's recording off or wipe it by accident; officers can
+    if m:find("^rec") and Rec.Locked(m:find("clear") or m:find("never")) then
+        FT.Print(L["this records the guild test on its own until Dec 17 and stops by itself. Nothing to do."])
+        return
+    end
     -- (v1.9) /ghc record (or rec, recording) switches it; "record on" / "record off" say which
     if m == "record clear" or m == "rec clear" then Rec.Clear() return end
     -- (v1.10) no automatic recording on this character (a manual one still works)
@@ -315,6 +320,15 @@ end)
 -- inside a dungeon or raid, and pauses when that's over. Solo play is never recorded. /ghc record never: off.
 ---------------------------------------------------------------------------
 Rec.AUTO_UNTIL = 1797465600   -- 2026-12-17 00:00 UTC
+-- (v1.11) the guild test: a raider can't stop the automatic recording (or wipe or turn it off for good) by accident.
+-- wipe = true: clearing or "never", which are blocked for raiders the whole test, recording or not.
+function Rec.Locked(wipe)
+    if FT.Time() >= Rec.AUTO_UNTIL then return false end
+    if FT.Officers and FT.Officers.IsMe and FT.Officers.IsMe() then return false end
+    if wipe then return true end
+    local r = DB()
+    return Rec.On() and r and r.auto and true or false
+end
 function Rec.Wanted()
     if FT.Time() >= Rec.AUTO_UNTIL then return false end
     if IsInRaid and IsInRaid() then return true end

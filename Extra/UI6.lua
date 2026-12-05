@@ -1235,9 +1235,10 @@ function PE.Show()
     else PE.copy:ClearAllPoints(); PE.copy:SetPoint("RIGHT", PE.reset, "LEFT", -8, 0) end
     UI.FitBits(PE.ready, FT.C("accent", L["Ready:"]) .. " " .. (D.live and FT.Ready.Line() or FT.C("dim", L["shows the real guild once you're out of test mode"])))
     local errs = FT.Ready.Errors()
-    UI.FitBits(PE.errs.text, FT.C("accent", L["Errors from raiders' games:"]) .. " " .. (#errs > 0
-        and (FT.C("down", tostring(#errs)) .. FT.C("muted", "  ·  " .. L["click to copy them for Discord"]))
-        or FT.C("dim", L["none"])))
+    local fbs = FT.Feedback and FT.Feedback.List() or {}
+    UI.FitBits(PE.errs.text, FT.C("accent", L["Errors from raiders' games:"]) .. " " .. (#errs > 0 and FT.C("down", tostring(#errs)) or FT.C("dim", L["none"]))
+        .. "  ·  " .. FT.C("accent", L["Feedback:"]) .. " " .. (#fbs > 0 and FT.C("text", tostring(#fbs)) or FT.C("dim", L["none"]))
+        .. ((#errs + #fbs) > 0 and FT.C("muted", "  ·  " .. L["click to copy them for Discord"]) or ""))
 end
 FT.On("FT_RANKS_CHANGED", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)
 FT.On("FT_ERRORS", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)

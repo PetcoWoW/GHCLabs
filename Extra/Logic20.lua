@@ -92,6 +92,15 @@ function Ready.Discord()
         end
         t[#t + 1] = "```"
     end
+    local fbs = FT.Feedback and FT.Feedback.List() or {}
+    if #fbs > 0 then
+        t[#t + 1] = ""
+        t[#t + 1] = "**" .. string.format(L["Feedback (%d)"], #fbs) .. "**"
+        for i, f in ipairs(fbs) do
+            if i > 15 then break end
+            t[#t + 1] = string.format("- %s (%s, %s, %s): %s", f.who or "?", f.page or "?", f.ver or "?", date("%a %H:%M", f.t or 0), f.text or "")
+        end
+    end
     return table.concat(t, "\n")
 end
 

@@ -248,6 +248,19 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   listed on Officer › People and in the Discord copy.
 - No made-up loot for raiders: Barrow Deeps and Hyjal fill in from our own kills (the old stand-in tables only in
   test mode); Onyxia keeps its real table. The Officer tab is officers-only again; test mode stays open to everyone.
+- **The test summary** (Extra/UI9.lua, until Dec 17, nothing to switch on): saved in everyone's own GHCLabs.lua
+  and never rolls over. Sessions and minutes, version, look and text size, how ready they were, their rank;
+  message health (sent, failed, waited on the game, received by kind); lag (any moment our code held a frame
+  past 16 ms, the 10 slowest kept); pages opened and features found (Why, How it works, Gear points, Enchants,
+  My picks, Copy for Discord); seconds from a drop to a Need/Greed/Pass click; AFK nudges; enchant ids MythicSim
+  doesn't know; items with no readable stats; the guild's ranks as Forever names them.
+- **Feedback:** a button at the top of the window (or `/ghc feedback`, or `/ghc feedback the text`): one line,
+  Send. Kept in their file and sent to officers online with the version and page, on Officer › People and in its
+  Copy for Discord.
+- **Sending the file:** `/ghc file` shows where it is and saves it now (a reload). Raiders can't stop, wipe or
+  turn off the test's recording by accident (officers still can).
+- **The report:** `python3 tools/test/analyze.py <folder of everyone's files>` reads them all at once.
+- Eight empty spare files in the .toc, so later fixes don't need a game restart.
 
 ## Checks
 

@@ -537,6 +537,7 @@ function P.Build(p)
     P.ench = UI.Button(p, L["Enchants"], nil, 24, "default", function()
         enchView = not enchView
         gearView = false
+        if enchView and FT.TestLog then FT.TestLog.Use("enchants view") end
         P.query = nil
         if P.search then P.search:SetValue("") end
         P.Show()
@@ -545,6 +546,7 @@ function P.Build(p)
     P.ench:SetPoint("RIGHT", P.try, "LEFT", -8, 0)
     P.points = UI.Button(p, L["Gear points"], nil, 24, "default", function()
         gearView = not gearView
+        if gearView and FT.TestLog then FT.TestLog.Use("gear points") end
         enchView = false
         P.query = nil
         if P.search then P.search:SetValue("") end
@@ -740,6 +742,7 @@ FT.On("FT_MYPICKS", function() if P.box and P.box:IsVisible() then P.Show() end 
 -- (v1.11) to open straight on your gear points (from Me)
 function P.OpenGearPoints()
     gearView, enchView = true, false
+    if FT.TestLog then FT.TestLog.Use("gear points (from Me)") end
     P.query = nil
     local my = FT.Team.MySpec()
     if my and Data().lists[my] then spec = my; FT.S.bisSpec = my end

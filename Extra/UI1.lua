@@ -330,6 +330,7 @@ end
 
 function P.Show()
     P.shown = true
+    if FT.TestLog then FT.TestLog.Use("how it works") end
     P.Layout()
 end
 
