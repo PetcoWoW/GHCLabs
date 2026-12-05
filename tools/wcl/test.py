@@ -19,8 +19,17 @@ def post(url, data, headers):
 
 def token(site):
     auth = base64.b64encode(f"{CID}:{SECRET}".encode()).decode()
-    return post(f"https://{site}.warcraftlogs.com/oauth/token", b"grant_type=client_credentials",
-                {"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"})["access_token"]
+    def ask(host):
+        return post(f"https://{host}.warcraftlogs.com/oauth/token", b"grant_type=client_credentials",
+                    {"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"})["access_token"]
+    try:
+        return ask(site)
+    except urllib.error.HTTPError as e:
+        # (Update 2) a newer site (Forever) may not hand out its own keys: the main site's key, asked of its API
+        if e.code != 404 or site == "www":
+            raise
+        print(f"{site}: no key of its own (404), trying the main site's key")
+        return ask("www")
 
 
 def gql(site, tok, query, variables=None):
