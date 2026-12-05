@@ -67,6 +67,33 @@ def main():
         except Exception as e:
             found["sites"][site] = {"ok": False, "why": str(e)[:200]}
             print(f"{site}: {str(e)[:200]}")
+    # (Update 2) where the Forever site answers: its pages, its key, its API (with its own key and the main one)
+    probe = {}
+    def status(url, data=None, headers=None):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers or {"User-Agent": "GHCLabs-wcl-robot"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, r.read(400).decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(200).decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            return 0, str(e)[:200]
+    auth = base64.b64encode(f"{CID}:{SECRET}".encode()).decode()
+    form = {"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"}
+    probe["page"] = status("https://forever.warcraftlogs.com/")
+    probe["token"] = status("https://forever.warcraftlogs.com/oauth/token", b"grant_type=client_credentials", form)
+    q = json.dumps({"query": "{ worldData { expansions { name zones { id name } } } }"}).encode()
+    for label, host in (("api_own_key", "forever"), ("api_main_key", "www")):
+        try:
+            tok = post(f"https://{host}.warcraftlogs.com/oauth/token", b"grant_type=client_credentials", form)["access_token"]
+        except Exception as e:  # noqa: BLE001
+            probe[label] = (0, "no key: " + str(e)[:150])
+            continue
+        probe[label] = status("https://forever.warcraftlogs.com/api/v2/client", q, {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    probe["api_v1"] = status("https://forever.warcraftlogs.com/v1/zones")
+    found["foreverProbe"] = {k: {"status": v[0], "body": v[1][:300]} for k, v in probe.items()}
+    for k, v in probe.items():
+        print(f"forever probe {k}: {v[0]} {v[1][:120]!r}")
     print("Forever raids found:", [f'{f["site"]}: {f["name"]}' for f in found["forever"]] or "none")
     # (Update 2) for real: Forever's own site answers, or a zone is one of Forever's raids (TBC's "BT / Hyjal" isn't)
     found["foreverReady"] = bool(found["sites"].get("forever", {}).get("ok")) or any(
