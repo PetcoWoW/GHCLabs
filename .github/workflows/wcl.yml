@@ -20,11 +20,13 @@ jobs:
         env:
           WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
           WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
-        run: python3 tools/wcl/test.py tools/wcl/sample.json
+        run: |
+          python3 tools/wcl/test.py tools/wcl/sample.json
+          python3 tools/wcl/explore.py tools/wcl/explore.json
       - name: Keep what it found
         run: |
           git config user.name "wcl-robot"
           git config user.email "wcl-robot@users.noreply.github.com"
-          git add tools/wcl/sample.json
+          git add tools/wcl/sample.json tools/wcl/explore.json
           git diff --cached --quiet || git commit -m "Warcraft Logs test: what the API returned"
           git push

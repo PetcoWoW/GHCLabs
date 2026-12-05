@@ -102,4 +102,5 @@ def main():
     json.dump(found, open(OUT, "w"), indent=1)
 
 
-main()
+if __name__ == "__main__":
+    main()
