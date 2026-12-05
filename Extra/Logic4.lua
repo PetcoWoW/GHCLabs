@@ -162,7 +162,7 @@ function Week.Rows()
     if #without == 0 and #old == 0 then
         Row(FT.C("dim", L["Everyone on the lists has the newest GHCLabs."]))
     else
-        if #old > 0 then Row(L["On an old version:"] .. " " .. table.concat(old, ", "), L["They update in WowUp."]) end
+        if #old > 0 then Row(L["On an old version:"] .. " " .. table.concat(old, ", "), L["They update in CurseForge."]) end
         if #without > 0 then Row(L["Not seen with GHCLabs:"] .. " " .. table.concat(without, ", ")) end
     end
     return rows

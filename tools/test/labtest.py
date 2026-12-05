@@ -1324,6 +1324,35 @@ step("v111: test summary", function()
   FT.db.feedback = {}
   FT.Show("me")
 end)
+-- (v1.12) in a party: the tooltip says whose top 5 BiS a piece of gear is
+step("v112: party bis tooltip", function()
+  local mate, slug
+  for who in pairs(FT.Data.players) do
+    local sl = who ~= FT.Me() and FT.Team.SpecOf(who)
+    if sl and FT.BiSData.lists[sl] then mate, slug = who, sl break end
+  end
+  if not mate then mock.err("partybis", "no party member with a spec to test with") return end
+  local lists = FT.BiSData.lists[slug]
+  local id
+  for _, slots in pairs(lists or {}) do for _, g in pairs(slots) do if g[1] then id = g[1][1] break end end if id then break end end
+  if not id then mock.err("partybis", "no BiS item for " .. tostring(slug)) return end
+  local g0, r0, n0, ii0 = IsInGroup, IsInRaid, UnitName, C_Item.GetItemInfoInstant
+  IsInGroup = function() return true end
+  IsInRaid = function() return false end
+  UnitName = function(u) if u == "party1" then return mate end return n0(u) end
+  C_Item.GetItemInfoInstant = function(x) local a, b, c = ii0(x) return a, b, c, "INVTYPE_CHEST" end
+  local lines = {}
+  local tt = { AddLine = function(_, t) lines[#lines + 1] = t end }
+  local hits = FT.Lab.PartyBiS(id)
+  local found = false
+  for _, h in ipairs(hits or {}) do if h.who == mate and h.r == 1 then found = true end end
+  if not found then mock.err("partybis", mate .. "'s BiS piece doesn't show for them") end
+  if FT.Lab.PartyBiS(1) ~= nil and #FT.Lab.PartyBiS(1) > 0 then mock.err("partybis", "a random item shows as party BiS") end
+  IsInRaid = function() return true end
+  if FT.Lab.PartyBiS(id + 0) ~= nil then mock.err("partybis", "it shows in a raid") end
+  IsInGroup, IsInRaid, UnitName, C_Item.GetItemInfoInstant = g0, r0, n0, ii0
+  if FT.Lab.PartyBiS(id) ~= nil then mock.err("partybis", "it shows solo") end
+end)
 step("v111: rules of the batch", function()
   local F, A = FT.Factors, FT.Advisor
   -- credit by how close: within 3% full, within 8% three quarters, else half

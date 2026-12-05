@@ -76,7 +76,7 @@ function Ready.Discord()
         if #list > 0 then t[#t + 1] = "- " .. title .. ": " .. table.concat(list, ", ") end
     end
     Part(L["Install GHCLabs"], g.miss.addon)
-    Part(L["Update GHCLabs (CurseForge or WowUp)"], g.miss.current)
+    Part(L["Update GHCLabs in CurseForge"], g.miss.current)
     Part(L["Pick and lock your spec (Me, top right)"], g.miss.locked)
     Part(L["Log in with GHCLabs on so it sees your gear"], g.miss.gear)
     Part(L["Missing raid enchants (BiS, Enchants)"], g.miss.ench)

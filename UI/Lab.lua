@@ -245,9 +245,48 @@ function Lab.Lineup(id)
     return out
 end
 
+-- (v1.12) in a party (not a raid): whose top 5 BiS this piece of gear is, you included. Their spec comes from
+-- GHCLabs (their hello, or yours); someone without it isn't guessed at. Asked a lot, so kept for a few seconds.
+local partyCache = {}
+function Lab.PartyBiS(id)
+    if not (id and IsInGroup and IsInGroup() and not (IsInRaid and IsInRaid())) then return nil end
+    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local equip = info and select(4, info(id))
+    if type(equip) ~= "string" or equip == "" or equip == "INVTYPE_BAG" or equip == "INVTYPE_AMMO" then return nil end
+    local names = { FT.Me() }
+    for i = 1, 4 do
+        local n = UnitName and UnitName("party" .. i)
+        if type(n) == "string" and not (issecretvalue and issecretvalue(n)) then names[#names + 1] = n end
+    end
+    local key = id .. "|" .. table.concat(names, ",")
+    local c = partyCache[key]
+    if c and GetTime() - c.t < 5 then return c.hits, c.known end
+    local hits, known = {}, 0
+    for _, who in ipairs(names) do
+        local slug = FT.Team and FT.Team.SpecOf and FT.Team.SpecOf(who)
+        if slug then
+            known = known + 1
+            local r = Lab.BiSRank(slug, id)
+            if r and r <= 5 then hits[#hits + 1] = { who = who, r = r } end
+        end
+    end
+    table.sort(hits, function(a, b) return a.r < b.r end)
+    partyCache[key] = { t = GetTime(), hits = hits, known = known }
+    return hits, known
+end
+local function PartyLine(tt, id)
+    local hits, known = Lab.PartyBiS(id)
+    if not hits or known == 0 then return end
+    if #hits == 0 then tt:AddLine(FT.C("dim", L["Not top 5 BiS for anyone in your party"])) return end
+    local bits = {}
+    for _, h in ipairs(hits) do bits[#bits + 1] = ((h.who == FT.Me()) and L["you"] or FT.Name(h.who)) .. FT.C("muted", " #" .. h.r) end
+    tt:AddLine(FT.C("up", L["Party BiS:"]) .. " " .. table.concat(bits, ", "), 0.85, 0.85, 0.85, true)
+end
+
 -- the line in the game's item tooltip: hover a starred item anywhere (the roll window, bags, chat) to see it
 local function TipLine(tt, id)
     if not id then return end
+    pcall(PartyLine, tt, id)
     if FT.Team then FT.Team.Sync() end
     local kind, role = Lab.StarOf(id)
     if not kind then return end

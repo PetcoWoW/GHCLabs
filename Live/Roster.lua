@@ -201,7 +201,7 @@ Comm.On("H", function(f, sender, channel)
     end
     if not toldNewer and f[2] and FT.VERSION ~= "dev" and Newer(f[2], FT.VERSION) then
         toldNewer = true
-        FT.Print(string.format(FT.L["%s has a newer GHCLabs (%s): update in WowUp when you can."], short, f[2]))
+        FT.Print(string.format(FT.L["%s has a newer GHCLabs (%s): update in CurseForge when you can."], short, f[2]))
     end
 end)
 
