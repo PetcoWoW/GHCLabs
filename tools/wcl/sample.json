@@ -1,0 +1,776 @@
+{
+ "sites": {
+  "www": {
+   "ok": true,
+   "zones": 76,
+   "limit": {
+    "limitPerHour": 1000,
+    "pointsSpentThisHour": 1
+   }
+  },
+  "classic": {
+   "ok": true,
+   "zones": 91,
+   "limit": {
+    "limitPerHour": 1000,
+    "pointsSpentThisHour": 2
+   }
+  },
+  "fresh": {
+   "ok": true,
+   "zones": 41,
+   "limit": {
+    "limitPerHour": 1000,
+    "pointsSpentThisHour": 3
+   }
+  },
+  "vanilla": {
+   "ok": true,
+   "zones": 29,
+   "limit": {
+    "limitPerHour": 1000,
+    "pointsSpentThisHour": 4
+   }
+  },
+  "sod": {
+   "ok": true,
+   "zones": 29,
+   "limit": {
+    "limitPerHour": 1000,
+    "pointsSpentThisHour": 5
+   }
+  },
+  "forever": {
+   "ok": false,
+   "why": "HTTP 404"
+  }
+ },
+ "forever": [
+  {
+   "site": "classic",
+   "id": 1536,
+   "name": "BT / Hyjal Complete Raid",
+   "expansion": "The Burning Crusade"
+  },
+  {
+   "site": "classic",
+   "id": 1060,
+   "name": "BT / Hyjal",
+   "expansion": "The Burning Crusade"
+  },
+  {
+   "site": "classic",
+   "id": 1011,
+   "name": "BT / Hyjal",
+   "expansion": "The Burning Crusade"
+  },
+  {
+   "site": "fresh",
+   "id": 1536,
+   "name": "BT / Hyjal Complete Raid",
+   "expansion": "The Burning Crusade"
+  },
+  {
+   "site": "fresh",
+   "id": 1060,
+   "name": "BT / Hyjal",
+   "expansion": "The Burning Crusade"
+  },
+  {
+   "site": "fresh",
+   "id": 1011,
+   "name": "BT / Hyjal",
+   "expansion": "The Burning Crusade"
+  }
+ ],
+ "night": {
+  "site": "fresh",
+  "zone": "Onyxia",
+  "report": "fh2mdapXzxQAYwn4",
+  "title": "CRANK LIKE A SLUT",
+  "start": 1768012228223,
+  "guild": null,
+  "dps": [
+   {
+    "boss": "Onyxia",
+    "seconds": 125,
+    "players": [
+     {
+      "name": "Girthhammer",
+      "class": "Paladin",
+      "spec": "Protection",
+      "role": "tanks",
+      "amount": 92,
+      "percent": 49,
+      "bracket": null
+     },
+     {
+      "name": "Rosstheboss",
+      "class": "Warrior",
+      "spec": "Protection",
+      "role": "tanks",
+      "amount": 469,
+      "percent": 97,
+      "bracket": null
+     },
+     {
+      "name": "Fluidruid",
+      "class": "Druid",
+      "spec": "Restoration",
+      "role": "healers",
+      "amount": 0,
+      "percent": 30,
+      "bracket": null
+     },
+     {
+      "name": "Drsdings",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 12,
+      "percent": 82,
+      "bracket": null
+     },
+     {
+      "name": "Miotan",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 0,
+      "percent": 25,
+      "bracket": null
+     },
+     {
+      "name": "Torquedd",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 3,
+      "percent": 53,
+      "bracket": null
+     },
+     {
+      "name": "Negajane",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 0,
+      "percent": 25,
+      "bracket": null
+     },
+     {
+      "name": "Holyveins",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 7,
+      "percent": 70,
+      "bracket": null
+     },
+     {
+      "name": "Boldfatt",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 1,
+      "percent": 34,
+      "bracket": null
+     },
+     {
+      "name": "Zombit",
+      "class": "Priest",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 8,
+      "percent": 58,
+      "bracket": null
+     },
+     {
+      "name": "Cardina\u00ef",
+      "class": "Priest",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 35,
+      "percent": 92,
+      "bracket": null
+     },
+     {
+      "name": "Rossthebear",
+      "class": "Druid",
+      "spec": "Balance",
+      "role": "dps",
+      "amount": 0,
+      "percent": 1,
+      "bracket": null
+     },
+     {
+      "name": "Everbow",
+      "class": "Hunter",
+      "spec": "Marksmanship",
+      "role": "dps",
+      "amount": 311,
+      "percent": 71,
+      "bracket": null
+     },
+     {
+      "name": "Trapedas",
+      "class": "Hunter",
+      "spec": "Marksmanship",
+      "role": "dps",
+      "amount": 162,
+      "percent": 9,
+      "bracket": null
+     },
+     {
+      "name": "Azz\u00e1",
+      "class": "Hunter",
+      "spec": "Marksmanship",
+      "role": "dps",
+      "amount": 358,
+      "percent": 83,
+      "bracket": null
+     },
+     {
+      "name": "Epal",
+      "class": "Mage",
+      "spec": "Fire",
+      "role": "dps",
+      "amount": 1170,
+      "percent": 100,
+      "bracket": null
+     },
+     {
+      "name": "Lildoinker",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 562,
+      "percent": 98,
+      "bracket": null
+     },
+     {
+      "name": "\u00dcncleswag",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 258,
+      "percent": 52,
+      "bracket": null
+     },
+     {
+      "name": "Ulfna",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 286,
+      "percent": 63,
+      "bracket": null
+     },
+     {
+      "name": "\u00c6mage",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 214,
+      "percent": 32,
+      "bracket": null
+     },
+     {
+      "name": "St\u00f4nks",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 268,
+      "percent": 56,
+      "bracket": null
+     },
+     {
+      "name": "Lobogris",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 241,
+      "percent": 44,
+      "bracket": null
+     },
+     {
+      "name": "Gorgorath",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 612,
+      "percent": 99,
+      "bracket": null
+     },
+     {
+      "name": "Morie",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 363,
+      "percent": 81,
+      "bracket": null
+     },
+     {
+      "name": "St\u00e3b",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 192,
+      "percent": 17,
+      "bracket": null
+     },
+     {
+      "name": "Konqueefador",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 296,
+      "percent": 61,
+      "bracket": null
+     },
+     {
+      "name": "Bigirons",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 328,
+      "percent": 72,
+      "bracket": null
+     },
+     {
+      "name": "Sparinkle",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 549,
+      "percent": 97,
+      "bracket": null
+     },
+     {
+      "name": "Birdwood",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 277,
+      "percent": 53,
+      "bracket": null
+     },
+     {
+      "name": "Dussy",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 483,
+      "percent": 93,
+      "bracket": null
+     },
+     {
+      "name": "Coffyn",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 574,
+      "percent": 97,
+      "bracket": null
+     },
+     {
+      "name": "Sarneck",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 236,
+      "percent": 40,
+      "bracket": null
+     },
+     {
+      "name": "Missedcalls",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 184,
+      "percent": 22,
+      "bracket": null
+     },
+     {
+      "name": "Rankfourteen",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 895,
+      "percent": 99,
+      "bracket": null
+     },
+     {
+      "name": "Rutkiewicz",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 373,
+      "percent": 79,
+      "bracket": null
+     },
+     {
+      "name": "Stoniq",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 380,
+      "percent": 81,
+      "bracket": null
+     },
+     {
+      "name": "Raikfresh",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 282,
+      "percent": 54,
+      "bracket": null
+     }
+    ]
+   }
+  ],
+  "hps": [
+   {
+    "boss": "Onyxia",
+    "seconds": 125,
+    "players": [
+     {
+      "name": "Girthhammer",
+      "class": "Paladin",
+      "spec": "Protection",
+      "role": "tanks",
+      "amount": 0,
+      "percent": 17,
+      "bracket": null
+     },
+     {
+      "name": "Rosstheboss",
+      "class": "Warrior",
+      "spec": "Protection",
+      "role": "tanks",
+      "amount": 6,
+      "percent": 37,
+      "bracket": null
+     },
+     {
+      "name": "Fluidruid",
+      "class": "Druid",
+      "spec": "Restoration",
+      "role": "healers",
+      "amount": 94,
+      "percent": 25,
+      "bracket": null
+     },
+     {
+      "name": "Drsdings",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 122,
+      "percent": 25,
+      "bracket": null
+     },
+     {
+      "name": "Miotan",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 224,
+      "percent": 84,
+      "bracket": null
+     },
+     {
+      "name": "Torquedd",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 167,
+      "percent": 57,
+      "bracket": null
+     },
+     {
+      "name": "Negajane",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 124,
+      "percent": 26,
+      "bracket": null
+     },
+     {
+      "name": "Holyveins",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 171,
+      "percent": 60,
+      "bracket": null
+     },
+     {
+      "name": "Boldfatt",
+      "class": "Paladin",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 66,
+      "percent": 4,
+      "bracket": null
+     },
+     {
+      "name": "Zombit",
+      "class": "Priest",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 249,
+      "percent": 88,
+      "bracket": null
+     },
+     {
+      "name": "Cardina\u00ef",
+      "class": "Priest",
+      "spec": "Holy",
+      "role": "healers",
+      "amount": 155,
+      "percent": 49,
+      "bracket": null
+     },
+     {
+      "name": "Rossthebear",
+      "class": "Druid",
+      "spec": "Balance",
+      "role": "dps",
+      "amount": 0,
+      "percent": 60,
+      "bracket": null
+     },
+     {
+      "name": "Everbow",
+      "class": "Hunter",
+      "spec": "Marksmanship",
+      "role": "dps",
+      "amount": 0,
+      "percent": 50,
+      "bracket": null
+     },
+     {
+      "name": "Trapedas",
+      "class": "Hunter",
+      "spec": "Marksmanship",
+      "role": "dps",
+      "amount": 0,
+      "percent": 50,
+      "bracket": null
+     },
+     {
+      "name": "Azz\u00e1",
+      "class": "Hunter",
+      "spec": "Marksmanship",
+      "role": "dps",
+      "amount": 0,
+      "percent": 50,
+      "bracket": null
+     },
+     {
+      "name": "Epal",
+      "class": "Mage",
+      "spec": "Fire",
+      "role": "dps",
+      "amount": 11,
+      "percent": 92,
+      "bracket": null
+     },
+     {
+      "name": "Lildoinker",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "\u00dcncleswag",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Ulfna",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "\u00c6mage",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 7,
+      "percent": 59,
+      "bracket": null
+     },
+     {
+      "name": "St\u00f4nks",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Lobogris",
+      "class": "Mage",
+      "spec": "Frost",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Gorgorath",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 1,
+      "percent": 35,
+      "bracket": null
+     },
+     {
+      "name": "Morie",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 4,
+      "percent": 62,
+      "bracket": null
+     },
+     {
+      "name": "St\u00e3b",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Konqueefador",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Bigirons",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Sparinkle",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 1,
+      "percent": 41,
+      "bracket": null
+     },
+     {
+      "name": "Birdwood",
+      "class": "Rogue",
+      "spec": "Assassination",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Dussy",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 2,
+      "percent": 25,
+      "bracket": null
+     },
+     {
+      "name": "Coffyn",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 11,
+      "percent": 69,
+      "bracket": null
+     },
+     {
+      "name": "Sarneck",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Missedcalls",
+      "class": "Warlock",
+      "spec": "Destruction",
+      "role": "dps",
+      "amount": 0,
+      "percent": 20,
+      "bracket": null
+     },
+     {
+      "name": "Rankfourteen",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 7,
+      "percent": 65,
+      "bracket": null
+     },
+     {
+      "name": "Rutkiewicz",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 6,
+      "percent": 58,
+      "bracket": null
+     },
+     {
+      "name": "Stoniq",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 3,
+      "percent": 26,
+      "bracket": null
+     },
+     {
+      "name": "Raikfresh",
+      "class": "Warrior",
+      "spec": "Fury",
+      "role": "dps",
+      "amount": 4,
+      "percent": 40,
+      "bracket": null
+     }
+    ]
+   }
+  ]
+ }
+}
