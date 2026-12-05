@@ -5,7 +5,7 @@
    "zones": 76,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 1
+    "pointsSpentThisHour": 399.67
    }
   },
   "classic": {
@@ -13,7 +13,7 @@
    "zones": 91,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 2
+    "pointsSpentThisHour": 400.67
    }
   },
   "fresh": {
@@ -21,7 +21,7 @@
    "zones": 41,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 3
+    "pointsSpentThisHour": 401.67
    }
   },
   "vanilla": {
@@ -29,7 +29,7 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 4
+    "pointsSpentThisHour": 402.67
    }
   },
   "sod": {
@@ -37,7 +37,7 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 5
+    "pointsSpentThisHour": 403.67
    }
   },
   "forever": {
@@ -772,6 +772,28 @@
     ]
    }
   ]
+ },
+ "foreverProbe": {
+  "page": {
+   "status": 200,
+   "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <meta name=\"robots\" content=\"noindex, nofollow\">\n    <title>Human Verification</title>\n    <style>\n        :root {\n            color-scheme: dark;\n         "
+  },
+  "token": {
+   "status": 200,
+   "body": "{\"token_type\":\"Bearer\",\"expires_in\":31104000,\"access_token\":\"eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIwMWEyNDgzZS1iYjU4LTczZTktYjRmOS1mODMwYmRiNWFhNDYiLCJqdGkiOiJiZTNkZDIxMTFlMmI0YThlZWMyYjhjYTQxZWMyMzU5MWFhYjQ1Njc1M2YxMjQyMTY5YjQ0NTY0MGVhNDMyZDAyNjViMjM5ZjlmNzljZGI5NSIsImlhdCI6MTc5NjUxMzQ0MC"
+  },
+  "api_own_key": {
+   "status": 404,
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n        <title>Not Found</title>\n\n        <styl"
+  },
+  "api_main_key": {
+   "status": 404,
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n        <title>Not Found</title>\n\n        <styl"
+  },
+  "api_v1": {
+   "status": 404,
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n        <title>Not Found</title>\n\n        <styl"
+  }
  },
  "foreverReady": false
 }

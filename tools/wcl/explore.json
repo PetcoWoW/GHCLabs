@@ -28631,287 +28631,29 @@
        "... 10 more"
       ]
      }
-    },
-    {
-     "name": "Kajzul",
-     "classID": 8,
-     "level": 70,
-     "zoneRankings": {
-      "bestPerformanceAverage": null,
-      "medianPerformanceAverage": null,
-      "difficulty": 3,
-      "metric": "dps",
-      "partition": -1,
-      "zone": 1060,
-      "size": 25,
-      "allStars": [],
-      "rankings": [
-       {
-        "encounter": {
-         "id": 50601,
-         "name": "High Warlord Naj'entus"
-        },
-        "rankPercent": null,
-        "medianPercent": null,
-        "allStars": null,
-        "lockedIn": true,
-        "totalKills": 0,
-        "fastestKill": 0,
-        "bestAmount": 0,
-        "spec": null
-       },
-       {
-        "encounter": {
-         "id": 50602,
-         "name": "Supremus"
-        },
-        "rankPercent": null,
-        "medianPercent": null,
-        "allStars": null,
-        "lockedIn": true,
-        "totalKills": 0,
-        "fastestKill": 0,
-        "bestAmount": 0,
-        "spec": null
-       },
-       {
-        "encounter": {
-         "id": 50603,
-         "name": "Shade of Akama"
-        },
-        "rankPercent": null,
-        "medianPercent": null,
-        "allStars": null,
-        "lockedIn": true,
-        "totalKills": 0,
-        "fastestKill": 0,
-        "bestAmount": 0,
-        "spec": null
-       },
-       {
-        "encounter": {
-         "id": 50604,
-         "name": "Teron Gorefiend"
-        },
-        "rankPercent": null,
-        "medianPercent": null,
-        "allStars": null,
-        "lockedIn": true,
-        "totalKills": 0,
-        "fastestKill": 0,
-        "bestAmount": 0,
-        "spec": null
-       },
-       "... 10 more"
-      ]
-     }
-    },
-    {
-     "name": "Kelua",
-     "classID": 2,
-     "level": 70,
-     "zoneRankings": {
-      "bestPerformanceAverage": 99.8610153846154,
-      "medianPerformanceAverage": 99.00114615384618,
-      "difficulty": 3,
-      "metric": "dps",
-      "partition": -1,
-      "zone": 1060,
-      "size": 25,
-      "allStars": [
-       {
-        "partition": 3,
-        "spec": "Guardian",
-        "points": 1526.12,
-        "possiblePoints": 1560,
-        "rank": 6,
-        "regionRank": 1,
-        "serverRank": 1,
-        "rankPercent": 99.96917765996794,
-        "total": 16222,
-        "rankTooltip": null
-       },
-       {
-        "partition": 3,
-        "spec": "Warden",
-        "points": 346.233,
-        "possiblePoints": 1560,
-        "rank": 342,
-        "regionRank": 174,
-        "serverRank": 122,
-        "rankPercent": 96.56596173212488,
-        "total": 9930,
-        "rankTooltip": null
-       },
-       {
-        "partition": 3,
-        "spec": "Feral",
-        "points": 171.012,
-        "possiblePoints": 1560,
-        "rank": 12572,
-        "regionRank": 5917,
-        "serverRank": 3303,
-        "rankPercent": 33.416313559322035,
-        "total": 18880,
-        "rankTooltip": null
-       }
-      ],
-      "rankings": [
-       {
-        "encounter": {
-         "id": 50601,
-         "name": "High Warlord Naj'entus"
-        },
-        "rankPercent": 99.94,
-        "medianPercent": 99.5197,
-        "lockedIn": true,
-        "totalKills": 7,
-        "fastestKill": 76800,
-        "allStars": {
-         "points": 117.49,
-         "possiblePoints": 120,
-         "partition": 3,
-         "rank": 13,
-         "regionRank": 7,
-         "serverRank": 5,
-         "rankPercent": 99.8528149147553,
-         "total": 8153
-        },
-        "spec": "Guardian",
-        "bestSpec": "Guardian",
-        "bestAmount": 1401.6296008126,
-        "rankTooltip": null,
-        "bestRank": {
-         "rank_id": 27638714,
-         "class": 2,
-         "spec": 3,
-         "per_second_amount": 1401.6296008126,
-         "ilvl": 139,
-         "fight_metadata": 996898
-        }
-       },
-       {
-        "encounter": {
-         "id": 50602,
-         "name": "Supremus"
-        },
-        "rankPercent": 99.8851,
-        "medianPercent": 99.0317,
-        "lockedIn": true,
-        "totalKills": 7,
-        "fastestKill": 87398,
-        "allStars": {
-         "points": 116.36,
-         "possiblePoints": 120,
-         "partition": 3,
-         "rank": 12,
-         "regionRank": 6,
-         "serverRank": 4,
-         "rankPercent": 99.91492652745553,
-         "total": 12930
-        },
-        "spec": "Guardian",
-        "bestSpec": "Guardian",
-        "bestAmount": 1333.9073459616,
-        "rankTooltip": null,
-        "bestRank": {
-         "rank_id": 29950241,
-         "class": 2,
-         "spec": 3,
-         "per_second_amount": 1333.9073459616,
-         "ilvl": 139,
-         "fight_metadata": 996909
-        }
-       },
-       {
-        "encounter": {
-         "id": 50603,
-         "name": "Shade of Akama"
-        },
-        "rankPercent": 99.8344,
-        "medianPercent": 95.0216,
-        "lockedIn": true,
-        "totalKills": 7,
-        "fastestKill": 53620,
-        "allStars": {
-         "points": 0,
-         "possiblePoints": 0,
-         "partition": 3,
-         "rank": 16,
-         "regionRank": 10,
-         "serverRank": 8,
-         "rankPercent": 99.8894783377542,
-         "total": 13572
-        },
-        "spec": "Guardian",
-        "bestSpec": "Guardian",
-        "bestAmount": 998.98496369955,
-        "rankTooltip": null,
-        "bestRank": {
-         "rank_id": 29960357,
-         "class": 2,
-         "spec": 3,
-         "per_second_amount": 998.98496369955,
-         "ilvl": 139,
-         "fight_metadata": 996910
-        }
-       },
-       {
-        "encounter": {
-         "id": 50604,
-         "name": "Teron Gorefiend"
-        },
-        "rankPercent": 99.5614,
-        "medianPercent": 99.3454,
-        "lockedIn": true,
-        "totalKills": 7,
-        "fastestKill": 83000,
-        "allStars": {
-         "points": 116.43,
-         "possiblePoints": 120,
-         "partition": 3,
-         "rank": 45,
-         "regionRank": 21,
-         "serverRank": 19,
-         "rankPercent": 99.41921858500528,
-         "total": 7576
-        },
-        "spec": "Guardian",
-        "bestSpec": "Guardian",
-        "bestAmount": 1526.8915662651,
-        "rankTooltip": null,
-        "bestRank": {
-         "rank_id": 33589358,
-         "class": 2,
-         "spec": 3,
-         "per_second_amount": 1526.8915662651,
-         "ilvl": 139,
-         "fight_metadata": 996911
-        }
-       },
-       "... 10 more"
-      ]
-     }
     }
    ],
    "site": "fresh",
    "raid": "Blackwing Lair",
    "kind": "average",
    "report": "QNY97CMBpDmcwTAR",
-   "errors": []
+   "errors": [
+    "character Kajzul: no database points remaining",
+    "character Kelua: no database points remaining"
+   ]
   }
  ],
  "errors": [],
  "limit_fresh": {
   "limitPerHour": 1000,
-  "pointsSpentThisHour": 394.67
+  "pointsSpentThisHour": 779.02
  },
  "limit_classic": {
   "limitPerHour": 1000,
-  "pointsSpentThisHour": 396.67
+  "pointsSpentThisHour": 781.02
  },
  "limit_vanilla": {
   "limitPerHour": 1000,
-  "pointsSpentThisHour": 398.67
+  "pointsSpentThisHour": 783.02
  }
 }
