@@ -12,7 +12,7 @@ FT.FEATURES = {
     fairness = false,    -- the advisor asking officers about a house rule that keeps costing one group
     learnHint = false,   -- the advisor's "you keep changing my calls" line in Settings
     rolloff = true,      -- close calls: the two closest roll Need, everyone else passes
-    tankFirst = true,    -- a spell item a tank and a caster could both use goes to the tank first
+    tankFirst = false,   -- (Update 2: off) a spell item went to the tanks first; now tanks like Sarge join the casters' pool
     lines = false,       -- the old role lines (a spot in line, front first). Off: the score decides; Me shows your points
     -- raid nights
     softres = true,      -- pug raids (Onyxia): soft reserves from softres.it and the guild's hard reserves

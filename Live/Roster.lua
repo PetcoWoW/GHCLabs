@@ -118,7 +118,7 @@ local function MyHello()
     local spec = FT.Team and FT.Team.MySpec() or ""
     -- v1.5: when you locked your spec in ("" if not)
     local lock = FT.S and FT.S.specLock
-    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0), spec or "", lock and tostring(lock) or "" }, "\t")
+    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0), spec or "", lock and tostring(lock) or "", tostring(FT.BUILD or 0) }, "\t")
 end
 
 -- say hello on a channel, at most once a minute there
@@ -133,13 +133,15 @@ end
 -- heard from this session (their copy is running right now)
 function Roster.Heard(name) return seenThisSession[Short(name)] or Short(name) == FT.Me() end
 
-function Roster.Note(name, class, level, ver, how, spec, lock)
+function Roster.Note(name, class, level, ver, how, spec, lock, build)
     if not (FT.db and name) then return end
     local short = Short(name)
     local r = FT.db.roster[short] or { first = FT.Time() }
     r.class = (class and class ~= "") and class or r.class
     r.level = tonumber(level) or r.level
+    if ver and ver ~= r.ver then r.build = nil end
     r.ver = ver or r.ver
+    if build then r.build = build end
     r.seen = FT.Time()
     r.how = how or r.how
     if spec and spec ~= "" then r.spec = spec end
@@ -181,11 +183,17 @@ local function Newer(a, b)
     return false
 end
 Roster.Newer = Newer
+-- (Update 2) a whole copy: its number first, then (same number) its build
+function Roster.NewerCopy(verA, buildA, verB, buildB)
+    if Newer(verA, verB) then return true end
+    if Newer(verB, verA) then return false end
+    return (tonumber(buildA) or 0) > (tonumber(buildB) or 0)
+end
 
 Comm.On("H", function(f, sender, channel)
     local short = Short(sender)
     if not short or short == FT.Me() then return end
-    Roster.Note(short, f[3], f[4], f[2], "addon", f[6], tonumber(f[7] or "") or false)
+    Roster.Note(short, f[3], f[4], f[2], "addon", f[6], tonumber(f[7] or "") or false, tonumber(f[8] or ""))
     -- an older copy of the officers' settings: an officer online whispers what's newer (a little later, after the
     -- hello's own answer)
     if FT.Share and FT.Officers.IsMe() and (tonumber(f[5]) or 0) < FT.Share.Stamp() then
@@ -199,16 +207,18 @@ Comm.On("H", function(f, sender, channel)
             C_Timer.After(2 + math.random() * 6, function() Roster.Hello(channel) end)
         end
     end
+    -- (Update 2) someone runs a newer number: tell them once per login, short (data-only refreshes don't count)
     if not toldNewer and f[2] and FT.VERSION ~= "dev" and Newer(f[2], FT.VERSION) then
         toldNewer = true
-        FT.Print(string.format(FT.L["%s has a newer GHCLabs (%s): update in CurseForge when you can."], short, f[2]))
+        FT.Print(string.format(FT.L["|cffff6060Update %s is out|r (you have %s). Get it in CurseForge and remove GHCLabs from WowUp. Feedback: our Discord or Petco."],
+            tostring(f[2]):match("^[%d%.]+") or f[2], tostring(FT.VERSION)))
     end
 end)
 
 FT.On("PLAYER_LOGIN", function()
     -- yourself first
     local _, class = UnitClass("player")
-    Roster.Note(FT.Me(), class, UnitLevel("player"), FT.VERSION, "me", FT.Team and FT.Team.MySpec())
+    Roster.Note(FT.Me(), class, UnitLevel("player"), FT.VERSION, "me", FT.Team and FT.Team.MySpec(), nil, FT.BUILD)
     C_Timer.After(8, function() Roster.Hello("GUILD", true) end)
 end)
 

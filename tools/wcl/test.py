@@ -59,6 +59,10 @@ def main():
             found["sites"][site] = {"ok": False, "why": str(e)[:200]}
             print(f"{site}: {str(e)[:200]}")
     print("Forever raids found:", [f'{f["site"]}: {f["name"]}' for f in found["forever"]] or "none")
+    # (Update 2) for real: Forever's own site answers, or a zone is one of Forever's raids (TBC's "BT / Hyjal" isn't)
+    found["foreverReady"] = bool(found["sites"].get("forever", {}).get("ok")) or any(
+        "barrow" in f["name"].lower() or "forever" in (f["name"] + " " + f.get("expansion", "")).lower() for f in found["forever"])
+    print("Forever on Warcraft Logs:", "YES" if found["foreverReady"] else "not yet")
 
     # one real raid night from an old raid, with parses: the top Onyxia/Molten Core log on the first site that has it
     for site in ["fresh", "vanilla", "classic", "sod", "www"]:

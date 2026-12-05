@@ -32,6 +32,8 @@ local spec, phase, slot
 local enchView = false
 -- (v1.11) your gear points: what each slot and enchant adds to Gear and enchants
 local gearView = false
+-- (Update 2) officers: Edit mode (Extra/Spare2.lua). Click an item, then a button; everyone gets the change.
+local editMode, editSel = false, nil
 
 local function Data() return FT.BiSData or { specs = {}, lists = {}, items = {}, phases = {} } end
 
@@ -46,7 +48,7 @@ local function Rows(sl)
     local out = {}
     if picked then out[1] = { id = picked, picked = true, by = by } end
     for _, e in ipairs(list) do
-        if e[1] ~= picked then out[#out + 1] = { id = e[1], delta = e[2] } end
+        if e[1] ~= picked then out[#out + 1] = { id = e[1], delta = e[2], officer = e[4] } end
     end
     -- MythicSim's pick: marked where it's in the list, added at the end where it isn't
     local sim = FT.SimData and FT.SimData.bis and FT.SimData.bis[spec or ""]
@@ -305,6 +307,8 @@ local function BuildSlotList(p)
                 row.sub:SetText(L["Not on the list  ·  you wear it"])
             elseif r.picked then
                 row.sub:SetText(FT.C("accent", string.format(L["Officer's pick (%s)"], r.by or "?")))
+            elseif r.officer and not r.delta and not r.sim then
+                row.sub:SetText(FT.C("accent", r.rank == 1 and L["Officers' list: the best"] or L["Officers' list"]))
             elseif r.sim then
                 -- MythicSim's pick: BiS too
                 UI.FitBits(row.sub, FT.C("accent", r.rank == 1 and L["wowtbc.gg's and MythicSim's pick"] or L["MythicSim's pick: BiS too"]))
@@ -314,7 +318,9 @@ local function BuildSlotList(p)
                 row.sub:SetText(L["wowtbc.gg's pick"])
             end
             local ps = PickState(r.id)
-            if ps then
+            if editMode then
+                row.right:SetText(editSel == r.id and FT.C("accent", L["selected"]) or FT.C("dim", L["click to select"]))
+            elseif ps then
                 UI.FitBits(row.right, ps)
             elseif Wearing(slot, r.id) and not MineHere() then
                 row.right:SetText(FT.C("up", L["You wear it"]))
@@ -330,6 +336,8 @@ local function BuildSlotList(p)
             if r.kind then gearView = false; P.SelectSlot(r.slot) return end
             if r.ench then enchView = false; P.SelectSlot(r.slot) return end
             if Modified(r.id) then return end
+            -- (Update 2) Edit mode: a click selects the item for the buttons below
+            if editMode and not r.search and not r.worn then editSel = r.id; P.Show() return end
             -- (v1.11) My picks: your own spec, click (officers: right-click) marks the piece you really use; again unmarks it
             if not r.search and MineHere() and FT.MyPicks and (button == "RightButton" or not Lab.Officer() or r.worn) then
                 FT.MyPicks.Set(slot, FT.MyPicks.Get(slot) ~= r.id and r.id or nil)
@@ -350,13 +358,91 @@ local function BuildSlotList(p)
     })
     P.list:SetPoint("TOPLEFT", P.slotNote, "BOTTOMLEFT", -12, -10)
     P.list:SetPoint("BOTTOMRIGHT", -6, 6)
+    -- (Update 2) Edit mode's buttons, along the bottom of the box
+    P.tools = CreateFrame("Frame", nil, box)
+    P.tools:SetPoint("BOTTOMLEFT", 12, 10)
+    P.tools:SetPoint("BOTTOMRIGHT", -12, 10)
+    P.tools:SetHeight(UI.ControlH(24))
+    P.tools:Hide()
+    local function Move(by)
+        local ids = FT.BiSEdit.Current(spec, phase, slot)
+        for i, id in ipairs(ids) do
+            if id == editSel then
+                local j = by == "top" and 1 or (i + by)
+                if j < 1 or j > #ids or j == i then return end
+                table.remove(ids, i)
+                table.insert(ids, j, id)
+                FT.BiSEdit.Set(spec, phase, slot, ids, false)
+                P.Show()
+                return
+            end
+        end
+    end
+    local TOOLS = {
+        { L["Make BiS"], function() Move("top") end },
+        { L["Up"], function() Move(-1) end },
+        { L["Down"], function() Move(1) end },
+        { L["Remove"], function()
+            local ids, keep = FT.BiSEdit.Current(spec, phase, slot), {}
+            for _, id in ipairs(ids) do if id ~= editSel then keep[#keep + 1] = id end end
+            if #keep == #ids then return end
+            editSel = nil
+            -- an empty list would mean "the robot's": keep it empty on purpose only through the robot's own list
+            if #keep == 0 then FT.Print(L["a slot needs at least one item: add one first, or use Back to the robot's list."]) return end
+            FT.BiSEdit.Set(spec, phase, slot, keep, false)
+            P.Show()
+        end },
+        { L["Add item"], function()
+            UI.Confirm({ owner = P, title = L["Add an item to this slot"],
+                text = L["Paste the item's ID (from Wowhead) or its link. It goes to the bottom; then move it up."], input = "",
+                ok = L["Add"], onOK = function(text)
+                    local id = tonumber(tostring(text or ""):match("item:(%d+)") or tostring(text or ""):match("(%d+)") or "")
+                    if not id then FT.Print(L["that isn't an item ID or link."]) return end
+                    local ids = FT.BiSEdit.Current(spec, phase, slot)
+                    for _, x in ipairs(ids) do if x == id then return end end
+                    ids[#ids + 1] = id
+                    editSel = id
+                    FT.BiSEdit.Set(spec, phase, slot, ids, false)
+                    P.Show()
+                end })
+        end },
+        { L["Enchant"], function()
+            local E0 = Data().enchants and Data().enchants[spec or ""]
+            local cur = E0 and E0[phase] and E0[phase][slot]
+            UI.Confirm({ owner = P, title = L["This slot's enchant"],
+                text = L["Type the enchant raiders should use here. Empty: no enchant expected in this slot."], input = cur and cur[2] or "",
+                ok = L["Save"], onOK = function(text)
+                    FT.BiSEdit.Set(spec, phase, slot, false, (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")))
+                    P.Show()
+                end })
+        end },
+        { L["Done"], function() editMode, editSel = false, nil; P.Show() end },
+    }
+    P.toolBtns = {}
+    local prev
+    for i, t in ipairs(TOOLS) do
+        local b = UI.Button(P.tools, t[1], nil, 24, i == #TOOLS and "primary" or "default", t[2])
+        b:FitText(14)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("LEFT") end
+        prev = b
+        P.toolBtns[#P.toolBtns + 1] = b
+    end
     P.list:SetEmptyText(L["Nothing listed for this slot."])
-    P.reset = UI.Button(box, L["Back to wowtbc.gg's pick"], nil, 22, "default", function()
-        FT.Share.SetPick(spec, phase, slot, nil)
+    P.reset = UI.Button(box, L["Back to the robot's list"], nil, 22, "default", function()
+        FT.BiSEdit.Reset(spec, phase, slot)
+        editSel = nil
         P.Show()
     end)
     P.reset:FitText(24)
-    P.reset:SetPoint("TOPRIGHT", -14, -12)
+    -- (Update 2) officers: Edit
+    P.edit = UI.Button(box, L["Edit"], nil, 22, "default", function()
+        editMode, editSel = not editMode, nil
+        if editMode and FT.TestLog then FT.TestLog.Use("bis edit") end
+        P.Show()
+    end)
+    P.edit:FitText(20)
+    P.edit:SetPoint("TOPRIGHT", -14, -12)
+    P.reset:SetPoint("RIGHT", P.edit, "LEFT", -6, 0)
     -- (v1.11) Gear points: send your gear to the guild now, so the raid lead's copy has it
     P.share = UI.Button(box, L["Share my gear now"], nil, 22, "default", function()
         if FT.Advisor.ShareGearNow and FT.Advisor.ShareGearNow() then FT.Print(L["Gear shared with the guild."]) end
@@ -369,6 +455,8 @@ local function BuildSlotList(p)
     P.share:Hide()
 end
 
+-- what's on screen (tests and the edit buttons)
+function P.Where() return spec, phase, slot end
 function P.SelectSlot(sl)
     slot = sl
     P.query = nil
@@ -633,6 +721,9 @@ local function Ago(t)
 end
 function P.ShowList()
     P.share:Hide()
+    P.tools:Hide()
+    P.edit:Hide()
+    P.list:SetPoint("BOTTOMRIGHT", -6, 6)
     if gearView and spec == FT.Team.MySpec() and not P.query then
         local gp = FT.Factors.GearPoints and FT.Factors.GearPoints(FT.Data.me)
         P.reset:Hide()
@@ -686,10 +777,23 @@ function P.ShowList()
         enchLine = FT.C("accent", L["Enchant"]) .. "  " .. ench[2]
             .. (has and FT.C("up", "  ·  " .. L["yours is enchanted"]) or (mine and mine.ench and FT.C("gold", "  ·  " .. L["yours isn't yet"]) or "")) .. "\n"
     end
-    P.slotNote:SetText(enchLine .. (MineHere() and L["Click the piece you really use: it becomes your pick."]
-        or Lab.Officer() and L["Officers: click an item to make it the best. Everyone gets the change."]
-        or L["Best first. Hover for the tooltip and where it comes from."]))
-    P.reset:SetShown(Lab.Officer() and FT.Share.Pick(spec, phase, slot) ~= nil)
+    local ed = FT.BiSEdit and FT.BiSEdit.Get(spec, phase, slot)
+    local who = ed and string.format(L["Officers' list (%s, %s)"], ed.by or "?", date("%b %d", ed.ts or 0))
+    if ed and FT.BiSEdit.RobotChanged(spec, phase, slot) then who = who .. FT.C("gold", "  ·  " .. L["wowtbc.gg changed this slot since: Back to the robot's list takes theirs"]) end
+    local note
+    if editMode then note = L["Edit: click an item, then a button below. Everyone gets the change, and the loot score uses it."]
+    elseif MineHere() then note = L["Click the piece you really use: it becomes your pick."]
+    elseif Lab.Officer() then note = L["Officers: Edit changes this list for everyone. Click an item to make it the best."]
+    else note = L["Best first. Hover for the tooltip and where it comes from."] end
+    P.slotNote:SetText(enchLine .. (who and (FT.C("accent", who) .. "\n") or "") .. note)
+    local officer = Lab.Officer() and FT.BiSEdit ~= nil
+    if not officer then editMode, editSel = false, nil end
+    P.edit:SetShown(officer)
+    if P.edit.SetLabel then P.edit:SetLabel(editMode and L["Done"] or L["Edit"]) end
+    P.tools:SetShown(editMode)
+    for i, b in ipairs(P.toolBtns) do if i <= 4 and b.SetUsable then b:SetUsable(editSel ~= nil) end end
+    P.list:SetPoint("BOTTOMRIGHT", -6, editMode and (UI.ControlH(24) + 18) or 6)
+    P.reset:SetShown(officer and (FT.Share.Pick(spec, phase, slot) ~= nil or ed ~= nil))
     P.list:SetEmptyText(L["Nothing listed for this slot."])
     P.list:SetItems(rows)
 end
@@ -722,13 +826,13 @@ function P.Show()
     local edits, wearing = 0, 0
     for _, b in ipairs(P.slots) do
         b:Update()
-        if FT.Share.Pick(spec, phase, b.slot) then edits = edits + 1 end
+        if FT.Share.Pick(spec, phase, b.slot) or (FT.BiSEdit and FT.BiSEdit.Get(spec, phase, b.slot)) then edits = edits + 1 end
         if b.wearing then wearing = wearing + 1 end
         b:SetAlpha((P.onlyMissing and b.wearing) and 0.3 or 1)
     end
     UI.FitBits(P.lead, string.format(L["From wowtbc.gg (%s) and MythicSim (%s)"], d.updated ~= "" and d.updated or "?", FT.SimData and FT.SimData.updated or "?")
         .. "  ·  " .. string.format(L["you wear %d of %d"], wearing, #P.slots)
-        .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) picked by officers"], edits)) or "")
+        .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) edited by officers"], edits)) or "")
         .. "  ·  " .. L["drag your character to turn it"])
     P.ShowList()
 end

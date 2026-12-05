@@ -256,7 +256,7 @@ local function Tip(row, r, kind)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine(Lab.Who(r.name))
     if kind == "hps" then
-        GameTooltip:AddLine(L["Healer duty: casting, mana spent, dispels (on fights with something to dispel) and the raid's deaths. Healing parses aren't used: they reward sniping heals."], 0.75, 0.78, 0.82, true)
+        GameTooltip:AddLine(L["Healers are graded on healing done against the guild's healers. The detail here: casting, mana spent, dispels and the raid's deaths."], 0.75, 0.78, 0.82, true)
         if r.parts then
             GameTooltip:AddLine(" ")
             local names = { cast = L["Time casting"], mana = L["Mana spent"], disp = L["Dispels"], deaths = L["Raid deaths"] }
@@ -427,7 +427,7 @@ end
 
 function Lb.Show(f, lead)
     local real = FT.Memory.HasPerf(f.raid)
-    UI.FitBits(lead, Lb.Highlights() or (real and L["100 is the guild's best on that boss. Healers by duty, not healing."]
+    UI.FitBits(lead, Lb.Highlights() or (real and L["100 is the guild's best on that boss, healers against healers."]
         or L["No kills here yet: these numbers are made up."]))
     f.raidSeg:SetValue(f.raid)
     local info = D.raidInfo[f.raid]
@@ -436,7 +436,7 @@ function Lb.Show(f, lead)
     f.bossDD:SetOptions(bopts)
     f.bossDD:SetValue(f.boss or "all")
     f.sample:SetShown(not real)
-    for _, b in ipairs({ { f.dps, "dps", L["average, out of 100"] }, { f.tank, "tank", L["average, out of 100"] }, { f.hps, "hps", L["duty, out of 100"] } }) do
+    for _, b in ipairs({ { f.dps, "dps", L["average, out of 100"] }, { f.tank, "tank", L["average, out of 100"] }, { f.hps, "hps", L["average, out of 100"] } }) do
         local board = b[1]
         board.cols:SetText(b[3])
         -- ranked by their average over the bosses (a single best ties at 100 too often); best on hover

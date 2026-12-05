@@ -90,8 +90,10 @@ function Lab.Star(parent, size)
     t:SetTexture(STAR_TEX)
     f.tex = t
     f:EnableMouse(true)
-    -- clicks still reach the row underneath
-    if f.SetPropagateMouseClicks then pcall(f.SetPropagateMouseClicks, f, true) end
+    -- clicks still reach the row underneath, hovering still shows what the star means. (v1.12) Not with
+    -- SetPropagateMouseClicks: the game blocks it in combat (opening the window mid-fight raised ADDON_ACTION_BLOCKED)
+    if f.SetMouseClickEnabled then f:SetMouseClickEnabled(false)
+    elseif f.SetPropagateMouseClicks and not (InCombatLockdown and InCombatLockdown()) then pcall(f.SetPropagateMouseClicks, f, true) end
     f:SetScript("OnEnter", function(self) if self.kind then Lab.StarTip(self, self.kind) end end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     function f:SetStar(kind)

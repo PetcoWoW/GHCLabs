@@ -262,6 +262,32 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
 - **The report:** `python3 tools/test/analyze.py <folder of everyone's files>` reads them all at once.
 - Eight empty spare files in the .toc, so later fixes don't need a game restart.
 
+## Update 2 (Dec 5)
+
+- **Version numbers:** one plain number. 2, then 2.1, 2.2 for hotfixes; 3 for the next feature update. The daily
+  data robots keep the number ("2 (data Dec 7)" on CurseForge); a hidden build stamp (`## X-Build`, written by the
+  release) still tells who's out of date. Anyone on an older number gets one short chat line per login: update in
+  CurseForge, remove GHCLabs from WowUp, feedback to the Discord or Petco.
+- **No files needed:** everyone's test summary (Extra/UI9.lua) whispers itself to the officers online, at most every
+  15 minutes and never in a fight; an officer's own GHCLabs.lua then holds the guild's (`testFrom`), and
+  `tools/test/analyze.py` reads it. Error reports carry the last events before the error.
+- **Dungeon practice** (Extra/Spare1.lua, until Dec 17): in a 5-man dungeon, blues and epics show in the loot window
+  as practice: the score's top 3 and Why, "roll as your group agrees", nobody told it's theirs. Off again on leaving
+  (the test recording stops then too).
+- **Main users first** (Extra/Logic8.lua, Advisor.Tiers): tank gear (defense, dodge, parry, block) goes to tanks:
+  main tanks, then off-tanks, then other tanks (officers tag them as raid jobs on Officer › People); spell items to
+  casters and healers, with paladin tanks in that pool (no more tanks-first); physical items to physical specs;
+  melee weapons to melee before hunters' stat sticks. A later group only gets it when nobody earlier gains 5%+.
+- **Healer parses:** healing done against the guild's healers, like damage for everyone else (tanks keep half the
+  spread). The old duty grade stays as the hover's detail.
+- **Officers edit the BiS lists** (Extra/Spare2.lua, Edit on the BiS tab): make BiS, move, remove, add by item ID,
+  change a slot's enchant. Edits sit on top of the robot's list, go to everyone, and feed the loot score, Gear and
+  enchants and the tooltips. A slot the robot changed since shows it; Back to the robot's list takes theirs.
+- **Party tooltip:** in a party, gear tooltips say whose top 5 BiS it is.
+- **Robots:** Warcraft Logs checks weekly for Forever and opens an issue when it's there; the raw-pages robot
+  (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
+- Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
+
 ## Checks
 
 `bash tools/test/run.sh`: Lua syntax, an audit, the fairness simulator, a dead-space check (every main screen,

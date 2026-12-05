@@ -10,6 +10,9 @@ on:
       # the Warcraft Logs test robot and what it writes are not part of the addon
       - "tools/wcl/**"
       - ".github/workflows/wcl.yml"
+      # the raw-pages robot and what it reads: not part of the addon either
+      - "tools/meta/**"
+      - ".github/workflows/meta-raw.yml"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
@@ -30,13 +33,24 @@ jobs:
         run: bash tools/test/run.sh
 
       - name: Package
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # (Update 2) people see one plain number: the .toc's (2, 2.1, 3...). Behind it, a build stamp (X-Build) tells
+          # copies of the same number apart. The first release of a number is "2"; later ones with the same number
+          # (the daily data robots) are "2 (data Dec 7)". Tags and zips carry the build, so each is unique.
           BASE=$(grep -m1 '^## Version:' GHCLabs.toc | sed 's/^## Version: *//; s/\r//')
-          VERSION="$BASE.$(date -u +%Y%m%d%H%M)"
+          BUILD=$(date -u +%Y%m%d%H%M)
+          VERSION="$BASE-$BUILD"
+          if gh release list --limit 50 --json tagName --jq '.[].tagName' | grep -q "^v$BASE-"; then
+            SHOWN="$BASE (data $(date -u +'%b %-d'))"
+          else
+            SHOWN="$BASE"
+          fi
           mkdir -p dist/GHCLabs
           git archive HEAD | tar -x -C dist/GHCLabs
           ( cd dist/GHCLabs && rm -rf .github tools .gitignore README.md \
-            && sed -i "s/^## Version: .*/## Version: $VERSION/" GHCLabs.toc )
+            && sed -i "s/^## Version: .*/## Version: $BASE\n## X-Build: $BUILD/" GHCLabs.toc )
           ( cd dist && zip -qr "GHCLabs-$VERSION.zip" GHCLabs )
           # for WowUp: which zip is the addon, for every game type it may call WoW Forever by
           node -e '
@@ -45,16 +59,17 @@ jobs:
             const release = { name: "GHCLabs", version, filename: file, nolib: false,
               metadata: flavors.map(flavor => ({ flavor, interface: Number(iface) })) };
             require("fs").writeFileSync("dist/release.json", JSON.stringify({ releases: [release] }));
-          ' "GHCLabs-$VERSION.zip" "$VERSION" "$(grep -m1 '^## Interface:' GHCLabs.toc | sed 's/^## Interface: *//; s/\r//')"
+          ' "GHCLabs-$VERSION.zip" "$SHOWN" "$(grep -m1 '^## Interface:' GHCLabs.toc | sed 's/^## Interface: *//; s/\r//')"
           cat dist/release.json; echo
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "SHOWN=$SHOWN" >> "$GITHUB_ENV"
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$VERSION" "dist/GHCLabs-$VERSION.zip" dist/release.json \
-            --title "GHCLabs v$VERSION" \
+            --title "GHCLabs $SHOWN" \
             --notes "$(git log -1 --pretty=%s)" \
             --latest
           # keep the newest 5
@@ -97,15 +112,15 @@ jobs:
             const meta = {
               changelog: process.argv[3],
               changelogType: "text",
-              displayName: "GHCLabs v" + process.argv[1],
+              displayName: "GHCLabs " + process.argv[1],
               releaseType: "release",
               gameVersions: process.argv[2].split(",").map(Number).filter(Boolean),
             };
             fs.writeFileSync("/tmp/cf-meta.json", JSON.stringify(meta));
-          ' "$VERSION" "$CF_GAME_VERSIONS" "$(git log -1 --pretty=%B | grep -v '^Co-Authored-By\|^Claude-Session')"
+          ' "$SHOWN" "$CF_GAME_VERSIONS" "$(git log -1 --pretty=%B | grep -v '^Co-Authored-By\|^Claude-Session')"
           code=$(curl -sS -o /tmp/cf-response.txt -w "%{http_code}" -H "X-Api-Token: $CF_API_TOKEN" \
             -F "metadata=</tmp/cf-meta.json" -F "file=@dist/GHCLabs-$VERSION.zip" \
             "$API/projects/$CF_PROJECT_ID/upload-file")
           cat /tmp/cf-response.txt; echo
           if [ "$code" != "200" ]; then echo "::warning::CurseForge upload failed (HTTP $code)"; exit 1; fi
-          echo "::notice::Uploaded GHCLabs v$VERSION to CurseForge (it shows once their review passes it)"
+          echo "::notice::Uploaded GHCLabs $SHOWN to CurseForge (it shows once their review passes it)"

@@ -348,6 +348,7 @@ local function Draw()
     win.next:SetUsable(i < n)
     win.brand:SetText((FT.Rec and FT.Rec.On()) and ("GHCLabs  |cffff3030REC|r") or "GHCLabs")
     win.tag:SetText(e.test and (n > 1 and L["TEST"] or L["TEST  ·  only you see this"]) or (e.practice and L["PRACTICE"] or ""))
+    win.tag:ClearAllPoints(); win.tag:SetPoint("RIGHT", win.x, "LEFT", -6, 0)
 
     local y = 32
     win.icon:ClearAllPoints()
@@ -374,6 +375,8 @@ local function Draw()
         sub = string.format(L["You rolled %s"], ({ need = L["Need"], greed = L["Greed"], pass = L["Pass"] })[e.rolled] or e.rolled) .. going
         if kind == "GOLD" and FT.LootWindow.Decided(e) then
             win.cWhy:ClearAllPoints(); win.cWhy:SetPoint("RIGHT", win.x, "LEFT", -4, 0); win.cWhy:Show()
+            -- the PRACTICE / TEST tag moves left of it
+            win.tag:ClearAllPoints(); win.tag:SetPoint("RIGHT", win.cWhy, "LEFT", -6, 0)
         end
     end
     local sh = Stack(win.sub, sub, y + UI.Size(14) + 4, textX, textW)
@@ -443,7 +446,7 @@ local function Draw()
             end
             e.declineOnPass = v.canDecline and true or nil
             -- (v1.11) once it's called: Why, the same breakdown officers see
-            if v.state == "going" or v.state == "roll-off" then
+            if v.state == "going" or v.state == "roll-off" or (v.state == "party" and e.practice) then
                 btns = { { whyOpen and L["Hide why"] or L["Why?"], function() win.whyOpen = not win.whyOpen; if win.whyOpen and FT.TestLog then FT.TestLog.Use("why (raider)") end; Draw() end } }
             end
         else
@@ -485,7 +488,7 @@ local function Decided(e)
     local c = FT.Calls.Find(e.id)
     if c and c.status == "called" then return true end
     local v = LW.RaiderView(e)
-    return v and (v.state == "going" or v.state == "roll-off") or false
+    return v and (v.state == "going" or v.state == "roll-off" or (v.state == "party" and e.practice and true)) or false
 end
 FT.LootWindow = { Draw = Draw, Frame = function() return win end, Decided = Decided }
 

@@ -151,13 +151,13 @@ function Week.Rows()
 
     -- GHCLabs itself
     Head(L["GHCLabs"])
-    local newest = FT.VERSION
-    for _, r in pairs(FT.db.roster) do if r.ver and FT.Roster.Newer(r.ver, newest) then newest = r.ver end end
+    local newest, newestB = FT.Ready.Newest()
+    newest = newest or FT.VERSION
     local old, without = {}, {}
     for _, n in ipairs(names) do
         local r = FT.db.roster[n]
         if not r or not r.ver then without[#without + 1] = FT.Name(n)
-        elseif FT.Roster.Newer(newest, r.ver) then old[#old + 1] = FT.Name(n) end
+        elseif FT.Roster.NewerCopy(newest, newestB, r.ver, r.build or newestB) then old[#old + 1] = FT.Name(n) end
     end
     if #without == 0 and #old == 0 then
         Row(FT.C("dim", L["Everyone on the lists has the newest GHCLabs."]))

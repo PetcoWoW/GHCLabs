@@ -1353,6 +1353,185 @@ step("v112: party bis tooltip", function()
   IsInGroup, IsInRaid, UnitName, C_Item.GetItemInfoInstant = g0, r0, n0, ii0
   if FT.Lab.PartyBiS(id) ~= nil then mock.err("partybis", "it shows solo") end
 end)
+-- (v1.12) the window opened mid-fight: nothing the game blocks in combat
+step("v112: open in combat", function()
+  mock.combat = true
+  FT.Lab.Star(UIParent, 16)
+  FT.Show("me"); FT.Show("loot")
+  mock.combat = false
+end)
+-- (Update 2) no files: everyone's summary reaches officers by itself; errors carry what led up to them
+step("u2: summaries to officers", function()
+  local T = FT.TestLog
+  if FT.Time() >= T.UNTIL then return end
+  local text = T.Summary()
+  if not (text and text:find("v=") and text:find("comm=")) then mock.err("u2", "the summary is missing parts: " .. tostring(text)) return end
+  local back = T.Parse(text)
+  if back.v ~= tostring(FT.VERSION) then mock.err("u2", "the summary doesn't read back") end
+  local isMe = FT.Officers.IsMe
+  FT.Officers.IsMe = function() return true end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "TS\t" .. text, "WHISPER", "Shivv-Doomhowl")
+  if not (FT.db.testFrom and FT.db.testFrom.Shivv and FT.db.testFrom.Shivv.text == text) then mock.err("u2", "an officer didn't keep a raider's summary") end
+  FT.db.errors = {}
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "ER\t2\tGHCLabs/Extra/Logic9.lua:88: oops\tLOOT_OPENED>START_LOOT_ROLL", "GUILD", "Kragg-Doomhowl")
+  local e = FT.Ready.Errors()[1]
+  if not (e and e.ctx == "LOOT_OPENED>START_LOOT_ROLL") then mock.err("u2", "an error report lost what led up to it") end
+  if not FT.Ready.Discord():find("after: LOOT_OPENED") then mock.err("u2", "the Discord copy misses what led up to an error") end
+  FT.Ready.ClearErrors()
+  FT.Officers.IsMe = isMe
+  if #FT.RecentEvents(3) == 0 then mock.err("u2", "no recent events kept") end
+  -- versions: a plain number beats the old long ones; the same number with a newer build is newer too
+  local NC = FT.Roster.NewerCopy
+  if not (NC("2", 0, "1.5.202612052042", 0) and NC("2.1", 0, "2", 9) and NC("2", 5, "2", 4) and not NC("2", 4, "2.1", 0) and not NC("1.5.202612052042", 0, "2", 0)) then
+    mock.err("u2", "version order is wrong") end
+end)
+-- (Update 2) practice in 5-man dungeons during the test: by itself, blues up, top 3 and Why, never "it's yours"
+step("u2: dungeon practice", function()
+  local DP, P = FT.DungeonPractice, FT.Practice
+  if FT.Time() >= DP.UNTIL then return end
+  local ii0, g0, r0 = IsInInstance, IsInGroup, IsInRaid
+  IsInInstance = function() return true, "party" end
+  IsInGroup = function() return true end
+  IsInRaid = function() return false end
+  P.on = false
+  DP.active, DP.skipped = nil, nil
+  DP.Check()
+  if not (P.on and P.minQ == 3 and DP.active) then mock.err("dungeon", "practice didn't turn on in a dungeon") end
+  local id = 19019
+  FT.Auto.decided[id] = nil
+  for i = #FT.Calls.list, 1, -1 do if FT.Calls.list[i].id == id then table.remove(FT.Calls.list, i) end end
+  local e = FT.LootWin.Add(id, "|cffa335ee|Hitem:19019|h[Thunderfury]|h|r", { rollID = 4242, ends = FT.Time() + 60 })
+  if not (e and e.practice) then mock.err("dungeon", "a dungeon roll isn't marked practice") end
+  if e then
+    local v = FT.LootWin.RaiderView(e)
+    if not (v.state == "party" and tostring(v.line):find("Practice")) then mock.err("dungeon", "the window doesn't say practice: " .. tostring(v.state) .. " " .. tostring(v.line)) end
+    if not FT.LootWindow.Decided(e) then mock.err("dungeon", "raiders can't open Why on a dungeon practice drop") end
+    FT.LootWindow.Draw()
+    FT.LootWin.Remove(e)
+  end
+  P.Set(false)
+  DP.Check()
+  if P.on then mock.err("dungeon", "turned off by hand, it came back on") end
+  IsInInstance = function() return false end
+  DP.Check()
+  if DP.skipped or DP.active then mock.err("dungeon", "leaving didn't reset it") end
+  IsInInstance = function() return true, "party" end
+  DP.Check()
+  IsInInstance = function() return false end
+  DP.Check()
+  if P.on then mock.err("dungeon", "leaving the dungeon didn't turn practice off") end
+  -- the test recording: on inside a dungeon group, off once you leave
+  if FT.Time() < FT.Rec.AUTO_UNTIL then
+    local rec = FT.db.rec
+    local never0 = rec.autoNever
+    rec.autoNever = nil
+    if FT.Rec.On() then FT.Rec.Stop() end
+    FT.Rec.skipAuto = nil
+    local gi0 = GetInstanceInfo
+    IsInInstance = function() return true, "party" end
+    GetInstanceInfo = function() return "Deadmines", "party" end
+    FT.Rec.AutoCheck()
+    if not FT.Rec.On() then mock.err("dungeon", "recording didn't start in a dungeon group") end
+    IsInInstance = function() return false end
+    GetInstanceInfo = function() return "Westfall", "none" end
+    FT.Rec.AutoCheck()
+    if FT.Rec.On() then mock.err("dungeon", "recording kept running after leaving the dungeon") end
+    GetInstanceInfo = gi0
+    rec.autoNever = never0
+  end
+  IsInInstance, IsInGroup, IsInRaid = ii0, g0, r0
+end)
+-- (Update 2) main users first: tank gear (main tanks, off-tanks, other tanks), spell items, hybrids, melee weapons
+step("u2: main users first", function()
+  local A = FT.Advisor
+  local R = FT.Roster2 or FT.Team
+  local function C(who, role, slug, up) return { who = who, role = role, slug = slug, up = up } end
+  local function outs(cands) local o = {} for _, c in ipairs(cands) do o[c.who] = c.out or "in" end return o end
+  -- tank gear: DPS waits while a tank gains 5%+; a DPS gets it when no tank does
+  local o = outs((function() local t = { C("James", "tank", "protection-warrior", 12), C("Kragg", "phys", "fury-warrior", 30) }; A.Tiers("tank", t); return t end)())
+  if not (o.James == "in" and o.Kragg ~= "in") then mock.err("tiers", "tank gear went to a DPS while a tank gains") end
+  o = outs((function() local t = { C("James", "tank", "protection-warrior", 2), C("Kragg", "phys", "fury-warrior", 30) }; A.Tiers("tank", t); return t end)())
+  if not (o.James == "in" and o.Kragg == "in") then mock.err("tiers", "nobody tank gains 5%: everyone should compete") end
+  -- main tanks, then off-tanks
+  local roles0 = FT.Advisor.TierOf
+  local tags = { Sarge = { maintank = true }, James = { maintank = true }, Brakk = { offtank = true } }
+  A.TierOf = function(kind, c, melee)
+    if kind == "tank" and c.role == "tank" then local t = tags[c.who] or {} return t.maintank and 1 or (t.offtank and 2) or 3 end
+    return roles0(kind, c, melee)
+  end
+  local t = { C("Sarge", "tank", "protection-paladin", 8), C("Brakk", "tank", "feral-tank-druid", 40), C("Tanky", "tank", "protection-warrior", 50) }
+  A.Tiers("tank", t)
+  o = outs(t)
+  if not (o.Sarge == "in" and o.Brakk ~= "in" and o.Tanky ~= "in") then mock.err("tiers", "main tanks don't come first") end
+  t = { C("Sarge", "tank", "protection-paladin", 1), C("Brakk", "tank", "feral-tank-druid", 40), C("Tanky", "tank", "protection-warrior", 50) }
+  A.Tiers("tank", t)
+  o = outs(t)
+  if not (o.Brakk == "in" and o.Tanky ~= "in") then mock.err("tiers", "off-tanks don't come next once the main tanks are geared") end
+  A.TierOf = roles0
+  -- spell items: Sarge (prot paladin) in the casters' pool; an enhancement shaman waits
+  t = { C("Sarge", "tank", "protection-paladin", 10), C("Hexxa", "caster", "fire-mage", 9), C("Stormy", "phys", "enhancement-shaman", 25) }
+  A.Tiers("spell", t)
+  o = outs(t)
+  if not (o.Sarge == "in" and o.Hexxa == "in" and o.Stormy ~= "in") then mock.err("tiers", "spell item pools are wrong") end
+  -- melee weapons: melee first, a hunter's stat stick after; survival melee counts as melee
+  t = { C("Arrowyn", "phys", "marksmanship-hunter", 40), C("Kragg", "phys", "fury-warrior", 9), C("Spear", "phys", "survival-melee-hunter", 20) }
+  A.Tiers("phys", t, true)
+  o = outs(t)
+  if not (o.Kragg == "in" and o.Spear == "in" and o.Arrowyn ~= "in") then mock.err("tiers", "melee weapons don't go to melee first") end
+  -- the job list has the tank tags, and the spell-item tanks-first rule is off
+  local has = {}
+  for _, r in ipairs(FT.Roster.ROLES or {}) do has[r[1]] = true end
+  if FT.Feature("tankFirst") then mock.err("tiers", "tanks-first on spell items is still on") end
+end)
+-- (Update 2) officers edit a BiS list: everyone sees it, the score uses it, the robot's changes are noticed
+step("u2: bis edit", function()
+  local E, B = FT.BiSEdit, FT.Pages.bis
+  local isMe = FT.Officers.IsMe
+  FT.Officers.IsMe = function() return true end
+  role("officer")
+  FT.Show("bis")
+  B.SelectSlot("chest")
+  local slug, phase = B.Where()
+  local is0 = FT.Officers.Is
+  FT.Officers.Is = function(n) return true end
+  local before = E.Current(slug, phase, "chest")
+  if #before < 2 then mock.err("bisedit", "no chest list to edit for " .. tostring(slug)) FT.Officers.IsMe = isMe return end
+  B.edit.onClick(B.edit)
+  if not B.tools:IsShown() then mock.err("bisedit", "Edit mode shows no buttons") end
+  -- select the second, make it BiS
+  B.list.opts.onClick(B.list.items[2])
+  B.toolBtns[1].onClick(B.toolBtns[1])
+  local after = E.Current(slug, phase, "chest")
+  if after[1] ~= before[2] then mock.err("bisedit", "Make BiS didn't move it to the top") end
+  if phase == FT.BiSData.phases[1] and FT.Factors.BisId(slug, "chest") ~= before[2] then mock.err("bisedit", "the score doesn't use the officers' list") end
+  -- add an item by ID
+  B.toolBtns[5].onClick(B.toolBtns[5])
+  GHCLabsConfirm.input:SetText("item:777001")
+  GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok)
+  local ids = E.Current(slug, phase, "chest")
+  if ids[#ids] ~= 777001 then mock.err("bisedit", "Add item didn't add it") end
+  -- the enchant
+  B.toolBtns[6].onClick(B.toolBtns[6])
+  GHCLabsConfirm.input:SetText("Greater Stats")
+  GHCLabsConfirm.ok.onClick(GHCLabsConfirm.ok)
+  local en = FT.BiSData.enchants[slug][phase].chest
+  if not (en and en[2] == "Greater Stats") then mock.err("bisedit", "the enchant didn't change") end
+  -- another officer's newer edit arrives
+  local key = slug .. "|" .. phase .. "|chest"
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", table.concat({ "BL", tostring(FT.Time() + 50), slug, phase, "chest", "777002," .. before[1], "", "", "" }, "\t"), "GUILD", "Sarge-Doomhowl")
+  if E.Current(slug, phase, "chest")[1] ~= 777002 then mock.err("bisedit", "another officer's edit didn't arrive") end
+  -- the robot's list changes underneath: noticed
+  local ed = FT.db.shared.bisEdit[key]
+  ed.base = "1,2,3"
+  if not E.RobotChanged(slug, phase, "chest") then mock.err("bisedit", "a robot change isn't noticed") end
+  B.Show()
+  -- back to the robot's
+  B.reset.onClick(B.reset)
+  local back = E.Current(slug, phase, "chest")
+  if back[1] ~= before[1] or #back ~= #before then mock.err("bisedit", "Back to the robot's list didn't restore it") end
+  B.edit.onClick(B.edit)
+  FT.Officers.IsMe, FT.Officers.Is = isMe, is0
+end)
 step("v111: rules of the batch", function()
   local F, A = FT.Factors, FT.Advisor
   -- credit by how close: within 3% full, within 8% three quarters, else half

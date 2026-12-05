@@ -363,7 +363,7 @@ function Rules.Discord()
         string.format(L["- **Upgrade, up to %s**: how much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more = full points, 2.5%% = half. Not an upgrade: you're not in line."], P("upgrade")),
         string.format(L["- **BiS, up to %s**: it's your spec's best-in-slot = full points; otherwise the share of the gap to your BiS it closes (closes half = half)."], P("bis")),
         string.format(L["- **Waiting, up to %s**: raid nights you came since your last epic, 10 nights = full. A win resets it; a small win (under 10%%) halves it. In line on a call and someone else got it: one extra night (at most one a night)."], P("wait")),
-        string.format(L["- **Parses, up to %s**: your damage against your own class in similar gear (healers: a duty grade). Tanks and healers count half the spread. Under 3 kills: the middle."], P("parse")),
+        string.format(L["- **Parses, up to %s**: your damage against your own class in similar gear (healers: your healing against other healers). Tanks and healers count half the spread. Under 3 kills: the middle."], P("parse")),
         string.format(L["- **Attendance, up to %s**: raid nights you came, of the last 8 (bench counts). 75%% or more makes you a regular: regulars come first."], P("att")),
         string.format(L["- **Prep, up to %s**: boss pulls you came with a flask or elixirs, plus food."], P("prep")),
         string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant. A piece within 3%% of your spec's #1 pre-raid pick = full slot, within 8%% = 3/4, anything else on the list = 1/2. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),

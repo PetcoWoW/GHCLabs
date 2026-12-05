@@ -349,7 +349,8 @@ function LW.RaiderView(e)
             -- (v1.9) a 5-man or solo: nobody calls it, but say who the score puts first
             v.state = "party"
             v.top = LW.Top(id)
-            v.line = L["In a group the addon doesn't call it: a normal roll. In a raid, this is who it would go to."]
+            v.line = e.practice and L["Practice: roll as your group agrees. In a raid, this is who it would go to."]
+                or L["In a group the addon doesn't call it: a normal roll. In a raid, this is who it would go to."]
         else
             v.state = "deciding"
             v.line = L["The addon is picking. Don't roll yet."]

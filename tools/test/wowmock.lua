@@ -82,6 +82,10 @@ Frame.__index = function(self, k)
     if type(k) == "string" and k:match("^%u") then return function() return nil end end
     return nil
 end
+-- the game blocks these in combat (ADDON_ACTION_BLOCKED): calling one then is an error here too
+for _, k in ipairs({ "SetPropagateMouseClicks", "SetPropagateKeyboardInput", "SetPassThroughButtons" }) do
+    methods[k] = function() if mock.combat then mock.err("blocked", k .. " in combat (the game blocks it)") end end
+end
 function methods:SetScript(s, fn) self.__scripts[s] = fn end
 function methods:GetScript(s) return self.__scripts[s] end
 function methods:HookScript(s, fn)

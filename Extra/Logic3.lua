@@ -172,7 +172,7 @@ local function Call(id, link, key, ends)
     called[key] = FT.Time()
     -- no officer with the addon in the raid (v1.7): one copy says so once a night, and epics are main spec rolls
     if not Team.Lead("raid") then
-        if Lab.StarOf(id) == "GOLD" and Team.FirstCopy() == Me() and FT.db and FT.db.noOfficerSaid ~= date("%Y-%m-%d") then
+        if IsInRaid and IsInRaid() and Lab.StarOf(id) == "GOLD" and Team.FirstCopy() == Me() and FT.db and FT.db.noOfficerSaid ~= date("%Y-%m-%d") then
             FT.db.noOfficerSaid = date("%Y-%m-%d")
             Auto.Say(L["GHC: no officer with GHCLabs here tonight: epics are main spec rolls."])
         end

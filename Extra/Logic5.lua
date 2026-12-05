@@ -313,7 +313,8 @@ local function Best(boss, kind)
     for name, list in pairs(Perf()) do
         if KindOf(name) == kind then
             for _, e in ipairs(list) do
-                if e.boss == boss then best = math.max(best, e.dps or 0) end
+                -- (Update 2) healers against healers on healing done
+                if e.boss == boss then best = math.max(best, (kind == "hps" and e.hps or e.dps) or 0) end
             end
         end
     end
@@ -377,7 +378,11 @@ end
 -- count: older kills)
 function Memory.Parse(name, e)
     local kind = KindOf(name)
+    -- (Update 2) healers: healing done, like damage for everyone else (Jay and Sarge: the same system for all; the
+    -- old duty grade stays as the hover's detail). A kill without a healing number falls back to the duty grade.
     if kind == "hps" then
+        local best = Best(e.boss or "", "hps")
+        if (e.hps or 0) > 0 and best > 0 then return math.max(1, math.min(100, math.floor(100 * e.hps / best + 0.5))) end
         local d = Memory.Duty(e)
         return d and math.max(1, math.min(100, math.floor(d * 10 + 0.5))) or nil
     end

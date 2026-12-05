@@ -124,7 +124,7 @@ function FT.InLine(itemID, link)
     end
     -- practice mode (v1.7, for test sessions): greens and blues count as epics too, so a raid group in the open world
     -- can play the whole loot night on everyday drops
-    local min = (FT.Practice and FT.Practice.on) and 2 or 4
+    local min = (FT.Practice and FT.Practice.on) and (FT.Practice.minQ or 2) or 4
     if not q or q < min then return false end
     local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     local ok, _, _, _, _, _, classID = pcall(f or function() end, itemID)

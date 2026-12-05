@@ -1,0 +1,26 @@
+# Saves the raw wowtbc.gg and MythicSim pages (tools/meta/snapshot.py) on the meta-raw branch, so the data robots'
+# readers can be built and checked against the real pages. Started by hand; pushes to meta-raw only (no release).
+name: Raw pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  raw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch
+        run: python3 tools/meta/snapshot.py /tmp/raw
+      - name: Keep on meta-raw
+        run: |
+          cd /tmp/raw
+          git init -q -b meta-raw
+          git config user.name "GHCLabs data robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "raw pages $(cat fetched.txt)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" meta-raw

@@ -10,13 +10,14 @@ local L, Comm, D = FT.L, FT.Comm, FT.Data
 local Ready = {}
 FT.Ready = Ready
 
--- the newest GHCLabs version anyone in the guild has (the versions sort as text: 1.5.YYYYMMDDhhmm)
+-- the newest GHCLabs anyone in the guild has: its number, then its build (Update 2: numbers like 2, 2.1, 3)
 function Ready.Newest()
-    local best = FT.VERSION ~= "dev" and FT.VERSION or nil
+    local NC = FT.Roster.NewerCopy
+    local best, bestB = FT.VERSION ~= "dev" and FT.VERSION or nil, FT.BUILD or 0
     for _, r in pairs(FT.db and FT.db.roster or {}) do
-        if type(r.ver) == "string" and r.ver ~= "dev" and (not best or r.ver > best) then best = r.ver end
+        if type(r.ver) == "string" and r.ver ~= "dev" and (not best or NC(r.ver, r.build, best, bestB)) then best, bestB = r.ver, r.build or 0 end
     end
-    return best
+    return best, bestB
 end
 
 -- one raider: { addon, ver, current, spec, locked, gear (seen), ench, enchOf }
@@ -26,8 +27,10 @@ function Ready.Of(name)
     local out = {}
     out.addon = me or (r and r.how == "addon") or false
     out.ver = me and FT.VERSION or (r and r.ver)
-    local newest = Ready.Newest()
-    out.current = out.addon and (not newest or not out.ver or out.ver == "dev" or out.ver >= newest) or false
+    local newest, newestB = Ready.Newest()
+    local build = me and FT.BUILD or (r and r.build)
+    out.current = out.addon and (not newest or not out.ver or out.ver == "dev"
+        or not FT.Roster.NewerCopy(newest, newestB, out.ver, build or newestB)) or false
     out.spec, out.locked = FT.Team.SpecOf(name)
     local g = FT.db and FT.db.gear and FT.db.gear[name]
     out.gear = g ~= nil and g.slots ~= nil and next(g.slots) ~= nil
@@ -89,6 +92,7 @@ function Ready.Discord()
         for i, e in ipairs(errs) do
             if i > 8 then break end
             t[#t + 1] = string.format("%s x%d (%s, %s): %s", e.who, e.n or 1, e.ver or "?", date("%a %H:%M", e.t or 0), e.msg)
+            if e.ctx and e.ctx ~= "" then t[#t + 1] = "  after: " .. e.ctx end
         end
         t[#t + 1] = "```"
     end
@@ -138,21 +142,24 @@ function Ready.Report(msg)
         table.insert(FT.db.myErrors, { t = FT.Time(), msg = m, ver = FT.VERSION })
         while #FT.db.myErrors > 20 do table.remove(FT.db.myErrors, 1) end
     end
-    if IsInGuild and IsInGuild() then Comm.Send(table.concat({ "ER", tostring(FT.VERSION), m }, "\t"), "GUILD") end
+    -- (Update 2) what happened just before (newest first), so it can be fixed without a recording
+    local ctx = table.concat(FT.RecentEvents and FT.RecentEvents(8) or {}, ">"):sub(1, 200)
+    if FT.db then FT.db.myErrors[#FT.db.myErrors].ctx = ctx end
+    if IsInGuild and IsInGuild() then Comm.Send(table.concat({ "ER", tostring(FT.VERSION), m, ctx }, "\t"), "GUILD") end
 end
-local function Keep(who, ver, m)
+local function Keep(who, ver, m, ctx)
     if not FT.db then return end
     FT.db.errors = FT.db.errors or {}
     for _, e in ipairs(FT.db.errors) do
-        if e.who == who and e.msg == m then e.n, e.t, e.ver = (e.n or 1) + 1, FT.Time(), ver return end
+        if e.who == who and e.msg == m then e.n, e.t, e.ver = (e.n or 1) + 1, FT.Time(), ver; e.ctx = ctx or e.ctx return end
     end
-    table.insert(FT.db.errors, { who = who, msg = m, ver = ver, t = FT.Time(), n = 1 })
+    table.insert(FT.db.errors, { who = who, msg = m, ver = ver, t = FT.Time(), n = 1, ctx = ctx })
     while #FT.db.errors > 40 do table.remove(FT.db.errors, 1) end
     FT.Fire("FT_ERRORS")
 end
 Comm.On("ER", function(f, sender)
     if not FT.Officers.IsMe() or FT.Roster.Short(sender) == FT.Me() then return end
-    Keep(FT.Roster.Short(sender), f[2], Short(f[3]))
+    Keep(FT.Roster.Short(sender), f[2], Short(f[3]), type(f[4]) == "string" and f[4]:gsub("[^%w_>]", ""):sub(1, 200) or nil)
 end)
 -- newest first; officers' copies (their own errors included)
 function Ready.Errors()

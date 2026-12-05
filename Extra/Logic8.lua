@@ -901,7 +901,9 @@ end)
 -- raid roles officers hand out: enchanter, skinner, gatherer, crafter. shared.roles[name] = { ts, r = "a,b" }
 -- (v1.10) Trial: a label officers give a new raider. No penalty of its own (attendance already starts them lower);
 -- it shows on the roster and in the officers' Why
-R.ROLES = { { "enchanter", L["Enchanter"] }, { "skinner", L["Skinner"] }, { "gatherer", L["Gatherer"] }, { "crafter", L["Crafter"] }, { "trial", L["Trial"] } }
+R.ROLES = { { "enchanter", L["Enchanter"] }, { "skinner", L["Skinner"] }, { "gatherer", L["Gatherer"] }, { "crafter", L["Crafter"] }, { "trial", L["Trial"] },
+    -- (Update 2) tank gear goes to main tanks first, then off-tanks, then any other tank
+    { "maintank", L["Main tank"] }, { "offtank", L["Off-tank"] } }
 -- (v1.11) a Trial guild rank counts too
 function R.Trial(name)
     if FT.Feature("raidRoles") == false then return false end
@@ -1163,6 +1165,72 @@ function Advisor.RolesFor(id)
         elseif Has(st, "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_CRIT_RATING_SHORT") then r.phys, r.caster = true, true end
     end
     return next(r) and r or nil
+end
+
+-- (Update 2) main users first. What an item is for, from its stats: "tank" (defense, dodge, parry or block),
+-- "spell" (spell power or healing, nothing physical), "phys" (strength, agility or attack power, no spell power);
+-- nil: both or neither (everyone it helps competes, as before)
+function Advisor.ItemKind(id)
+    local st = Stats(id)
+    if not st then return nil end
+    if Has(st, "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", "ITEM_MOD_DODGE_RATING_SHORT", "ITEM_MOD_PARRY_RATING_SHORT", "ITEM_MOD_BLOCK_RATING_SHORT") then return "tank" end
+    local spell = Has(st, "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", "ITEM_MOD_SPELL_HEALING_DONE_SHORT")
+    local phys = Has(st, "ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_RANGED_ATTACK_POWER_SHORT")
+    if spell and not phys then return "spell" end
+    if phys and not spell then return "phys" end
+    return nil
+end
+-- a melee weapon (not a bow, gun, crossbow, thrown or wand): melee specs before hunters' stat sticks
+local RANGED_SUB = { [2] = true, [3] = true, [16] = true, [18] = true, [19] = true }
+function Advisor.MeleeWeapon(id)
+    local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local ok, _, _, _, _, _, classID, subID = pcall(f or function() end, id)
+    return ok and classID == 2 and not RANGED_SUB[subID or -1] or false
+end
+-- paladin tanks turn spell power into threat: on spell items they're in the casters' pool
+Advisor.SPELL_TANKS = { ["protection-paladin"] = true, ["holy-protection-paladin"] = true }
+-- the tier a candidate is in for this kind of item (1 first); main tanks 1, off-tanks 2, other tanks 3 on tank gear
+function Advisor.TierOf(kind, c, melee)
+    local role, slug = c.role, c.slug or ""
+    if kind == "tank" then
+        if role ~= "tank" then return 9 end
+        local tags = R.Roles(c.who)
+        if tags.maintank then return 1 elseif tags.offtank then return 2 end
+        return 3
+    elseif kind == "spell" then
+        return (role == "caster" or role == "healer" or Advisor.SPELL_TANKS[slug]) and 1 or 9
+    elseif kind == "phys" then
+        if role ~= "phys" and role ~= "tank" then return 9 end
+        if melee and slug:find("hunter", 1, true) and slug ~= "survival-melee-hunter" then return 9 end
+        return 1
+    end
+    return 1
+end
+-- the first tier with someone who gains a real upgrade (5%+) takes it; everyone after waits. Nobody gains 5%+:
+-- everyone it helps competes on their score, as before.
+local TIER_WHY = {
+    tank = { [2] = L["main tanks first"], [3] = L["main tanks and off-tanks first"], [9] = L["tank gear: tanks first"] },
+    spell = { [9] = L["casters and healers first"] }, phys = { [9] = L["physical specs first"] }, melee = { [9] = L["melee first on this weapon"] },
+}
+function Advisor.Tiers(kind, cands, melee)
+    if not kind then return end
+    local full = FT.Score and FT.Score.UP_FULL or 5
+    local best
+    for _, c in ipairs(cands) do
+        if not c.out then
+            c.tier = Advisor.TierOf(kind, c, melee)
+            if (c.unreadable or (c.up or 0) >= full) and (not best or c.tier < best) then best = c.tier end
+        end
+    end
+    if not best then return end
+    for _, c in ipairs(cands) do
+        if not c.out and c.tier and c.tier > best then
+            local why = (kind == "tank" and (c.tier == 9 and TIER_WHY.tank[9] or TIER_WHY.tank[best + 1] or TIER_WHY.tank[3]))
+                or (kind == "phys" and melee and TIER_WHY.melee[9]) or TIER_WHY[kind][9]
+            c.out = why
+        end
+    end
+    return best
 end
 
 -- armour and weapons a class wears for its main spec (the best armour it can wear; cloaks and jewellery: anyone)
@@ -1503,6 +1571,8 @@ function F.StepOf(pct)
 end
 -- per slot: credit = { id = step }, bar = the realistic pick
 local gearLists = {}
+-- (Update 2) officers edited a list (Extra/Spare2.lua): read them again
+function F.ClearLists() gearLists = {} end
 local function GearLists(slug)
     slug = slug or ""
     if gearLists[slug] ~= nil then return gearLists[slug] end
@@ -1822,6 +1892,7 @@ function Advisor.Rank(id, skip)
     Team.Sync()
     F.current = id
     local roles = Advisor.RolesFor(id)
+    local kind = D.live and Advisor.ItemKind(id) or nil
     local tonight = F.WonTonight()
     local cands = {}
     for _, who in ipairs(Pool()) do
@@ -1829,7 +1900,7 @@ function Advisor.Rank(id, skip)
         local out
         if not Here.Is(who) then out = L["not in this raid"]
         elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then out = L["can't use it"]
-        elseif roles and p.role and not roles[p.role] then out = L["not for their spec"]
+        elseif roles and p.role and not roles[p.role] and not kind then out = L["not for their spec"]
         elseif F.Owes(who) then out = L["owes a trade"] end
         if not out and F.declined[id] and F.declined[id][who] then out = L["said not for me"] end
         -- (v1.10) Jay: pugs are a different loot system (Open mode). If one is in a Core raid, they're never in line.
@@ -1843,6 +1914,7 @@ function Advisor.Rank(id, skip)
             local saved = p.slug
             if D.live and D.players[who] then D.players[who].slug = Team.EpicSpec(who) end
             c = F.For(who, id)
+            c.slug = D.players[who] and D.players[who].slug or nil
             if D.live and D.players[who] then D.players[who].slug = saved end
             c.noAddon = D.live and not (who == D.me or (FT.db.roster[who] and FT.db.roster[who].how == "addon")) or nil
             if not roles then c.unreadable = true end
@@ -1852,6 +1924,9 @@ function Advisor.Rank(id, skip)
         end
         cands[#cands + 1] = c
     end
+    -- (Update 2) main users first: tanks on tank gear (main tanks, then off-tanks), casters and healers on spell
+    -- items, physical specs on physical ones, melee before hunters on melee weapons
+    local tier = Advisor.Tiers(kind, cands, kind == "phys" and Advisor.MeleeWeapon(id))
     -- the house rule: a spell item a tank gains from goes to the tanks first
     local tankRule = false
     if roles and roles.tank and roles.caster and FT.Feature("tankFirst") then
@@ -1878,6 +1953,7 @@ function Advisor.Rank(id, skip)
     if Advisor.testRoll and rows[1] and rows[2] and not rows[2].excluded then r.roll = { rows[1].who, rows[2].who } end
     rows.roll, rows.readable, rows.nobody, rows.tankRule, rows.front = r.roll, roles ~= nil, r.nobody, tankRule, r.pick
     rows.chase = chase or nil
+    rows.kind, rows.tier = kind, tier
     return rows
 end
 
@@ -1956,7 +2032,7 @@ end
 
 -- the tank's call: a tank's spell-power item a caster could use too. { tank, caster } or nil
 function Advisor.TankCall(id, rank)
-    if not FT.Feature("fairness") then return nil end
+    if not FT.Feature("fairness") or not FT.Feature("tankFirst") then return nil end
     local top = rank and rank[1]
     if not (top and not top.excluded and R.RoleOf(top.who) == "tank" and ItemHasSpell(id)) then return nil end
     for _, n in ipairs(D.lists.caster or {}) do

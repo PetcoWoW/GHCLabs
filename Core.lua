@@ -9,6 +9,9 @@ FT.L = L
 
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 FT.VERSION = (GetMeta and GetMeta(ADDON, "Version")) or "dev"
+-- (Update 2) one plain number for people (2, 2.1, 3...); the build stamp behind it tells copies of the same number
+-- apart (the daily data robot releases keep the number), so "up to date" still knows
+FT.BUILD = tonumber(GetMeta and GetMeta(ADDON, "X-Build") or "") or 0
 FT.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
 -- the logo for now: the game's own treasure chest icon (nothing to ship)
 FT.LOGO = "Interface\\Icons\\INV_Box_01"
@@ -54,9 +57,23 @@ end
 -- the test summary (Extra/UI9.lua), so lag shows up in the files instead of in raiders' complaints
 local clock = debugprofilestop
 local depth = 0
+-- (Update 2) the last few events, kept by name only: an error report carries them, so officers see what led up to it
+local recent, rpos = {}, 0
+FT.recentEvents = recent
+function FT.RecentEvents(n)
+    local out = {}
+    for i = 0, (n or 8) - 1 do
+        local e = recent[((rpos - 1 - i) % 12) + 1]
+        if not e then break end
+        out[#out + 1] = e
+    end
+    return out
+end
 function FT.Fire(event, ...)
     local list = handlers[event]
     if not list then return end
+    rpos = rpos % 12 + 1
+    recent[rpos] = event
     depth = depth + 1
     local t0 = depth == 1 and clock and clock()
     for i = 1, #list do

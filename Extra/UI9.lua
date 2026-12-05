@@ -180,3 +180,112 @@ FT.Advisor.StatScore = function(id, slug, ...)
     if s == nil and id then pcall(T.NoStats, tonumber(id)) end
     return s
 end
+
+---------------------------------------------------------------------------
+-- (Update 2) Nobody has to send a file: everyone's copy whispers its test summary to the officers online (at most
+-- every 15 minutes, only when something changed, never in a fight; the message queue waits out combat anyway).
+-- An officer's own GHCLabs.lua then holds the whole guild's: tools/test/analyze.py reads it like everyone's files.
+--   "TS" key=value;key=value...   (WHISPER to each officer online; long ones go in parts)
+---------------------------------------------------------------------------
+local function Clean(x) return (tostring(x or ""):gsub("[;=,\t|\n]", " ")) end
+local function Top(t, n, fmt)
+    local keys = {}
+    for k, v in pairs(t or {}) do keys[#keys + 1] = { k = k, v = type(v) == "table" and (v.n or 0) or v } end
+    table.sort(keys, function(a, b) if a.v ~= b.v then return (tonumber(a.v) or 0) > (tonumber(b.v) or 0) end return tostring(a.k) < tostring(b.k) end)
+    local out = {}
+    for i = 1, math.min(n, #keys) do out[#out + 1] = Clean(keys[i].k) .. (fmt and (":" .. tostring(keys[i].v)) or "") end
+    return table.concat(out, ",")
+end
+function T.Summary()
+    local t = DB()
+    if not t then return nil end
+    local s = { v = FT.VERSION, b = FT.BUILD, at = FT.Time() }
+    local mins, n = 0, 0
+    for _, x in ipairs(t.sessions) do mins = mins + (x.min or 0); n = n + 1 end
+    s.min, s.ses = mins, n
+    local last = t.sessions[#t.sessions] or {}
+    s.look, s.text, s.class, s.rank = last.look, last.text, last.class, last.rank
+    local r = last.ready or {}
+    s.ready = table.concat({ r.spec and "spec" or "", r.locked and "locked" or "", r.gear and "gear" or "",
+        r.current and "current" or "", r.ench and (r.ench .. "/" .. (r.enchOf or "?")) or "" }, ",")
+    local c = t.comm
+    s.comm = table.concat({ c.sent, c.failed, c.retried, c.dropped, c.got }, ",")
+    s.slow = t.lag.slow
+    local w = t.lag.worst[1]
+    if w then s.worst = Clean(w.e) .. ":" .. tostring(w.ms) end
+    s.pages = Top(t.pages, 12, true)
+    s.use = Top(t.use, 16, true)
+    local secs = {}
+    for _, x in ipairs(t.rolls) do if x.s and not x.practice then secs[#secs + 1] = x.s end end
+    table.sort(secs)
+    s.rolls = #secs > 0 and (#secs .. ":" .. secs[math.ceil(#secs / 2)] .. ":" .. secs[#secs]) or nil
+    s.ench = Top(t.ench, 10)
+    s.nostats = Top(t.nostats, 10)
+    local errs = {}
+    for i = #(FT.db.myErrors or {}), math.max(1, #(FT.db.myErrors or {}) - 2), -1 do
+        local e = FT.db.myErrors[i]
+        if e then errs[#errs + 1] = Clean(e.msg):sub(1, 160) end
+    end
+    s.nerr = #(FT.db.myErrors or {})
+    s.errs = table.concat(errs, ",")
+    local fb = {}
+    for i = #t.feedback, math.max(1, #t.feedback - 2), -1 do fb[#fb + 1] = Clean(t.feedback[i].text):sub(1, 160) end
+    s.nfb, s.fb = #t.feedback, table.concat(fb, ",")
+    local out = {}
+    for k, v in pairs(s) do if v ~= nil and v ~= "" then out[#out + 1] = k .. "=" .. Clean(v) end end
+    table.sort(out)
+    return table.concat(out, ";")
+end
+function T.Parse(text)
+    local s = {}
+    for kv in tostring(text or ""):gmatch("[^;]+") do
+        local k, v = kv:match("^(%w+)=(.*)$")
+        if k then s[k] = v end
+    end
+    return s
+end
+
+-- officers online right now (the guild roster's online flag; never whisper someone who's gone: the game says so in chat)
+local function OfficersOnline()
+    local out = {}
+    if not (IsInGuild and IsInGuild() and GetNumGuildMembers and GetGuildRosterInfo) then return out end
+    for i = 1, GetNumGuildMembers() or 0 do
+        local ok, name, _, _, _, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
+        if ok and type(name) == "string" and online and not (issecretvalue and issecretvalue(name)) then
+            local short = FT.Roster.Short(name)
+            if short ~= FT.Me() and FT.Officers.Is(short) then out[#out + 1] = short end
+        end
+    end
+    return out
+end
+T.OfficersOnline = OfficersOnline
+
+T.EVERY = 15 * 60
+local sentTo = {}    -- officer -> { t, text }
+function T.Share(force)
+    if not On() or (InCombatLockdown and InCombatLockdown()) then return end
+    local text = T.Summary()
+    if not text then return end
+    for _, o in ipairs(OfficersOnline()) do
+        local last = sentTo[o]
+        local same = last and last.text:gsub("at=%d+", "") == text:gsub("at=%d+", "")
+        if force or not last or (not same and FT.Time() - last.t >= T.EVERY) then
+            sentTo[o] = { t = FT.Time(), text = text }
+            Comm.Send("TS\t" .. text, "WHISPER", o)
+        end
+    end
+end
+C_Timer.NewTicker(60, function() pcall(T.Share) end)
+-- an officer just came online (their hello): they get ours in a little while
+FT.On("FT_NEWCOMER", function(name)
+    if FT.Officers.Is(name) then C_Timer.After(20 + math.random() * 40, function() pcall(T.Share) end) end
+end)
+
+-- an officer's copy keeps everyone's latest
+Comm.On("TS", function(f, sender)
+    if not (FT.db and FT.Officers.IsMe()) or type(f[2]) ~= "string" then return end
+    local who = FT.Roster.Short(sender)
+    if who == FT.Me() then return end
+    FT.db.testFrom = FT.db.testFrom or {}
+    FT.db.testFrom[who] = { t = FT.Time(), text = f[2]:sub(1, 4000) }
+end)
