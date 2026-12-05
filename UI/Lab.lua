@@ -252,9 +252,15 @@ end
 local partyCache = {}
 function Lab.PartyBiS(id)
     if not (id and IsInGroup and IsInGroup() and not (IsInRaid and IsInRaid())) then return nil end
+    -- (2.1) only real gear: armour or weapons, uncommon or better, that goes in a slot (no quest items, junk, bags)
     local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
-    local equip = info and select(4, info(id))
-    if type(equip) ~= "string" or equip == "" or equip == "INVTYPE_BAG" or equip == "INVTYPE_AMMO" then return nil end
+    if not info then return nil end
+    local ok, _, _, _, equip, _, classID = pcall(info, id)
+    if not ok or (classID ~= 2 and classID ~= 4) then return nil end
+    if type(equip) ~= "string" or equip == "" or equip == "INVTYPE_NON_EQUIP" or equip == "INVTYPE_NON_EQUIP_IGNORE"
+        or equip == "INVTYPE_BAG" or equip == "INVTYPE_AMMO" or equip == "INVTYPE_TABARD" or equip == "INVTYPE_BODY" then return nil end
+    local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
+    if type(q) == "number" and q < 2 then return nil end
     local names = { FT.Me() }
     for i = 1, 4 do
         local n = UnitName and UnitName("party" .. i)
@@ -278,8 +284,8 @@ function Lab.PartyBiS(id)
 end
 local function PartyLine(tt, id)
     local hits, known = Lab.PartyBiS(id)
-    if not hits or known == 0 then return end
-    if #hits == 0 then tt:AddLine(FT.C("dim", L["Not top 5 BiS for anyone in your party"])) return end
+    -- (2.1) only when it's someone's: no line on everything else
+    if not hits or known == 0 or #hits == 0 then return end
     local bits = {}
     for _, h in ipairs(hits) do bits[#bits + 1] = ((h.who == FT.Me()) and L["you"] or FT.Name(h.who)) .. FT.C("muted", " #" .. h.r) end
     tt:AddLine(FT.C("up", L["Party BiS:"]) .. " " .. table.concat(bits, ", "), 0.85, 0.85, 0.85, true)

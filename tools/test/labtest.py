@@ -1340,7 +1340,9 @@ step("v112: party bis tooltip", function()
   IsInGroup = function() return true end
   IsInRaid = function() return false end
   UnitName = function(u) if u == "party1" then return mate end return n0(u) end
-  C_Item.GetItemInfoInstant = function(x) local a, b, c = ii0(x) return a, b, c, "INVTYPE_CHEST" end
+  C_Item.GetItemInfoInstant = function(x) local a, b, c = ii0(x) return a, b, c, "INVTYPE_CHEST", 134400, 4, 4 end
+  local q0 = C_Item.GetItemQualityByID
+  C_Item.GetItemQualityByID = function() return 4 end
   local lines = {}
   local tt = { AddLine = function(_, t) lines[#lines + 1] = t end }
   local hits = FT.Lab.PartyBiS(id)
@@ -1348,9 +1350,17 @@ step("v112: party bis tooltip", function()
   for _, h in ipairs(hits or {}) do if h.who == mate and h.r == 1 then found = true end end
   if not found then mock.err("partybis", mate .. "'s BiS piece doesn't show for them") end
   if FT.Lab.PartyBiS(1) ~= nil and #FT.Lab.PartyBiS(1) > 0 then mock.err("partybis", "a random item shows as party BiS") end
+  -- (2.1) no line at all on an item that's nobody's, or on quest items and junk
+  local lines = {}
+  local tt = { AddLine = function(_, t) lines[#lines + 1] = t end }
+  FT.Lab.PartyBiS(1)
+  C_Item.GetItemInfoInstant = function(x) local a, b, c = ii0(x) return a, b, c, "", 134400, 12, 0 end
+  if FT.Lab.PartyBiS(id) ~= nil then mock.err("partybis", "a quest item gets the party line") end
+  C_Item.GetItemInfoInstant = function(x) local a, b, c = ii0(x) return a, b, c, "INVTYPE_CHEST", 134400, 4, 4 end
   IsInRaid = function() return true end
   if FT.Lab.PartyBiS(id + 0) ~= nil then mock.err("partybis", "it shows in a raid") end
   IsInGroup, IsInRaid, UnitName, C_Item.GetItemInfoInstant = g0, r0, n0, ii0
+  C_Item.GetItemQualityByID = q0
   if FT.Lab.PartyBiS(id) ~= nil then mock.err("partybis", "it shows solo") end
 end)
 -- (v1.12) the window opened mid-fight: nothing the game blocks in combat

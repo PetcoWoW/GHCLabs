@@ -283,7 +283,8 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
 - **Officers edit the BiS lists** (Extra/Spare2.lua, Edit on the BiS tab): make BiS, move, remove, add by item ID,
   change a slot's enchant. Edits sit on top of the robot's list, go to everyone, and feed the loot score, Gear and
   enchants and the tooltips. A slot the robot changed since shows it; Back to the robot's list takes theirs.
-- **Party tooltip:** in a party, gear tooltips say whose top 5 BiS it is.
+- **Party tooltip:** in a party, gear tooltips say whose top 5 BiS it is (2.1: only on real gear, and only when it's
+  someone's; nothing on quest items, junk or anyone else's gear).
 - **Robots:** Warcraft Logs checks weekly for Forever and opens an issue when it's there; the raw-pages robot
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
