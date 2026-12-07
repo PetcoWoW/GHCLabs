@@ -100,6 +100,19 @@ end
 -- (v1.11) the gamer: one raider who passes on anything under a 10% upgrade to keep their wait growing (the audit
 -- runs each season twice, with them honest and gaming, and compares how geared they end up)
 if opts.gamer then P[opts.gamer].gamer = true end
+-- (the cheaters' test, tools/sim/exploits.py) one raider plays a trick all season; the same season is also run with
+-- them honest, and the two are compared. opts.exploit names the trick, opts.exploiter who, opts.pal a friend.
+local X = opts.exploiter and P[opts.exploiter]
+if X then
+    X.exploit = opts.exploit
+    if opts.pal then X.pal = P[opts.pal] end
+    -- shows up every night but stands there (AFK, or a bad-faith alt): attendance perfect, play and prep nothing
+    if X.exploit == "afk" then X.attP, X.skill, X.prepP = 1, 2, 0 end
+    -- a second line of work it can claim when a drop fits that instead (what the spec lock is there to stop)
+    if X.exploit == "specflex" then
+        X.alt = ({ str = "agi", agi = "str", spell = "heal", heal = "spell", tank = "str", bear = "agi" })[X.work]
+    end
+end
 -- (v1.11) the enchant test: one raider's enchants set to all or none, the rest of the season the same
 if opts.enchWho then P[opts.enchWho].ench = opts.enchTo end
 
@@ -129,12 +142,15 @@ end
 local function Fit(p, kind)
     if kind.junk then return 0 end
     if kind[2] and WEARS[kind[2]] > WEARS[p.armour] then return 0 end
+    if p.alt then return math.max(kind.want[p.work] or 0, kind.want[p.alt] or 0) end
     return kind.want[p.work] or 0
 end
 
 -- each raider's parse that night against their own line of work: skill, a bit of gear, a lot of noise
 local function ParsePct(p, all)
     local mine = p.skill + Normal(0, 12)
+    -- padding the meter (sniping heals, padding on adds): looks 30 points better than they play
+    if p.exploit == "parsepad" then mine = mine + 30 end
     local lower, n = 0, 0
     for _, q in ipairs(all) do
         if q ~= p and q.work == p.work then
@@ -167,13 +183,21 @@ local function Drop(group, kind, power, wonTonight)
             local new = power * f
             local up = 100 * (new - p.gear[slot]) / p.gear[slot]
             c.realUp, c.new = up, new
-            if up <= 0 then c.out = "not an upgrade"
-            elseif p.gamer and up < 10 then c.out = "passed"
+            -- sandbagging: their best pieces parked on an alt or in the bank, so the addon sees 8% worse gear
+            local seen = p.exploit == "sandbag" and p.gear[slot] * 0.92 or p.gear[slot]
+            local seenUp = 100 * (new - seen) / seen
+            -- colluding: they pass whenever their friend could use it too, to hand it over
+            local palWants = p.exploit == "collude" and p.pal and p.pal.inGroup and Fit(p.pal, kind) > 0
+                and power * Fit(p.pal, kind) > p.pal.gear[slot]
+            if seenUp <= 0 then c.out = "not an upgrade"
+            elseif (p.gamer or p.exploit == "passsmall") and up < 10 then c.out = "passed"
+            elseif p.exploit == "hoard" and up < 20 then c.out = "passed"
+            elseif palWants then c.out = "passed"
             else
                 if up > maxUp then maxUp = up end
-                c.up = p.addon and up or nil
+                c.up = p.addon and seenUp or nil
                 if not p.addon then stats.missing = stats.missing + 1 end
-                c.bis = Clamp((new - p.gear[slot]) / math.max(1, p.bis[slot] - p.gear[slot]), 0, 1)
+                c.bis = Clamp((new - seen) / math.max(1, p.bis[slot] - seen), 0, 1)
                 c.wait = p.wait
                 c.tank = p.tank
                 c.kills = p.kills
@@ -184,6 +208,7 @@ local function Drop(group, kind, power, wonTonight)
                 c.prep = pk > 0 and prep / pk or nil
                 c.wonTonight = wonTonight[p.who]
                 c.geared = p.addon and Geared(p) or nil
+                if p.exploit == "sandbag" and c.geared then c.geared = math.max(0, c.geared - 0.25) end
             end
         end
         cands[#cands + 1] = c
@@ -212,6 +237,7 @@ local function Drop(group, kind, power, wonTonight)
     else for _, c in ipairs(r.ranked) do if not c.out and c.who ~= who then runner = c.who break end end end
     if runner then for _, c in ipairs(cands) do if c.who == runner then c.p.bonus = (c.p.bonus or 0) + 1 end end end
     local p = w.p
+    if p.exploit == "sandbag" and w.new <= p.gear[w.slot] then stats.wasted = (stats.wasted or 0) + 1 end
     p.gear[w.slot] = math.max(p.gear[w.slot], w.new)
     p.wait = S.WaitAfterWin(p.wait, w.realUp)
     p.loot = p.loot + 1
@@ -254,6 +280,8 @@ local function Night(groups, bosses, perBoss, here)
     local wonTonight = {}
     for _, p in ipairs(P) do p.sawUpgrade, p.gotTonight, p.bonus = false, false, 0 end
     for _, g in ipairs(groups) do
+        for _, p in ipairs(P) do p.inGroup = false end
+        for _, p in ipairs(g) do p.inGroup = true end
         for _ = 1, bosses do
             for _ = 1, perBoss do
                 local kind
@@ -304,7 +332,10 @@ for wk = 1, weeks do
     local came, here = {}, {}
     local before = {}
     for _, p in ipairs(P) do before[p] = p.loot end
-    for _, p in ipairs(P) do if R() < p.attP and wk >= (p.join or 1) then came[#came + 1] = p; here[p.who] = true end end
+    for _, p in ipairs(P) do
+        local r = R()
+        if r < p.attP and wk >= (p.join or 1) and p.exploit ~= "cherrypick" then came[#came + 1] = p; here[p.who] = true end
+    end
     -- Barrow Deeps: two tens (the rest benched: counted as attended, no loot)
     local g1, g2 = {}, {}
     for i, p in ipairs(came) do if i <= 10 then g1[#g1 + 1] = p elseif i <= 20 then g2[#g2 + 1] = p end end
@@ -335,6 +366,7 @@ for _, p in ipairs(P) do
         skill = p.skill, drought = p.worstDrought, ground = p.ground, early = p.early, earlyNights = p.earlyNights, addon = p.addon, kind = p.work .. "/" .. p.armour,
         join = p.join, winLoot = p.winLoot or 0, winNights = p.winNights or 0, ench = p.ench, work = p.work,
         gearSum = (function() local t = 0 for s = 1, SLOTS do t = t + p.gear[s] end return t end)(), gamer = p.gamer,
+        exploit = p.exploit,
         persona = p.persona, quitRisk = p.quitRisk, peak = p.peak or 0 }
 end
 return out

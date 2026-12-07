@@ -289,6 +289,15 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## The cheaters' test (Dec 7)
+
+`python3 tools/sim/exploits.py` plays each season twice through the addon's own score, one raider honest and then
+playing a trick all season, and compares (300 seasons each). Passing on small upgrades, hoarding, handing items to a
+friend and only coming to the bigger raid all leave the cheater worse geared. Hiding gear on an alt wins more purples
+but worse ones (and the addon already remembers anything ever worn or bagged). Standing AFK for attendance comes out
+even. Two pay a little: padding the meter (about one extra purple a season) and claiming a second spec (about two,
+which the spec lock stops).
+
 ## Checks
 
 `bash tools/test/run.sh`: Lua syntax, an audit, the fairness simulator, a dead-space check (every main screen,
