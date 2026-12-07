@@ -213,7 +213,13 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **Release** (`.github/workflows/release.yml`): every push to main is checked, then published for WowUp and
   uploaded to CurseForge (the `CF_API_TOKEN` secret and the `CF_PROJECT_ID` variable; skipped without them).
 - **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
-  (`tools/bis/build.py`); when they change, a commit and a release.
+  (`tools/bis/build.py`); when they change, a commit and a release. Items in `tools/bis/extra.json` (ones 2+ other
+  BiS lists agree on that wowtbc.gg doesn't list) go on the end of their slot's list: a good option, never the #1.
+- **BiS cross-check** (by hand): `python3 tools/meta/crosscheck.py <meta-raw folder>` compares wowtbc.gg with
+  MythicSim, Timesaver, EpicCarry, Kami Labs and RankedBoost (saved by the raw-pages robot; Mobalytics blocks
+  robots, Icy Veins and Skill Capped have no Forever lists yet). Dec 7: MythicSim's picks were on wowtbc.gg's list
+  87% of the time, the other sites 43 to 63% (they disagree with each other just as much); most of the items they
+  added are the crafted Tier 1 sets and item level 65 crafts, which need raid materials and aren't pre-raid.
 - **MythicSim** (the same daily robot, Update 3): `tools/sims/fetch.py` reads mythicsim.com/wow-forever's stat
   weights, pre-raid BiS and talent builds into `tools/sims/mythicsim.json` (`--from DIR` reads saved pages), and
   `tools/sims/build.py` writes `Data/Sims.lua` from it. A spec whose page doesn't read keeps yesterday's numbers;

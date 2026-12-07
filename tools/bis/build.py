@@ -117,10 +117,36 @@ def build(src_dir=None):
     return specs, lists, items, phases
 
 
+def extras(lists, items):
+    """(Update 3) tools/bis/extra.json: items 2+ other BiS lists agree on that wowtbc.gg doesn't list, added to the
+    end of the slot's list (worst listed delta: a good option, never the #1). Read by tools/meta/crosscheck.py."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra.json")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        extra = json.load(f)
+    slot_map = {"finger": ["finger 1", "finger 2"], "trinket": ["trinket 1", "trinket 2"]}
+    for e in extra.get("items", []):
+        spec, iid = e["spec"], int(e["id"])
+        if spec not in lists:
+            continue
+        for phase, slots in lists[spec].items():
+            for slot in slot_map.get(e["slot"], [e["slot"]]):
+                rows = slots.get(slot)
+                if rows is None or any(r[0] == iid for r in rows):
+                    continue
+                deltas = [r[1] for r in rows if isinstance(r[1], (int, float))]
+                rows.append((iid, min(deltas) if deltas else -1.0, (e.get("item") or {}).get("n")))
+        if iid not in items:
+            it = e.get("item") or {}
+            items[iid] = {"n": it.get("n", ""), "q": it.get("q", 3), "s": it.get("s", ""), "t": it.get("t", ""), "i": it.get("i", "")}
+
+
 def write(specs, lists, items, phases):
     order = {p: i for i, p in enumerate(["pre-raid", "pre-raid-realistic"])}
     phases = sorted(phases, key=lambda p: (order.get(p, 9), p))
-    L = ["-- GHCLabs: BiS lists for WoW Forever from wowtbc.gg, written by the BiS robot (tools/bis/build.py).",
+    L = ["-- GHCLabs: BiS lists for WoW Forever from wowtbc.gg (plus tools/bis/extra.json: items other BiS lists agree",
+         "-- on), written by the BiS robot (tools/bis/build.py).",
          "-- Don't edit by hand: the robot rewrites it. Officers change a pick in game (Live/Share.lua).",
          "local ADDON, FT = ...",
          "FT.BiSData = {",
@@ -181,6 +207,7 @@ if __name__ == "__main__":
     if "--from-dir" in sys.argv:
         src = sys.argv[sys.argv.index("--from-dir") + 1]
     specs, lists, items, phases = build(src)
+    extras(lists, items)
     if not specs:
         print("no lists read: Data/BiS.lua left as it is")
         sys.exit(1)
