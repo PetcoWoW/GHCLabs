@@ -5,7 +5,7 @@
    "zones": 76,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 399.67
+    "pointsSpentThisHour": 1
    }
   },
   "classic": {
@@ -13,7 +13,7 @@
    "zones": 91,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 400.67
+    "pointsSpentThisHour": 2
    }
   },
   "fresh": {
@@ -21,7 +21,7 @@
    "zones": 41,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 401.67
+    "pointsSpentThisHour": 3
    }
   },
   "vanilla": {
@@ -29,7 +29,7 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 402.67
+    "pointsSpentThisHour": 4
    }
   },
   "sod": {
@@ -37,7 +37,7 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 403.67
+    "pointsSpentThisHour": 5
    }
   },
   "forever": {
@@ -780,7 +780,7 @@
   },
   "token": {
    "status": 200,
-   "body": "{\"token_type\":\"Bearer\",\"expires_in\":31104000,\"access_token\":\"eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIwMWEyNDgzZS1iYjU4LTczZTktYjRmOS1mODMwYmRiNWFhNDYiLCJqdGkiOiJiZTNkZDIxMTFlMmI0YThlZWMyYjhjYTQxZWMyMzU5MWFhYjQ1Njc1M2YxMjQyMTY5YjQ0NTY0MGVhNDMyZDAyNjViMjM5ZjlmNzljZGI5NSIsImlhdCI6MTc5NjUxMzQ0MC"
+   "body": "{\"token_type\":\"Bearer\",\"expires_in\":31104000,\"access_token\":\"eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIwMWEyNDgzZS1iYjU4LTczZTktYjRmOS1mODMwYmRiNWFhNDYiLCJqdGkiOiJhYmI4ZGIyZjVkNjY0MzI5MTFhYzk3MjcyMjE0ZTUwYTExMzA2YzcxMDJiYWM3M2MwZWI2NDQwYzY1ZjliYTAxNTkzMDQxNTc5MjQwMDAyOSIsImlhdCI6MTc5NjY2NzQ5My"
   },
   "api_own_key": {
    "status": 404,
