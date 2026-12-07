@@ -554,6 +554,13 @@ function RO.Build(p)
     RO.sr = UI.Button(p, L["Soft reserves"], nil, 26, "default", function() FT.OpenSoftRes() end)
     RO.sr:FitText(30)
     RO.sr:SetPoint("RIGHT", RO.test, "LEFT", -8, 0)
+    -- (Update 3) the pause switch: plain rolls for the rest of tonight, on every copy (Extra/Spare3.lua)
+    RO.pause = UI.Button(p, L["Pause: plain rolls tonight"], nil, 26, "default", function()
+        FT.Pause.Set(not FT.Pause.On())
+        RO.Show()
+    end)
+    RO.pause:FitText(30)
+    RO.pause:SetTip(L["Pause"], L["Something's wrong tonight? Everyone's GHCLabs stops calling loot until the night ends: plain main spec rolls, still recorded. Click again to turn it back on."])
     RO.view = RV.Build(p, RO.lead, true)
 end
 function RO.Show()
@@ -569,10 +576,18 @@ function RO.Show()
     if R.Key() == "ony" then line = line .. "  ·  " .. L["Pug raid: no loot calls, soft reserves."] end
     UI.FitBits(RO.lead, line)
     RO.sr:SetShown(R.Key() == "ony" and FT.Feature("softres"))
+    local paused = FT.Pause and FT.Pause.On()
+    RO.pause:SetLabel(paused and L["Resume GHCLabs"] or L["Pause: plain rolls tonight"])
+    RO.pause:FitText(30)
+    RO.pause:ClearAllPoints()
+    RO.pause:SetPoint("RIGHT", RO.sr:IsShown() and RO.sr or RO.test, "LEFT", -8, 0)
+    RO.lead:SetPoint("RIGHT", RO.pause, "LEFT", -12, 0)
+    if paused then UI.FitBits(RO.lead, FT.C("gold", string.format(L["Paused by %s: plain rolls until the night ends."], FT.Name(FT.Pause.By() or "?"))) .. "  ·  " .. line) end
     if R.Key() == "ony" then RO.sr:SetLabel(string.format(L["Soft reserves (%d)"], FT.SoftRes.Count())); RO.sr:FitText(30) end
     RV.Show(RO.view)
 end
 FT.On("FT_SOFTRES_CHANGED", function() if RO.view and RO.view:IsVisible() then RO.Show() end end)
+FT.On("FT_PAUSE", function() if RO.view and RO.view:IsVisible() then RO.Show() end end)
 
 -- the soft reserve paste box (softres.it: Export, then paste here)
 local srBox
@@ -1109,136 +1124,248 @@ local function Everyone()
     return out
 end
 
+-- (Update 3) People, simpler (Jay: too busy): one line of counts, filters, one clean line per raider, and a side
+-- panel with everything for whoever you click (spec and Unlock, raid jobs incl. main tank and off-tank, Make
+-- officer, attendance, waiting, enchants, passes, version). The launch reset lives in Settings.
+local filter, picked = "all", nil
+local function Status(n)
+    if not (FT.db.roster[n] or n == D.me) then return L["no GHCLabs"], "down" end
+    if D.live and FT.Ready then
+        local x = FT.Ready.Of(n)
+        if not x.current then return L["needs: update"], "gold" end
+        if not x.spec then return L["needs: spec"], "gold" end
+        if not x.locked then return L["needs: spec lock"], "gold" end
+        if x.ench and x.enchOf and x.enchOf > 0 and x.ench < x.enchOf then return L["needs: enchants"], "gold" end
+        return L["ready"], "up"
+    end
+    local spec, locked = Team.SpecOf(n)
+    if not spec then return L["needs: spec"], "gold" end
+    if not locked then return L["needs: spec lock"], "gold" end
+    return L["ready"], "up"
+end
+local function Tags(n)
+    local t = {}
+    local roles = R.Roles(n)
+    for _, r0 in ipairs(R.ROLES) do if roles[r0[1]] then t[#t + 1] = r0[2] end end
+    if FT.Officers.IsLeader(n) then t[#t + 1] = L["guild leader"] elseif FT.Officers.Is(n) then t[#t + 1] = L["Officer"] end
+    return t
+end
+local function IsTank(n)
+    local roles = R.Roles(n)
+    return roles.maintank or roles.offtank or R.RoleOf(n) == "tank"
+end
+
 function PE.Build(p)
     PE.title, PE.lead = Head(p, L["People"])
-    -- (v1.8) the launch reset, for the guild's leaders: once, right before the first raid
     PE.reset = UI.Button(p, L["Launch reset"], nil, 24, "default", function() FT.LaunchReset.Ask() end)
     PE.reset:FitText(26)
     PE.reset:SetPoint("TOPRIGHT", -PAD, -PAD)
-    -- (v1.11, the guild test) who's ready, who still needs what, and errors from raiders' games, for Discord
+    PE.reset:Hide()
     PE.copy = UI.Button(p, L["Copy for Discord"], nil, 24, "default", function()
         Lab.ShowCopy(L["Who still needs what"], FT.Ready.Discord(), L["Copy it, then paste it in Discord."])
     end)
     PE.copy:FitText(26)
-    PE.copy:SetPoint("RIGHT", PE.reset, "LEFT", -8, 0)
-    PE.lead:SetPoint("RIGHT", PE.copy, "LEFT", -12, 0)
-    PE.officers = UI.Text(p, 14, "text")
-    PE.officers:SetPoint("TOPLEFT", PE.lead, "BOTTOMLEFT", 0, -12)
-    PE.officers:SetPoint("RIGHT", -PAD, 0)
-    PE.ready = UI.Text(p, 14, "text")
-    PE.ready:SetPoint("TOPLEFT", PE.officers, "BOTTOMLEFT", 0, -8)
-    PE.ready:SetPoint("RIGHT", -PAD, 0)
+    PE.copy:SetPoint("TOPRIGHT", -PAD, -PAD)
+    PE.recap = UI.Button(p, L["Night recap"], nil, 24, "default", function() FT.Recap.Show() end)
+    PE.recap:FitText(26)
+    PE.recap:SetPoint("RIGHT", PE.copy, "LEFT", -8, 0)
+    PE.lead:SetPoint("RIGHT", PE.recap, "LEFT", -12, 0)
+    -- the counts: click to copy who still needs what (and errors, feedback) for Discord
     PE.errs = CreateFrame("Button", nil, p)
-    PE.errs:SetPoint("TOPLEFT", PE.ready, "BOTTOMLEFT", 0, -8)
+    PE.errs:SetPoint("TOPLEFT", PE.lead, "BOTTOMLEFT", 0, -10)
     PE.errs:SetPoint("RIGHT", -PAD, 0)
     PE.errs:SetHeight(UI.RowH(18))
     PE.errs.text = UI.Text(PE.errs, 14, "text")
     PE.errs.text:SetPoint("LEFT")
     PE.errs.text:SetPoint("RIGHT")
     PE.errs:SetScript("OnClick", function() Lab.ShowCopy(L["Who still needs what"], FT.Ready.Discord(), L["Copy it, then paste it in Discord."]) end)
+    -- the filters, and the longest dry spells beside them
+    PE.filter = UI.Segmented(p, { { "all", L["All"] }, { "needs", L["Needs something"] }, { "tanks", L["Tanks"] }, { "officers", L["Officers"] } },
+        function(v) filter = v; PE.Show() end, 22)
+    PE.filter:SetPoint("TOPLEFT", PE.errs, "BOTTOMLEFT", 0, -10)
+    PE.dry = UI.Text(p, 12, "muted", "RIGHT")
+    PE.dry:SetPoint("LEFT", PE.filter, "RIGHT", 16, 0)
+    PE.dry:SetPoint("RIGHT", -PAD, 0)
+    -- the side panel: whoever you clicked
+    local sd = UI.Panel(p, "bg2", "line")
+    PE.side = sd
+    sd:SetWidth(UI.Size(14) * 22)
+    -- below the filters, on the right (the counts line runs the page's width)
+    sd:SetPoint("TOPRIGHT", PE.errs, "BOTTOMRIGHT", 0, -(UI.ControlH(22) + 20))
+    sd:SetPoint("BOTTOM", 0, PAD)
+    sd.name = UI.Title(sd, 16, "text")
+    sd.name:SetPoint("TOPLEFT", 14, -12)
+    sd.name:SetPoint("RIGHT", -14, 0)
+    sd.spec = UI.Text(sd, 13, "muted")
+    sd.spec:SetPoint("TOPLEFT", sd.name, "BOTTOMLEFT", 0, -4)
+    sd.spec:SetPoint("RIGHT", -14, 0)
+    sd.unlock = UI.Button(sd, L["Unlock spec"], nil, 22, "default", function()
+        if picked and Team.UnlockSpec(picked) then FT.Print(string.format(L["%s's spec is unlocked: they can pick again."], picked)) end
+        PE.Show()
+    end)
+    sd.unlock:FitText(24)
+    sd.unlock:SetPoint("TOPLEFT", sd.spec, "BOTTOMLEFT", 0, -8)
+    sd.jobsTitle = UI.Text(sd, 12, "accent")
+    sd.jobsTitle:SetPoint("TOPLEFT", sd.unlock, "BOTTOMLEFT", 0, -12)
+    sd.jobsTitle:SetText(L["Raid jobs"])
+    sd.jobs = {}
+    for i, r0 in ipairs(R.ROLES) do
+        local c = UI.Check(sd, r0[2], function(on) if picked then R.SetRole(picked, r0[1], on and true or false); PE.Show() end end)
+        c.key = r0[1]
+        sd.jobs[i] = c
+    end
+    sd.facts = UI.Text(sd, 13, "text")
+    sd.officer = UI.Button(sd, "", nil, 24, "default")
+    sd.officer:SetPoint("BOTTOMLEFT", 14, 12)
+    sd.officer:SetPoint("BOTTOMRIGHT", -14, 12)
+    -- the list: one line each
     PE.list = UI.List(p, {
-        rowHeight = UI.RowH(34),
+        rowHeight = UI.RowH(30),
         setup = function(row)
-            row.btn = UI.Button(row, "", 130, 26, "default")
-            row.btn:SetPoint("RIGHT", -10, 0)
-            -- v1.5: their raid job (enchanter, skinner...) and their spec lock
-            row.role = UI.Dropdown(row, 120, {}, function(v)
-                if not row.who then return end
-                if v == "none" then for _, r0 in ipairs(R.ROLES) do R.SetRole(row.who, r0[1], false) end
-                else R.SetRole(row.who, v, not R.Roles(row.who)[v]) end
-                PE.Show()
-            end)
-            row.role:SetPoint("RIGHT", row.btn, "LEFT", -8, 0)
-            row.unlock = UI.Button(row, L["Unlock spec"], nil, 26, "default")
-            row.unlock:FitText(26)
-            row.unlock:SetPoint("RIGHT", row.role, "LEFT", -8, 0)
-            row.word = UI.Text(row, 12, "muted", "RIGHT")
-            row.word:SetPoint("RIGHT", row.unlock, "LEFT", -12, 0)
-            row.word:SetWidth(UI.Size(12) * 16)
+            row.status = UI.Text(row, 12, "up", "RIGHT")
+            row.status:SetPoint("RIGHT", -10, 0)
+            row.status:SetWidth(UI.Size(12) * 10)
+            row.word = UI.Text(row, 12, "muted")
+            row.word:SetPoint("LEFT", 10 + UI.Size(14) * 8, 0)
+            row.word:SetWidth(UI.Size(12) * 15)
             row.text = UI.Text(row, 14, "text")
             row.text:SetPoint("LEFT", 10, 0)
-            row.text:SetPoint("RIGHT", row.word, "LEFT", -8, 0)
+            row.text:SetPoint("RIGHT", row.word, "LEFT", -6, 0)
+            row.tags = UI.Text(row, 12, "accent")
+            row.tags:SetPoint("LEFT", row.word, "RIGHT", 6, 0)
+            row.tags:SetPoint("RIGHT", row.status, "LEFT", -8, 0)
+            row.sel = UI.Tex(row, "BACKGROUND", "sel", 0.10)
+            row.sel:SetAllPoints()
         end,
         update = function(row, n)
-            local Off = FT.Officers
-            local leader, officer = Off.IsLeader(n), Off.Is(n)
-            local p0 = D.players[n] or {}
-            local role, place = R.RoleOf(n), nil
-            for i, x in ipairs(D.lists[role or ""] or {}) do if x == n then place = i end end
-            UI.FitBits(row.text, Lab.Who(n) .. (leader and FT.C("gold", "  " .. L["guild leader"]) or (officer and FT.C("gold", "  " .. L["officer"]) or ""))
-                .. (R.Trial(n) and FT.C("accent", "  " .. L["Trial"]) or ""))
             row.who = n
-            local bits = {}
-            if FT.Feature("lines") and role and place then bits[#bits + 1] = string.format(L["#%d %s"], place, D.roleName[role] or role) end
+            UI.FitBits(row.text, Lab.Who(n))
             local spec, locked = Team.SpecOf(n)
-            bits[#bits + 1] = spec and (Team.SpecName(spec) or spec) .. (locked and FT.C("up", " " .. L["locked"]) or FT.C("gold", " " .. L["not locked"])) or FT.C("dim", L["no spec yet"])
-            bits[#bits + 1] = string.format(L["%d of %d raids"], math.min(p0.att or 0, D.raids or 1), math.max(1, D.raids or 1))
-            if not (FT.db.roster[n] or n == D.me) then bits[#bits + 1] = FT.C("down", L["no GHCLabs"])
-            elseif D.live and FT.Ready then
-                local x = FT.Ready.Of(n)
-                if not x.current then bits[#bits + 1] = FT.C("down", L["old version"]) end
-                if x.ench and x.enchOf and x.enchOf > 0 then
-                    bits[#bits + 1] = FT.C(x.ench >= x.enchOf and "up" or "gold", string.format(L["%s/%d ench"], (x.ench % 1 == 0) and tostring(x.ench) or string.format("%.1f", x.ench), x.enchOf))
-                end
-            end
-            UI.FitBits(row.word, table.concat(bits, "  ·  "))
-            local isOff = Lab.Officer()
-            row.unlock:SetShown(isOff and locked == true)
-            row.unlock.onClick = function()
-                if Team.UnlockSpec(n) then FT.Print(string.format(L["%s's spec is unlocked: they can pick again."], n)) end
-                PE.Show()
-            end
-            -- raid jobs
-            local ropts, have = { { "none", L["No raid job"] } }, {}
-            for _, r0 in ipairs(R.ROLES) do
-                local on = R.Roles(n)[r0[1]]
-                ropts[#ropts + 1] = { r0[1], (on and "+ " or "") .. r0[2] }
-                if on then have[#have + 1] = r0[2] end
-            end
-            row.role:SetOptions(ropts)
-            row.role.label:SetText(#have > 0 and table.concat(have, ", ") or FT.C("dim", L["Raid job"]))
-            row.role:SetShown(isOff and FT.Feature("raidRoles"))
-            local canSet = Off.IsLeaderMe() and not leader
-            row.btn:SetShown(canSet)
-            if canSet then
-                row.btn:SetLabel(officer and L["Remove officer"] or L["Make officer"])
-                row.btn.onClick = function()
-                    Off.Set(n, not officer)
-                    FT.Print(string.format(officer and L["%s is no longer an officer."] or L["%s is now an officer."], n))
-                    PE.Show()
-                end
-            end
+            UI.FitBits(row.word, spec and ((Team.SpecName(spec) or spec) .. (locked and FT.C("up", " " .. L["locked"]) or FT.C("gold", " " .. L["not locked"]))) or FT.C("dim", L["no spec yet"]))
+            UI.FitBits(row.tags, table.concat(Tags(n), " · "))
+            local st, col = Status(n)
+            UI.FitBits(row.status, FT.C(col, st))
+            row.sel:SetShown(n == picked)
         end,
+        onClick = function(n) picked = n; PE.Show() end,
         onEnter = function(row, n) Lab.PlayerTip(row, n) end,
     })
-    -- (v1.7) the dry spells: regulars who've gone longest without an epic, so a drifting raider gets noticed
-    PE.dry = UI.Text(p, 14, "text")
-    PE.dry:SetPoint("TOPLEFT", PE.errs, "BOTTOMLEFT", 0, -8)
-    PE.dry:SetPoint("RIGHT", -PAD, 0)
-    PE.list:SetPoint("TOPLEFT", PE.dry, "BOTTOMLEFT", -8, -12)
-    PE.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    PE.list:SetPoint("TOPLEFT", PE.filter, "BOTTOMLEFT", -8, -10)
+    PE.list:SetPoint("BOTTOMRIGHT", sd, "BOTTOMLEFT", -10, 0)
 end
 
+-- the side panel for one raider
+function PE.Side(n)
+    local sd = PE.side
+    if not n then sd:Hide() return end
+    sd:Show()
+    local Off = FT.Officers
+    local leader, officer = Off.IsLeader(n), Off.Is(n)
+    local p0 = D.players[n] or {}
+    UI.FitBits(sd.name, Lab.Who(n))
+    local spec, locked = Team.SpecOf(n)
+    UI.FitBits(sd.spec, spec and ((Team.SpecName(spec) or spec) .. "  ·  " .. (locked and FT.C("up", L["locked"]) or FT.C("gold", L["not locked"]))) or FT.C("dim", L["no spec yet"]))
+    local isOff = Lab.Officer()
+    sd.unlock:SetShown(isOff and locked == true)
+    -- raid jobs, two columns
+    local roles = R.Roles(n)
+    local colW = (sd:GetWidth() or 300) / 2 - 14
+    local top = sd.unlock:IsShown() and sd.unlock or sd.spec
+    sd.jobsTitle:ClearAllPoints()
+    sd.jobsTitle:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -12)
+    local showJobs = isOff and FT.Feature("raidRoles")
+    sd.jobsTitle:SetShown(showJobs and true or false)
+    local y = 0
+    for i, c in ipairs(sd.jobs) do
+        c:ClearAllPoints()
+        local col, rowI = (i - 1) % 2, math.floor((i - 1) / 2)
+        c:SetPoint("TOPLEFT", sd.jobsTitle, "BOTTOMLEFT", col * colW, -6 - rowI * UI.RowH(22))
+        if c.SetChecked then c:SetChecked(roles[c.key] and true or false) end
+        c:SetShown(showJobs and true or false)
+        y = rowI
+    end
+    -- the facts
+    local att = string.format(L["%d of %d raids"], math.min(p0.att or 0, D.raids or 1), math.max(1, D.raids or 1))
+    local wait = FT.Factors.Wait and FT.Factors.Wait(n)
+    local passes, small = FT.Factors.PassCount(n, 30)
+    local lines = {
+        FT.C("muted", L["Attendance"]) .. "  " .. att,
+        FT.C("muted", L["Waiting"]) .. "  " .. (wait and string.format(wait == 1 and L["1 night"] or L["%d nights"], wait) or "-"),
+        FT.C("muted", L["Passes (30 days)"]) .. "  " .. (passes > 0 and FT.C("gold", string.format(passes == 1 and L["1 real upgrade"] or L["%d real upgrades"], passes)) or L["none"])
+            .. (small > 0 and FT.C("dim", "  ·  " .. string.format(L["%d small"], small)) or ""),
+    }
+    if D.live and FT.Ready and (FT.db.roster[n] or n == D.me) then
+        local x = FT.Ready.Of(n)
+        if x.ench and x.enchOf and x.enchOf > 0 then
+            lines[#lines + 1] = FT.C("muted", L["Enchants"]) .. "  " .. string.format(L["%s of %d"], (x.ench % 1 == 0) and tostring(x.ench) or string.format("%.1f", x.ench), x.enchOf)
+        end
+        lines[#lines + 1] = FT.C("muted", L["GHCLabs"]) .. "  " .. (x.current and FT.C("up", tostring(x.ver or "?") .. ", " .. L["up to date"]) or FT.C("gold", tostring(x.ver or "?") .. ", " .. L["old version"]))
+    elseif not (FT.db.roster[n] or n == D.me) then
+        lines[#lines + 1] = FT.C("down", L["no GHCLabs"])
+    end
+    local role, place = R.RoleOf(n), nil
+    for i, x in ipairs(D.lists[role or ""] or {}) do if x == n then place = i end end
+    if FT.Feature("lines") and role and place then lines[#lines + 1] = FT.C("muted", L["Line"]) .. "  " .. string.format(L["#%d %s"], place, D.roleName[role] or role) end
+    sd.facts:ClearAllPoints()
+    if showJobs then sd.facts:SetPoint("TOPLEFT", sd.jobsTitle, "BOTTOMLEFT", 0, -12 - (y + 1) * UI.RowH(22))
+    else sd.facts:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -12) end
+    UI.Wrap(sd.facts, table.concat(lines, "\n"), (sd:GetWidth() or 300) - 28)
+    -- officers: the guild's leaders make them
+    local canSet = Off.IsLeaderMe() and not leader
+    sd.officer:SetShown(canSet)
+    if canSet then
+        sd.officer:SetLabel(officer and L["Remove officer"] or L["Make officer"])
+        sd.officer.onClick = function()
+            Off.Set(n, not officer)
+            FT.Print(string.format(officer and L["%s is no longer an officer."] or L["%s is now an officer."], n))
+            PE.Show()
+        end
+    end
+end
+
+function PE.Select(n) picked = n; PE.Show() end
+function PE.Picked() return picked end
+
 function PE.Show()
-    PE.lead:SetText(FT.Officers.IsLeaderMe() and L["Everyone's spec (locked or not), their raid job, and who's an officer."]
-        or L["Everyone's spec (locked or not) and raid job. The guild's leaders make officers."])
-    local names = {}
-    for _, o in ipairs(FT.Officers.List()) do names[#names + 1] = FT.Name(o.name) end
-    UI.FitBits(PE.officers, FT.C("accent", L["Officers:"]) .. " " .. (#names > 0 and table.concat(names, ", ") or FT.C("dim", L["none yet"])))
-    local dry = FT.Factors.DrySpells and FT.Factors.DrySpells(5) or {}
-    local bits = {}
-    for i, r in ipairs(dry) do bits[#bits + 1] = FT.Name(r.who) .. FT.C("muted", " " .. (i == 1 and string.format(L["%d nights"], r.wait) or tostring(r.wait))) end
-    UI.FitBits(PE.dry, FT.C("accent", L["Longest without an epic:"]) .. " " .. (#bits > 0 and table.concat(bits, "  ·  ") or FT.C("dim", L["nobody yet"])))
-    PE.list:SetItems(Everyone(), true)
-    PE.reset:SetShown(FT.LaunchReset.Can() and Lab.Officer() and true or false)
-    if not PE.reset:IsShown() then PE.copy:ClearAllPoints(); PE.copy:SetPoint("TOPRIGHT", -PAD, -PAD)
-    else PE.copy:ClearAllPoints(); PE.copy:SetPoint("RIGHT", PE.reset, "LEFT", -8, 0) end
-    UI.FitBits(PE.ready, FT.C("accent", L["Ready:"]) .. " " .. (D.live and FT.Ready.Line() or FT.C("dim", L["shows the real guild once you're out of test mode"])))
+    PE.lead:SetText(L["Click someone: their spec, raid jobs, passes and more are on the right."])
+    local all = Everyone()
+    -- the counts
+    local ready, have, old = 0, 0, 0
+    local shown = {}
+    for _, n in ipairs(all) do
+        local st = Status(n)
+        if st ~= L["no GHCLabs"] then have = have + 1 end
+        if st == L["ready"] then ready = ready + 1 end
+        if st == L["needs: update"] then old = old + 1 end
+        local keep = filter == "all" or (filter == "needs" and st ~= L["ready"]) or (filter == "tanks" and IsTank(n))
+            or (filter == "officers" and FT.Officers.Is(n))
+        if keep then shown[#shown + 1] = n end
+    end
     local errs = FT.Ready.Errors()
     local fbs = FT.Feedback and FT.Feedback.List() or {}
-    UI.FitBits(PE.errs.text, FT.C("accent", L["Errors from raiders' games:"]) .. " " .. (#errs > 0 and FT.C("down", tostring(#errs)) or FT.C("dim", L["none"]))
-        .. "  ·  " .. FT.C("accent", L["Feedback:"]) .. " " .. (#fbs > 0 and FT.C("text", tostring(#fbs)) or FT.C("dim", L["none"]))
-        .. ((#errs + #fbs) > 0 and FT.C("muted", "  ·  " .. L["click to copy them for Discord"]) or ""))
+    local bits = {
+        FT.C("up", string.format("%d/%d", ready, #all)) .. " " .. L["ready"],
+        (old > 0 and FT.C("down", tostring(old)) or FT.C("dim", "0")) .. " " .. L["old version"],
+        (#errs > 0 and FT.C("down", tostring(#errs)) or FT.C("dim", "0")) .. " " .. (#errs == 1 and L["error"] or L["errors"]),
+        (#fbs > 0 and FT.C("accent", tostring(#fbs)) or FT.C("dim", "0")) .. " " .. L["feedback"],
+    }
+    if FT.LaunchReset.Can() and not FT.LaunchReset.When() and FT.Officers.IsLeaderMe() then
+        bits[#bits + 1] = FT.C("gold", L["Launch reset not done yet: Settings"])
+    end
+    UI.FitBits(PE.errs.text, table.concat(bits, "  ·  ") .. FT.C("muted", "  ·  " .. L["click to copy for Discord"]))
+    PE.filter:SetValue(filter)
+    local dry = FT.Factors.DrySpells and FT.Factors.DrySpells(3) or {}
+    local db = {}
+    for i, r in ipairs(dry) do db[#db + 1] = FT.Name(r.who) .. FT.C("muted", " " .. (i == 1 and string.format(L["%d nights"], r.wait) or tostring(r.wait))) end
+    UI.FitBits(PE.dry, FT.C("muted", L["Longest without an epic:"]) .. " " .. (#db > 0 and table.concat(db, "  ·  ") or FT.C("dim", L["nobody yet"])))
+    if picked then
+        local still = false
+        for _, n in ipairs(shown) do if n == picked then still = true end end
+        if not still then picked = nil end
+    end
+    picked = picked or shown[1]
+    PE.list:SetItems(shown, true)
+    PE.Side(picked)
 end
 FT.On("FT_RANKS_CHANGED", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)
 FT.On("FT_ERRORS", function() if PE.list and PE.list:IsVisible() then PE.Show() end end)

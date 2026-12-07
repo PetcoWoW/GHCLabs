@@ -170,6 +170,8 @@ local called = {}
 local function Call(id, link, key, ends)
     if not id or called[key] then return end
     called[key] = FT.Time()
+    -- (Update 3) officers paused it for tonight: plain rolls, nothing called (drops are still recorded)
+    if FT.Pause and FT.Pause.On() then return end
     -- no officer with the addon in the raid (v1.7): one copy says so once a night, and epics are main spec rolls
     if not Team.Lead("raid") then
         if IsInRaid and IsInRaid() and Lab.StarOf(id) == "GOLD" and Team.FirstCopy() == Me() and FT.db and FT.db.noOfficerSaid ~= date("%Y-%m-%d") then

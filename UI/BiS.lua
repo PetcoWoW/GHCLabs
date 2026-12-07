@@ -34,6 +34,8 @@ local enchView = false
 local gearView = false
 -- (Update 2) officers: Edit mode (Extra/Spare2.lua). Click an item, then a button; everyone gets the change.
 local editMode, editSel = false, nil
+-- (Update 3) How it counts: a short card on how your gear choices count (Jay: like Loot's How it works)
+local howView = false
 
 local function Data() return FT.BiSData or { specs = {}, lists = {}, items = {}, phases = {} } end
 
@@ -624,7 +626,7 @@ function P.Build(p)
     -- (v1.11) every slot's enchant on one screen, and the way back to your own spec's list
     P.ench = UI.Button(p, L["Enchants"], nil, 24, "default", function()
         enchView = not enchView
-        gearView = false
+        gearView, howView = false, false
         if enchView and FT.TestLog then FT.TestLog.Use("enchants view") end
         P.query = nil
         if P.search then P.search:SetValue("") end
@@ -635,13 +637,22 @@ function P.Build(p)
     P.points = UI.Button(p, L["Gear points"], nil, 24, "default", function()
         gearView = not gearView
         if gearView and FT.TestLog then FT.TestLog.Use("gear points") end
-        enchView = false
+        enchView, howView = false, false
         P.query = nil
         if P.search then P.search:SetValue("") end
         P.Show()
     end)
     P.points:FitText(28)
     P.points:SetPoint("RIGHT", P.ench, "LEFT", -8, 0)
+    P.how = UI.Button(p, L["How it counts"], nil, 24, "default", function()
+        howView = not howView
+        if howView then gearView, enchView = false, false; if FT.TestLog then FT.TestLog.Use("bis how it counts") end end
+        P.query = nil
+        if P.search then P.search:SetValue("") end
+        P.Show()
+    end)
+    P.how:FitText(28)
+    P.how:SetPoint("RIGHT", P.points, "LEFT", -8, 0)
     P.back = UI.Button(p, L["Back to my spec"], nil, 24, "default", function()
         local my = FT.Team.MySpec()
         if my and Data().lists[my] then spec = my; FT.S.bisSpec = my; P.SelectSlot(slot) end
@@ -719,11 +730,35 @@ local function Ago(t)
     if m < 60 then return string.format(L["%d min ago"], m) end
     return string.format(L["%d h ago"], math.floor(m / 60))
 end
+local HOW = {
+    { L["The list"], L["Best first: the #1 is the best pre-raid piece for your spec (wowtbc.gg, or MythicSim's pick). The rest are good choices too."] },
+    { L["What counts"], L["Every gear slot and raid enchant is worth the same in Gear and enchants. Within 3% of the #1 counts in full, within 8% three quarters, anything else on the list half. Leveling enchants count half."] },
+    { L["Your pick"], L["Use something that isn't on the list? Click it in the slot: it becomes your pick, and counts once an officer OKs it."] },
+    { L["The loot score"], L["Gear and enchants is one part of it (more in the first two weeks). The BiS part: how close an item gets you to your #1."] },
+    { L["See yours"], L["Gear points shows what every slot and enchant of yours adds, and why."] },
+}
 function P.ShowList()
     P.share:Hide()
     P.tools:Hide()
     P.edit:Hide()
     P.list:SetPoint("BOTTOMRIGHT", -6, 6)
+    if P.howText then P.howText:Hide() end
+    P.list:Show()
+    if P.how then P.how:SetLabel(howView and L["Items"] or L["How it counts"]); P.how:FitText(28) end
+    if howView and not P.query then
+        P.reset:Hide()
+        P.slotTitle:SetText(L["How your gear counts"])
+        P.slotNote:SetText("")
+        P.list:Hide()
+        if not P.howText then P.howText = UI.Text(P.box, 13, "text") end
+        local t = {}
+        for _, h in ipairs(HOW) do t[#t + 1] = FT.C("accent", h[1]) .. "  " .. h[2] end
+        P.howText:ClearAllPoints()
+        P.howText:SetPoint("TOPLEFT", P.slotNote, "TOPLEFT", 0, 0)
+        UI.Wrap(P.howText, table.concat(t, "\n\n"), math.max(200, (P.box:GetWidth() or 500) - 28))
+        P.howText:Show()
+        return
+    end
     if gearView and spec == FT.Team.MySpec() and not P.query then
         local gp = FT.Factors.GearPoints and FT.Factors.GearPoints(FT.Data.me)
         P.reset:Hide()

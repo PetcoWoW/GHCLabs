@@ -1542,6 +1542,134 @@ step("u2: bis edit", function()
   B.edit.onClick(B.edit)
   FT.Officers.IsMe, FT.Officers.Is = isMe, is0
 end)
+-- (Update 3) the pause switch: plain rolls tonight on every copy; the Test button is for officers
+step("u3: pause and test button", function()
+  local PZ = FT.Pause
+  local isMe = FT.Officers.IsMe
+  FT.Officers.IsMe = function() return true end
+  role("officer")
+  FT.Show("oroster")
+  local RO = FT.Pages.oroster
+  RO.pause.onClick(RO.pause)
+  if not PZ.On() then mock.err("pause", "Pause didn't pause") end
+  local e = FT.LootWin.Add(19019, "|cffa335ee|Hitem:19019|h[Thunderfury]|h|r", { rollID = 777, ends = FT.Time() + 60 })
+  if e then
+    local v = FT.LootWin.RaiderView(e)
+    if v.state ~= "paused" then mock.err("pause", "the loot window doesn't say plain rolls: " .. tostring(v.state)) end
+    FT.LootWindow.Draw()
+    FT.LootWin.Remove(e)
+  end
+  RO.pause.onClick(RO.pause)
+  if PZ.On() then mock.err("pause", "Resume didn't resume") end
+  -- another officer's pause reaches a raider's copy; a raider's can't
+  local is0 = FT.Officers.Is
+  FT.Officers.Is = function(n) return tostring(n):find("Sarge") ~= nil end
+  FT.Officers.IsMe = function() return false end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "PZ\t" .. (FT.Time() + 3600) .. "\tKragg", "RAID", "Kragg-Doomhowl")
+  if PZ.On() then mock.err("pause", "a raider paused everyone") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "PZ\t" .. (FT.Time() + 3600) .. "\tSarge", "RAID", "Sarge-Doomhowl")
+  if not PZ.On() then mock.err("pause", "an officer's pause didn't arrive") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "PZ\t0\tSarge", "RAID", "Sarge-Doomhowl")
+  if PZ.On() then mock.err("pause", "an officer's resume didn't arrive") end
+  -- the Test button: hidden for raiders
+  role("raider")
+  FT.Lab.HeaderButtons()
+  if FT.Lab.testBtn:IsShown() then mock.err("pause", "raiders still see the Test button") end
+  FT.Officers.Is, FT.Officers.IsMe = is0, isMe
+  role("officer")
+  FT.Lab.HeaderButtons()
+  if not FT.Lab.testBtn:IsShown() then mock.err("pause", "officers lost the Test button") end
+end)
+-- (Update 3) passing a real upgrade says what it costs; officers can count passes
+step("u3: passes", function()
+  local LW = FT.LootWin
+  local up0 = LW.MyUp
+  local id = 19019
+  FT.Auto.decided[id] = nil
+  for i = #FT.Calls.list, 1, -1 do if FT.Calls.list[i].id == id then table.remove(FT.Calls.list, i) end end
+  local g0, r0 = IsInGroup, IsInRaid
+  IsInGroup, IsInRaid = function() return true end, function() return true end
+  local wear0 = FT.Advisor.CanWear
+  FT.Advisor.CanWear = function() return true end
+  local e = LW.Add(id, "|cffa335ee|Hitem:19019|h[Thunderfury]|h|r", { rollID = 4343, ends = FT.Time() + 60 })
+  if e then
+    LW.MyUp = function() return 15 end
+    local v = LW.RaiderView(e)
+    if v.canDecline and not tostring(v.mine):find("resets your Waiting") then mock.err("passes", "no warning before passing a real upgrade (" .. tostring(v.state) .. ")") end
+    LW.MyUp = function() return 4 end
+    v = LW.RaiderView(e)
+    if tostring(v.mine):find("resets your Waiting") then mock.err("passes", "a small upgrade warns about Waiting") end
+    FT.LootWindow.Draw()
+    LW.Remove(e)
+  end
+  LW.MyUp, FT.Advisor.CanWear, IsInGroup, IsInRaid = up0, wear0, g0, r0
+  local p0 = FT.db.passes
+  FT.db.passes = { Kragg = { { t = FT.Time() - 3600, id = 1 }, { t = FT.Time() - 7200, id = 2, small = true }, { t = FT.Time() - 40 * 86400, id = 3 } } }
+  local n, small = FT.Factors.PassCount("Kragg", 30)
+  if n ~= 1 or small ~= 1 then mock.err("passes", "pass count wrong: " .. n .. "/" .. small) end
+  FT.db.passes = p0
+end)
+-- (Update 3) the BiS tab's How it counts card
+step("u3: bis how it counts", function()
+  FT.Show("bis")
+  local B = FT.Pages.bis
+  B.how.onClick(B.how)
+  if not (B.howText and B.howText:IsShown() and tostring(B.howText:GetText()):find("Within 3%%")) then mock.err("bishow", "How it counts doesn't show") end
+end)
+check("bis how it counts", GHCLabsFrame)
+step("u3: bis how it counts off", function() local B = FT.Pages.bis; B.how.onClick(B.how); if B.howText:IsShown() then mock.err("bishow", "How it counts doesn't go back") end end)
+-- (Update 3) the night recap
+step("u3: night recap", function()
+  local drops0, calls0 = FT.db.drops, FT.Calls.list
+  local now = FT.Time()
+  local inLine0, roles0 = FT.InLine, FT.Advisor.RolesFor
+  FT.InLine = function() return true end
+  FT.Advisor.RolesFor = function(id) if id == 30002 then return nil end return { phys = true } end
+  FT.db.drops = {
+    { key = "a", itemID = 30001, link = "|cffa335ee|Hitem:30001|h[Barrow Girdle]|h|r", time = now - 600, winner = "Kragg", boss = "Barrow-Lord", kind = "raid" },
+    { key = "b", itemID = 30002, link = "|cffa335ee|Hitem:30002|h[Mystery Ring]|h|r", time = now - 300, winner = "Shivv", kind = "raid" },
+    { key = "c", itemID = 30003, link = "|cffa335ee|Hitem:30003|h[Old Drop]|h|r", time = now - 30 * 3600, winner = "Vexx", kind = "raid" },
+  }
+  FT.Calls.list = {
+    { id = 30001, t = now - 600, status = "called", who = "Kragg", how = "roll" },
+    { id = 30002, t = now - 300, status = "called", who = "Hexxa", how = "officer", by = "Sarge" },
+  }
+  if FT.Loot.Rebuild then pcall(FT.Loot.Rebuild) end
+  local text = FT.Recap.Text(12)
+  local function has(x) if not text:find(x, 1, true) then mock.err("recap", "missing: " .. x .. "\n" .. text) end end
+  has("Barrow Girdle: Kragg (roll-off)")
+  has("Mystery Ring: Shivv (officers' call, Sarge)")
+  has("(the call was Hexxa)")
+  has("1 roll-offs")
+  has("Stats not readable yet")
+  if text:find("Old Drop", 1, true) then mock.err("recap", "an old night's drop is in tonight's recap") end
+  FT.Show("people")
+  FT.Pages.people.recap.onClick(FT.Pages.people.recap)
+  if GHCLabsCopy then GHCLabsCopy:Hide() end
+  FT.db.drops, FT.Calls.list, FT.InLine, FT.Advisor.RolesFor = drops0, calls0, inLine0, roles0
+  if FT.Loot.Rebuild then pcall(FT.Loot.Rebuild) end
+end)
+-- (Update 3) festive touches: on in season (or by choice), off by choice; presents on your wins
+step("u3: festive", function()
+  local F = FT.Festive
+  local f0, s0 = FT.S.festive, FT.S.snow
+  if not F.InSeason(time({ year = 2026, month = 12, day = 20, hour = 12 })) or F.InSeason(time({ year = 2027, month = 1, day = 5, hour = 12 })) then mock.err("festive", "the season is wrong") end
+  FT.S.festive = true
+  FT.Show("home")
+  F.Refresh()
+  if not F.On() then mock.err("festive", "On didn't turn it on") end
+  FT.Show("settings")
+  FT.Pages.settings.festive:SetValue("off")
+  FT.S.festive = false
+  F.Refresh()
+  if F.On() then mock.err("festive", "Off didn't turn it off") end
+  if not tostring(F.Present(12)):find("|T") then mock.err("festive", "no present icon") end
+  FT.S.festive, FT.S.snow = true, true
+  FT.Show("home")
+  F.Refresh()
+end)
+check("festive on", GHCLabsFrame)
+step("u3: festive back", function() FT.S.festive = nil; FT.Festive.Refresh() end)
 step("v111: rules of the batch", function()
   local F, A = FT.Factors, FT.Advisor
   -- credit by how close: within 3% full, within 8% three quarters, else half
@@ -1892,11 +2020,12 @@ step("v12: make officer", function()
 end)
 check("v12 people", GHCLabsFrame)
 step("v12: people buttons", function()
-  FT.Pages.people.list:SetItems({ "Shivv" })
-  local rows = FT.Pages.people.list.rows
-  local remove
-  for _, r in ipairs(rows) do if r.item == "Shivv" and r.btn:IsShown() then remove = r.btn.label:GetText() end end
-  if remove ~= "Remove officer" then mock.err("officers", "Shivv's row doesn't say Remove officer: " .. tostring(remove)) end
+  -- (Update 3) Make / Remove officer is in the side panel for whoever you click
+  local PE = FT.Pages.people
+  PE.Select("Shivv")
+  local b = PE.side.officer
+  local remove = b:IsShown() and b.label:GetText()
+  if remove ~= "Remove officer" then mock.err("officers", "Shivv's panel doesn't say Remove officer: " .. tostring(remove)) end
 end)
 step("v12: a raider's officer list is ignored", function()
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "F\t" .. (mock.now + 5000) .. "\tMendi", "GUILD", "Shivv-Doomhowl")
@@ -2405,18 +2534,37 @@ do
   -- People: everyone's spec and whether it's locked; officers unlock
   FT.Show("people")
   local P = FT.Pages.people
-  local any, unl
+  local any, lockedWho
   for _, row in ipairs(P.list.rows or {}) do
     if row:IsShown() and (row.word:GetText() or ""):find("locked") then any = true end
-    if row:IsShown() and row.unlock:IsShown() then unl = unl or row end
+    if row:IsShown() and row.who and select(2, FT.Team.SpecOf(row.who)) == true then lockedWho = lockedWho or row.who end
   end
   if not any then mock.err("people", "People doesn't say whose spec is locked") end
-  if not unl then mock.err("people", "no Unlock spec button for an officer")
+  -- (Update 3) Unlock is in the side panel
+  if not lockedWho then mock.err("people", "nobody with a locked spec to unlock")
   else
-    local who = unl.who
-    unl.unlock.onClick(unl.unlock)
-    local _, locked = FT.Team.SpecOf(who)
-    if locked then mock.err("people", "Unlock spec didn't unlock " .. tostring(who)) end
+    P.Select(lockedWho)
+    if not P.side.unlock:IsShown() then mock.err("people", "no Unlock spec button for an officer")
+    else
+      P.side.unlock.onClick(P.side.unlock)
+      local _, locked = FT.Team.SpecOf(lockedWho)
+      if locked then mock.err("people", "Unlock spec didn't unlock " .. tostring(lockedWho)) end
+    end
+  end
+  -- filters and raid jobs: tag someone main tank, the Tanks filter finds them
+  local someone = P.list.rows[1] and P.list.rows[1].who
+  if someone then
+    P.Select(someone)
+    local function click(key) for _, c in ipairs(P.side.jobs) do if c.key == key then c:GetScript("OnClick")(c) end end end
+    click("maintank")
+    if not FT.RaidRoster.Roles(someone).maintank then mock.err("people", "the Main tank box didn't tag " .. someone) end
+    for _, b in ipairs(P.filter.buttons) do if b.value == "tanks" then b.onClick(b) end end
+    local found = false
+    for _, row in ipairs(P.list.rows or {}) do if row:IsShown() and row.who == someone then found = true end end
+    if not found then mock.err("people", "the Tanks filter doesn't show the main tank") end
+    P.Select(someone)
+    click("maintank")
+    for _, b in ipairs(P.filter.buttons) do if b.value == "all" then b.onClick(b) end end
   end
 end
 -- the Why: click it, every candidate with their numbers, one sentence on top
@@ -3435,9 +3583,20 @@ step("launch reset", function()
   FT.db.drops, FT.db.kills, FT.db.passes, FT.db.bonus = drops, kills, passes, bonus
   FT.Fire("FT_LOOT_CHANGED")
 end)
-step("people: the launch reset button", function() role("officer"); FT.Show("people") end)
-check("people launch reset", GHCLabsFrame)
-if not FT.Pages.people or not FT.Pages.people.reset or not FT.Pages.people.reset:IsShown() then mock.err("launch", "a leader has no Launch reset button on People") end
+-- (Update 3) the launch reset lives in Settings until it's done
+local launch0
+step("settings: the launch reset button", function()
+  role("officer")
+  launch0 = FT.db.shared.launch
+  FT.db.shared.launch = nil
+  FT.Show("settings")
+end)
+check("settings launch reset", GHCLabsFrame)
+if not FT.Pages.settings.launch:IsShown() then mock.err("launch", "a leader has no Launch reset button in Settings") end
+FT.db.shared.launch = launch0
+FT.Pages.settings.Show()
+if FT.Pages.settings.launch:IsShown() then mock.err("launch", "the Launch reset button stays after it's done") end
+if FT.Pages.people.reset and FT.Pages.people.reset:IsShown() then mock.err("launch", "People still has the Launch reset button") end
 step("message check", function()
   local MC = FT.MessageCheck
   local before = #mock.sent

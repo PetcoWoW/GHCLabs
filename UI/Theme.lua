@@ -744,6 +744,7 @@ function UI.FitSize(fs, text, size, less)
 end
 
 -- Sets a wrapping text and returns the height it needs at `width`
+local WRAP_W, WRAP_N = {}, 0
 function UI.Wrap(fs, text, width)
     fs.fitText = nil -- (a text fitted before: its old words don't come back on a resize)
     if fs.SetWordWrap then fs:SetWordWrap(true) end
@@ -752,9 +753,44 @@ function UI.Wrap(fs, text, width)
     local _, size = fs:GetFont()
     local lines = 0
     -- each line of its own ("\n"), measured on its own
+    -- (Update 3) wrapped the way the game wraps: whole words, so a line breaks early. (The old estimate, total width
+    -- over the box's width, came up a line short on some paragraphs and the game cut them with "...".)
+    -- word widths are kept per font (measuring a word means setting the text: the slow part)
+    local font, _, flags = fs:GetFont()
+    local key = tostring(font) .. (size or 0) .. tostring(flags or "")
+    local cache = WRAP_W[key]
+    if not cache then
+        if WRAP_N > 40 then wipe(WRAP_W); WRAP_N = 0 end
+        cache = {}; WRAP_W[key] = cache; WRAP_N = WRAP_N + 1
+    end
+    local function W(word)
+        local w = cache[word]
+        if not w then
+            fs:SetText(word)
+            w = fs:GetStringWidth() or 0
+            if (cache[1] or 0) > 4000 then wipe(cache) end
+            cache[word] = w
+            cache[1] = (cache[1] or 0) + 1
+        end
+        return w
+    end
+    local space = W(" ")
+    if space <= 0 then space = 3 end
     for part in ((text or "") .. "\n"):gmatch("(.-)\n") do
         fs:SetText(part)
-        lines = lines + math.max(1, math.ceil(((fs:GetStringWidth() or 0) + 1) / math.max(1, width)))
+        if (fs:GetStringWidth() or 0) + 1 <= width then
+            lines = lines + 1
+        else
+            local n, x = 1, 0
+            for word in part:gmatch("%S+") do
+                local ww = W(word)
+                if x > 0 and x + space + ww > width then n, x = n + 1, 0 end
+                -- a single word wider than the box takes as many lines as it needs
+                if ww > width then n = n + math.ceil(ww / width) - 1; x = ww % width
+                else x = (x > 0) and (x + space + ww) or ww end
+            end
+            lines = lines + n
+        end
     end
     fs:SetText(text or "")
     lines = math.max(1, lines)

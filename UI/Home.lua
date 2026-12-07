@@ -736,7 +736,9 @@ local function ShowCalls()
             -- short: who got it and the two scores
             local short
             if x.out then short = FT.C("dim", string.format(L["out: %s"], x.out))
-            elseif x.winner == D.me then short = FT.C("up", string.format(L["you got it, %s"], tostring(x.myTotal)))
+            elseif x.winner == D.me then
+                short = FT.C("up", string.format(L["you got it, %s"], tostring(x.myTotal)))
+                if FT.Festive and FT.Festive.On() then short = short .. "  " .. FT.Festive.Present(12) .. " " .. FT.C("up", L["Merry loot!"]) end
             else short = FT.C("muted", string.format(L["%s %s, you %s"], x.winner or "?", tostring(x.winTotal or "-"), tostring(x.myTotal or "-"))) end
             UI.FitBits(r.text, short .. "  " .. FT.C("dim", "·") .. "  " .. name)
         else

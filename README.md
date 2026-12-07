@@ -214,8 +214,10 @@ everyone, one more for officers. Everything that can be cut or brought back is o
   uploaded to CurseForge (the `CF_API_TOKEN` secret and the `CF_PROJECT_ID` variable; skipped without them).
 - **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
   (`tools/bis/build.py`); when they change, a commit and a release.
-- **MythicSim** (by hand): `tools/sims/mythicsim.json` is a snapshot of mythicsim.com/wow-forever's stat weights,
-  pre-raid BiS and talent builds (30 Nov 2026); `python3 tools/sims/build.py` writes `Data/Sims.lua` from it.
+- **MythicSim** (the same daily robot, Update 3): `tools/sims/fetch.py` reads mythicsim.com/wow-forever's stat
+  weights, pre-raid BiS and talent builds into `tools/sims/mythicsim.json` (`--from DIR` reads saved pages), and
+  `tools/sims/build.py` writes `Data/Sims.lua` from it. A spec whose page doesn't read keeps yesterday's numbers;
+  under 80% read cleanly and nothing is written, the run goes red and wowtbc.gg's lists still ship.
 
 ## The simulator
 
@@ -288,6 +290,33 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
 - **Robots:** Warcraft Logs checks weekly for Forever and opens an issue when it's there; the raw-pages robot
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
+
+## Update 3 (Dec 7)
+
+- **Pause** (Extra/Spare3.lua): Officer › Roster, "Pause: plain rolls tonight" (or `/ghc pause`, `/ghc resume`).
+  No loot calls until 6am, one raid line ("plain rolls for the rest of tonight, main spec over off spec"), and every
+  raider's loot window says who paused it. Only officers' pauses count.
+- **Test panel for officers only:** raiders no longer see the Test button (they still do while test mode runs).
+- **Launch reset** moved to Settings (officers, until it's been pressed), with a reminder on Officer › People.
+- **Passes show:** Not for me or Pass on a real upgrade (10%+) warns first: "Passing this resets your Waiting, like
+  winning it." Each raider's passes (last 30 days, real ones and small ones) are on People and in Why, so officers
+  can spot the nice guy and the absent raider.
+- **BiS › How it counts:** a small card on how the lists and gear choices weigh: the order, what counts in full or
+  in part, your own pick, and the BiS part of the loot score.
+- **How it works:** no more "..." on long lines (the wrap count was off for every wrapped text); attendance's line is
+  shorter.
+- **Night recap** (Extra/Spare4.lua): who got what tonight and why, passes, and who's due next; officers get one
+  chat line when they leave the raid, `/ghc recap` any time, and Copy for Discord on People.
+- **People, redesigned:** counts on top (ready, old version, errors, feedback), filters (all, needs something, tanks,
+  officers), the list on the left, and the picked raider on the right: spec, unlock, raid jobs (main tank,
+  off-tank), attendance, waiting, passes, enchants, version.
+- **Festive** (Extra/Spare5.lua, Dec 15 to Jan 2, Settings: auto, on or off, snow on or off): a candy-cane stripe
+  under the header, a few slow snowflakes, a present and "Merry loot!" on your wins. Nothing pops up and nothing plays
+  a sound.
+- **MythicSim daily** (see The robots): today's read changed most specs' BiS picks and the weights of warriors, prot
+  paladins, hunters, subtlety rogues and two warlock specs. wowtbc.gg's talent builds wait: its pages don't read yet.
+- Fix: the stars' click pass-through is now set without the call Forever blocks in a fight (the real cause of the
+  ADDON_ACTION_BLOCKED reports).
 
 ## The cheaters' test (Dec 7)
 

@@ -76,6 +76,7 @@ function P.Build(p)
 
     -- officers: the loot call in raid chat
     y = y - step
+    P.callY = y
     P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Officers: when an epic drops, one officer's copy says in raid chat who it goes to."])
     P.call = UI.Check(p, L["Post the loot call in raid chat"], function(on) FT.S.autoCall = on and true or false end)
     P.call:SetPoint("TOPLEFT", 360, y)
@@ -99,12 +100,34 @@ function P.Build(p)
     P.advBtn:FitText(26)
     P.advBtn:SetPoint("TOPLEFT", 640, y)
 
+    -- (Update 3) festive touches: on by themselves Dec 15 to Jan 2 (Extra/Spare5.lua)
+    y = y - step
+    P.festY = y
+    P.festLabel, P.festHint = Row(p, y, L["Festive touches"], L["A Santa hat, a candy-cane stripe and a little snow for Winter Veil. Auto: Dec 15 to Jan 2."])
+    P.festive = UI.Segmented(p, { { "auto", L["Auto"] }, { "on", L["On"] }, { "off", L["Off"] } }, function(v)
+        FT.S.festive = (v == "on") and true or ((v == "off") and false or nil)
+        if FT.Festive then FT.Festive.Refresh(true) end
+    end, 22)
+    P.festive:SetPoint("TOPLEFT", 360, y)
+    P.snow = UI.Check(p, L["Snow"], function(on)
+        FT.S.snow = on and true or false
+        if FT.Festive then FT.Festive.Refresh(true) end
+    end)
+    P.snow:SetPoint("TOPLEFT", 640, y)
+
     P.reload = UI.Button(p, L["Reload now"], nil, 26, "primary", function() ReloadUI() end)
     P.reload:FitText(30)
     P.reload:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.reload:Hide()
+    -- (Update 3) the launch reset lives here now (guild leaders, until it's done): once, before the first raid
+    P.launch = UI.Button(p, L["Launch reset"], nil, 26, "default", function() FT.LaunchReset.Ask() end)
+    P.launch:FitText(30)
+    P.launch:SetPoint("TOPRIGHT", -PAD, -PAD - UI.ControlH(26) - 8)
+    P.launch:SetTip(L["Launch reset"], L["Once, right before the first real raid: clears the test weeks (practice drops, test attendance) so everyone starts even."])
+    P.launch:Hide()
 
     local about = UI.Text(p, 13, "muted")
+    P.about, P.page, P.step = about, p, step
     about:SetPoint("BOTTOMLEFT", PAD, PAD)
     about:SetPoint("RIGHT", -PAD, 0)
     about:SetJustifyV("BOTTOM")
@@ -114,6 +137,18 @@ function P.Build(p)
 end
 
 function P.Show()
+    P.launch:SetShown(FT.Officers.IsMe() and FT.LaunchReset.Can() and not FT.LaunchReset.When() and true or false)
+    -- raiders don't have the officers' two rows: the festive row moves up into their place
+    local fy = FT.Officers.IsMe() and P.festY or P.callY
+    P.festLabel:ClearAllPoints(); P.festLabel:SetPoint("TOPLEFT", PAD, fy)
+    P.festive:ClearAllPoints(); P.festive:SetPoint("TOPLEFT", 360, fy)
+    P.snow:ClearAllPoints(); P.snow:SetPoint("TOPLEFT", 640, fy)
+    -- (Update 3) on a short window with big text, the paragraph at the bottom makes way for the last row
+    local lastBottom = -fy + P.step
+    local room = (P.page:GetHeight() or 600) - UI.RowH(50) - PAD * 2
+    P.about:SetShown(lastBottom <= room)
+    P.festive:SetValue(FT.S.festive == true and "on" or (FT.S.festive == false and "off" or "auto"))
+    if P.snow.SetChecked then P.snow:SetChecked(FT.S.snow ~= false) end
     P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic") and FT.S.look or "cozy")
     P.size:SetValue(tonumber(FT.S.textSize) or 0)
     P.lootSize:SetValue(tonumber(FT.S.lootSize) or 1)

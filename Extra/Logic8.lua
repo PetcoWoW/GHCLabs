@@ -1402,6 +1402,18 @@ function F.Attendance(who)
     return att, k
 end
 
+-- (Update 3) how many real upgrades (10%+) someone passed in the last `days` days (officers' copies log passes)
+function F.PassCount(who, days)
+    local since, n, small = FT.Time() - (days or 30) * 86400, 0, 0
+    for _, t in ipairs(FT.db and FT.db.passes and FT.db.passes[who] or {}) do
+        local at = type(t) == "table" and (t.t or 0) or t
+        if at >= since then
+            if type(t) == "table" and t.small then small = small + 1 else n = n + 1 end
+        end
+    end
+    return n, small
+end
+
 -- the wait: raid nights attended since their last purple (a small win halves it, a pass resets it), up to 10
 function F.Wait(who)
     local events = {}

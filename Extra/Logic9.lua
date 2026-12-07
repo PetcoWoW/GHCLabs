@@ -305,6 +305,24 @@ end
 LW.Ord = Ord
 
 -- what raiders see: the officers are deciding, then who and who decided. Nothing about the advisor's reasons.
+-- (Update 3) my upgrade on this item, from the call's ranking (else the advisor's), nil when unknown
+-- (only I'm scored, not the whole raid, and it's kept a few seconds: the loot window redraws often)
+local myUp = {}
+function LW.MyUp(id)
+    local me = D.me or FT.Me()
+    local call = Calls.Find(id)
+    for _, r in ipairs(call and call.rank or {}) do if r.who == me then return r.up end end
+    local c = myUp[id]
+    if c and FT.Time() - c.t < 10 then return c.up end
+    -- scored for my locked spec, as the advisor does
+    local p, saved = D.players[me], nil
+    if D.live and p then saved = p.slug; p.slug = FT.Team.EpicSpec(me) end
+    local ok, x = pcall(FT.Factors.For, me, id)
+    if D.live and p then p.slug = saved end
+    local up = ok and x and x.up or nil
+    myUp[id] = { t = FT.Time(), up = up }
+    return myUp[id].up
+end
 function LW.RaiderView(e)
     local id = e.id
     local kind = Lab.StarOf(id)
@@ -314,6 +332,12 @@ function LW.RaiderView(e)
     if e.open then
         v.state = "open"
         v.line = FT.SoftRes.Line(id)
+        return v
+    end
+    -- (Update 3) paused by an officer: a plain roll
+    if FT.Pause and FT.Pause.On() and not e.practice and not e.test then
+        v.state = "paused"
+        v.line = string.format(L["Plain rolls tonight (%s paused GHCLabs): main spec over off spec."], FT.Name(FT.Pause.By() or "?"))
         return v
     end
     if kind == "GOLD" then
@@ -337,7 +361,7 @@ function LW.RaiderView(e)
         elseif v.who then
             v.state = "going"
             v.line = (d and d.pair) and string.format(L["%s need, everyone else passes."], v.who) or string.format(L["%s needs, everyone else passes."], v.who)
-            if v.who == D.me then v.mine = v.mine or FT.C("up", L["It's yours: click Need."]) end
+            if v.who == D.me then v.mine = v.mine or FT.C("up", L["It's yours: click Need."] .. ((FT.Festive and FT.Festive.On()) and ("  " .. FT.Festive.Present(14) .. " " .. L["Merry loot!"]) or "")) end
         elseif call and call.status == "called" then
             v.state = "nobody"
             v.line = L["Nobody can use it: main spec roll."]
@@ -363,6 +387,13 @@ function LW.RaiderView(e)
         elseif FT.Advisor.CanWear(me, id) and (v.state == "deciding" or (v.state == "going" and v.who == me)
             or (v.state == "roll-off" and v.roll and (v.roll[1] == me or v.roll[2] == me))) then
             v.canDecline = true
+            -- (Update 3) a real upgrade (10%+): passing it resets your Waiting, like winning it. Said before they pass.
+            local up = LW.MyUp(id)
+            if up and up >= FT.Score.SMALL then
+                v.passCost = true
+                local warn = FT.C("gold", L["Passing this resets your Waiting, like winning it."])
+                v.mine = v.mine and (v.mine .. "\n" .. warn) or warn
+            end
         end
     elseif kind == "SILVER" then
         v.state = "roll"

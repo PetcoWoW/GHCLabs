@@ -145,9 +145,11 @@ local function Fill(c, item, w)
     if it.star == "GOLD" then
         c.sub:SetText(item.boss .. "  ·  " .. string.format(L["%s list"], D.roleName[it.role or ""] or L["its role"]))
         local advisor = FT.Advisor.On()
+        local pickWho, pickWhy, ranked
         if advisor and Lab.Officer() then
-            -- officers: the addon's ranking (raiders only see the list)
-            for i, r in ipairs(FT.Advisor.Rank(id)) do
+            -- officers: the addon's ranking (raiders only see the list). Ranked once: the pick comes with it.
+            pickWho, pickWhy, ranked = FT.Advisor.Pick(id)
+            for i, r in ipairs(ranked or {}) do
                 if i > 5 then break end
                 lines[#lines + 1] = { num = tostring(i), who = Lab.Who(r.who) .. (r.who == D.me and FT.C("dim", " " .. L["(you)"]) or "") .. Lab.BiSTag(r.who, id),
                     right = string.format(L["score %d"], r.score) .. (i == 1 and ("  ·  " .. FT.C("up", L["gets it"])) or ""), first = i == 1, why = r.reasons }
@@ -162,8 +164,7 @@ local function Fill(c, item, w)
         local have = HaveGold(it.role)
         foot = #have > 0 and (L["Already have a gold item:"] .. " " .. table.concat(have, ", ")) or nil
         if advisor and Lab.Officer() then
-            local who, why = FT.Advisor.Pick(id)
-            if who then foot = string.format(L["The addon picks %s: %s"], FT.Name(who), why) end
+            if pickWho then foot = string.format(L["The addon picks %s: %s"], FT.Name(pickWho), pickWhy) end
         elseif advisor then
             foot = (foot and (foot .. "  ·  ") or "") .. L["The officers' addon picks who gets it, from how big an upgrade it is, attendance and the list."]
         end

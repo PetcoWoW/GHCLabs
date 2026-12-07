@@ -179,6 +179,10 @@ function methods:CreateMaskTexture(name) return newObj("MaskTexture", name, self
 function methods:CreateLine(name) return newObj("Line", name, self) end
 function methods:CreateFontString(name) return newObj("FontString", name, self) end
 function methods:CreateAnimationGroup() return newObj("AnimationGroup", nil, self) end
+function methods:CreateAnimation(kind) return newObj("Animation", nil, self) end
+function methods:IsPlaying() return self.__playing or false end
+function methods:Play() self.__playing = true end
+function methods:Stop() self.__playing = false end
 function methods:CreateAnimation() return newObj("Animation", nil, self) end
 -- a tooltip's lines, as the game has them: <name>TextLeftN / TextRightN font strings, reused after ClearLines
 function methods:NumLines() return self.__n or 0 end

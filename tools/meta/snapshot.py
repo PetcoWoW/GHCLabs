@@ -1,5 +1,5 @@
 # Saves the raw pages the data robots read (wowtbc.gg's WoW Forever BiS, class guides and talents; MythicSim's
-# stat priority, BiS and talent pages) into a folder, so the readers can be built and checked against the real
+# stat priority, BiS and talent pages; other sites' BiS lists to check against) into a folder, so the readers can be built and checked against the real
 # thing. Run by .github/workflows/meta-raw.yml (by hand), which keeps them on the meta-raw branch.
 #   python3 tools/meta/snapshot.py OUTDIR
 import json, os, re, sys, time, urllib.request
@@ -70,5 +70,28 @@ for section in ("stat-priority", "bis", "talents"):
           rf'href="(/wow-forever/{section}/[a-z0-9-]+)"',
           lambda p: MS + p, lambda p: "mythicsim" + p.replace("/wow-forever", "") + ".html")
 save(f"{MS}/wow-forever", "mythicsim/home.html")
+# (Update 3) other BiS lists, to check wowtbc.gg against (tools/meta/crosscheck.py): Timesaver (stat weights, links
+# Wowhead item IDs), Mobalytics (creators' guides), RankedBoost (stat weights), Kami Labs and EpicCarry (planners)
+SPECS = {"warrior": ["arms", "fury", "protection"], "paladin": ["holy", "protection", "retribution"],
+         "hunter": ["beast-mastery", "marksmanship", "survival"], "rogue": ["assassination", "combat", "subtlety"],
+         "priest": ["discipline", "holy", "shadow"], "shaman": ["elemental", "enhancement", "restoration"],
+         "mage": ["arcane", "fire", "frost"], "warlock": ["affliction", "demonology", "destruction"],
+         "druid": ["balance", "feral", "restoration"]}
+TS = "https://timesaver.gg/tools/wow-forever/bis"
+save(TS, "timesaver/index.html")
+RB = "https://rankedboost.com/world-of-warcraft/forever/bis-list"
+save(RB + "/", "rankedboost/index.html")
+for cls, specs in SPECS.items():
+    for sp in specs:
+        save(f"{TS}/{cls}/{sp}", f"timesaver/{cls}-{sp}.html")
+        rb = "feral-combat" if (cls, sp) == ("druid", "feral") else sp
+        save(f"{RB}/{cls}/{rb}/", f"rankedboost/{cls}-{sp}.html")
+        time.sleep(0.5)
+MOB = "https://mobalytics.gg"
+crawl([(f"{MOB}/wow-forever/bis-lists", "mobalytics/index.html")],
+      r'href="(/wow-forever/[a-z0-9/-]*(?:bis|best-in-slot|gear)[a-z0-9/-]*)"',
+      lambda p: MOB + p, lambda p: "mobalytics" + p.replace("/wow-forever", "").rstrip("/") + ".html", limit=80)
+save("https://kami-labs.fr/en/bis-list-wow-forever/", "kamilabs/index.html")
+save("https://epiccarry.com/blogs/?p=46790", "epiccarry/index.html")
 with open(os.path.join(OUT, "fetched.txt"), "w") as f:
     f.write(time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()) + "\n")

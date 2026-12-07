@@ -536,6 +536,7 @@ end
 
 local function ShowTools()
     if toolsCheck then toolsCheck:SetShown(FT.Officers.IsMe()) end
+    if Lab.HeaderButtons then Lab.HeaderButtons() end
     -- the Officer tab: officers with their tools on (it's the last tab, so nothing moves)
     for _, b in ipairs(nav and nav.tabs or {}) do
         if b.key == "officer" then b:SetShown(Lab.SeeOfficer()) end
@@ -579,6 +580,8 @@ local function Build()
     local lab = UI.Text(header, 11, "dim")
     lab:SetPoint("LEFT", brand, "RIGHT", 5, -1)
     lab:SetText(L["LABS"])
+    -- (Update 3) the festive touches hang off these (Extra/Spare5.lua)
+    Lab.header, Lab.logo, Lab.headerLine = header, logo, hl
 
     local items = {}
     for _, key in ipairs(ORDER) do items[#items + 1] = { key, LABELS[key] } end
@@ -605,6 +608,14 @@ local function Build()
     fbBtn:SetPoint("RIGHT", testBtn, "LEFT", -8, 0)
     fbBtn:SetTip(L["Feedback"], L["Tell the officers what's broken, confusing or missing. One line is plenty."])
     Lab.fbBtn = fbBtn
+    -- (Update 3) the Test button is for officers again (it stays while test mode runs); Feedback takes its place
+    function Lab.HeaderButtons()
+        local show = Lab.Officer() or (FT.Test and FT.Test.on) or false
+        testBtn:SetShown(show)
+        fbBtn:ClearAllPoints()
+        if show then fbBtn:SetPoint("RIGHT", testBtn, "LEFT", -8, 0) else fbBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0) end
+    end
+    Lab.HeaderButtons()
     -- officers only: their tools, on by default; off shows what raiders see
     toolsCheck = UI.Check(header, L["Officer tools"], function(on) FT.SetView(on and "officer" or "raider") end)
     toolsCheck:SetPoint("RIGHT", fbBtn, "LEFT", -14, 0)

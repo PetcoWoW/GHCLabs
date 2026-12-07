@@ -196,7 +196,8 @@ local function RollRow(e, kind, y)
     end
     -- Pass when it's yours (or before the call) gives it to the next one
     if e.declineOnPass then
-        win.rolls[3]:SetTip(L["Pass"], L["You don't want it: the addon gives it to the next one in line."])
+        win.rolls[3]:SetTip(L["Pass"], LW.RaiderView(e).passCost and L["You don't want it: the addon gives it to the next one in line. It's a real upgrade for you, so your Waiting resets, as if you'd won it."]
+            or L["You don't want it: the addon gives it to the next one in line. A small upgrade: your Waiting stays."])
     else
         win.rolls[3]:SetTip(nil)
     end
@@ -303,6 +304,11 @@ local function DrawWhy(e, rank)
         -- the points that make the score (each part in its colour), then the notes
         local bits = {}
         for _, n in ipairs(x.detail or {}) do if not tostring(n):find("%d") or tostring(n):find("%%") then bits[#bits + 1] = n end end
+        -- (Update 3) real upgrades they passed lately: the nice guy and the absent raider show here too
+        local passed = x.who and FT.Factors.PassCount and FT.Factors.PassCount(x.who, 30) or 0
+        if passed > 0 then
+            bits[#bits + 1] = FT.C("gold", string.format(passed == 1 and L["passed 1 real upgrade (30 days)"] or L["passed %d real upgrades (30 days)"], passed))
+        end
         local pts = {}
         if x.points then
             for _, k in ipairs(FT.Score.FACTORS) do

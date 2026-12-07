@@ -63,7 +63,7 @@ local PARTS = {
     { "bis", L["Your spec's best-in-slot (wowtbc.gg or MythicSim): all %s. Otherwise the share of the gap to it that it closes: halfway there is %s."] },
     { "wait", L["Raid nights you came since your last epic: 10 nights is all %s, 5 is %s. A win resets it, a small win halves it. Losing out on a call adds a night."] },
     { "parse", L["Damage against your own class in similar gear (healers: healing against other healers): the top is all %s, the middle %s. Tanks and healers count half. Under 3 kills: the middle."] },
-    { "att", L["Raid nights you came, of the last 8 (bench counts): all 8 is all %s, 4 is %s. 75%% or more makes you a regular: regulars come first."] },
+    { "att", L["Nights you came of the last 8 (bench counts): 8 is all %s, 4 is %s. Come to 6 or more and you're a regular: regulars go first."] },
     { "prep", L["Boss pulls with a flask or elixirs plus food: every pull is all %s, half of them %s. Nothing recorded yet: the middle."] },
     { "geared", L["Each gear slot and raid enchant: within 3%% of your spec's #1 pre-raid pick is a full slot, within 8%% three quarters, else on the list half. Leveling enchants half. All of them: %s."] },
 }

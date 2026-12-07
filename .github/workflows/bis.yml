@@ -1,5 +1,7 @@
-# The BiS robot: every day, read wowtbc.gg's WoW Forever BiS lists into Data/BiS.lua. When they changed, commit them
-# and start a release (a commit made here doesn't start the release by itself, so it's started by hand below).
+# The data robot: every day, read wowtbc.gg's WoW Forever BiS lists into Data/BiS.lua and MythicSim's stat weights,
+# BiS picks and talent builds into Data/Sims.lua (Update 3). When either changed, commit and start a release (a commit
+# made here doesn't start the release by itself, so it's started by hand below). If MythicSim's pages don't read
+# cleanly (the site changed), that step fails and the run shows red; wowtbc.gg's lists still go out.
 name: BiS lists
 
 on:
@@ -24,14 +26,28 @@ jobs:
       - name: Read wowtbc.gg
         run: python3 tools/bis/build.py
 
+      - name: Read MythicSim
+        id: ms
+        continue-on-error: true
+        run: |
+          python3 tools/sims/fetch.py
+          python3 tools/sims/build.py
+
       - name: Commit and release when they changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Data/BiS.lua; then echo "no change"; exit 0; fi
-          git config user.name "GHCLabs BiS robot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Data/BiS.lua
-          git commit -m "BiS lists from wowtbc.gg ($(date -u +%Y-%m-%d))"
-          git push
-          gh workflow run release.yml --ref main
+          if git diff --quiet -- Data/BiS.lua Data/Sims.lua; then echo "no change"; else
+            git config user.name "GHCLabs BiS robot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json
+            git commit -m "Data from wowtbc.gg and MythicSim ($(date -u +%Y-%m-%d))"
+            git push
+            gh workflow run release.yml --ref main
+          fi
+
+      - name: MythicSim didn't read cleanly
+        if: steps.ms.outcome == 'failure'
+        run: |
+          echo "::error::MythicSim's pages didn't read cleanly: yesterday's weights, BiS picks and talents were kept."
+          exit 1
