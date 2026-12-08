@@ -297,6 +297,22 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 4 (Dec 8): Cozy classic
+
+- **A new look, and the default:** the game's plain tooltip box (see-through black, a thin grey edge, white and gold
+  text, plain buttons), with parchment for what you read. Everyone on Cozy moves to it once; Classic and Dark stay for
+  whoever picked them. Settings › Look (or `/ghc look parchment`) switches.
+- **Main window:** the guild crest breaks out of the top left corner, and the tabs hang off the bottom edge like the
+  character sheet's (more room in the header). Your next epic is written on parchment: ink, red-brown headings,
+  pen-hatched bars.
+- **Loot window:** the call is a parchment note with a wax seal; Need, Greed and Pass carry the game's dice, coin and
+  X; Why opens as a parchment sheet with hatched bars. Names and coloured words keep their hue, darkened to read on
+  paper.
+- The festive touches carry on (the hat sits on the crest).
+- New files in media/: the parchment and its torn edges, the seal and the hatching (drawn for GHCLabs), and Alegreya
+  (SIL Open Font License, media/Alegreya-OFL.txt) for ink. New files show after the game restarts; until then the
+  paper is plain parchment colour and ink uses the normal font.
+
 ## Update 3 (Dec 7)
 
 - **Pause** (Extra/Spare3.lua): Officer › Roster, "Pause: plain rolls tonight" (or `/ghc pause`, `/ghc resume`).

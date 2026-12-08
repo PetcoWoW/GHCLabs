@@ -570,11 +570,22 @@ local function Build()
     hl:SetPoint("BOTTOMLEFT")
     hl:SetPoint("BOTTOMRIGHT")
 
-    local logo = UI.Classic() and UI.Portrait(header, 22, FT.LOGO) or UI.Icon(header, 24)
+    local parch = UI.Parch()
+    local logo
+    if parch then
+        -- (Update 4) Cozy classic: the crest breaks out of the window's top left corner, like the character sheet's
+        -- portrait
+        logo = UI.Portrait(win, 46, FT.LOGO)
+        logo:SetFrameLevel(win:GetFrameLevel() + 30)
+        logo:SetPoint("TOPLEFT", win, "TOPLEFT", -14, 14)
+    else
+        logo = UI.Classic() and UI.Portrait(header, 22, FT.LOGO) or UI.Icon(header, 24)
+        logo:SetPoint("LEFT", UI.Classic() and 10 or 14, 0)
+    end
     logo:SetIcon(FT.LOGO)
-    logo:SetPoint("LEFT", UI.Classic() and 10 or 14, 0)
     local brand = UI.Text(header, 15, "accent")
-    brand:SetPoint("LEFT", logo, "RIGHT", UI.Classic() and 18 or 10, 0)
+    if parch then brand:SetPoint("LEFT", header, "LEFT", 54, 0)
+    else brand:SetPoint("LEFT", logo, "RIGHT", UI.Classic() and 18 or 10, 0) end
     brand:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", UI.Size(18), "")
     brand:SetText("GHC")
     local lab = UI.Text(header, 11, "dim")
@@ -585,8 +596,15 @@ local function Build()
 
     local items = {}
     for _, key in ipairs(ORDER) do items[#items + 1] = { key, LABELS[key] } end
-    nav = UI.NavTabs(header, items, function(key) FT.SelectPage(key) end)
-    nav:SetPoint("LEFT", lab, "RIGHT", 22, 0)
+    if parch then
+        -- the tabs hang off the bottom edge (the chosen one joins the window); room for them and the crest on screen
+        nav = UI.NavTabs(win, items, function(key) FT.SelectPage(key) end)
+        nav:SetPoint("TOPLEFT", win, "BOTTOMLEFT", 22, 3)
+        if win.SetClampRectInsets then pcall(win.SetClampRectInsets, win, -16, 0, 16, -32) end
+    else
+        nav = UI.NavTabs(header, items, function(key) FT.SelectPage(key) end)
+        nav:SetPoint("LEFT", lab, "RIGHT", 22, 0)
+    end
 
     local close = UI.CloseButton(header, function() win:Hide() end)
     close:SetPoint("RIGHT", UI.Classic() and -4 or -8, 0)
@@ -595,7 +613,7 @@ local function Build()
     end)
     gear:FitText(22)
     gear:SetPoint("RIGHT", close, "LEFT", -8, 0)
-    gear:SetTip(L["Settings"], L["The look (Cozy, Classic or Dark), text size, and the loot window."])
+    gear:SetTip(L["Settings"], L["The look (Cozy classic, Cozy, Classic or Dark), text size, and the loot window."])
     -- the test mode (Extra/Logic10.lua): made-up raiders everywhere, nothing reaches anyone
     local testBtn = UI.Button(header, L["Test"], nil, 22, "default", function() if FT.TestPanel then FT.TestPanel.Show() end end)
     testBtn:FitText(22)

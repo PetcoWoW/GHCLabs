@@ -81,7 +81,7 @@ function UnitResistance(u, i) return 30, 120, 0, 0 end
 ''')
 look, text = os.environ.get('GHC_LOOK', 'classic'), os.environ.get('GHC_TEXT', '0')
 # the sample raid first (the live team takes over in the live part, below)
-lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true, sample = true } }' % (look, text))
+lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true, parchOnce = true, sample = true } }' % (look, text))
 ns = lua.eval('{}')
 for f in toc:
     loader(open(os.path.join(root, f), encoding='utf-8').read(), f, ns)

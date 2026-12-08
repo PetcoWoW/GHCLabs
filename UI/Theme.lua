@@ -66,6 +66,35 @@ UI.LOOKS.cozy = {
     hl = { 0.227, 0.173, 0.106 },
     sel = { 0.941, 0.780, 0.369 },
 }
+-- (Update 4) Cozy classic, the default: the game's plain tooltip box (see-through black, a thin grey edge, white and
+-- gold text, plain buttons), and parchment for what you read (UI.Parchment): the call, Why, your place in line
+UI.LOOKS.parchment = {
+    bg0 = { 0.035, 0.035, 0.055 },
+    bg1 = { 0.070, 0.070, 0.090 },
+    bg2 = { 0.120, 0.120, 0.135 },
+    bg3 = { 0.200, 0.200, 0.220 },
+    line = { 0.420, 0.420, 0.420 },
+    text = { 1, 1, 1 },
+    muted = { 0.640, 0.640, 0.640 },
+    dim = { 0.520, 0.520, 0.520 },
+    up = { 0.120, 1, 0.120 },
+    down = { 1, 0.270, 0.270 },
+    accent = { 1, 0.820, 0 },
+    blue = { 0.300, 0.620, 1 },
+    purple = { 0.700, 0.340, 1 },
+    black = { 0, 0, 0 },
+    hl = { 0.200, 0.200, 0.240 },
+    sel = { 1, 0.820, 0 },
+}
+-- ink: text written on parchment (brown ink, red-brown headings). The other looks have no parchment, so their ink is
+-- their own text colours
+local INK = { ink = { 0.230, 0.140, 0.063 }, inkSoft = { 0.420, 0.290, 0.157 }, inkHead = { 0.540, 0.165, 0.070 },
+    inkUp = { 0.247, 0.416, 0.110 }, inkDown = { 0.600, 0.120, 0.060 } }
+for k, v in pairs(INK) do UI.LOOKS.parchment[k] = v end
+for _, name in ipairs({ "dark", "classic", "cozy" }) do
+    local l = UI.LOOKS[name]
+    l.ink, l.inkSoft, l.inkHead, l.inkUp, l.inkDown = l.text, l.muted, l.accent, l.up, l.down
+end
 UI.C = {}
 for k, v in pairs(UI.LOOKS.dark) do UI.C[k] = { v[1], v[2], v[3] } end
 local C = UI.C
@@ -76,7 +105,13 @@ UI.INSET = 1 -- how far the window's content keeps from its edge
 
 -- the game's own look (Settings > General > Look)
 function UI.Classic()
-    return UI.theme == "classic"
+    return UI.theme == "classic" or UI.theme == "parchment"
+end
+
+-- (Update 4) Cozy classic: the classic look's game pieces (check boxes, input boxes, portrait), with the tooltip box
+-- for windows, plain buttons and parchment panels
+function UI.Parch()
+    return UI.theme == "parchment"
 end
 
 -- the height of a control when none is given
@@ -99,7 +134,7 @@ end
 -- once, when the saved settings are known, before any window is built
 function UI.ApplyTheme()
     local want = FT.S and FT.S.look
-    UI.theme = (want == "dark" or want == "classic") and want or "cozy"
+    UI.theme = (want == "dark" or want == "classic" or want == "cozy") and want or "parchment"
     local look = UI.LOOKS[UI.theme]
     for k, v in pairs(look) do
         local c = C[k] or {}
@@ -108,8 +143,8 @@ function UI.ApplyTheme()
     end
     local classic = UI.Classic()
     -- the dialog edge is wider than a 1px line; the game's corners are square
-    UI.INSET = classic and 8 or 1
-    UI.RADIUS = classic and 0 or (UI.theme == "cozy" and 6 or 3)
+    UI.INSET = UI.Parch() and 5 or (classic and 8 or 1)
+    UI.RADIUS = UI.Parch() and 2 or (classic and 0 or (UI.theme == "cozy" and 6 or 3))
     UI.SEL_A = classic and 0.14 or 0.07
     -- the colours of coloured text follow
     for k in pairs(FT.HEX) do
@@ -449,6 +484,9 @@ local POPUP = { bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile 
 -- the edges' tint: the dialog's own colours; the tooltip edge goes gold, like the auction house's inner frames
 local EDGE_GOLD = { 0.85, 0.70, 0.40 }
 UI.EDGE_GOLD = EDGE_GOLD
+-- Cozy classic: the tooltip's own grey
+local EDGE_GREY = { 0.62, 0.62, 0.62 }
+local function EdgeCol() return UI.Parch() and EDGE_GREY or EDGE_GOLD end
 
 -- a backdrop on any frame (newer clients: through BackdropTemplateMixin); false when the client can't
 local function Backdrop(f, def)
@@ -463,8 +501,8 @@ UI.Backdrop = Backdrop
 
 local function EdgeColorFn(f)
     function f:SetBorderColor(col, a)
-        local cc = type(col) == "table" and col or C[col] or EDGE_GOLD
-        if col == "line" then cc = EDGE_GOLD end
+        local cc = type(col) == "table" and col or C[col] or EdgeCol()
+        if col == "line" then cc = EdgeCol() end
         self:SetBackdropBorderColor(cc[1], cc[2], cc[3], a or 1)
     end
 end
@@ -487,6 +525,17 @@ end
 -- the stone-and-gold edge) or "popup" (a menu, a toast, a small panel: the tooltip's dark inside and edge).
 -- The dark look: a fill (color, alpha) and a 1px border (border). Returns the inset of its content.
 function UI.Skin(f, kind, color, alpha, border)
+    if UI.Parch() and Backdrop(f, POPUP) then
+        -- the tooltip box: see-through black, the grey edge, for windows and popups alike
+        EdgeColorFn(f)
+        f:SetBackdropColor(0.035, 0.035, 0.055, kind == "window" and 0.93 or math.max(0.93, alpha or 1))
+        f:SetBorderColor(kind == "window" and { 0.70, 0.70, 0.70 } or "line", 1)
+        f.bg = UI.Tex(f, "BACKGROUND", "bg0", 0, -8)
+        f.bg:SetPoint("TOPLEFT", 3, -3)
+        f.bg:SetPoint("BOTTOMRIGHT", -3, 3)
+        f.skinned = kind
+        return POPUP.insets.left + 2
+    end
     if UI.Classic() then
         local def = kind == "window" and DIALOG or POPUP
         if Backdrop(f, def) then
@@ -517,7 +566,7 @@ end
 -- the classic look: the game's dialog title banner over the top edge, with a gold title; nil in the dark look
 local HEADER = "Interface\\DialogFrame\\UI-DialogBox-Header"
 function UI.TitleBanner(f, text, size)
-    if not UI.Classic() then return nil end
+    if not UI.Classic() or UI.Parch() then return nil end
     local b = CreateFrame("Frame", nil, f)
     b:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
     b.text = UI.Text(b, size or 13, "accent", "CENTER")
@@ -655,6 +704,111 @@ function UI.Portrait(parent, size, icon)
         self.tex:SetTexture(ic or 134400)
     end
     return f
+end
+
+---------------------------------------------------------------------------
+-- (Update 4) Parchment, Cozy classic's paper for what you read: a sheet behind a frame with torn top and bottom edges
+-- (they hang a few px over it), ink text in Alegreya (media/, SIL Open Font License: Alegreya-OFL.txt), a wax seal,
+-- pen-hatched bars. In the other looks each falls back to the usual panel, text and flat bar.
+---------------------------------------------------------------------------
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
+UI.MEDIA = MEDIA
+local PARCH_RGB = { 0.886, 0.804, 0.612 }
+
+function UI.Parchment(f, opts)
+    opts = opts or {}
+    if not UI.Parch() then
+        UI.Fill(f, opts.color or "bg1", opts.alpha)
+        if opts.border ~= false then UI.Border(f, opts.borderColor or "line") end
+        return false
+    end
+    local edge = opts.edge or 7
+    -- the paper's own colour under the picture: a new file shows only after the game restarts
+    local under = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    under:SetColorTexture(PARCH_RGB[1], PARCH_RGB[2], PARCH_RGB[3], 1)
+    under:SetAllPoints()
+    local body = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    body:SetTexture(MEDIA .. "parch")
+    body:SetAllPoints()
+    local top = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    top:SetTexture(MEDIA .. "parch-top")
+    top:SetPoint("BOTTOMLEFT", f, "TOPLEFT")
+    top:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT")
+    top:SetHeight(edge)
+    local bottom = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    bottom:SetTexture(MEDIA .. "parch-bottom")
+    bottom:SetPoint("TOPLEFT", f, "BOTTOMLEFT")
+    bottom:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT")
+    bottom:SetHeight(edge)
+    f.parch = { under, body, top, bottom }
+    f.bg = under
+    return true
+end
+
+-- the ink font: Alegreya when it loads (regular, bold or italic), else the body font
+local INK_FONTS = { regular = "Alegreya-Regular.ttf", bold = "Alegreya-Bold.ttf", italic = "Alegreya-Italic.ttf" }
+local inkOK = {}
+local function InkFont(style)
+    style = INK_FONTS[style or "regular"] and (style or "regular") or "regular"
+    if inkOK[style] == nil then
+        local probe = UIParent:CreateFontString(nil, "OVERLAY")
+        local path = MEDIA .. INK_FONTS[style]
+        local ok, res = pcall(probe.SetFont, probe, path, 12, "")
+        inkOK[style] = (ok and res ~= false and probe:GetFont()) and path or false
+        probe:Hide()
+    end
+    return inkOK[style] or UI.FONT
+end
+
+-- text in ink on parchment (Cozy classic); plain text in the other looks. style: "regular", "bold" or "italic"
+function UI.Ink(parent, size, color, justify, style)
+    local fs = UI.Text(parent, size, color or "ink", justify)
+    if UI.Parch() then
+        fs:SetFont(InkFont(style), UI.Size(size or 12), "")
+        fs:SetShadowOffset(0, 0)
+    end
+    return fs
+end
+
+-- colour codes in a text, made readable on parchment: greys and whites become ink, colours keep their hue, darkened
+-- (class colours, the score's parts). Other looks: the text as it is.
+function UI.InkStr(text)
+    if not UI.Parch() or type(text) ~= "string" then return text end
+    local ink = C.ink
+    local inkHex = string.format("%02x%02x%02x", math.floor(ink[1] * 255), math.floor(ink[2] * 255), math.floor(ink[3] * 255))
+    return (text:gsub("|c(%x%x)(%x%x)(%x%x)(%x%x)", function(a, r, g, b)
+        r, g, b = tonumber(r, 16), tonumber(g, 16), tonumber(b, 16)
+        local hi, lo = math.max(r, g, b), math.min(r, g, b)
+        if hi - lo < 40 then return "|cff" .. inkHex end
+        local k = 0.55 * 255 / math.max(1, hi) * (hi / 255)
+        return string.format("|cff%02x%02x%02x", math.floor(r * k), math.floor(g * k), math.floor(b * k))
+    end))
+end
+
+-- the wax seal (Cozy classic only; nil otherwise)
+function UI.Seal(parent, size)
+    if not UI.Parch() then return nil end
+    local t = parent:CreateTexture(nil, "OVERLAY", nil, 2)
+    t:SetTexture(MEDIA .. "seal")
+    t:SetSize(size or 44, size or 44)
+    if t.SetRotation then pcall(t.SetRotation, t, 0.2) end
+    return t
+end
+
+-- a bar's colour: pen hatching on parchment, flat elsewhere
+function UI.Hatch(tex, color, alpha)
+    local c = type(color) == "table" and color or C[color] or C.text
+    if UI.Parch() then
+        local ok = pcall(tex.SetTexture, tex, MEDIA .. "hatch", "REPEAT", "REPEAT")
+        if ok then
+            if tex.SetHorizTile then tex:SetHorizTile(true) end
+            if tex.SetVertTile then tex:SetVertTile(true) end
+            tex:SetVertexColor(c[1], c[2], c[3], alpha or 1)
+            tex.tinted = true
+            return
+        end
+    end
+    tex:SetColorTexture(c[1], c[2], c[3], UI.Alpha(alpha or 1))
 end
 
 -- a filled frame with a border (border false: none), slightly rounded

@@ -24,8 +24,8 @@ function P.Build(p)
 
     local step = UI.RowH(56)
     local y = -PAD - 40
-    Row(p, y, L["Look"], L["Cozy: warm leather. Classic: the game's own frames. Dark: darker and flatter. Takes a reload."])
-    P.look = UI.Segmented(p, { { "cozy", L["Cozy"] }, { "classic", L["Classic"] }, { "dark", L["Dark"] } }, function(v)
+    Row(p, y, L["Look"], L["Cozy classic: the game's plain box, parchment to read. Cozy: warm leather. Classic: the game's stone frames. Dark: darker and flatter. Takes a reload."])
+    P.look = UI.Segmented(p, { { "parchment", L["Cozy classic"] }, { "cozy", L["Cozy"] }, { "classic", L["Classic"] }, { "dark", L["Dark"] } }, function(v)
         FT.S.look = v
         P.reload:Show()
     end, 22)
@@ -149,7 +149,7 @@ function P.Show()
     P.about:SetShown(lastBottom <= room)
     P.festive:SetValue(FT.S.festive == true and "on" or (FT.S.festive == false and "off" or "auto"))
     if P.snow.SetChecked then P.snow:SetChecked(FT.S.snow ~= false) end
-    P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic") and FT.S.look or "cozy")
+    P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic" or FT.S.look == "cozy") and FT.S.look or "parchment")
     P.size:SetValue(tonumber(FT.S.textSize) or 0)
     P.lootSize:SetValue(tonumber(FT.S.lootSize) or 1)
     if P.sample.SetChecked then P.sample:SetChecked(FT.S.sample and true or false) end

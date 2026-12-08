@@ -32,12 +32,32 @@ local function Until(t)
     return string.format(L["in %d min"], m)
 end
 
-local function Card(p, title)
+local function Card(p, title, parch)
+    -- (Update 4) Cozy classic: your standing is written on parchment
+    if parch and UI.Parch() then
+        local c = CreateFrame("Frame", nil, p)
+        UI.Parchment(c)
+        c.inked = true
+        c.title = UI.Title(c, 14, "inkHead")
+        c.title:SetShadowOffset(0, 0)
+        c.title:SetPoint("TOPLEFT", 16, -12)
+        c.title:SetText(title)
+        return c
+    end
     local c = UI.Panel(p, "bg1", "line")
     c.title = UI.Text(c, 11, "muted")
     c.title:SetPoint("TOPLEFT", 16, -14)
     c.title:SetText(string.upper(title))
     return c
+end
+
+-- on parchment: ink in place of the usual colours (green, red, gold and grey read badly on paper)
+local INK_OF = { up = "inkUp", down = "inkDown", muted = "inkSoft", dim = "inkSoft", gold = "inkHead", accent = "inkHead", text = "ink" }
+local function InkCol(c, col) return (c and c.inked and INK_OF[col]) or col end
+-- text on a card: ink on parchment, else as it was
+local function CardText(c, size, col, justify, style)
+    if c.inked then return UI.Ink(c, size, InkCol(c, col), justify, style) end
+    return UI.Text(c, size, col, justify)
 end
 
 local function Line(card, size, color, anchor, dy)
@@ -206,11 +226,11 @@ function P.Change()
 end
 
 -- a bar of a grade out of 10
-local function Bar(parent)
+local function Bar(parent, inked)
     local b = CreateFrame("Frame", nil, parent)
     b.ink = true
     b:SetHeight(8)
-    b.bg = UI.Tex(b, "BACKGROUND", "bg2", 1)
+    b.bg = inked and UI.Tex(b, "BACKGROUND", "ink", 0.12) or UI.Tex(b, "BACKGROUND", "bg2", 1)
     b.bg:SetAllPoints()
     b.fill = UI.Tex(b, "ARTWORK", "accent", 0.9)
     b.fill:SetPoint("TOPLEFT")
@@ -218,7 +238,9 @@ local function Bar(parent)
     function b:SetValue(v, col)
         local w = math.max(1, (self:GetWidth() or 100) * math.max(0, math.min(1, (v or 0) / 10)))
         self.fill:SetWidth(w)
-        self.fill:SetColorTexture(UI.RGB(col or "accent"))
+        -- (Update 4) pen hatching on parchment
+        if inked then UI.Hatch(self.fill, INK_OF[col or "accent"] or "inkHead", 1)
+        else self.fill:SetColorTexture(UI.RGB(col or "accent")) end
     end
     return b
 end
@@ -248,7 +270,7 @@ function P.Build(p)
     P.specNote = UI.Text(p, 12, "muted", "RIGHT")
     P.specNote:SetPoint("RIGHT", P.spec, "LEFT", -10, 0)
 
-    P.place = Card(p, L["Your points"])
+    P.place = Card(p, L["Your points"], true)
     P.raid = Card(p, L["Next raid"])
     P.bring = Card(p, L["Bring"])
     P.talents = Card(p, L["Talents"])
@@ -289,9 +311,9 @@ function P.Build(p)
     local c = P.place
     c.sample = Lab.SampleTag(c)
     c.sample:SetPoint("TOPRIGHT", -12, -10)
-    c.big = UI.Title(c, 40, "accent")
+    c.big = c.inked and UI.Ink(c, 40, "ink", nil, "bold") or UI.Title(c, 40, "accent")
     c.big:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -8)
-    c.of = UI.Text(c, 15, "text")
+    c.of = CardText(c, 15, "text")
     c.of:SetPoint("BOTTOMLEFT", c.big, "BOTTOMRIGHT", 10, 6)
     c.of:SetPoint("RIGHT", -16, 0)
     c.tip = CreateFrame("Frame", nil, c)
@@ -303,7 +325,7 @@ function P.Build(p)
     end)
     c.tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- (v1.7) the meter toward your next epic: what you bring to every epic, before the item itself
-    c.meter = Bar(c)
+    c.meter = Bar(c, c.inked)
     c.meter:SetHeight(12)
     c.meter:SetPoint("TOPLEFT", c.big, "BOTTOMLEFT", 0, -10)
     c.meter:SetPoint("RIGHT", c, "RIGHT", -16, 0)
@@ -314,17 +336,18 @@ function P.Build(p)
         r:SetHeight(UI.RowH(22))
         r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -12 or -4)
         r:SetPoint("RIGHT", c, "RIGHT", -16, 0)
-        r.name = UI.Text(r, 13, "text")
+        r.inked = c.inked
+        r.name = CardText(r, 13, "text")
         r.name:SetPoint("LEFT")
         r.name:SetWidth(UI.Size(13) * 6.5)
         r.name:SetText(f[2])
-        r.val = UI.Text(r, 13, "accent", "RIGHT")
+        r.val = CardText(r, 13, "accent", "RIGHT", "bold")
         r.val:SetPoint("LEFT", r.name, "RIGHT", 0, 0)
         r.val:SetWidth(UI.Size(13) * 2.4)
-        r.bar = Bar(r)
+        r.bar = Bar(r, c.inked)
         r.bar:SetPoint("LEFT", r.val, "RIGHT", 10, 0)
         r.bar:SetWidth(UI.Size(13) * 9)
-        r.note = UI.Text(r, 12, "muted")
+        r.note = CardText(r, 12, "muted", nil, "italic")
         r.note:SetPoint("LEFT", r.bar, "RIGHT", 12, 0)
         r.note:SetPoint("RIGHT")
         -- (v1.11) the Gear row opens your gear points: what each slot and enchant adds
@@ -336,11 +359,11 @@ function P.Build(p)
         prev = r
     end
     -- (the change since last raid and the regulars line; "why" keeps its name for the tests)
-    c.why = UI.Text(c, 13, "text")
+    c.why = CardText(c, 13, "text")
     c.why:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -10)
     c.why:SetPoint("RIGHT", -16, 0)
     -- the first time: pick your spec
-    c.prompt = UI.Text(c, 14, "text")
+    c.prompt = CardText(c, 14, "text")
     c.prompt:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
     c.prompt:SetPoint("RIGHT", -16, 0)
 
@@ -577,12 +600,13 @@ local function ShowPlace()
     c.meter:SetShown(not need and not FT.Feature("lines"))
     for _, r in ipairs(c.rows) do r:SetShown(not need and not FT.Feature("lines")) end
     if need then
-        c.title:SetText(string.upper(L["Your spec"]))
+        c.title:SetText(c.inked and L["Your spec"] or string.upper(L["Your spec"]))
         UI.Wrap(c.prompt, L["Pick your spec at the top right, then lock it in. It decides your loot, your BiS list, your talents and what to bring."], math.max(100, (c:GetWidth() or 300) - 32))
         return
     end
-    c.title:SetText(string.upper(FT.Feature("lines") and L["Your spot"] or L["Your next epic"]))
-    local function Why(t, col) UI.Wrap(c.why, col and FT.C(col, t) or t, math.max(100, (c:GetWidth() or 300) - 32)) end
+    local head = FT.Feature("lines") and L["Your spot"] or L["Your next epic"]
+    c.title:SetText(c.inked and head or string.upper(head))
+    local function Why(t, col) UI.Wrap(c.why, col and FT.C(InkCol(c, col), t) or t, math.max(100, (c:GetWidth() or 300) - 32)) end
     local pl = D.players[D.me] or {}
     if not FT.Feature("lines") then
         -- the score: what you bring to every purple, then each part out of 10 with what it's made of
@@ -605,9 +629,9 @@ local function ShowPlace()
             UI.FitBits(r.note, Note(f[1], m.c, g))
         end
         local change, col = P.Change()
-        UI.FitBits(c.of, L["of the way, before the item"] .. "   " .. FT.C(col, change))
+        UI.FitBits(c.of, L["of the way, before the item"] .. "   " .. FT.C(InkCol(c, col), change))
         local t = ""
-        if not m.regular then t = FT.C("down", string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
+        if not m.regular then t = FT.C(InkCol(c, "down"), string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
         c.why:SetText(t)
         return
     end

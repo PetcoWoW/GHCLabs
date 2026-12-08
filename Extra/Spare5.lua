@@ -38,9 +38,17 @@ local function Make()
     local h = L.header
     made = {}
     -- the hat, tilted on the logo's corner
-    local hat = h:CreateTexture(nil, "OVERLAY", nil, 7)
-    hat:SetSize(UI.Size(16), UI.Size(16))
-    hat:SetPoint("CENTER", L.logo, "TOPLEFT", 3, -1)
+    -- (Update 4) Cozy classic's crest stands over the window's corner: the hat goes on it, bigger
+    local onCrest = UI.Parch and UI.Parch()
+    local hatHost = h
+    if onCrest then
+        hatHost = CreateFrame("Frame", nil, L.logo)
+        hatHost:SetAllPoints(L.logo)
+        hatHost:SetFrameLevel(L.logo:GetFrameLevel() + 5)
+    end
+    local hat = hatHost:CreateTexture(nil, "OVERLAY", nil, 7)
+    hat:SetSize(UI.Size(onCrest and 26 or 16), UI.Size(onCrest and 26 or 16))
+    hat:SetPoint("CENTER", L.logo, "TOPLEFT", onCrest and 8 or 3, onCrest and -6 or -1)
     hat:SetTexture(Icon(HAT, "Interface\\Icons\\INV_Misc_Gift_01"))
     hat:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     if hat.SetRotation then pcall(hat.SetRotation, hat, 0.35) end

@@ -82,10 +82,24 @@ local function Build()
     end)
     win.iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    win.box = UI.Panel(win, "bg2", "line")
-    win.label = UI.Text(win.box, 11, "muted")
-    win.big = UI.Title(win.box, 15, "text")
-    win.why = UI.Text(win.box, 11, "muted")
+    if UI.Parch() then
+        -- (Update 4) Cozy classic: the call is a note on parchment, sealed in wax
+        win.box = CreateFrame("Frame", nil, win)
+        UI.Parchment(win.box, { edge = 5 })
+        win.box.inked = true
+        win.box.seal = UI.Seal(win.box, 34)
+        if win.box.seal then win.box.seal:SetPoint("RIGHT", win.box, "RIGHT", -6, 0) end
+        win.label = UI.Title(win.box, 11, "inkHead")
+        win.label:SetShadowOffset(0, 0)
+        win.big = UI.Ink(win.box, 15, "ink", nil, "bold")
+        win.why = UI.Ink(win.box, 11, "inkSoft", nil, "italic")
+        for _, fs in ipairs({ win.label, win.big, win.why }) do fs.inked = true end
+    else
+        win.box = UI.Panel(win, "bg2", "line")
+        win.label = UI.Text(win.box, 11, "muted")
+        win.big = UI.Title(win.box, 15, "text")
+        win.why = UI.Text(win.box, 11, "muted")
+    end
 
     win.nextLine = UI.Text(win, 11, "muted")
     win.btns = {}
@@ -94,16 +108,35 @@ local function Build()
     end
     -- (v1.9) Need / Greed / Pass: the game's roll, from here
     win.rolls = {}
+    -- (Update 4) Cozy classic: the game's own dice, coin and X beside the words
+    local ROLL_ICON = { need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
+        pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up" }
     for i, what in ipairs({ "need", "greed", "pass" }) do
         win.rolls[i] = UI.Button(win, "", 100, 26, "default")
         win.rolls[i].what = what
+        if UI.Parch() then
+            local ic = win.rolls[i]:CreateTexture(nil, "ARTWORK")
+            ic:SetTexture(ROLL_ICON[what])
+            ic:SetSize(18, 18)
+            ic:SetPoint("LEFT", 5, 0)
+            win.rolls[i].icon = ic
+        end
     end
     win.rolledLine = UI.Text(win, 11, "muted")
     win.mine = UI.Text(win, 12, "text")
     win.foot = UI.Text(win, 11, "dim")
     -- officers: why the advisor thinks so (click the pick, or Why), in the side panel
-    win.whyBox = UI.Panel(win.side, "bg2", "line")
-    win.whySum = UI.Text(win.whyBox, 12, "text")
+    if UI.Parch() then
+        -- (Update 4) Cozy classic: Why is a sheet of parchment, its bars pen-hatched
+        win.whyBox = CreateFrame("Frame", nil, win.side)
+        UI.Parchment(win.whyBox)
+        win.whyBox.inked = true
+        win.whySum = UI.Ink(win.whyBox, 12, "ink")
+        win.whySum.inked = true
+    else
+        win.whyBox = UI.Panel(win.side, "bg2", "line")
+        win.whySum = UI.Text(win.whyBox, 12, "text")
+    end
     win.whyRows = {}
     -- (v1.11) the breakdown as text for Discord: the answer to "why didn't I get it"
     win.whyCopy = UI.Button(win.whyBox, L["Copy for Discord"], nil, 22, "default", function()
@@ -111,7 +144,8 @@ local function Build()
         if e then Lab.ShowCopy(L["Why this call went how it did"], FT.Why.Discord(e), L["Copy it, then paste it in Discord."]) end
     end)
     win.whyCopy:FitText(20)
-    win.whyNote = UI.Text(win.whyBox, 11, "dim")
+    win.whyNote = win.whyBox.inked and UI.Ink(win.whyBox, 11, "inkSoft", nil, "italic") or UI.Text(win.whyBox, 11, "dim")
+    win.whyNote.inked = win.whyBox.inked
     -- (v1.11) Why for everyone after the call, also from the one-line view
     win.cWhy = UI.Button(win, L["Why?"], nil, 20, "default", function() win.whyOpen = true; if FT.TestLog then FT.TestLog.Use("why (one line)") end; FT.LootWindow.Draw() end)
     win.cWhy:FitText(16)
@@ -134,6 +168,7 @@ local function Stack(fs, text, y, x, w)
     if not text or text == "" then fs:SetText(""); fs:Hide() return 0 end
     fs:Show()
     fs:SetPoint("TOPLEFT", x or 12, -y)
+    if fs.inked then text = UI.InkStr(text) end
     return UI.Wrap(fs, text, w or (W - 24)) or fs:GetHeight()
 end
 
@@ -214,14 +249,23 @@ local function WhyRow(i)
     local r = win.whyRows[i]
     if r then return r end
     r = { segs = {} }
-    r.name = UI.Text(win.whyBox, 13, "text")
-    r.status = UI.Text(win.whyBox, 12, "muted", "RIGHT")
-    r.detail = UI.Text(win.whyBox, 11, "muted")
+    local inked = win.whyBox.inked
+    if inked then
+        r.name = UI.Ink(win.whyBox, 13, "ink", nil, "bold")
+        r.status = UI.Ink(win.whyBox, 12, "inkSoft", "RIGHT", "italic")
+        r.detail = UI.Ink(win.whyBox, 11, "inkSoft")
+        r.inked = true
+    else
+        r.name = UI.Text(win.whyBox, 13, "text")
+        r.status = UI.Text(win.whyBox, 12, "muted", "RIGHT")
+        r.detail = UI.Text(win.whyBox, 11, "muted")
+    end
     r.track = win.whyBox:CreateTexture(nil, "ARTWORK")
-    r.track:SetColorTexture(1, 1, 1, 0.06)
+    if inked then UI.SetTexColor(r.track, "ink", 0.12) else r.track:SetColorTexture(1, 1, 1, 0.06) end
     for k, c in pairs(FCOL) do
         local t = win.whyBox:CreateTexture(nil, "OVERLAY")
-        t:SetColorTexture(c[1], c[2], c[3], 0.9)
+        -- on parchment: the same colours as ink, pen-hatched
+        if inked then UI.Hatch(t, { c[1] * 0.62, c[2] * 0.62, c[3] * 0.62 }, 1) else t:SetColorTexture(c[1], c[2], c[3], 0.9) end
         r.segs[k] = t
     end
     win.whyRows[i] = r
@@ -268,7 +312,10 @@ local function DrawWhy(e, rank)
     if rank.chase then head = FT.C("orange", L["Chase item: parses and attendance count for more."]) .. " " .. head end
     by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. head, by, 12, w) + 6
     -- the key: which colour is which part, and the most it can give
-    win.whyKey = win.whyKey or UI.Text(box, 11, "muted")
+    if not win.whyKey then
+        win.whyKey = box.inked and UI.Ink(box, 11, "inkSoft") or UI.Text(box, 11, "muted")
+        win.whyKey.inked = box.inked
+    end
     local key = {}
     local wts = rank.weights or (rank.chase and FT.Advisor.ChaseWeights()) or FT.Advisor.ScoreWeights()
     for _, k in ipairs(FT.Score.FACTORS) do
@@ -284,8 +331,9 @@ local function DrawWhy(e, rank)
         r.status:SetWidth(math.floor(w * 0.45))
         r.name:SetPoint("RIGHT", r.status, "LEFT", -8, 0)
         local you = x.who == D.me and FT.C("up", "  " .. L["(you)"]) or ""
-        UI.FitBits(r.name, Lab.Who(x.who) .. (x.total and FT.C("accent", "  " .. tostring(x.total)) or "") .. you)
-        UI.FitBits(r.status, FT.C(x.color, x.status))
+        local ink = r.inked and UI.InkStr or function(t) return t end
+        UI.FitBits(r.name, ink(Lab.Who(x.who) .. (x.total and FT.C("accent", "  " .. tostring(x.total)) or "") .. you))
+        UI.FitBits(r.status, ink(FT.C(x.color, x.status)))
         by = by + UI.Size(13) + 4
         -- the bar: out of 100, split into the parts
         local barH = 6
@@ -321,7 +369,7 @@ local function DrawWhy(e, rank)
         local line = table.concat(pts, "  ") .. (#bits > 0 and ((#pts > 0 and "  ·  " or "") .. table.concat(bits, "  ·  ")) or "")
         r.detail:ClearAllPoints(); r.detail:SetPoint("TOPLEFT", 12, -by)
         r.detail:SetShown(line ~= "")
-        local dh = line ~= "" and UI.Wrap(r.detail, line, w) or 0
+        local dh = line ~= "" and UI.Wrap(r.detail, r.inked and UI.InkStr(line) or line, w) or 0
         by = by + (line ~= "" and (dh + 8) or 6)
     end
     for i = #ex.rows + 1, #win.whyRows do ShowRow(win.whyRows[i], false) end
@@ -463,13 +511,17 @@ local function Draw()
     win.box:ClearAllPoints()
     win.box:SetPoint("TOPLEFT", 12, -y)
     win.box:SetPoint("RIGHT", win, "RIGHT", -12, 0)
-    UI.SetTexColor(win.box.bg, tint or "bg2", tint and 0.14 or 1)
+    local inked = win.box.inked
+    if not inked then UI.SetTexColor(win.box.bg, tint or "bg2", tint and 0.14 or 1) end
     local by = 8
-    local w = W - 24 - 20
+    local w = W - 24 - 20 - (inked and 34 or 0)
     by = by + Stack(win.label, label, by, 10, w) + 1
     by = by + Stack(win.big, big, by, 10, w) + 1
-    UI.SetTextColor(win.label, tint == "gold" and "gold" or (tint == "up" and "up" or "muted"))
+    if inked then UI.SetTextColor(win.label, tint == "up" and "inkUp" or "inkHead")
+    else UI.SetTextColor(win.label, tint == "gold" and "gold" or (tint == "up" and "up" or "muted")) end
     by = by + Stack(win.why, why, by, 10, w) + 8
+    -- room for the seal
+    if inked then by = math.max(by, 44) end
     win.box:SetHeight(by)
     y = y + by + 8
 

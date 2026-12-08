@@ -15,6 +15,14 @@ local STYLES = {
     down = { bg = "down", bgA = 0.14, hover = "down", hoverA = 0.26, text = "down", border = "down", borderA = 0.45 },
 }
 
+-- (Update 4) Cozy classic's plain buttons: dark, a thin grey edge, gold words (white under the mouse); the main one
+-- edged in gold
+local PARCH_STYLES = {
+    default = { bg = "bg2", bgA = 1, hover = "bg3", hoverA = 1, text = "accent", hoverText = "text", border = "line" },
+    primary = { bg = "bg3", bgA = 1, hover = { 0.30, 0.27, 0.16 }, hoverA = 1, text = "accent", hoverText = "text",
+        border = "accent", borderA = 0.8 },
+}
+
 -- the classic look: the game's red button paints itself (normal, pushed, lit, disabled); only the label is ours:
 -- gold, white under the mouse or when chosen, grey when off, green / red for the buy and sell styles
 local function PaintGame(b, hover)
@@ -63,7 +71,7 @@ end
 
 -- the game's red button (the classic look, every style but ghost); nil when the client hasn't the template
 local function GameButton(parent, style)
-    if not UI.Classic() or style == "ghost" then return nil end
+    if not UI.Classic() or UI.Parch() or style == "ghost" then return nil end
     local ok, b = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate")
     if not ok or not b then return nil end
     -- its own text stays empty: the label is ours (our font, our size)
@@ -77,7 +85,7 @@ function UI.Button(parent, text, w, h, style, onClick)
     local b = GameButton(parent, style or "default") or CreateFrame("Button", nil, parent)
     h = UI.ControlH(h)
     b:SetSize(w or 80, h)
-    b.style = STYLES[style or "default"] or STYLES.default
+    b.style = (UI.Parch() and PARCH_STYLES[style or "default"]) or STYLES[style or "default"] or STYLES.default
     b.bg = UI.RoundTex(b, "BACKGROUND", "bg2", b.game and 0 or 1)
     b.bg:SetAllPoints()
     if b.game then b.bg:Hide() end
@@ -216,7 +224,52 @@ local function GameTabs(parent, items, onSelect)
 end
 
 -- top navigation: text tabs with an accent line under the chosen one
+-- (Update 4) Cozy classic: tabs that hang off the window's bottom edge, like the character sheet's. The chosen one is
+-- taller and joins the window; the rest sit back, dark, with gold words.
+local function BottomTabs(parent, items, onSelect)
+    local f = CreateFrame("Frame", nil, parent)
+    f.tabs = {}
+    f.bottom = true
+    local x = 0
+    for _, it in ipairs(items) do
+        local b = CreateFrame("Button", nil, f)
+        b.bg = UI.Tex(b, "BACKGROUND", "bg0", 0.95)
+        b.bg:SetAllPoints()
+        b.edges = {}
+        for i = 1, 3 do b.edges[i] = UI.Tex(b, "BORDER", { 0.62, 0.62, 0.62 }, 1) end
+        b.edges[1]:SetPoint("TOPLEFT"); b.edges[1]:SetPoint("BOTTOMLEFT"); b.edges[1]:SetWidth(2)
+        b.edges[2]:SetPoint("TOPRIGHT"); b.edges[2]:SetPoint("BOTTOMRIGHT"); b.edges[2]:SetWidth(2)
+        b.edges[3]:SetPoint("BOTTOMLEFT"); b.edges[3]:SetPoint("BOTTOMRIGHT"); b.edges[3]:SetHeight(2)
+        b.text = UI.Title(b, 13, "accent")
+        b.text:SetJustifyH("CENTER")
+        b.text:SetPoint("CENTER", 0, 0)
+        b.text:SetText(it[2])
+        local w = math.ceil(b.text:GetStringWidth()) + 30
+        b:SetSize(w, 26)
+        b:SetPoint("TOPLEFT", x, 0)
+        x = x + w + 3
+        b.key = it[1]
+        b:SetScript("OnEnter", function(self) if f.value ~= self.key then UI.SetTextColor(self.text, "text") end end)
+        b:SetScript("OnLeave", function(self) if f.value ~= self.key then UI.SetTextColor(self.text, "accent") end end)
+        b:SetScript("OnClick", function(self) onSelect(self.key) end)
+        f.tabs[#f.tabs + 1] = b
+    end
+    f:SetSize(math.max(1, x), 32)
+    function f:SetValue(key)
+        self.value = key
+        for _, b in ipairs(self.tabs) do
+            local on = b.key == key
+            b:SetHeight(on and 32 or 26)
+            UI.SetTexColor(b.bg, on and "bg0" or "black", 0.95)
+            for i = 1, 3 do UI.SetTexColor(b.edges[i], on and { 0.70, 0.70, 0.70 } or { 0.42, 0.42, 0.42 }, 1) end
+            UI.SetTextColor(b.text, on and "text" or "accent")
+        end
+    end
+    return f
+end
+
 function UI.NavTabs(parent, items, onSelect)
+    if UI.Parch() then return BottomTabs(parent, items, onSelect) end
     local game = GameTabs(parent, items, onSelect)
     if game then return game end
     local f = CreateFrame("Frame", nil, parent)

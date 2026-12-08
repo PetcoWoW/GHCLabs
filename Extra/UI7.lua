@@ -305,8 +305,9 @@ SlashCmdList["GHCLABS"] = function(msg)
     if m == "version" or m == "v" then FT.Print(string.format(L["version %s."], tostring(FT.VERSION))) return end
     -- (v1.9) /ghc look dark (or cozy, classic): the look, and a reload to show it
     local look = m:match("^look%s+(%a+)$") or (m == "dark" and "dark") or nil
+    if look == "parch" or look == "parchment" or look == "cozyclassic" then look = "parchment" end
     if look then
-        if look ~= "dark" and look ~= "cozy" and look ~= "classic" then FT.Print(L["looks: cozy, classic or dark."]) return end
+        if look ~= "dark" and look ~= "cozy" and look ~= "classic" and look ~= "parchment" then FT.Print(L["looks: parchment (Cozy classic), cozy, classic or dark."]) return end
         FT.S.look = look
         if ReloadUI then ReloadUI() end
         return

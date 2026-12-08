@@ -102,6 +102,8 @@ function FT.Scanner.LiveTick() return nil end
 FT.HEX = {
     text = "eaecef", muted = "848e9c", dim = "5e6673", up = "0ecb81", down = "f6465d",
     accent = "f0b90b", blue = "3b82f6", purple = "a78bfa", orange = "ff9a2e", gold = "e8b923", silver = "c0c6cc",
+    -- (Update 4) ink on parchment (UI/Theme.lua fills these in for the chosen look)
+    ink = "eaecef", inkSoft = "848e9c", inkHead = "f0b90b", inkUp = "0ecb81", inkDown = "f6465d",
 }
 
 function FT.C(hex, s)
@@ -224,7 +226,7 @@ end
 ---------------------------------------------------------------------------
 -- Saved data and start
 ---------------------------------------------------------------------------
-local DEFAULTS = { look = "cozy", textSize = 0, font = "condensed", scale = 1 }
+local DEFAULTS = { look = "parchment", textSize = 0, font = "condensed", scale = 1 }
 
 FT.On("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
@@ -236,6 +238,11 @@ FT.On("ADDON_LOADED", function(name)
     end
     -- v0.4: everyone moves to the new cozy look once (the old default was classic)
     if not db.settings.cozyOnce then db.settings.cozyOnce = true; db.settings.look = "cozy" end
+    -- Update 4: whoever is on Cozy (the old default) moves to Cozy classic once; Classic and Dark were picked, they stay
+    if not db.settings.parchOnce then
+        db.settings.parchOnce = true
+        if db.settings.look == "cozy" then db.settings.look = "parchment" end
+    end
     db.frame = type(db.frame) == "table" and db.frame or {}
     -- what the addon has seen for real: who runs it, what dropped and who got it, who was at each kill
     db.roster = type(db.roster) == "table" and db.roster or {}
