@@ -1,15 +1,117 @@
 {
- "note": "Items wowtbc.gg doesn't list that 2+ other BiS lists pick (tools/meta/crosscheck.py) and that can be had before the raids. tools/bis/build.py adds each to the end of the slot's list in every phase: a good option, never the #1. Checked Dec 7, 2026 against MythicSim, Timesaver, EpicCarry, Kami Labs and RankedBoost. Left out on purpose: the crafted Tier 1 sets (Justice, Glory, Demonheart, Grimstitch, Manaflare, Conviction, Grovekeeper, Wildstalker's, Spiritcaller) and the item level 65 crafts (Fel Cape, Forest Defender's Axe, Greenhammer, Evergreen Shield, Cloak of Earth and Sky, Mourning Handguards, Torch of Light...): their patterns are from Guardians of Hyjal and they need raid materials. Core Marksman Rifle (Molten Core cores). Titanic Leggings (no confirmed Forever source yet).",
+ "note": "Items wowtbc.gg doesn't list that 2+ other BiS lists pick (tools/meta/crosscheck.py) and that can be had before the raids. tools/bis/build.py adds each to the end of the slot's list in every phase: a good option, never the #1. Checked Dec 7 and Dec 8, 2026 against MythicSim, Timesaver, EpicCarry, Kami Labs and RankedBoost. Left out on purpose: the crafted Tier 1 sets (Justice, Glory, Demonheart, Grimstitch, Manaflare, Conviction, Grovekeeper, Wildstalker's, Spiritcaller) and the item level 65 crafts (Fel Cape, Forest Defender's Axe, Greenhammer, Evergreen Shield, Cloak of Earth and Sky, Mourning Handguards, Torch of Light...): their patterns are from Guardians of Hyjal and they need raid materials. Core Marksman Rifle (Molten Core cores). Titanic Leggings (no confirmed Forever source yet). Spiritcaller Mantle and Boots (276540-1: crafted Tier 1, Artisan's Tier).",
  "items": [
-  {"spec": "restoration-druid", "slot": "finger", "id": 16058, "sites": ["MythicSim", "Timesaver", "EpicCarry", "Kami Labs"]},
-  {"spec": "retribution-paladin", "slot": "trinket", "id": 13213, "sites": ["Timesaver", "EpicCarry"]},
-  {"spec": "retribution-paladin", "slot": "head", "id": 250599, "sites": ["MythicSim", "EpicCarry"]},
-  {"spec": "protection-warrior", "slot": "head", "id": 12640, "sites": ["MythicSim", "Timesaver"], "tank": true},
-  {"spec": "protection-warrior", "slot": "finger", "id": 17713, "sites": ["MythicSim", "Timesaver"], "tank": true},
-  {"spec": "protection-warrior", "slot": "back", "id": 18495, "sites": ["EpicCarry", "RankedBoost"], "tank": true},
-  {"spec": "protection-paladin", "slot": "back", "id": 18495, "sites": ["EpicCarry", "RankedBoost"], "tank": true},
-  {"spec": "enhancement-shaman", "slot": "chest", "id": 252483, "sites": ["MythicSim", "Timesaver"]},
-  {"spec": "restoration-shaman", "slot": "chest", "id": 15047, "sites": ["Timesaver", "RankedBoost"],
-   "item": {"n": "Red Dragonscale Breastplate", "q": 3, "s": "Leatherworking", "t": "Crafted", "i": "inv_chest_chain_06"}}
+  {
+   "spec": "restoration-druid",
+   "slot": "finger",
+   "id": 16058,
+   "sites": [
+    "MythicSim",
+    "Timesaver",
+    "EpicCarry",
+    "Kami Labs"
+   ]
+  },
+  {
+   "spec": "retribution-paladin",
+   "slot": "trinket",
+   "id": 13213,
+   "sites": [
+    "Timesaver",
+    "EpicCarry"
+   ]
+  },
+  {
+   "spec": "retribution-paladin",
+   "slot": "head",
+   "id": 250599,
+   "sites": [
+    "MythicSim",
+    "EpicCarry"
+   ]
+  },
+  {
+   "spec": "protection-warrior",
+   "slot": "head",
+   "id": 12640,
+   "sites": [
+    "MythicSim",
+    "Timesaver"
+   ],
+   "tank": true
+  },
+  {
+   "spec": "protection-warrior",
+   "slot": "finger",
+   "id": 17713,
+   "sites": [
+    "MythicSim",
+    "Timesaver"
+   ],
+   "tank": true
+  },
+  {
+   "spec": "protection-warrior",
+   "slot": "back",
+   "id": 18495,
+   "sites": [
+    "EpicCarry",
+    "RankedBoost"
+   ],
+   "tank": true
+  },
+  {
+   "spec": "protection-paladin",
+   "slot": "back",
+   "id": 18495,
+   "sites": [
+    "EpicCarry",
+    "RankedBoost"
+   ],
+   "tank": true
+  },
+  {
+   "spec": "enhancement-shaman",
+   "slot": "chest",
+   "id": 252483,
+   "sites": [
+    "MythicSim",
+    "Timesaver"
+   ]
+  },
+  {
+   "spec": "restoration-shaman",
+   "slot": "chest",
+   "id": 15047,
+   "sites": [
+    "Timesaver",
+    "RankedBoost"
+   ],
+   "item": {
+    "n": "Red Dragonscale Breastplate",
+    "q": 3,
+    "s": "Leatherworking",
+    "t": "Crafted",
+    "i": "inv_chest_chain_06"
+   }
+  },
+  {
+   "spec": "fury-warrior",
+   "slot": "trinket",
+   "id": 13213,
+   "sites": [
+    "Timesaver",
+    "EpicCarry"
+   ]
+  },
+  {
+   "spec": "fury-warrior",
+   "slot": "waist",
+   "id": 13142,
+   "sites": [
+    "Timesaver",
+    "EpicCarry"
+   ]
+  }
  ]
 }
