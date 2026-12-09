@@ -144,6 +144,9 @@ local function Build()
         if e then Lab.ShowCopy(L["Why this call went how it did"], FT.Why.Discord(e), L["Copy it, then paste it in Discord."]) end
     end)
     win.whyCopy:FitText(20)
+    -- (Update 4.1) the top three by default; Everyone shows the whole line
+    win.whyAllBtn = UI.Button(win.whyBox, L["Everyone"], nil, 22, "default", function() win.whyAll = not win.whyAll; FT.LootWindow.Draw() end)
+    win.whyAllBtn:FitText(20)
     win.whyNote = win.whyBox.inked and UI.Ink(win.whyBox, 11, "inkSoft", nil, "italic") or UI.Text(win.whyBox, 11, "dim")
     win.whyNote.inked = win.whyBox.inked
     -- (v1.11) Why for everyone after the call, also from the one-line view
@@ -243,6 +246,10 @@ end
 local FCOL = { upgrade = { 0.30, 0.65, 0.95 }, bis = { 0.62, 0.45, 0.95 }, wait = { 0.95, 0.75, 0.25 },
     parse = { 0.95, 0.45, 0.35 }, att = { 0.35, 0.80, 0.45 }, prep = { 0.40, 0.85, 0.85 }, geared = { 0.85, 0.55, 0.30 } }
 local function Hex(c) return string.format("|cff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255) end
+-- (Update 4.1) a little square of the part's colour (the game's font has no "■": it drew a random shape)
+local function Swatch(c)
+    return string.format("|TInterface\\Buttons\\WHITE8X8:10:10:0:0:8:8:0:8:0:8:%d:%d:%d|t", c[1] * 255, c[2] * 255, c[3] * 255)
+end
 
 -- one candidate in the Why list: name and score, how it ended for them, a bar of their six parts, the grades
 local function WhyRow(i)
@@ -268,11 +275,26 @@ local function WhyRow(i)
         if inked then UI.Hatch(t, { c[1] * 0.62, c[2] * 0.62, c[3] * 0.62 }, 1) else t:SetColorTexture(c[1], c[2], c[3], 0.9) end
         r.segs[k] = t
     end
+    -- (Update 4.1) one line each: the numbers behind it show on hover
+    r.hit = CreateFrame("Button", nil, win.whyBox)
+    r.hit:SetScript("OnEnter", function(self)
+        local x = self.x
+        if not x then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddDoubleLine(Lab.Who(x.who), x.total and tostring(x.total) or "", 1, 1, 1, 1, 0.82, 0)
+        if x.status and x.status ~= "" then GameTooltip:AddLine(FT.C(x.color, x.status), 1, 1, 1) end
+        if self.line and self.line ~= "" then GameTooltip:AddLine(self.line, 0.8, 0.8, 0.8, true) end
+        GameTooltip:AddLine(L["Fixed math, not AI: the same numbers always give the same result."], 0.5, 0.5, 0.5, true)
+        GameTooltip:Show()
+    end)
+    r.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
     win.whyRows[i] = r
     return r
 end
 local function ShowRow(r, on)
-    for _, k in ipairs({ "name", "status", "detail", "track" }) do r[k]:SetShown(on) end
+    for _, k in ipairs({ "name", "status", "track" }) do r[k]:SetShown(on) end
+    r.detail:Hide()
+    r.hit:SetShown(on)
     for _, t in pairs(r.segs) do t:SetShown(on) end
 end
 
@@ -302,14 +324,14 @@ local function DrawWhy(e, rank)
         win.whyKey = win.whyKey or UI.Text(box, 11, "muted")
         win.whyKey:Hide()
         for i = 1, #win.whyRows do ShowRow(win.whyRows[i], false) end
-        win.whyCopy:Hide(); win.whyNote:Hide()
+        win.whyCopy:Hide(); win.whyNote:Hide(); win.whyAllBtn:Hide()
         box:SetHeight(by)
         side:SetHeight(by + 16)
         return by
     end
     local ex = FT.Advisor.Explain(e.id, rank)
     local head = FT.Why.Headline(rank, (call or FT.Calls.Find(e.id) or {}).who) or ex.summary
-    if rank.chase then head = FT.C("orange", L["Chase item: parses and attendance count for more."]) .. " " .. head end
+    if rank.chase then head = FT.C("orange", L["Chase item"]) .. "  ·  " .. head end
     by = by + Stack(win.whySum, FT.C("accent", L["Why"]) .. "  " .. head, by, 12, w) + 6
     -- the key: which colour is which part, and the most it can give
     if not win.whyKey then
@@ -319,40 +341,22 @@ local function DrawWhy(e, rank)
     local key = {}
     local wts = rank.weights or (rank.chase and FT.Advisor.ChaseWeights()) or FT.Advisor.ScoreWeights()
     for _, k in ipairs(FT.Score.FACTORS) do
-        if (wts[k] or 0) > 0 then key[#key + 1] = Hex(FCOL[k]) .. "■|r " .. L[FT.Score.NAMES[k]] .. FT.C("dim", " " .. tostring(wts[k])) end
+        if (wts[k] or 0) > 0 then key[#key + 1] = Swatch(FCOL[k]) .. " " .. L[FT.Score.NAMES[k]] end
     end
     win.whyKey:Show()
     by = by + Stack(win.whyKey, table.concat(key, "   "), by, 12, w) + 8
+    -- (Update 4.1) one line each: name, a bar of the parts, the score. The top three, or Everyone. Hover a line for
+    -- its numbers, how it ended for them and their notes.
+    local shownN = win.whyAll and #ex.rows or math.min(3, #ex.rows)
+    win.whyCount = #ex.rows
+    local nameW = math.floor(w * 0.34)
     for i, x in ipairs(ex.rows) do
         local r = WhyRow(i)
-        ShowRow(r, true)
-        r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 12, -by)
-        r.status:ClearAllPoints(); r.status:SetPoint("TOPRIGHT", box, "TOPRIGHT", -12, -by)
-        r.status:SetWidth(math.floor(w * 0.45))
-        r.name:SetPoint("RIGHT", r.status, "LEFT", -8, 0)
-        local you = x.who == D.me and FT.C("up", "  " .. L["(you)"]) or ""
-        local ink = r.inked and UI.InkStr or function(t) return t end
-        UI.FitBits(r.name, ink(Lab.Who(x.who) .. (x.total and FT.C("accent", "  " .. tostring(x.total)) or "") .. you))
-        UI.FitBits(r.status, ink(FT.C(x.color, x.status)))
-        by = by + UI.Size(13) + 4
-        -- the bar: out of 100, split into the parts
-        local barH = 6
-        r.track:ClearAllPoints(); r.track:SetPoint("TOPLEFT", 12, -by); r.track:SetSize(w, barH)
-        local xoff = 0
-        for _, k in ipairs(FT.Score.FACTORS) do
-            local t = r.segs[k]
-            local pts = x.points and x.points[k] or 0
-            local sw = math.floor(w * pts / 100 + 0.5)
-            t:ClearAllPoints()
-            if sw > 0 then t:SetPoint("TOPLEFT", 12 + xoff, -by); t:SetSize(sw, barH); t:Show() else t:Hide() end
-            xoff = xoff + sw
-        end
-        if not x.points then r.track:Hide() end
-        by = by + barH + 4
-        -- the points that make the score (each part in its colour), then the notes
+        local on = i <= shownN
+        ShowRow(r, on)
+        -- the points that make the score (each part in its colour), then the notes: for the tooltip (and Discord)
         local bits = {}
         for _, n in ipairs(x.detail or {}) do if not tostring(n):find("%d") or tostring(n):find("%%") then bits[#bits + 1] = n end end
-        -- (Update 3) real upgrades they passed lately: the nice guy and the absent raider show here too
         local passed = x.who and FT.Factors.PassCount and FT.Factors.PassCount(x.who, 30) or 0
         if passed > 0 then
             bits[#bits + 1] = FT.C("gold", string.format(passed == 1 and L["passed 1 real upgrade (30 days)"] or L["passed %d real upgrades (30 days)"], passed))
@@ -367,14 +371,46 @@ local function DrawWhy(e, rank)
             end
         end
         local line = table.concat(pts, "  ") .. (#bits > 0 and ((#pts > 0 and "  ·  " or "") .. table.concat(bits, "  ·  ")) or "")
-        r.detail:ClearAllPoints(); r.detail:SetPoint("TOPLEFT", 12, -by)
-        r.detail:SetShown(line ~= "")
-        local dh = line ~= "" and UI.Wrap(r.detail, r.inked and UI.InkStr(line) or line, w) or 0
-        by = by + (line ~= "" and (dh + 8) or 6)
+        r.detail:SetText(line)
+        r.hit.x, r.hit.line = x, line
+        if on then
+            local ink = r.inked and UI.InkStr or function(t) return t end
+            local you = x.who == D.me and FT.C("up", " " .. L["(you)"]) or ""
+            r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 12, -by); r.name:SetWidth(nameW)
+            UI.FitBits(r.name, ink(Lab.Who(x.who) .. you))
+            -- the score where the status was; someone out of it reads dimmer
+            r.status:ClearAllPoints(); r.status:SetPoint("TOPRIGHT", box, "TOPRIGHT", -12, -by); r.status:SetWidth(34)
+            r.status:SetText(x.total and ink(FT.C(i == 1 and "accent" or "text", tostring(math.floor(x.total + 0.5)))) or "")
+            local out = x.color == "dim" or x.color == "muted" or x.color == "down"
+            r.name:SetAlpha(out and 0.6 or 1)
+            local rowH = UI.Size(13)
+            local barX, barW = 12 + nameW + 8, w - nameW - 8 - 40
+            local barH = 8
+            local by0 = by + math.floor((rowH - barH) / 2)
+            r.track:ClearAllPoints(); r.track:SetPoint("TOPLEFT", barX, -by0); r.track:SetSize(barW, barH)
+            local xoff = 0
+            for _, k in ipairs(FT.Score.FACTORS) do
+                local t = r.segs[k]
+                local pv = x.points and x.points[k] or 0
+                local sw = math.floor(barW * pv / 100 + 0.5)
+                t:ClearAllPoints()
+                if sw > 0 then t:SetPoint("TOPLEFT", barX + xoff, -by0); t:SetSize(sw, barH); t:Show() else t:Hide() end
+                xoff = xoff + sw
+            end
+            if not x.points then r.track:Hide() end
+            r.hit:ClearAllPoints(); r.hit:SetPoint("TOPLEFT", 8, -(by - 3)); r.hit:SetSize(w + 8, rowH + 6)
+            by = by + rowH + 10
+        end
     end
     for i = #ex.rows + 1, #win.whyRows do ShowRow(win.whyRows[i], false) end
-    by = by + Stack(win.whyNote, L["Fixed math, not AI: the same numbers always give the same result."], by, 12, w) + 8
+    local more = #ex.rows - shownN
+    local hint = L["Hover a line for its numbers."] .. (more > 0 and ("  " .. string.format(L["%d more in line."], more)) or "")
+    by = by + Stack(win.whyNote, hint, by, 12, w) + 8
+    win.whyAllBtn:SetShown(#ex.rows > 3)
+    win.whyAllBtn:SetLabel(win.whyAll and L["Top three"] or L["Everyone"])
+    win.whyAllBtn:FitText(20)
     win.whyCopy:ClearAllPoints(); win.whyCopy:SetPoint("TOPLEFT", 12, -by); win.whyCopy:Show()
+    win.whyAllBtn:ClearAllPoints(); win.whyAllBtn:SetPoint("LEFT", win.whyCopy, "RIGHT", 8, 0)
     by = by + win.whyCopy:GetHeight() + 10
     box:SetHeight(by)
     side:SetHeight(by + 16)

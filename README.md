@@ -297,6 +297,22 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 4.1 (Dec 8)
+
+- **Cozy is the default again** (the paper was too harsh against the dark box): whoever Update 4 moved goes back once.
+  Cozy classic stays in Settings, softer (dimmed paper on a warm dark grey), with its tabs back on top.
+- **Why, shorter:** one line per candidate (name, a bar of the parts, the score), the top three; Everyone shows the
+  rest. Hover a line for its points, how it ended for them and their notes. The key is real colour squares (the
+  game's font has no "■": it drew a random shape).
+- **Talents for any class:** the BiS page's class icons and specs, so officers can check anyone's build.
+- **Roster:** Barrow Deeps and Hyjal only. Onyxia is a pug raid set up in Discord's Raid-Helper.
+- **Festive touches from Dec 1** (were Dec 15).
+- **Updates without a restart:** the game reads new files and the .toc only when it starts, but a /reload reads
+  files it already knows. So this update adds room to grow, after which an update needs a /reload, not a restart:
+  `Version.lua` (the release writes the number and build there; the .toc's are only read at game start),
+  `Extra/Spare9-16.lua` (empty code files) and `media/Spare1-8.tga` (empty pictures for later art). The
+  out-of-date line says to /reload after updating.
+
 ## Update 4 (Dec 8): Cozy classic
 
 - **A new look, and the default:** the game's plain tooltip box (see-through black, a thin grey edge, white and gold

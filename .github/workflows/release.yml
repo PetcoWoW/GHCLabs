@@ -50,7 +50,8 @@ jobs:
           mkdir -p dist/GHCLabs
           git archive HEAD | tar -x -C dist/GHCLabs
           ( cd dist/GHCLabs && rm -rf .github tools .gitignore README.md \
-            && sed -i "s/^## Version: .*/## Version: $BASE\n## X-Build: $BUILD/" GHCLabs.toc )
+            && sed -i "s/^## Version: .*/## Version: $BASE\n## X-Build: $BUILD/" GHCLabs.toc \
+            && printf 'FT.VERSION = "%s"\nFT.BUILD = %s\n' "$BASE" "$BUILD" >> Version.lua )
           ( cd dist && zip -qr "GHCLabs-$VERSION.zip" GHCLabs )
           # for WowUp: which zip is the addon, for every game type it may call WoW Forever by
           node -e '

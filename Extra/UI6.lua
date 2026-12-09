@@ -138,7 +138,10 @@ function RV.Build(p, top, editable)
     f:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     f.editable = editable
     local opts = {}
-    for _, k in ipairs(D.raidOrder) do opts[#opts + 1] = { k, FT.Sample.raidInfo[k].name .. " (" .. FT.Sample.raidInfo[k].size .. ")" } end
+    -- (Update 4.1) Onyxia is a pug raid, set up in Discord's Raid-Helper: the roster is Barrow Deeps and Hyjal
+    for _, k in ipairs(D.raidOrder) do
+        if k ~= "ony" then opts[#opts + 1] = { k, FT.Sample.raidInfo[k].name .. " (" .. FT.Sample.raidInfo[k].size .. ")" } end
+    end
     f.raid = UI.Segmented(f, opts, function(v) R.key = v; RV.Show(f) end, 24)
     f.raid:SetPoint("TOPLEFT", 0, 0)
     -- raiders: where you are (or that you're not on it)
@@ -430,6 +433,8 @@ function RV.Side(f, placed, key)
 end
 
 function RV.Show(f, noLayout)
+    -- (Update 4.1) the roster is Barrow Deeps and Hyjal: an Onyxia night opens on Barrow Deeps
+    if R.Key() == "ony" then R.key = "bd" end
     local key = R.Key()
     f.raid:SetValue(key)
     local r = R.Get(key)

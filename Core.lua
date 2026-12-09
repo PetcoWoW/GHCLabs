@@ -226,7 +226,7 @@ end
 ---------------------------------------------------------------------------
 -- Saved data and start
 ---------------------------------------------------------------------------
-local DEFAULTS = { look = "parchment", textSize = 0, font = "condensed", scale = 1 }
+local DEFAULTS = { look = "cozy", textSize = 0, font = "condensed", scale = 1 }
 
 FT.On("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
@@ -239,9 +239,12 @@ FT.On("ADDON_LOADED", function(name)
     -- v0.4: everyone moves to the new cozy look once (the old default was classic)
     if not db.settings.cozyOnce then db.settings.cozyOnce = true; db.settings.look = "cozy" end
     -- Update 4: whoever is on Cozy (the old default) moves to Cozy classic once; Classic and Dark were picked, they stay
-    if not db.settings.parchOnce then
-        db.settings.parchOnce = true
-        if db.settings.look == "cozy" then db.settings.look = "parchment" end
+    if not db.settings.parchOnce then db.settings.parchOnce = true end
+    -- Update 4.1: Cozy is the default again (Jay: the paper was too harsh); whoever Update 4 moved goes back, once.
+    -- Cozy classic stays in Settings for whoever picks it after this.
+    if not db.settings.cozyAgain then
+        db.settings.cozyAgain = true
+        if db.settings.look == "parchment" then db.settings.look = "cozy" end
     end
     db.frame = type(db.frame) == "table" and db.frame or {}
     -- what the addon has seen for real: who runs it, what dropped and who got it, who was at each kill

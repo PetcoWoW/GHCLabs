@@ -1300,8 +1300,8 @@ end
 -- the specs of your class that have a sim build
 -- (two specs MythicSim sims as one build share a tab: Survival and Survival Melee are one Survival build)
 local alias = {}
-local function MySpecs()
-    local _, class = UnitClass("player")
+-- (Update 4.1) any class's builds, like the BiS page (to check one for a guildie); yours by default
+local function SpecsOf(class)
     local out, byString = {}, {}
     for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do
         local t = FT.SimData and FT.SimData.talents and FT.SimData.talents[sp[1]]
@@ -1320,6 +1320,12 @@ local function MySpecs()
     end
     return out
 end
+local function MyClass() local _, class = UnitClass("player"); return class end
+local function MySpecs() return SpecsOf(MyClass()) end
+local TL_CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+local function ClassOfSpec(slug)
+    for _, sp in ipairs(FT.BiSData and FT.BiSData.specs or {}) do if sp[1] == slug then return sp[2] end end
+end
 TL.Alias = function(slug) return alias[slug or ""] or slug end
 -- the spec you play, as the tab that shows it
 local function MyTab() return TL.Alias(FT.Team.MySpec()) end
@@ -1333,11 +1339,49 @@ function TL.Build(p)
     TL.lead:SetPoint("LEFT", TL.title, "RIGHT", 14, -1)
     TL.lead:SetPoint("RIGHT", -PAD, 0)
     TL.lead:SetText(L["The builds MythicSim's sims run. Pick a spec to see its build."])
-    TL.seg = UI.Segmented(p, MySpecs(), function(v) TL.spec = v; TL.Show() end, 26)
-    TL.seg:SetPoint("TOPLEFT", PAD, -PAD - UI.RowH(40))
+    -- (Update 4.1) the classes as icons, then the chosen class's specs
+    TL.classBtns, TL.segs = {}, {}
+    local prev
+    for _, class in ipairs(TL_CLASSES) do
+        if #SpecsOf(class) > 0 then
+            local b = CreateFrame("Button", nil, p)
+            b:SetSize(28, 28)
+            b.icon = UI.Icon(b, 28)
+            b.icon:SetAllPoints()
+            b.icon:SetIcon("Interface\\Icons\\ClassIcon_" .. class:sub(1, 1) .. class:sub(2):lower())
+            b.ring = b:CreateTexture(nil, "BACKGROUND", nil, -2)
+            b.ring:SetPoint("TOPLEFT", -3, 3)
+            b.ring:SetPoint("BOTTOMRIGHT", 3, -3)
+            b.ring:SetColorTexture(1, 1, 1, 1)
+            b.class = class
+            if prev then b:SetPoint("LEFT", prev, "RIGHT", 7, 0) else b:SetPoint("TOPLEFT", PAD + 3, -PAD - UI.RowH(40) - 1) end
+            b:SetScript("OnClick", function(self)
+                local first = SpecsOf(self.class)[1]
+                if first then TL.spec = first[1]; TL.Show() end
+            end)
+            b:SetScript("OnEnter", function(self) UI.TipText(self, self.class:sub(1, 1) .. self.class:sub(2):lower()) end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            TL.classBtns[#TL.classBtns + 1] = b
+            prev = b
+        end
+    end
+    for _, class in ipairs(TL_CLASSES) do
+        local specs = SpecsOf(class)
+        if #specs > 0 then
+            local seg = UI.Segmented(p, specs, function(v) TL.spec = v; TL.Show() end, 26)
+            if prev then seg:SetPoint("LEFT", prev, "RIGHT", 16, 0) else seg:SetPoint("TOPLEFT", PAD, -PAD - UI.RowH(40)) end
+            seg:Hide()
+            TL.segs[class] = seg
+        end
+    end
+    TL.seg = TL.segs[MyClass()] or select(2, next(TL.segs)) or UI.Segmented(p, {}, function() end, 26)
+    -- the rows below hang off the icons' row
+    TL.row = CreateFrame("Frame", nil, p)
+    TL.row:SetPoint("TOPLEFT", PAD, -PAD - UI.RowH(40))
+    TL.row:SetSize(10, 28)
     -- the build in a line: its split, yours, the key talents, what it wants from loot
     TL.split = UI.Title(p, 22, "accent")
-    TL.split:SetPoint("TOPLEFT", TL.seg, "BOTTOMLEFT", 2, -12)
+    TL.split:SetPoint("TOPLEFT", TL.row, "BOTTOMLEFT", 2, -12)
     TL.mine = UI.Text(p, 13, "text")
     TL.mine:SetPoint("BOTTOMLEFT", TL.split, "BOTTOMRIGHT", 12, 3)
     TL.mine:SetPoint("RIGHT", -PAD, 0)
@@ -1421,9 +1465,20 @@ end
 
 function TL.Show()
     TL.shown = true
-    local specs = MySpecs()
     if not TL.spec then TL.spec = MyTab() end
+    -- the class: the chosen spec's (any class), else yours
+    local class = ClassOfSpec(TL.spec) or MyClass()
+    local specs = SpecsOf(class)
+    if #specs == 0 then class = MyClass(); specs = MySpecs() end
     TL.spec = TL.Alias(TL.spec)
+    TL.seg = TL.segs[class] or TL.seg
+    for c, seg in pairs(TL.segs) do seg:SetShown(c == class) end
+    for _, b in ipairs(TL.classBtns) do
+        local on = b.class == class
+        local hex = FT.CLASS_HEX and FT.CLASS_HEX[b.class] or "ffffff"
+        b.ring:SetVertexColor(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, on and 1 or 0)
+        b:SetAlpha(on and 1 or 0.55)
+    end
     local ok = false
     for _, s in ipairs(specs) do if s[1] == TL.spec then ok = true end end
     if not ok then TL.spec = specs[1] and specs[1][1] end
@@ -1437,7 +1492,8 @@ function TL.Show()
     local mine, total = TL.MySplit()
     local mineTab = TL.spec == MyTab()
     local you
-    if not mineTab then you = FT.C("dim", L["Not your spec: a look at another build for your class."])
+    if not mineTab and class ~= MyClass() then you = FT.C("dim", L["Another class's build."])
+    elseif not mineTab then you = FT.C("dim", L["Not your spec: a look at another build for your class."])
     elseif not mine or (total or 0) == 0 then you = FT.C("dim", L["You: no points spent yet."])
     elseif mine == t.split then you = FT.C("up", string.format(L["You: %s. Same as the sim build."], mine))
     else you = FT.C("gold", string.format(L["You: %s. Different from the sim build."], mine)) end

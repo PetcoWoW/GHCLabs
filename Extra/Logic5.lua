@@ -124,32 +124,54 @@ local function StartDuty()
     duty = { start = NowT(), cast = 0, castFrom = nil, gcdUntil = 0, mana = 0,
         lastMana = UnitPower and UnitPower("player", 0) or 0, maxMana = UnitPowerMax and UnitPowerMax("player", 0) or 0 }
 end
-local function CastStart(_, unit)
-    if not (duty and unit == "player") then return end
+-- (Update 4.1) only your own casts and mana: the game sends them for "player" alone (RegisterUnitEvent), so no
+-- other unit's name is ever compared. In a fight Forever hands addons other units' names as secret values, and
+-- comparing one is an error (the guild test: Logic5 lines 128-139, 4 people). The old handlers also read the cast's
+-- id where the unit is, so the time spent casting was never counted.
+local function CastStart()
+    if not duty then return end
     duty.castFrom = NowT()
 end
-local function CastEnd(_, unit)
-    if not (duty and unit == "player" and duty.castFrom) then return end
+local function CastEnd()
+    if not (duty and duty.castFrom) then return end
     duty.cast = duty.cast + math.max(0, NowT() - duty.castFrom)
     duty.castFrom = nil
     duty.gcdUntil = NowT() + 0.2
 end
 -- an instant spell: its global cooldown counts as time spent casting
-local function CastDone(_, unit)
-    if not (duty and unit == "player") or duty.castFrom then return end
+local function CastDone()
+    if not duty or duty.castFrom then return end
     local now = NowT()
     if now >= duty.gcdUntil then duty.cast = duty.cast + 1.5; duty.gcdUntil = now + 1.5 end
 end
-for _, ev in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START" }) do FT.On(ev, CastStart) end
-for _, ev in ipairs({ "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED" }) do FT.On(ev, CastEnd) end
-FT.On("UNIT_SPELLCAST_SUCCEEDED", CastDone)
-FT.On("UNIT_POWER_UPDATE", function(unit, kind)
-    if not (duty and unit == "player") or (kind and kind ~= "MANA") then return end
+local function PowerUpdate(kind)
+    if not duty then return end
+    if kind ~= nil and (Secret(kind) or kind ~= "MANA") then return end
     local m = UnitPower("player", 0) or 0
     if Secret(m) then return end
     if m < duty.lastMana then duty.mana = duty.mana + (duty.lastMana - m) end
     duty.lastMana = m
+end
+local ON_ME = {
+    UNIT_SPELLCAST_START = CastStart, UNIT_SPELLCAST_CHANNEL_START = CastStart,
+    UNIT_SPELLCAST_STOP = CastEnd, UNIT_SPELLCAST_CHANNEL_STOP = CastEnd, UNIT_SPELLCAST_INTERRUPTED = CastEnd,
+    UNIT_SPELLCAST_FAILED = CastEnd, UNIT_SPELLCAST_SUCCEEDED = CastDone, UNIT_POWER_UPDATE = PowerUpdate,
+}
+local meFrame = CreateFrame("Frame")
+local unitOnly = meFrame.RegisterUnitEvent ~= nil
+for ev in pairs(ON_ME) do
+    if unitOnly then pcall(meFrame.RegisterUnitEvent, meFrame, ev, "player") else pcall(meFrame.RegisterEvent, meFrame, ev) end
+end
+meFrame:SetScript("OnEvent", function(_, ev, unit, a2)
+    -- without RegisterUnitEvent (an old client): yours only, and never compare a secret name
+    if not unitOnly and (Secret(unit) or unit ~= "player") then return end
+    local fn = ON_ME[ev]
+    if not fn then return end
+    local ok, err = pcall(fn, ev == "UNIT_POWER_UPDATE" and a2 or nil)
+    if not ok then geterrorhandler()(err) end
 end)
+Memory.OnMe = function(ev, ...) local fn = ON_ME[ev]; if fn then fn(...) end end
+Memory.meFrame = meFrame
 Memory.StartDuty = StartDuty
 -- the pull's duty numbers: share of the fight spent casting, mana spent per minute (a share of your mana)
 function Memory.EndDuty(secs)

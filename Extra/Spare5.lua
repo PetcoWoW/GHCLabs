@@ -1,6 +1,6 @@
 -- GHCLabs (Update 3): festive touches for Winter Veil. A Santa hat on the logo, a candy-cane stripe under the
 -- header, a few snowflakes drifting in it while the window is open, and a present by your wins ("Merry loot!").
--- On by itself Dec 15 to Jan 2; Settings: Auto, On or Off, and Snow. Nothing pops up and nothing makes a sound.
+-- On by itself Dec 1 to Jan 2; Settings: Auto, On or Off, and Snow. Nothing pops up and nothing makes a sound.
 -- Only the game's own art (item icons), so nothing new to load.
 local ADDON, FT = ...
 local UI = FT.UI
@@ -17,7 +17,7 @@ end
 
 function F.InSeason(t)
     local d = date("*t", t or FT.Time())
-    return (d.month == 12 and d.day >= 15) or (d.month == 1 and d.day <= 2)
+    return d.month == 12 or (d.month == 1 and d.day <= 2)
 end
 function F.On()
     local s = FT.S and FT.S.festive

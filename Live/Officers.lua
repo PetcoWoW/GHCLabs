@@ -41,6 +41,17 @@ local function ReadRoster()
     end
 end
 
+-- (Update 4.1, the guild test) someone not in the guild (a pug, a guest): the roster is read again at most every 10
+-- seconds. Every miss used to read the whole guild roster, many times on each drop with pugs in the raid: the 100-180
+-- ms hitches when loot dropped.
+local missReadAt = -100
+local function ReadOnMiss()
+    local now = GetTime and GetTime() or 0
+    if now - missReadAt <= 10 then return end
+    missReadAt = now
+    ReadRoster()
+end
+
 -- (v1.11) what the guild roster says about someone: { rank = rank name, level }
 local infoReadAt = -100
 function Officers.Info(name)
@@ -72,7 +83,7 @@ function Officers.IsLeader(name)
     local s = Short(name)
     if s == FT.Me() then return Officers.IsLeaderMe() end
     local r = ranks[s]
-    if r == nil then ReadRoster(); r = ranks[s] end
+    if r == nil then ReadOnMiss(); r = ranks[s] end
     return r ~= nil and r < Officers.TOP_RANKS
 end
 
@@ -179,7 +190,7 @@ end)
 function Officers.InGuild(name)
     local s = Short(name)
     if s == FT.Me() then return IsInGuild and IsInGuild() or false end
-    if ranks[s] == nil then ReadRoster() end
+    if ranks[s] == nil then ReadOnMiss() end
     return ranks[s] ~= nil
 end
 

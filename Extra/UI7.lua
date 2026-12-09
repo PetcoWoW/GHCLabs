@@ -324,7 +324,7 @@ local show = FT.Show
 function FT.Show(...)
     if FT.S and not FT.S.lookTip then
         FT.S.lookTip = true
-        FT.Print(L["tip: Settings (top right) changes the look: Cozy, Classic or Dark. Or type /ghc look dark."])
+        FT.Print(L["tip: Settings (top right) changes the look: Cozy, Cozy classic, Classic or Dark."])
     end
     return show(...)
 end

@@ -24,8 +24,8 @@ function P.Build(p)
 
     local step = UI.RowH(56)
     local y = -PAD - 40
-    Row(p, y, L["Look"], L["Cozy classic: the game's plain box, parchment to read. Cozy: warm leather. Classic: the game's stone frames. Dark: darker and flatter. Takes a reload."])
-    P.look = UI.Segmented(p, { { "parchment", L["Cozy classic"] }, { "cozy", L["Cozy"] }, { "classic", L["Classic"] }, { "dark", L["Dark"] } }, function(v)
+    Row(p, y, L["Look"], L["Cozy: warm leather. Cozy classic: the game's plain box, parchment to read. Classic: the game's stone frames. Dark: darker and flatter. Takes a reload."])
+    P.look = UI.Segmented(p, { { "cozy", L["Cozy"] }, { "parchment", L["Cozy classic"] }, { "classic", L["Classic"] }, { "dark", L["Dark"] } }, function(v)
         FT.S.look = v
         P.reload:Show()
     end, 22)
@@ -100,10 +100,10 @@ function P.Build(p)
     P.advBtn:FitText(26)
     P.advBtn:SetPoint("TOPLEFT", 640, y)
 
-    -- (Update 3) festive touches: on by themselves Dec 15 to Jan 2 (Extra/Spare5.lua)
+    -- (Update 3) festive touches: on by themselves Dec 1 to Jan 2 (Extra/Spare5.lua)
     y = y - step
     P.festY = y
-    P.festLabel, P.festHint = Row(p, y, L["Festive touches"], L["A Santa hat, a candy-cane stripe and a little snow for Winter Veil. Auto: Dec 15 to Jan 2."])
+    P.festLabel, P.festHint = Row(p, y, L["Festive touches"], L["A Santa hat, a candy-cane stripe and a little snow for Winter Veil. Auto: Dec 1 to Jan 2."])
     P.festive = UI.Segmented(p, { { "auto", L["Auto"] }, { "on", L["On"] }, { "off", L["Off"] } }, function(v)
         FT.S.festive = (v == "on") and true or ((v == "off") and false or nil)
         if FT.Festive then FT.Festive.Refresh(true) end
@@ -149,7 +149,7 @@ function P.Show()
     P.about:SetShown(lastBottom <= room)
     P.festive:SetValue(FT.S.festive == true and "on" or (FT.S.festive == false and "off" or "auto"))
     if P.snow.SetChecked then P.snow:SetChecked(FT.S.snow ~= false) end
-    P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic" or FT.S.look == "cozy") and FT.S.look or "parchment")
+    P.look:SetValue((FT.S.look == "dark" or FT.S.look == "classic" or FT.S.look == "parchment") and FT.S.look or "cozy")
     P.size:SetValue(tonumber(FT.S.textSize) or 0)
     P.lootSize:SetValue(tonumber(FT.S.lootSize) or 1)
     if P.sample.SetChecked then P.sample:SetChecked(FT.S.sample and true or false) end

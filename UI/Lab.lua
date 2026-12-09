@@ -596,15 +596,10 @@ local function Build()
 
     local items = {}
     for _, key in ipairs(ORDER) do items[#items + 1] = { key, LABELS[key] } end
-    if parch then
-        -- the tabs hang off the bottom edge (the chosen one joins the window); room for them and the crest on screen
-        nav = UI.NavTabs(win, items, function(key) FT.SelectPage(key) end)
-        nav:SetPoint("TOPLEFT", win, "BOTTOMLEFT", 22, 3)
-        if win.SetClampRectInsets then pcall(win.SetClampRectInsets, win, -16, 0, 16, -32) end
-    else
-        nav = UI.NavTabs(header, items, function(key) FT.SelectPage(key) end)
-        nav:SetPoint("LEFT", lab, "RIGHT", 22, 0)
-    end
+    nav = UI.NavTabs(header, items, function(key) FT.SelectPage(key) end)
+    nav:SetPoint("LEFT", lab, "RIGHT", 22, 0)
+    -- the crest stands over the window's corner: keep it on screen
+    if parch and win.SetClampRectInsets then pcall(win.SetClampRectInsets, win, -16, 0, 16, 0) end
 
     local close = UI.CloseButton(header, function() win:Hide() end)
     close:SetPoint("RIGHT", UI.Classic() and -4 or -8, 0)

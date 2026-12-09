@@ -69,10 +69,11 @@ UI.LOOKS.cozy = {
 -- (Update 4) Cozy classic, the default: the game's plain tooltip box (see-through black, a thin grey edge, white and
 -- gold text, plain buttons), and parchment for what you read (UI.Parchment): the call, Why, your place in line
 UI.LOOKS.parchment = {
-    bg0 = { 0.035, 0.035, 0.055 },
-    bg1 = { 0.070, 0.070, 0.090 },
-    bg2 = { 0.120, 0.120, 0.135 },
-    bg3 = { 0.200, 0.200, 0.220 },
+    -- (Update 4.1) a warm dark grey, not black: the paper sat too bright against black
+    bg0 = { 0.090, 0.082, 0.072 },
+    bg1 = { 0.120, 0.110, 0.098 },
+    bg2 = { 0.160, 0.148, 0.132 },
+    bg3 = { 0.230, 0.215, 0.195 },
     line = { 0.420, 0.420, 0.420 },
     text = { 1, 1, 1 },
     muted = { 0.640, 0.640, 0.640 },
@@ -134,7 +135,7 @@ end
 -- once, when the saved settings are known, before any window is built
 function UI.ApplyTheme()
     local want = FT.S and FT.S.look
-    UI.theme = (want == "dark" or want == "classic" or want == "cozy") and want or "parchment"
+    UI.theme = (want == "dark" or want == "classic" or want == "parchment") and want or "cozy"
     local look = UI.LOOKS[UI.theme]
     for k, v in pairs(look) do
         local c = C[k] or {}
@@ -528,7 +529,7 @@ function UI.Skin(f, kind, color, alpha, border)
     if UI.Parch() and Backdrop(f, POPUP) then
         -- the tooltip box: see-through black, the grey edge, for windows and popups alike
         EdgeColorFn(f)
-        f:SetBackdropColor(0.035, 0.035, 0.055, kind == "window" and 0.93 or math.max(0.93, alpha or 1))
+        f:SetBackdropColor(0.090, 0.082, 0.072, kind == "window" and 0.95 or math.max(0.95, alpha or 1))
         f:SetBorderColor(kind == "window" and { 0.70, 0.70, 0.70 } or "line", 1)
         f.bg = UI.Tex(f, "BACKGROUND", "bg0", 0, -8)
         f.bg:SetPoint("TOPLEFT", 3, -3)
@@ -713,7 +714,9 @@ end
 ---------------------------------------------------------------------------
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
 UI.MEDIA = MEDIA
+-- (Update 4.1) the paper dimmed and aged: full brightness was too harsh against the dark box
 local PARCH_RGB = { 0.886, 0.804, 0.612 }
+local PARCH_DIM = 0.74
 
 function UI.Parchment(f, opts)
     opts = opts or {}
@@ -725,7 +728,7 @@ function UI.Parchment(f, opts)
     local edge = opts.edge or 7
     -- the paper's own colour under the picture: a new file shows only after the game restarts
     local under = f:CreateTexture(nil, "BACKGROUND", nil, -8)
-    under:SetColorTexture(PARCH_RGB[1], PARCH_RGB[2], PARCH_RGB[3], 1)
+    under:SetColorTexture(PARCH_RGB[1] * PARCH_DIM, PARCH_RGB[2] * PARCH_DIM, PARCH_RGB[3] * PARCH_DIM, 1)
     under:SetAllPoints()
     local body = f:CreateTexture(nil, "BACKGROUND", nil, -7)
     body:SetTexture(MEDIA .. "parch")
@@ -740,6 +743,7 @@ function UI.Parchment(f, opts)
     bottom:SetPoint("TOPLEFT", f, "BOTTOMLEFT")
     bottom:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT")
     bottom:SetHeight(edge)
+    for _, t in ipairs({ body, top, bottom }) do t:SetVertexColor(PARCH_DIM, PARCH_DIM * 0.98, PARCH_DIM * 0.95, 1) end
     f.parch = { under, body, top, bottom }
     f.bg = under
     return true

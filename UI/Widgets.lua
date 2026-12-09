@@ -269,7 +269,6 @@ local function BottomTabs(parent, items, onSelect)
 end
 
 function UI.NavTabs(parent, items, onSelect)
-    if UI.Parch() then return BottomTabs(parent, items, onSelect) end
     local game = GameTabs(parent, items, onSelect)
     if game then return game end
     local f = CreateFrame("Frame", nil, parent)

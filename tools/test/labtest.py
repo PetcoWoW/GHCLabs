@@ -81,7 +81,7 @@ function UnitResistance(u, i) return 30, 120, 0, 0 end
 ''')
 look, text = os.environ.get('GHC_LOOK', 'classic'), os.environ.get('GHC_TEXT', '0')
 # the sample raid first (the live team takes over in the live part, below)
-lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true, parchOnce = true, sample = true } }' % (look, text))
+lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true, parchOnce = true, cozyAgain = true, sample = true } }' % (look, text))
 ns = lua.eval('{}')
 for f in toc:
     loader(open(os.path.join(root, f), encoding='utf-8').read(), f, ns)
@@ -2198,6 +2198,28 @@ do
     return x[1], 132292, math.floor((j - 1) / 3) + 1, (j - 1) % 3 + 1, 0, x[2]
   end
 end
+-- (Update 4.1, the guild test) your casts count toward duty; another unit's secret name in a fight is never compared
+step("u41: duty casts, secret units", function()
+  local M = FT.Memory
+  local realGetTime, now = GetTime, 100
+  GetTime = function() return now end
+  M.StartDuty()
+  M.OnMe("UNIT_SPELLCAST_START"); now = now + 2.5; M.OnMe("UNIT_SPELLCAST_STOP")
+  now = now + 3; M.OnMe("UNIT_SPELLCAST_SUCCEEDED")
+  local f = M.meFrame
+  -- a secret unit name, the way Forever hands one over in a fight: comparing it is an error in the game
+  local realSecret = issecretvalue
+  local secret = setmetatable({}, { __eq = function() error("attempt to compare a secret string value") end,
+    __tostring = function() return "secret" end })
+  issecretvalue = function(v) return v == nil and false or rawequal(v, secret) end
+  local ok, err = pcall(f:GetScript("OnEvent"), f, "UNIT_SPELLCAST_START", secret, secret)
+  if not ok then mock.err("duty", "a secret unit name broke the duty tracker: " .. tostring(err)) end
+  issecretvalue = realSecret
+  local act = M.EndDuty(10)
+  GetTime = realGetTime
+  -- 2.5 s cast + an instant's 1.5 s global cooldown, out of 10 s
+  if not (act and math.abs(act - 0.4) < 0.01) then mock.err("duty", "your own casts didn't count toward duty: " .. tostring(act)) end
+end)
 -- v1.6 healer duty: four parts, dispels only where somebody dispelled, deaths shared
 step("v16: duty", function()
   local M = FT.Memory
@@ -2417,9 +2439,14 @@ end)
 check("talents hunter", GHCLabsFrame)
 step("v15: talents, another spec", function()
   local T = FT.Pages.talents
-  pick(T.seg, "assassination-rogue")
+  pick(T.segs.ROGUE, "assassination-rogue")
   if (T.split:GetText() or "") ~= "31/20/0" then mock.err("talents", "Assassination's split is wrong: " .. tostring(T.split:GetText())) end
   if not (T.mine:GetText() or ""):find("Not your spec") then mock.err("talents", "another spec's build doesn't say it isn't yours") end
+  -- (Update 4.1) any class's builds: the mage icon opens a mage build, and says it's another class's
+  for _, b in ipairs(T.classBtns) do if b.class == "MAGE" then b:GetScript("OnClick")(b) end end
+  if not (T.spec or ""):find("mage") then mock.err("talents", "the mage icon didn't open a mage build: " .. tostring(T.spec)) end
+  if not T.segs.MAGE:IsShown() or T.segs.ROGUE:IsShown() then mock.err("talents", "the mage specs should show, not the rogue's") end
+  if not (T.mine:GetText() or ""):find("Another class") then mock.err("talents", "a mage build doesn't say it's another class's") end
   local _, fits = T.Points("9-", T.Trees())
   if fits then mock.err("talents", "a build that can't fit the trees says it fits") end
   -- Me's talent card: no string, a button to the builds
@@ -2590,6 +2617,20 @@ do
     local shown = 0
     for _, seg in pairs(w.whyRows[1].segs) do if seg:IsShown() then shown = shown + 1 end end
     if shown < 3 then mock.err("why", "the winner's bar has " .. shown .. " parts") end
+    -- (Update 4.1) one line each, the top three; Everyone shows the rest; the numbers on hover
+    if w.whyRows[1].detail:IsShown() then mock.err("why", "the points line should be on hover, not on the panel") end
+    local n = w.whyCount or 0
+    if rows ~= math.min(3, n) then mock.err("why", "the Why should show the top three, not " .. rows) end
+    if n > 3 then
+      if not w.whyAllBtn:IsShown() then mock.err("why", "no Everyone button with " .. n .. " in line") end
+      w.whyAllBtn.onClick(w.whyAllBtn)
+      local all = 0
+      for _, r in ipairs(w.whyRows) do if r.name:IsShown() then all = all + 1 end end
+      if all ~= n then mock.err("why", "Everyone shows " .. all .. " of " .. n) end
+      w.whyAllBtn.onClick(w.whyAllBtn)
+    end
+    w.whyRows[1].hit:GetScript("OnEnter")(w.whyRows[1].hit)
+    w.whyRows[1].hit:GetScript("OnLeave")(w.whyRows[1].hit)
   end
 end
 step("v13: why shut", function() FT.LootWindow.Draw(); for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Hide why" then b.onClick(b) break end end end)
@@ -2886,7 +2927,7 @@ step("roster: specs fit their slots", function()
   local was = FT.RaidRoster.Key()
   for _, long in ipairs({ false, true }) do
     if long then FT.Team.SpecName = function(slug) local n = realName(slug); return n and (n .. " Extra Long Name") end end
-    for _, key in ipairs({ "bd", "hyjal", "ony" }) do
+    for _, key in ipairs({ "bd", "hyjal" }) do
       pick(f.raid, key)
       local seen = 0
       for _, cell in ipairs(f.cells) do
@@ -3044,11 +3085,14 @@ step("v14: preset", function()
   if FT.RaidRoster.Where("Kragg") ~= before then mock.err("preset", "Apply didn't put Kragg back") end
   FT.RosterView.Show(f)
   if not (f.presets.label:GetText() or ""):find("1") then mock.err("preset", "the menu doesn't count the preset") end
-  -- Onyxia: eight groups
-  pick(f.raid, "ony")
-  local shown = 0
-  for _, c in ipairs(f.cells) do if c:IsShown() then shown = shown + 1 end end
-  if shown ~= 8 then mock.err("comp", "Onyxia should show eight groups, not " .. shown) end
+  -- (Update 4.1) Onyxia is a pug raid set up in Discord: the roster offers Barrow Deeps and Hyjal only, and an
+  -- Onyxia night opens on Barrow Deeps
+  for _, b in ipairs(f.raid.buttons or {}) do
+    if b.value == "ony" then mock.err("roster", "the roster still offers Onyxia") end
+  end
+  FT.RaidRoster.key = "ony"
+  FT.RosterView.Show(f)
+  if FT.RaidRoster.Key() ~= "bd" then mock.err("roster", "an Onyxia night should open the roster on Barrow Deeps") end
   pick(f.raid, "bd")
 end)
 check("roster preset", GHCLabsFrame)

@@ -26,9 +26,14 @@ local function Names()
     end
     return names
 end
+-- (Update 4.1) read once: the server doesn't change in a session, and this runs for every name
+local realmLabel
 local function RealmLabel()
+    if realmLabel ~= nil then return realmLabel or nil end
     local r = GetRealmName and GetRealmName()
-    return type(r) == "string" and (r:gsub("[%s%-]", ""):lower()) or nil
+    if type(r) ~= "string" or r == "" then return nil end
+    realmLabel = r:gsub("[%s%-]", ""):lower()
+    return realmLabel
 end
 -- first and last from any spelling (last is nil when there isn't one, or it's just the server's label)
 local function Parts(name)
@@ -210,7 +215,7 @@ Comm.On("H", function(f, sender, channel)
     -- (Update 2) someone runs a newer number: tell them once per login, short (data-only refreshes don't count)
     if not toldNewer and f[2] and FT.VERSION ~= "dev" and Newer(f[2], FT.VERSION) then
         toldNewer = true
-        FT.Print(string.format(FT.L["|cffff6060Update %s is out|r (you have %s). Get it in CurseForge and remove GHCLabs from WowUp. Feedback: our Discord or Petco."],
+        FT.Print(string.format(FT.L["|cffff6060Update %s is out|r (you have %s). Update it in CurseForge (not WowUp), then type /reload. Feedback: our Discord or Petco."],
             tostring(f[2]):match("^[%d%.]+") or f[2], tostring(FT.VERSION)))
     end
 end)
