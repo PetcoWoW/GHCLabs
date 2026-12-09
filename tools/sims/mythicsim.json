@@ -14,8 +14,6 @@
     "neck": 18691,
     "ranged": 13396,
     "shoulder": 19050,
-    "trinket1": 18467,
-    "trinket2": 12930,
     "waist": 18405,
     "wrist": 19595
    },
@@ -105,8 +103,6 @@
     "offhand": 18392,
     "ranged": 2100,
     "shoulder": 15058,
-    "trinket1": 22321,
-    "trinket2": 280065,
     "waist": 272395,
     "wrist": 226830
    },
@@ -166,8 +162,6 @@
     "offhand": 12590,
     "ranged": 18323,
     "shoulder": 226826,
-    "trinket1": 22321,
-    "trinket2": 280065,
     "waist": 272395,
     "wrist": 226830
    },
@@ -196,8 +190,6 @@
     "neck": 22403,
     "ranged": 13938,
     "shoulder": 19050,
-    "trinket1": 18371,
-    "trinket2": 18467,
     "waist": 18405,
     "wrist": 19595
    },
@@ -226,8 +218,6 @@
     "neck": 22403,
     "ranged": 13938,
     "shoulder": 19050,
-    "trinket1": 18467,
-    "trinket2": 18371,
     "waist": 18405,
     "wrist": 19595
    },
@@ -521,8 +511,6 @@
     "offhand": 18756,
     "ranged": 18323,
     "shoulder": 226858,
-    "trinket1": 272437,
-    "trinket2": 22321,
     "waist": 226864,
     "wrist": 12936
    },
@@ -600,8 +588,6 @@
     "offhand": 13205,
     "ranged": 272435,
     "shoulder": 226969,
-    "trinket1": 272437,
-    "trinket2": 219345,
     "waist": 226971,
     "wrist": 16722
    },
@@ -630,8 +616,6 @@
     "neck": 22340,
     "ranged": 12651,
     "shoulder": 271956,
-    "trinket1": 22321,
-    "trinket2": 280065,
     "waist": 272397,
     "wrist": 16681
    },
@@ -661,8 +645,6 @@
     "offhand": 12590,
     "ranged": 18680,
     "shoulder": 271956,
-    "trinket1": 22321,
-    "trinket2": 280065,
     "waist": 272397,
     "wrist": 16681
    },
@@ -692,8 +674,6 @@
     "offhand": 22336,
     "ranged": 272434,
     "shoulder": 226969,
-    "trinket1": 272437,
-    "trinket2": 219345,
     "waist": 272404,
     "wrist": 226970
    },
@@ -723,8 +703,6 @@
     "offhand": 1169,
     "ranged": 18323,
     "shoulder": 287022,
-    "trinket1": 272437,
-    "trinket2": 22321,
     "waist": 276742,
     "wrist": 12936
    },
@@ -802,8 +780,6 @@
     "offhand": 13205,
     "ranged": 272434,
     "shoulder": 226969,
-    "trinket1": 272437,
-    "trinket2": 219345,
     "waist": 16723,
     "wrist": 226970
    },
@@ -832,8 +808,6 @@
     "neck": 22403,
     "ranged": 272435,
     "shoulder": 226969,
-    "trinket1": 219345,
-    "trinket2": 270276,
     "waist": 226971,
     "wrist": 226970
    },
@@ -862,8 +836,6 @@
     "neck": 22403,
     "ranged": 13396,
     "shoulder": 19050,
-    "trinket1": 12930,
-    "trinket2": 270276,
     "waist": 18405,
     "wrist": 19595
    },
@@ -892,8 +864,6 @@
     "neck": 22403,
     "ranged": 272435,
     "shoulder": 226969,
-    "trinket1": 219345,
-    "trinket2": 12930,
     "waist": 226971,
     "wrist": 12936
    },
@@ -922,8 +892,6 @@
     "neck": 19426,
     "ranged": 13938,
     "shoulder": 19050,
-    "trinket1": 219345,
-    "trinket2": 12930,
     "waist": 18405,
     "wrist": 19595
    },
@@ -953,8 +921,6 @@
     "offhand": 18392,
     "ranged": 2100,
     "shoulder": 226826,
-    "trinket1": 22321,
-    "trinket2": 280065,
     "waist": 272395,
     "wrist": 226830
    },
@@ -983,8 +949,6 @@
     "neck": 15411,
     "ranged": 12651,
     "shoulder": 271956,
-    "trinket1": 22321,
-    "trinket2": 280065,
     "waist": 272397,
     "wrist": 19587
    },
@@ -1031,38 +995,39 @@
    "talents": "30303213102-050530035120100231-2"
   }
  },
- "engine": "MythicSim engine ae9d49c5aed0, updated 8 Dec 2026",
- "fetched": "2026-12-08",
+ "engine": "MythicSim engine 92be713d24b0, updated 9 Dec 2026",
+ "fetched": "2026-12-09",
  "note": "Read by tools/sims/fetch.py (the daily data robot) from MythicSim's stat-priority and BiS pages.",
  "source": "https://mythicsim.com/wow-forever",
  "weights": {
   "affliction-warlock": {
    "dps": {
-    "Intellect": 0.18,
-    "Mana per 5": 0.0,
+    "Intellect": 0.27,
+    "Mana per 5": 0.13,
     "Shadow spell damage": 1.0,
-    "Spell crit rating": 0.71,
+    "Spell crit rating": 0.7,
     "Spell damage": 1.0,
-    "Spell haste rating": 0.64,
-    "Spell hit rating": 0.58,
-    "Spell penetration": 0.11
+    "Spell haste rating": 0.98,
+    "Spell hit rating": 0.62,
+    "Spell penetration": 0.26,
+    "Stamina": 0.05
    },
    "ref": "Spell damage",
    "split": "35/11/5"
   },
   "arcane-mage": {
    "dps": {
-    "Arcane spell damage": 0.56,
-    "Fire spell damage": 0.44,
-    "Intellect": 0.95,
+    "Arcane spell damage": 0.57,
+    "Fire spell damage": 0.43,
+    "Intellect": 0.97,
     "Mana": 0.01,
-    "Mana per 5": 0.39,
-    "Spell crit rating": 0.8,
+    "Mana per 5": 0.38,
+    "Spell crit rating": 0.84,
     "Spell damage": 1.0,
-    "Spell haste rating": 0.58,
-    "Spell hit rating": 1.8,
-    "Spell penetration": 2.44,
-    "Spirit": 0.26
+    "Spell haste rating": 0.57,
+    "Spell hit rating": 1.75,
+    "Spell penetration": 2.37,
+    "Spirit": 0.25
    },
    "ref": "Spell damage",
    "split": "32/16/3"
@@ -1128,13 +1093,13 @@
    "dps": {
     "Fire spell damage": 0.18,
     "Intellect": 0.5,
-    "Mana per 5": 0.35,
+    "Mana per 5": 0.36,
     "Shadow spell damage": 0.79,
-    "Spell crit rating": 0.78,
+    "Spell crit rating": 0.79,
     "Spell damage": 1.0,
-    "Spell haste rating": 0.95,
-    "Spell hit rating": 1.43,
-    "Spell penetration": 1.03
+    "Spell haste rating": 0.94,
+    "Spell hit rating": 1.38,
+    "Spell penetration": 1.17
    },
    "ref": "Spell damage",
    "split": "2/31/18"
@@ -1143,13 +1108,14 @@
    "dps": {
     "Fire spell damage": 0.21,
     "Intellect": 0.34,
-    "Mana per 5": 0.21,
-    "Shadow spell damage": 0.78,
-    "Spell crit rating": 0.82,
+    "Mana per 5": 0.2,
+    "Shadow spell damage": 0.77,
+    "Spell crit rating": 0.83,
     "Spell damage": 1.0,
-    "Spell haste rating": 0.87,
-    "Spell hit rating": 1.26,
-    "Spell penetration": 1.09
+    "Spell haste rating": 0.9,
+    "Spell hit rating": 1.24,
+    "Spell penetration": 1.28,
+    "Stamina": 0.06
    },
    "ref": "Spell damage",
    "split": "20/0/31"
@@ -1181,53 +1147,53 @@
   },
   "enhancement-shaman": {
    "dps": {
-    "Agility": 1.29,
-    "Armor penetration": 0.34,
-    "Attack power": 1.0,
-    "Crit rating": 1.64,
-    "Expertise rating": 4.31,
-    "Haste rating": 1.0,
+    "Agility": 0.59,
+    "Armor penetration": 0.16,
+    "Attack power": 0.45,
+    "Crit rating": 0.76,
+    "Expertise rating": 2.09,
+    "Haste rating": 0.54,
     "Hit": 0,
-    "Intellect": 1.82,
-    "Nature spell damage": 0.6,
-    "Spell crit rating": 0.78,
-    "Spell damage": 1.3,
-    "Spell hit rating": 2.05,
-    "Strength": 2.2
+    "Intellect": 0.91,
+    "Nature spell damage": 0.43,
+    "Spell crit rating": 0.42,
+    "Spell damage": 0.82,
+    "Spell penetration": 1.67,
+    "Strength": 1.0
    },
-   "ref": "Attack power",
+   "ref": "Strength",
    "split": "17/31/3"
   },
   "feral-bear-druid": {
    "dps": {
-    "Agility": 1.0,
-    "Armor penetration": 0.31,
-    "Attack power": 0.76,
-    "Crit rating": 1.34,
-    "Defense": -0.04,
-    "Dodge rating": -0.04,
-    "Expertise rating": 6.08,
-    "Feral attack power": 0.76,
-    "Haste rating": 0.9,
-    "Hit rating": 2.11,
-    "Strength": 1.66,
-    "Weapon damage": 5.28
+    "Agility": 0.6,
+    "Armor penetration": 0.19,
+    "Attack power": 0.45,
+    "Crit rating": 0.8,
+    "Defense": -0.03,
+    "Dodge rating": -0.02,
+    "Expertise rating": 3.65,
+    "Feral attack power": 0.45,
+    "Haste rating": 0.54,
+    "Hit rating": 1.27,
+    "Strength": 1.0,
+    "Weapon damage": 3.17
    },
-   "ref": "Agility",
+   "ref": "Strength",
    "split": "9/32/10",
    "threat": {
-    "Agility": 1.0,
-    "Armor penetration": 0.29,
-    "Attack power": 0.73,
-    "Crit rating": 1.35,
-    "Defense": -0.05,
-    "Dodge rating": -0.05,
-    "Expertise rating": 5.5,
-    "Feral attack power": 0.73,
-    "Haste rating": 0.67,
-    "Hit rating": 1.93,
-    "Strength": 1.6,
-    "Weapon damage": 5.79
+    "Agility": 0.62,
+    "Armor penetration": 0.18,
+    "Attack power": 0.45,
+    "Crit rating": 0.84,
+    "Defense": -0.03,
+    "Dodge rating": -0.03,
+    "Expertise rating": 3.43,
+    "Feral attack power": 0.45,
+    "Haste rating": 0.42,
+    "Hit rating": 1.2,
+    "Strength": 1.0,
+    "Weapon damage": 3.61
    }
   },
   "feral-druid": {
@@ -1248,17 +1214,17 @@
   },
   "fire-mage": {
    "dps": {
-    "Arcane spell damage": 0.12,
-    "Fire spell damage": 0.88,
-    "Intellect": 0.4,
+    "Arcane spell damage": 0.13,
+    "Fire spell damage": 0.87,
+    "Intellect": 0.42,
     "Mana": 0.0,
-    "Mana per 5": 0.11,
-    "Spell crit rating": 0.76,
+    "Mana per 5": 0.1,
+    "Spell crit rating": 0.83,
     "Spell damage": 1.0,
-    "Spell haste rating": 0.07,
-    "Spell hit rating": 1.6,
-    "Spell penetration": 2.09,
-    "Spirit": 0.05
+    "Spell haste rating": 0.02,
+    "Spell hit rating": 1.57,
+    "Spell penetration": 2.03,
+    "Spirit": 0.04
    },
    "ref": "Spell damage",
    "split": "16/32/3"
@@ -1272,9 +1238,9 @@
     "Mana per 5": 0.0,
     "Spell crit rating": 0.66,
     "Spell damage": 1.0,
-    "Spell haste rating": 1.11,
-    "Spell hit rating": 1.56,
-    "Spell penetration": 2.29,
+    "Spell haste rating": 1.08,
+    "Spell hit rating": 1.54,
+    "Spell penetration": 2.21,
     "Spirit": 0.0
    },
    "ref": "Spell damage",
@@ -1283,15 +1249,15 @@
   "frostfire-mage": {
    "dps": {
     "Fire spell damage": 1.0,
-    "Intellect": 0.76,
+    "Intellect": 0.78,
     "Mana": 0.03,
-    "Mana per 5": 0.66,
-    "Spell crit rating": 1.02,
+    "Mana per 5": 0.67,
+    "Spell crit rating": 0.98,
     "Spell damage": 1.0,
     "Spell haste rating": 0.45,
-    "Spell hit rating": 1.38,
-    "Spell penetration": 2.35,
-    "Spirit": 0.22
+    "Spell hit rating": 1.36,
+    "Spell penetration": 1.97,
+    "Spirit": 0.23
    },
    "ref": "Spell damage",
    "split": "0/29/22"
@@ -1409,7 +1375,7 @@
   },
   "protection-paladin": {
    "dps": {
-    "Agility": 0.83,
+    "Agility": 0.82,
     "Armor penetration": 0.09,
     "Attack power": 0.42,
     "Block rating": 1.67,
