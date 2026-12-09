@@ -301,6 +301,15 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 13 (Dec 9): the raid item log
+
+- **Every raid drop, kept:** each copy writes down every item that drops in a raid (Onyxia, Barrow Deeps, any raid):
+  what it is (name, quality, slot, item level, stats) and which boss dropped it, kill by kill. It hears the game's
+  roll window, the "X receives loot" lines (with who got it) and any corpse you loot yourself; a drop seen three ways
+  counts once. Raids only: no practice, nothing in test mode, nothing sent to anyone, nothing trimmed.
+- **Copy it out:** officers get a Raid item log button in Settings (top right), or type /ghc items. It's the list of
+  items and each boss's drops, ready to send over and build into the addon as our own loot tables.
+
 ## Update 12 (Dec 9): real data only, WoWSims on top, less on screen
 
 - **No made-up raiders or items:** everyone sees the real guild from the start (the made-up raid is only in test

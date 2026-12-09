@@ -249,6 +249,41 @@ step("u9: wowsims first", function()
   local link = FT.WowSims.Link("enhancement-shaman")
   if not (link or ""):find("wowsims.com/forever/shaman/enhancement") then mock.err("wowsims", "no WoWSims link: " .. tostring(link)) end
 end)
+-- (Update 13) the raid item log: a boss's drop seen two ways counts once; trash after the boss window; nothing in
+-- test mode or outside a raid; the export reads back
+step("u13: raid item log", function()
+  local B = FT.ItemBook
+  local saved, inRaid, li = FT.db.itemBook, mock.inRaid, LOOT_ITEM
+  local kills0 = {}
+  for i, x in ipairs(FT.db.kills or {}) do kills0[i] = x end
+  FT.db.itemBook = nil
+  mock.inRaid = false
+  B.Saw(19019, nil, "chat", "Kragg")
+  if B.Count() ~= 0 then mock.err("u13", "logged an item outside a raid") end
+  mock.inRaid = true
+  FT.Fire("ENCOUNTER_END", 1, "Onyxia", 9, 10, 1)
+  B.Saw(19019, nil, "roll")
+  B.Saw(19019, nil, "chat", "Kragg")
+  B.Saw(18205, nil, "chat", "Shivv")
+  local T = B.Tables()
+  local bt = T["bd"] and T["bd"]["Onyxia"]
+  if not (bt and bt.kills == 1 and bt.items[19019] == 1 and bt.items[18205] == 1) then mock.err("u13", "the boss's drops weren't counted once each") end
+  -- "X receives loot" lines
+  LOOT_ITEM = "%s receives loot: %s."
+  B.OnLootLine("Mendi receives loot: |cffa335ee|Hitem:17078::::::::60:::::|h[Sapphiron Drape]|h|r.")
+  local k = FT.db.itemBook.kills[#FT.db.itemBook.kills]
+  if not (k.items[17078] == 1 and k.got[17078] and k.got[17078][1] == "Mendi") then mock.err("u13", "a loot line wasn't logged with who got it") end
+  -- test mode logs nothing
+  FT.Test.on = true
+  B.Saw(12345, nil, "chat")
+  FT.Test.on = false
+  if FT.db.itemBook.items[12345] then mock.err("u13", "test mode logged an item") end
+  local text = B.Export()
+  if not (text:find("%[19019%]") and text:find('%["Onyxia"%] = { kills = 1')) then mock.err("u13", "the export is missing the drops") end
+  B.Show()
+  FT.db.itemBook, mock.inRaid, LOOT_ITEM = saved, inRaid, li
+  FT.db.kills = kills0
+end)
 -- (Update 12) real data from the start: no made-up raiders unless asked; testing's calls and practice drops cleared
 step("u12: real data only", function()
   local hl, sw, smp = FT.Team.HasLive, FT.SAMPLE_WHEN_EMPTY, FT.S.sample

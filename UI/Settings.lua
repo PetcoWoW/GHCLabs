@@ -145,6 +145,12 @@ function P.Build(p)
     P.launch:SetPoint("TOPRIGHT", -PAD, -PAD - UI.ControlH(26) - 8)
     P.launch:SetTip(L["Launch reset"], L["Once, right before the first real raid: clears the test weeks (practice drops, test attendance) so everyone starts even."])
     P.launch:Hide()
+    -- (Update 13) the raid item log (Extra/Spare13.lua): every item seen dropping in our raids, to copy out
+    P.items = UI.Button(p, L["Raid item log"], nil, 26, "default", function() if FT.ItemBook then FT.ItemBook.Show() end end)
+    P.items:FitText(30)
+    P.items:SetPoint("TOPRIGHT", -PAD, -PAD)
+    P.items:SetTip(L["Raid item log"], L["Every item seen dropping in our raids (Onyxia, Barrow Deeps...): what it is and which boss dropped it. Click to copy it all (/ghc items does too)."])
+    P.items:Hide()
 
     local about = UI.Text(p, 13, "muted")
     P.about, P.page, P.step = about, p, step
@@ -157,6 +163,14 @@ function P.Build(p)
 end
 
 function P.Show()
+    if FT.ItemBook then
+        local n, k = FT.ItemBook.Count()
+        if P.items.SetLabel then P.items:SetLabel(string.format(L["Raid item log (%d)"], n)); P.items:FitText(30) end
+        P.items:SetShown(FT.Officers.IsMe())
+        -- top right (left of the reload button when that shows); the launch reset keeps its place under it
+        P.items:ClearAllPoints()
+        if P.reload:IsShown() then P.items:SetPoint("RIGHT", P.reload, "LEFT", -8, 0) else P.items:SetPoint("TOPRIGHT", -PAD, -PAD) end
+    end
     P.launch:SetShown(FT.Officers.IsMe() and FT.LaunchReset.Can() and not FT.LaunchReset.When() and true or false)
     -- raiders don't have the officers' two rows: the festive row moves up into their place
     local fy = FT.Officers.IsMe() and P.festY or P.callY
