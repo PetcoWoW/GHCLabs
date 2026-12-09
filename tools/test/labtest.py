@@ -2242,12 +2242,16 @@ step("v14: sims data", function()
   for _ in pairs(S.weights) do n = n + 1 end
   if n < 30 then mock.err("sims", "only " .. n .. " specs have sim weights") end
   local w = FT.Advisor.SimWeights("fire-mage")
-  if not (w and w.ITEM_MOD_HIT_RATING_SHORT == 1.6) then mock.err("sims", "fire mage's hit isn't the sim's 1.6") end
+  -- (Dec 9) the robot updates the sims twice a day: read today's number rather than writing one in
+  local want = S.weights["fire-mage"].dps.ITEM_MOD_HIT_RATING_SHORT
+  if not (w and want and want > 0 and w.ITEM_MOD_HIT_RATING_SHORT == want) then mock.err("sims", "fire mage's hit isn't the sim's " .. tostring(want)) end
   if FT.Advisor.SimWeights("holy-priest") then mock.err("sims", "healers got sim weights (the sims have none)") end
   local t = FT.Advisor.SimWeights("protection-paladin")
   if not (t and (t.ITEM_MOD_STAMINA_SHORT or 0) >= 0.5) then mock.err("sims", "a tank's weights left out survival") end
-  if not FT.Factors.SimPick("marksmanship-hunter", "head", 252605) then mock.err("sims", "MythicSim's head pick isn't BiS") end
-  if not FT.Factors.SimPick("marksmanship-hunter", "finger 1", 272408) then mock.err("sims", "a ring in MythicSim's second ring slot isn't BiS") end
+  -- (Dec 9) today's picks, read from the data the robot keeps up to date
+  local mm = S.bis["marksmanship-hunter"] or {}
+  if not (mm.head and FT.Factors.SimPick("marksmanship-hunter", "head", mm.head)) then mock.err("sims", "MythicSim's head pick isn't BiS") end
+  if not (mm["finger 2"] and FT.Factors.SimPick("marksmanship-hunter", "finger 1", mm["finger 2"])) then mock.err("sims", "a ring in MythicSim's second ring slot isn't BiS") end
   if FT.Factors.SimPick("marksmanship-hunter", "head", 12345) then mock.err("sims", "any old item counts as BiS") end
   local found
   for _, sp in ipairs(FT.BiSData.specs) do if sp[1] == "fury-protection-warrior" then found = true end end
