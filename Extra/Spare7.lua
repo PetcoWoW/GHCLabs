@@ -54,7 +54,7 @@ FT.On("FT_NEWCOMER", function() at = -100 end)
 ---------------------------------------------------------------------------
 local Wing = {}
 FT.RollWing = Wing
-local WING_W = 190
+local WING_W = 200
 
 local function EntryFor(rollID)
     for _, e in ipairs(LW.list) do if e.rollID == rollID then return e end end
@@ -172,18 +172,21 @@ local function Build(f)
         if bd and f.GetBackdropColor then w:SetBackdropColor(f:GetBackdropColor()) else w:SetBackdropColor(0, 0, 0, 0.82) end
         if bd and f.GetBackdropBorderColor then w:SetBackdropBorderColor(f:GetBackdropBorderColor()) else w:SetBackdropBorderColor(0.62, 0.52, 0.28, 1) end
     end
+    -- the game's roll frame has a thick dialog edge (32): the words sit inside it
+    local pad = (bd and (bd.edgeSize or 16) >= 24) and 15 or 8
+    w.pad = pad
     w.crest = w:CreateTexture(nil, "ARTWORK")
     w.crest:SetSize(14, 14)
-    w.crest:SetPoint("TOPRIGHT", -7, -7)
+    w.crest:SetPoint("TOPRIGHT", -pad, -pad)
     w.crest:SetTexture(FT.LOGO)
     w.crest:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     w.l1 = w:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    w.l1:SetPoint("TOPLEFT", 9, -8)
+    w.l1:SetPoint("TOPLEFT", pad + 1, -pad)
     w.l1:SetPoint("RIGHT", w.crest, "LEFT", -4, 0)
     w.l1:SetJustifyH("LEFT")
     w.l2 = w:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     w.l2:SetPoint("TOPLEFT", w.l1, "BOTTOMLEFT", 0, -3)
-    w.l2:SetPoint("RIGHT", -8, 0)
+    w.l2:SetPoint("RIGHT", -pad, 0)
     w.l2:SetJustifyH("LEFT")
     w.l2:SetJustifyV("TOP")
     if w.l2.SetMaxLines then pcall(w.l2.SetMaxLines, w.l2, 2) end
@@ -214,7 +217,7 @@ function Wing.Fill(w, e)
     w.tone = tone
     -- as tall as the roll frame, taller only when a long name needs two lines
     local fh = w:GetParent() and w:GetParent():GetHeight() or 0
-    local need = 8 + (w.l1:GetStringHeight() or 12) + 3 + (w.l2:GetStringHeight() or 10) + 8
+    local need = 2 * (w.pad or 8) + (w.l1:GetStringHeight() or 12) + 3 + (w.l2:GetStringHeight() or 10)
     w:SetHeight(math.max(fh or 0, need))
 end
 
@@ -348,57 +351,101 @@ local ROLL_TEX = { need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", greed = "I
     pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up" }
 local function InList(e) for _, x in ipairs(LW.list) do if x == e then return true end end return false end
 
+-- built to the game's own GroupLootFrameTemplate (Blizzard's Classic interface code): 243x84, the empty slot ring, the
+-- 34x34 icon, the name on the merchant label plate, Need (dice) and Greed (coin) at 32x32, Pass as the red X in the
+-- corner, the yellow timer in the skills bar's frame; the gold border and dragon for bind-on-pickup (every raid epic)
 local function TestFrame(i)
     if testFrames[i] then return testFrames[i] end
-    local f = CreateFrame("Frame", "GHCLabsTestRoll" .. i, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    f:SetSize(243, 62)
-    f:SetFrameStrata("MEDIUM")
-    f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 190 + (i - 1) * 68)
+    local n = "GHCLabsTestRoll" .. i
+    local f = CreateFrame("Frame", n, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(243, 84)
+    f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true)
+    f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 190 + (i - 1) * 88)
     if f.SetBackdrop then
-        f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-        f:SetBackdropColor(0, 0, 0, 0.85)
-        f:SetBackdropBorderColor(0.8, 0.68, 0.32, 1)
+        f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+            tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
     end
-    f.icon = f:CreateTexture(nil, "ARTWORK")
-    f.icon:SetSize(34, 34)
-    f.icon:SetPoint("LEFT", 10, 2)
-    f.name = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, -2)
-    f.name:SetWidth(110)
+    f.slot = f:CreateTexture(n .. "SlotTexture", "ARTWORK")
+    f.slot:SetTexture("Interface\\Buttons\\UI-EmptySlot")
+    f.slot:SetSize(64, 64)
+    f.slot:SetPoint("TOPLEFT", 3, -3)
+    f.plate = f:CreateTexture(nil, "ARTWORK")
+    f.plate:SetTexture("Interface\\MerchantFrame\\UI-Merchant-LabelSlots")
+    f.plate:SetSize(128, 64)
+    f.plate:SetPoint("LEFT", f.slot, "RIGHT", -9, -10)
+    f.name = f:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    f.name:SetSize(90, 30)
+    f.name:SetPoint("LEFT", f.slot, "RIGHT", -5, 5)
     f.name:SetJustifyH("LEFT")
-    if f.name.SetWordWrap then f.name:SetWordWrap(false) end
-    f.tag = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    f.tag:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -3)
-    f.tag:SetText(L["TEST"])
-    f.rolls = {}
-    local x = -8
-    for _, what in ipairs({ "pass", "greed", "need" }) do
-        local b = CreateFrame("Button", nil, f)
-        b:SetSize(26, 26)
-        b:SetPoint("TOPRIGHT", x, -8)
-        b:SetNormalTexture(ROLL_TEX[what])
-        if b.SetHighlightTexture then b:SetHighlightTexture(ROLL_TEX[what]:gsub("%-Up$", "-Highlight"), "ADD") end
-        b:SetScript("OnClick", function()
-            if f.e then LW.Roll(f.e, what) end
-            f:Hide()
-        end)
-        b:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(({ need = L["Need"], greed = L["Greed"], pass = L["Pass"] })[what])
-            GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        f.rolls[what] = b
-        x = x - 28
+    f.deco = f:CreateTexture(nil, "OVERLAY")
+    f.deco:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Gold-Dragon")
+    f.deco:SetSize(120, 120)
+    f.deco:SetPoint("TOPLEFT", -30, 15)
+    f.corner = f:CreateTexture(n .. "Corner", "OVERLAY")
+    f.corner:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Gold-Corner")
+    f.corner:SetSize(32, 32)
+    f.corner:SetPoint("TOPRIGHT", -6, -7)
+    f.iconBtn = CreateFrame("Button", nil, f)
+    f.iconBtn:SetSize(34, 34)
+    f.iconBtn:SetPoint("TOPLEFT", f.slot, "TOPLEFT", 15, -15)
+    f.icon = f.iconBtn:CreateTexture(nil, "ARTWORK")
+    f.icon:SetSize(34, 34)
+    f.icon:SetPoint("TOPLEFT")
+    f.iconBtn:SetScript("OnEnter", function(self)
+        local e = f.e
+        if not e then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if e.link and GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, e.link) end
+        GameTooltip:AddLine(L["TEST"], 1, 0.5, 0.25)
+        GameTooltip:Show()
+    end)
+    f.iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local function Roll(what)
+        if f.e then LW.Roll(f.e, what) end
+        f:Hide()
     end
+    local function Tip(b, text)
+        b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(text); GameTooltip:Show() end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    f.rolls = {}
+    local need = CreateFrame("Button", nil, f)
+    need:SetSize(32, 32)
+    need:SetPoint("TOPRIGHT", -37, -14)
+    need:SetNormalTexture(ROLL_TEX.need)
+    if need.SetHighlightTexture then need:SetHighlightTexture("Interface\\Buttons\\UI-GroupLoot-Dice-Highlight", "ADD") end
+    if need.SetPushedTexture then need:SetPushedTexture("Interface\\Buttons\\UI-GroupLoot-Dice-Down") end
+    need:SetScript("OnClick", function() Roll("need") end)
+    Tip(need, L["Need"])
+    local greed = CreateFrame("Button", nil, f)
+    greed:SetSize(32, 32)
+    greed:SetPoint("TOP", need, "BOTTOM", -2, 2)
+    greed:SetNormalTexture(ROLL_TEX.greed)
+    if greed.SetHighlightTexture then greed:SetHighlightTexture("Interface\\Buttons\\UI-GroupLoot-Coin-Highlight", "ADD") end
+    if greed.SetPushedTexture then greed:SetPushedTexture("Interface\\Buttons\\UI-GroupLoot-Coin-Down") end
+    greed:SetScript("OnClick", function() Roll("greed") end)
+    Tip(greed, L["Greed"])
+    local ok, pass = pcall(CreateFrame, "Button", nil, f, "UIPanelCloseButton")
+    if not ok then pass = CreateFrame("Button", nil, f); pass:SetSize(32, 32); pass:SetNormalTexture(ROLL_TEX.pass) end
+    pass:ClearAllPoints()
+    pass:SetPoint("TOPRIGHT", f.corner, "TOPRIGHT", 5, 5)
+    pass:SetScript("OnClick", function() Roll("pass") end)
+    Tip(pass, L["Pass"])
+    f.rolls.need, f.rolls.greed, f.rolls.pass = need, greed, pass
     f.timer = CreateFrame("StatusBar", nil, f)
-    f.timer:SetPoint("BOTTOMLEFT", 10, 8)
-    f.timer:SetPoint("BOTTOMRIGHT", -10, 8)
-    f.timer:SetHeight(7)
-    f.timer:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-    f.timer:SetStatusBarColor(0.95, 0.6, 0.15)
+    f.timer:SetSize(152, 10)
+    f.timer:SetPoint("TOPLEFT", f.slot, "BOTTOMLEFT", 13, 10)
+    f.timer:SetStatusBarTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar")
+    f.timer:SetStatusBarColor(1, 1, 0)
     f.timer:SetMinMaxValues(0, 1)
+    local tbg = f.timer:CreateTexture(nil, "BACKGROUND", nil, -1)
+    tbg:SetAllPoints()
+    tbg:SetColorTexture(0, 0, 0)
+    local tb = f.timer:CreateTexture(nil, "ARTWORK")
+    tb:SetTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-BarBorder")
+    tb:SetSize(156, 20)
+    tb:SetPoint("TOP", 0, 5)
     f:SetScript("OnUpdate", function(self)
         local e = self.e
         if not e then return end

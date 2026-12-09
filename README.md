@@ -301,6 +301,13 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5.5 (Dec 9)
+
+- **Test drops look exactly like the game's roll frame:** rebuilt to Blizzard's own GroupLootFrameTemplate (243x84;
+  the empty slot ring and 34x34 icon; the name on the merchant label plate; Need dice and Greed coin at 32x32; Pass as
+  the red X in the corner; the yellow timer in the skills bar frame; the gold border and dragon for bind-on-pickup).
+- The answer panel sits inside the roll frame's thick gold edge (its words padded to it), as tall as the frame.
+
 ## Update 5.4 (Dec 9)
 
 - **The full loot window in the game's loot style:** the roll frame's dark see-through box and gold edge, in every look.
