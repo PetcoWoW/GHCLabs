@@ -475,9 +475,9 @@ step("bis pick", function()
 end)
 check("bis picked", GHCLabsFrame)
 step("bis pick reset", function() FT.Pages.bis.reset.onClick(FT.Pages.bis.reset) end)
--- an officer sets the raid times on Home
+-- an officer sets the raid times (Update 9: on the Raid tab's Next raid card)
 step("raid times", function()
-  FT.Show("home")
+  FT.Show("roster")
   FT.Pages.home.raid.set.onClick(FT.Pages.home.raid.set)
   for _, c in ipairs(GHCLabsTimes.days) do if c.wday == 3 or c.wday == 5 then c:SetChecked(true) end end
   GHCLabsTimes.hour:SetValue(7); GHCLabsTimes.min:SetValue(30); GHCLabsTimes.ampm:SetValue("pm")
@@ -2729,6 +2729,9 @@ do
 end
 step("v13: me, full", function() FT.Show("home") end)
 check("v13 me full", GHCLabsFrame)
+step("v13: raid tab, full", function() FT.Show("roster") end)
+check("v13 raid full", GHCLabsFrame)
+step("v13: back to me", function() FT.Show("home") end)
 do
   local P = FT.Pages.home
   if not (P.place.of:GetText() or ""):find("Up 4 points since") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.of:GetText())) end

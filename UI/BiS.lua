@@ -583,9 +583,11 @@ end
 ---------------------------------------------------------------------------
 function P.Build(p)
     local d = Data()
-    -- your own class's first spec, or the one you looked at last
+    -- (Update 9) your own spec (the one you locked in on Me), every time the addon loads; browsing another spec
+    -- lasts until then. No spec of yours with a list: the one you looked at last, else your class's first
     local _, class = UnitClass("player")
-    spec = FT.S.bisSpec or FT.S.mySpec
+    local my = FT.Team.MySpec()
+    spec = (my and d.lists[my]) and my or FT.S.bisSpec
     if not (spec and d.lists[spec]) then
         spec = nil
         for _, sp in ipairs(d.specs) do if not spec and sp[2] == class then spec = sp[1] end end
@@ -888,3 +890,13 @@ end
 FT.On("PLAYER_EQUIPMENT_CHANGED", function()
     if P.box and P.box:IsVisible() then P.Show() end
 end)
+-- (Update 9) picking or locking in your spec on Me: the BiS tab follows it
+local function FollowMySpec()
+    local my = FT.Team.MySpec()
+    if my and Data().lists[my] then
+        spec = my; FT.S.bisSpec = my
+        if P.box and P.box:IsVisible() then P.Show() end
+    end
+end
+FT.On("FT_SPEC_LOCK", FollowMySpec)
+FT.On("FT_SPEC_SET", FollowMySpec)

@@ -907,6 +907,12 @@ function UI.Icon(parent, size)
     f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     function f:SetItem(itemID)
         local _, _, icon = FT.Item(itemID)
+        -- (Update 9) the game knows an item's icon before the item has loaded: no question mark while it loads
+        if not icon and itemID then
+            local fn = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+            local ok, _, _, _, _, ic = pcall(fn or function() end, itemID)
+            if ok then icon = ic end
+        end
         self.tex:SetTexture(icon or 134400)
     end
     function f:SetIcon(icon)

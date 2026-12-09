@@ -231,6 +231,17 @@ function P.Build(p)
     P.board = FT.RaidersBoard.Build(p, P.lead)
     -- the roster, to read (Extra/UI6.lua; officers set it on the Officer tab)
     P.roster = FT.RosterView.Build(p, P.lead, false)
+    -- (Update 9) Next raid and Last raid (they were on Me): a column on the right, beside the roster
+    local H = FT.Pages.home
+    P.next, P.lastRaid = H.BuildRaidCards(p)
+    local side = CreateFrame("Frame", nil, p)
+    side:SetPoint("TOPRIGHT", -PAD, -PAD)
+    side:SetPoint("BOTTOM", 0, PAD)
+    side:SetWidth(UI.RowH(330))
+    P.side = side
+    P.next:ClearAllPoints(); P.next:SetPoint("TOPLEFT", side, "TOPLEFT"); P.next:SetPoint("RIGHT", side, "RIGHT"); P.next:SetHeight(UI.RowH(152))
+    P.lastRaid:ClearAllPoints(); P.lastRaid:SetPoint("TOPLEFT", P.next, "BOTTOMLEFT", 0, -GAP); P.lastRaid:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT")
+    P.roster:SetPoint("BOTTOMRIGHT", side, "BOTTOMLEFT", -GAP, 0)
 end
 
 function P.Show()
@@ -244,10 +255,14 @@ function P.Show()
     P.board:SetShown(view == "board")
     P.roster:SetShown(view == "roster")
     P.sample:SetShown(lists or view == "roster")
-    if view == "roster" then
+    local rosterView = view == "roster"
+    P.next:SetShown(rosterView); P.lastRaid:SetShown(rosterView)
+    if rosterView then P.lead:SetPoint("RIGHT", P.side, "LEFT", -GAP, 0) else P.lead:SetPoint("RIGHT", P.side:GetParent(), "RIGHT", -PAD, 0) end
+    if rosterView then
         P.title:SetText(L["Roster"])
         P.lead:SetText(L["Who's going, group by group."])
         FT.RosterView.Show(P.roster)
+        FT.Pages.home.ShowRaidCards()
     elseif view == "board" then
         P.title:SetText(L["Leaderboard"])
         FT.RaidersBoard.Show(P.board, P.lead)

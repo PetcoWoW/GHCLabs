@@ -90,6 +90,8 @@ function Team.SetMySpec(slug)
     if r then r.spec = slug end
     FT.Roster.Hello("GUILD", true)
     Team.Dirty()
+    -- (Update 9) the BiS tab follows your spec
+    FT.Fire("FT_SPEC_SET")
     return true
 end
 

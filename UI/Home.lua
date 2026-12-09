@@ -270,18 +270,18 @@ function P.Build(p)
     P.specNote:SetPoint("RIGHT", P.spec, "LEFT", -10, 0)
 
     P.place = Card(p, L["Your points"], true)
-    P.raid = Card(p, L["Next raid"])
-    P.bring = Card(p, L["Points you control"]) -- (Update 6: was Bring; the key stays for the tests)
+    -- (Update 9) Prep and Gear and enchants, full width under your points; Next raid and Last raid are on the Raid tab
+    P.bring = Card(p, L["Prep"]) -- (Update 6: was Bring; the key stays for the tests)
+    P.gearCard = Card(p, L["Gear and enchants"])
     P.talents = Card(p, L["Talents"])
-    P.last = Card(p, L["Last raid"])
     P.calls = Card(p, L["Your last calls"])
     P.foot = UI.Text(p, 12, "dim")
     P.foot:SetPoint("BOTTOMLEFT", PAD + 4, PAD)
     P.foot:SetPoint("RIGHT", -PAD, 0)
     P.people = CreateFrame("Frame", nil, p) -- (kept for the tests)
 
-    -- two columns: you (points, bring) on the left, the raid (next, talents, last) on the right; heights follow
-    -- what's in them, the last card in each column takes what's left
+    -- (Update 9) two rows. Top: your points on the left; talents and your last calls on the right. Bottom, the rest of
+    -- the height: Prep and Gear and enchants side by side, wide enough to read
     UI.OnSize(p, function(_, w, h)
         local lw = math.floor((w - PAD * 2 - GAP) * 0.56)
         local rw = w - PAD * 2 - GAP - lw
@@ -289,19 +289,19 @@ function P.Build(p)
         local bottom = PAD + UI.RowH(26)
         local m0 = FT.Factors and FT.Factors.Mine(D.me)
         local ph = UI.RowH(40) + UI.Size(40) + 12 + 22 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
-        local rh, th = UI.RowH(152), UI.RowH(118)
-        -- (Update 6) points you control: prep and gear side by side, two lines under them
-        local bh = math.max(UI.RowH(60), math.min(P.ControlHeight(), h - top - bottom - ph - GAP))
+        local th = UI.RowH(118)
         P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD, -top); P.place:SetSize(lw, ph)
-        P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(lw, bh)
-        P.calls:ClearAllPoints(); P.calls:SetPoint("TOPLEFT", P.bring, "BOTTOMLEFT", 0, -GAP)
-        local ch = h - top - bottom - ph - bh - GAP * 2
-        P.calls:SetSize(lw, math.max(10, ch))
+        P.talents:ClearAllPoints(); P.talents:SetPoint("TOPLEFT", PAD + lw + GAP, -top); P.talents:SetSize(rw, th)
+        local ch = ph - th - GAP
+        P.calls:ClearAllPoints(); P.calls:SetPoint("TOPLEFT", P.talents, "BOTTOMLEFT", 0, -GAP)
+        P.calls:SetSize(rw, math.max(10, ch))
         P.calls:SetShown(ch >= UI.RowH(64))
-        P.raid:ClearAllPoints(); P.raid:SetPoint("TOPLEFT", PAD + lw + GAP, -top); P.raid:SetSize(rw, rh)
-        P.talents:ClearAllPoints(); P.talents:SetPoint("TOPLEFT", P.raid, "BOTTOMLEFT", 0, -GAP); P.talents:SetSize(rw, th)
-        P.last:ClearAllPoints(); P.last:SetPoint("TOPLEFT", P.talents, "BOTTOMLEFT", 0, -GAP); P.last:SetPoint("BOTTOMRIGHT", P.talents, "BOTTOMRIGHT", 0, -(h - top - bottom - rh - th - GAP))
-        if P.raid.when and P.raid:IsVisible() then P.Show() end
+        local bh = math.max(UI.RowH(60), h - top - bottom - ph - GAP)
+        local hw = math.floor((w - PAD * 2 - GAP) / 2)
+        P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(hw, bh)
+        P.gearCard:ClearAllPoints(); P.gearCard:SetPoint("TOPLEFT", P.bring, "TOPRIGHT", GAP, 0); P.gearCard:SetSize(w - PAD * 2 - GAP - hw, bh)
+        -- (only once the page is built: the size can change while it's still being made)
+        if P.talents.split and P.calls.rows and P.place:IsVisible() then P.Show() end
     end)
 
     -- your points: the total, then each part with a bar and what it's made of
@@ -364,21 +364,8 @@ function P.Build(p)
     c.prompt:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -12)
     c.prompt:SetPoint("RIGHT", -16, 0)
 
-    -- next raid
-    c = P.raid
-    c.when = UI.Title(c, 20, "text")
-    c.when:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -8)
-    c.when:SetPoint("RIGHT", -16, 0)
-    c.what = Line(c, 14, "text", c.when, -6)
-    c.roster = Line(c, 14, "text", c.what, -6)
-    -- (v1.11) what's left before your first raid: spec locked, gear seen, enchants, up to date
-    c.ready = Line(c, 13, "text", c.roster, -8)
-    c.set = UI.Button(c, L["Set raid times"], nil, 24, "default", OpenEditor)
-    c.set:FitText(28)
-    c.set:SetPoint("TOPRIGHT", -12, -10)
-
     -- (Update 6) points you control: Prep and Gear and enchants, read from your bags, buffs and gear
-    P.BuildControl(P.bring)
+    P.BuildControl(P.bring, P.gearCard)
 
     -- your last purple calls (all of them: Loot > My loot)
     c = P.calls
@@ -416,6 +403,27 @@ function P.Build(p)
     c.all:FitText(24)
     c.all:SetPoint("TOPRIGHT", -12, -8)
 
+end
+
+-- (Update 9) Next raid and Last raid live on the Raid tab now (UI/Raiders.lua puts them there)
+function P.BuildRaidCards(p)
+    if P.raid then return P.raid, P.last end
+    P.raid = Card(p, L["Next raid"])
+    P.last = Card(p, L["Last raid"])
+    local c, prev
+    -- next raid
+    c = P.raid
+    c.when = UI.Title(c, 20, "text")
+    c.when:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -8)
+    c.when:SetPoint("RIGHT", -16, 0)
+    c.what = Line(c, 14, "text", c.when, -6)
+    c.roster = Line(c, 14, "text", c.what, -6)
+    -- (v1.11) what's left before your first raid: spec locked, gear seen, enchants, up to date
+    c.ready = Line(c, 13, "text", c.roster, -8)
+    c.set = UI.Button(c, L["Set raid times"], nil, 24, "default", OpenEditor)
+    c.set:FitText(28)
+    c.set:SetPoint("TOPRIGHT", -12, -10)
+
     -- last raid
     c = P.last
     c.when = UI.Text(c, 12, "muted")
@@ -452,6 +460,9 @@ function P.Build(p)
     c.all = UI.Button(c, L["Every drop"], nil, 22, "default", function() FT.Show("history") end)
     c.all:FitText(24)
     c.all:SetPoint("TOPRIGHT", -12, -8)
+    -- (Update 9) a narrower card on the Raid tab: the date line stops before the button
+    c.when:SetPoint("RIGHT", c.all, "LEFT", -8, 0)
+    return P.raid, P.last
 end
 
 local function ShowRaid()
@@ -643,7 +654,7 @@ local function ShowLast()
         UI.FitBits(c.when, date("%A", first.time) .. "  ·  " .. (first.zone or "") .. "  ·  " .. string.format(L["%d drops"], #rows))
     else
         c.title:SetText(string.upper(L["Last raid"]))
-        c.when:SetText(FT.C("dim", L["Your first raid shows here."]))
+        c.when:SetText(FT.C("dim", L["None yet"]))
     end
     -- as many rows as the card has room for
     local n = math.max(1, math.min(#c.rows, math.floor(((c:GetHeight() or 200) - UI.RowH(40)) / (UI.RowH(22) + 2))))
@@ -706,15 +717,25 @@ function P.Show()
     ShowCalls()
     ShowTop()
     ShowPlace()
-    ShowRaid()
     ShowBring()
     ShowTalents()
+end
+-- (Update 9) the Raid tab draws them
+function P.ShowRaidCards()
+    if not P.raid then return end
+    ShowRaid()
     ShowLast()
 end
 
 -- the countdown, and new data while Me is open (and "Refreshed 3 min ago" moving on)
-C_Timer.NewTicker(30, function() if P.raid and P.raid:IsVisible() then ShowRaid(); if P.bring.when then P.bring.when:SetText(FT.Control.When()) end end end)
+C_Timer.NewTicker(30, function()
+    if P.raid and P.raid:IsVisible() then ShowRaid() end
+    if P.bring and P.bring:IsVisible() and P.bring.when then P.bring.when:SetText(FT.Control.When()) end
+end)
 for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED", "BAG_UPDATE_DELAYED", "FT_SPEC_LOCK", "FT_ITEMS_LOADED" }) do
-    FT.On(ev, function() if P.raid and P.raid:IsVisible() then P.Show() end end)
+    FT.On(ev, function()
+        if P.place and P.place:IsVisible() then P.Show() end
+        if P.raid and P.raid:IsVisible() then P.ShowRaidCards() end
+    end)
 end
 FT.On("FT_CONTROL_CHANGED", function() if P.bring and P.bring:IsVisible() then ShowBring() end end)

@@ -301,6 +301,19 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 9 (Dec 9): Me, easier to read
+
+- **Me:** Prep and Gear and enchants are two wide cards across the bottom. Prep: four sockets two by two with each
+  item's whole name, its icon, and where it stands (on you, in your bags, none, optional for you), then what the next
+  pull does. Gear and enchants: the two strips with a legend (full, 3/4, 1/2), the easiest wins and the swap promise.
+  Refresh sits next to Prep's title. On a short window the least important lines step aside instead of overlapping.
+- **Next raid and Last raid moved to the Raid tab,** beside the roster.
+- **Icons:** an item the game hasn't loaded yet shows its real icon (the game knows it before the rest), not a
+  question mark.
+- **BiS opens on your own spec** (the one you picked or locked in on Me) every time the addon loads, and follows it
+  when you change it. Browsing another spec lasts until then.
+- Fix: the Me page could redraw while it was still being built (an error the shot recorder caught).
+
 ## Update 8 (Dec 9): hybrids, and a bug check
 
 - **Hybrids enter the loot pools their own stats say.** For Enhancement Shaman, Retribution, Shockadin, Protection,
