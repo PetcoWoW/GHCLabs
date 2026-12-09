@@ -1653,6 +1653,20 @@ local function GearLists(slug)
             end
         end
     end
+    -- (Update 9) WoWSims' pick is the #1 every slot is measured against; wowtbc.gg's list still gives its steps
+    local ws = FT.WowSims and FT.WowSims.Spec(slug)
+    if ws and ws.gear then
+        out = out or {}
+        for slotName, id in pairs(ws.gear) do
+            if GEAR_SLOTS[slotName] then
+                local o = out[slotName] or { credit = {} }
+                o.bar = id
+                o.credit[id] = 1
+                o.from = "WoWSims"
+                out[slotName] = o
+            end
+        end
+    end
     gearLists[slug] = out or false
     return out
 end
@@ -1742,10 +1756,23 @@ function F.Geared(who, real)
     return have / n, math.floor(slotsHave + 0.5), slotsOf, { slots = got, items = detail, ench = eh, enchOf = eo }
 end
 -- (v1.10) the enchants wowtbc.gg recommends for a spec: { [slot] = { id, name } } (the realistic list, else the first)
+-- (Update 9) WoWSims' enchant for a slot comes first, wowtbc.gg's fills the slots WoWSims leaves empty
+local enchMemo = {}
+function F.ClearEnchants() enchMemo = {} end
 function F.Enchants(slug)
-    local E = FT.BiSData and FT.BiSData.enchants and FT.BiSData.enchants[slug or ""]
-    if not E then return nil end
-    return E["pre-raid-realistic"] or E[(FT.BiSData.phases or {})[1] or ""] or select(2, next(E))
+    slug = slug or ""
+    if enchMemo[slug] ~= nil then return enchMemo[slug] or nil end
+    local E = FT.BiSData and FT.BiSData.enchants and FT.BiSData.enchants[slug]
+    local base = E and (E["pre-raid-realistic"] or E[(FT.BiSData.phases or {})[1] or ""] or select(2, next(E)))
+    local ws = FT.WowSims and FT.WowSims.Spec(slug)
+    local out
+    if base or (ws and ws.enchants) then
+        out = {}
+        for k, v in pairs(base or {}) do out[k] = v end
+        for k, v in pairs(ws and ws.enchants or {}) do if GEAR_SLOTS[k] then out[k] = { v[1], v[2] } end end
+    end
+    enchMemo[slug] = out or false
+    return out
 end
 -- (v1.11) a leveling enchant (Minor, Lesser, the early armor kits, profession gloves): half; anything else in full.
 -- ench[slot] is the enchant's id from the item link (true from copies older than v1.11: counted in full)

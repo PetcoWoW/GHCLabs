@@ -4,7 +4,8 @@
 # cleanly (the site changed), that step fails and the run shows red; wowtbc.gg's lists still go out.
 # (Dec 9, the raids are out) twice a day, and Jay hears about it: every change is a comment on the "Data robot" issue
 # (what changed, per spec), and a page that stops reading opens a "Data robot can't read" issue. A new phase on
-# wowtbc.gg (the raid lists) opens its own issue: the score switches only after Jay looks at it (Dec 9).
+# wowtbc.gg (the raid lists) opens its own issue. (Update 9) WoWSims first: github.com/wowsims/forever, the class
+# Discords' sims, into Extra/Spare11.lua: the score switches only after Jay looks at it (Dec 9).
 name: BiS lists
 
 on:
@@ -39,23 +40,32 @@ jobs:
           python3 tools/sims/fetch.py | tee /tmp/ms.txt
           python3 tools/sims/build.py
 
+      - name: Read WoWSims
+        id: ws
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 tools/wowsims/fetch.py | tee /tmp/ws.txt
+
       - name: Commit and release when they changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Data/BiS.lua Data/Sims.lua; then echo "no change"; else
+          if git diff --quiet -- Data/BiS.lua Data/Sims.lua Extra/Spare11.lua; then echo "no change"; else
             # which specs' lists changed on wowtbc.gg (Data/BiS.lua is written spec by spec)
             bis=$(python3 tools/bis/changed.py)
             ms=$(grep '^changed:' /tmp/ms.txt 2>/dev/null | sed 's/^changed: //')
+            ws=$(grep '^changed:' /tmp/ws.txt 2>/dev/null | sed 's/^changed: //')
             git config user.name "GHCLabs BiS robot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json
-            git commit -m "Data from wowtbc.gg and MythicSim ($(date -u '+%Y-%m-%d %H:%M'))"
+            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json
+            git commit -m "Data from WoWSims, wowtbc.gg and MythicSim ($(date -u '+%Y-%m-%d %H:%M'))"
             git push
             gh workflow run release.yml --ref main
             title="Data robot: what changed"
             n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
             body="$(date -u '+%b %d %H:%M') UTC: new data went out in a release.
+          - WoWSims (first for points): ${ws:-nothing}
           - wowtbc.gg lists: ${bis:-no spec lists changed (items or enchants only)}
           - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
           Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)"
@@ -71,6 +81,18 @@ jobs:
 
           $body"; fi
           fi
+
+      - name: WoWSims didn't read cleanly
+        if: steps.ws.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Data robot can't read WoWSims"
+          if ! gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' | grep -q .; then
+            gh issue create --title "$title" --body "WoWSims (github.com/wowsims/forever) didn't read cleanly: $(tail -2 /tmp/ws.txt). The addon keeps the last good WoWSims data until it's fixed: tell Claude. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
+          echo "::error::WoWSims didn't read cleanly: the last good data was kept."
+          exit 1
 
       - name: MythicSim didn't read cleanly
         if: steps.ms.outcome == 'failure'

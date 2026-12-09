@@ -595,6 +595,8 @@ function P.Build(p)
     if not (spec and d.lists[spec]) then spec = d.specs[1] and d.specs[1][1] end
     phase = d.phases[1]
     slot = "head"
+    -- (Update 9) your own spec opens on your gear and what each slot is worth now (click a slot for its list)
+    gearView = (spec ~= nil and spec == FT.Team.MySpec()) and true or false
 
     BuildPicker(p)
     P.search = UI.Input(p, 230, 26, L["Find an item in every list"], function(text)
@@ -655,6 +657,17 @@ function P.Build(p)
     end)
     P.how:FitText(28)
     P.how:SetPoint("RIGHT", P.points, "LEFT", -8, 0)
+    -- (Update 9) where the #1s come from: the spec's WoWSims sim, to open and check yourself
+    P.ws = UI.Button(p, L["WoWSims"], nil, 24, "default", function()
+        local link, preset = FT.WowSims.Link(spec)
+        if link then
+            FT.Lab.ShowCopy(string.format(L["WoWSims: %s"], P.SpecLabel(spec)), link,
+                string.format(L["Paste it in your browser. The #1s here are its \"%s\" set; pick that preset there to see the same gear, enchants, consumables and talents."], preset or "Default"))
+        end
+    end)
+    P.ws:FitText(24)
+    P.ws:SetPoint("RIGHT", P.how, "LEFT", -8, 0)
+    P.ws:SetTip(L["WoWSims"], L["The class Discords' sim for this spec: the #1 for each slot comes from it. Click for the link."])
     P.back = UI.Button(p, L["Back to my spec"], nil, 24, "default", function()
         local my = FT.Team.MySpec()
         if my and Data().lists[my] then spec = my; FT.S.bisSpec = my; P.SelectSlot(slot) end
@@ -837,6 +850,7 @@ function P.Show()
     local d = Data()
     local has = spec ~= nil and d.lists[spec] ~= nil
     for _, f in ipairs({ P.phase, P.missing, P.mine, P.try, P.lead, P.doll, P.box, P.search, P.ench }) do f:SetShown(has) end
+    P.ws:SetShown(has and FT.WowSims.Link(spec) ~= nil)
     local my = FT.Team.MySpec()
     P.back:SetShown(has and my ~= nil and my ~= spec and Data().lists[my] ~= nil)
     P.points:SetShown(has and my ~= nil and my == spec)

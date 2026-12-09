@@ -222,6 +222,29 @@ step("u8: item cache retry", function()
   C_Item.GetItemSpell = was
   M.SpellInfoReset()
 end)
+-- (Update 9) WoWSims first: its weights, its pick as the bar, its enchants, its consumables, its talents, its link
+step("u9: wowsims first", function()
+  local WS, S, F = FT.WowSimsData.specs, FT.SimData, FT.Factors
+  local e = WS["enhancement-shaman"]
+  if not e then mock.err("wowsims", "no WoWSims data for Enhancement") return end
+  if S.weights["enhancement-shaman"].from ~= "WoWSims" then mock.err("wowsims", "Enhancement's weights aren't WoWSims'") end
+  F.ClearLists()
+  local gl = F.GearLists("enhancement-shaman")
+  if not (gl and gl.head and gl.head.bar == e.gear.head) then mock.err("wowsims", "the head's bar isn't WoWSims' pick") end
+  if not F.SimPick("enhancement-shaman", "head", e.gear.head) then mock.err("wowsims", "WoWSims' pick doesn't count as BiS") end
+  local en = F.Enchants("enhancement-shaman")
+  if not (en and en.neck and en.neck[1] == e.enchants.neck[1]) then mock.err("wowsims", "WoWSims' neck enchant isn't recommended") end
+  if S.talents["enhancement-shaman"].string ~= e.talents then mock.err("wowsims", "the talent build isn't WoWSims'") end
+  local list = FT.PREP.ForSpec("enhancement-shaman")
+  local el = {}
+  for _, c in ipairs(list) do if c.kind == "elixir" then el[#el + 1] = c.id end; if c.kind == "flask" then mock.err("wowsims", "Enhancement is asked for a flask") end end
+  if #el ~= 2 or el[1] ~= e.consumes.elixir[1] then mock.err("wowsims", "the prep list's elixirs aren't WoWSims' first two that stack") end
+  -- a WoWSims elixir counts for its spec even off its role's stats (Shadow Power for Enhancement)
+  local useful = FT.Memory.UsefulStats("enhancement-shaman", "SHAMAN")
+  if FT.Memory.CountElixirs({ { id = 9264, stats = FT.PREP.elixirs[9264] } }, useful) ~= 1 then mock.err("wowsims", "WoWSims' Shadow Power doesn't count for Enhancement") end
+  local link = FT.WowSims.Link("enhancement-shaman")
+  if not (link or ""):find("wowsims.com/forever/shaman/enhancement") then mock.err("wowsims", "no WoWSims link: " .. tostring(link)) end
+end)
 -- (Update 7) a raider's test panel: the loot drops only
 step("u7: raider test panel", function()
   local isMe = FT.Officers.IsMe
@@ -1325,6 +1348,10 @@ step("v18: launch weeks, Came geared", function()
     local ench0 = FT.BiSData.enchants
     local E4 = { chest = { 20025, "Enchant Chest - Greater Stats" }, hands = { 20012, "Enchant Gloves - Greater Agility" }, head = { 15402, "Lesser Arcanum of Voracity" }, weapon = { 20034, "Enchant Weapon - Crusader" } }
     FT.BiSData.enchants = { [rs] = { ["pre-raid"] = E4, ["pre-raid-realistic"] = E4 } }
+    -- (Update 9) this checks the counting, on these four: WoWSims' own enchants for the spec are off for it
+    local wsRogue = FT.WowSimsData.specs[rs]
+    FT.WowSimsData.specs[rs] = nil
+    FT.Factors.ClearEnchants(); FT.Factors.ClearLists(); FT.Factors.ClearCredit()
     D.players.Gc = { class = "ROGUE", slug = rs, role = "phys" }
     local slots = { [1] = R2.head[1][1], [5] = R2.chest and R2.chest[1][1] or 1, [10] = R2.hands and R2.hands[1][1] or 1, [16] = R2.weapon[1][1] }
     A.Gear = function(who) if who == "Gc" then return { slots = slots } end return gear0(who) end
@@ -1344,6 +1371,8 @@ step("v18: launch weeks, Came geared", function()
     A.Gear = gear0
     D.players.Gc = nil
     FT.BiSData.enchants = ench0
+    FT.WowSimsData.specs[rs] = wsRogue
+    FT.Factors.ClearEnchants(); FT.Factors.ClearLists(); FT.Factors.ClearCredit()
   end
 end)
 -- (v1.10) gear capture reads enchants from the links and sends them as a fourth part
@@ -2278,7 +2307,9 @@ step("v14: sims data", function()
   -- (Dec 9) the robot updates the sims twice a day: read today's number rather than writing one in
   local want = S.weights["fire-mage"].dps.ITEM_MOD_HIT_RATING_SHORT
   if not (w and want and want > 0 and w.ITEM_MOD_HIT_RATING_SHORT == want) then mock.err("sims", "fire mage's hit isn't the sim's " .. tostring(want)) end
-  if FT.Advisor.SimWeights("holy-priest") then mock.err("sims", "healers got sim weights (the sims have none)") end
+  -- (Update 9) WoWSims has the priests' healing weights; a healer with none there (Holy Paladin) keeps the guide's
+  if FT.Advisor.SimWeights("holy-paladin") then mock.err("sims", "a healer got sim weights no sim has") end
+  if not FT.Advisor.SimWeights("holy-priest") then mock.err("sims", "WoWSims' Holy Priest weights didn't come through") end
   local t = FT.Advisor.SimWeights("protection-paladin")
   if not (t and (t.ITEM_MOD_STAMINA_SHORT or 0) >= 0.5) then mock.err("sims", "a tank's weights left out survival") end
   -- (Dec 9) today's picks, read from the data the robot keeps up to date
@@ -2442,7 +2473,9 @@ step("v15: talents", function()
   FT.Pages.talents.spec = nil
   FT.Show("talents")
   local T = FT.Pages.talents
-  if (T.split:GetText() or "") ~= "21/30/0" then mock.err("talents", "the split isn't the sim's: " .. tostring(T.split:GetText())) end
+  -- (Update 9) WoWSims' build comes first
+  local want = FT.SimData.talents["combat-rogue"].split
+  if (T.split:GetText() or "") ~= want then mock.err("talents", "the split isn't the sim's " .. tostring(want) .. ": " .. tostring(T.split:GetText())) end
   if not (T.wants:GetText() or ""):find("Expertise") then mock.err("talents", "it doesn't say what the spec wants") end
   local shown = 0
   for _, c in ipairs(T.trees[1].cells) do if c:IsShown() then shown = shown + 1 end end
@@ -2452,8 +2485,8 @@ step("v15: talents", function()
   for _, c in ipairs(T.trees[1].cells) do if c:IsShown() and c.tal and c.tal.name == "Malice" then malice = c end end
   if not (malice and malice.pts == 5 and (malice.rank:GetText() or ""):find("5/5")) then mock.err("talents", "Malice doesn't show the build's 5 of 5") end
   local cold
-  for _, c in ipairs(T.trees[1].cells) do if c:IsShown() and c.tal and c.tal.name == "Cold Blood" then cold = c end end
-  if not (cold and cold.pts == 0 and (cold.icon.__alpha or 1) < 1) then mock.err("talents", "a talent with no points isn't dim") end
+  for _, c in ipairs(T.trees[1].cells) do if c:IsShown() and c.tal and c.pts == 0 and not cold then cold = c end end
+  if not (cold and (cold.icon.__alpha or 1) < 1) then mock.err("talents", "a talent with no points isn't dim") end
   if (T.note:GetText() or ""):find("doesn't fit") then mock.err("talents", "a fitting build says it doesn't fit") end
 end)
 check("talents", GHCLabsFrame)
@@ -2618,14 +2651,13 @@ step("v17: talents the way Forever hands them over (hunter)", function()
   end
   if not (maxedCell and maxedCell.badge:IsShown() and (maxedCell.rank:GetText() or ""):find("/")) then mock.err("talents", "a maxed talent has no rank badge") end
   if not (emptyCell and not emptyCell.badge:IsShown()) then mock.err("talents", "an untaken talent shows a badge") end
-  -- Survival and Survival Melee are one MythicSim build: one tab, and either spec opens it
-  if T.Alias("survival-melee-hunter") ~= "survival-hunter" then mock.err("talents", "Survival Melee doesn't open the Survival build") end
+  -- (Update 9) WoWSims has a build of its own for each hunter spec: four tabs, and Survival Melee opens its own
   local tabs = 0
   for _, b in ipairs(T.seg.buttons or {}) do if b:IsShown() then tabs = tabs + 1 end end
-  if T.seg.buttons and tabs ~= 3 then mock.err("talents", "hunters see " .. tabs .. " tabs, not 3") end
+  if T.seg.buttons and tabs ~= 4 then mock.err("talents", "hunters see " .. tabs .. " tabs, not 4") end
   FT.Pages.talents.spec = "survival-melee-hunter"
   FT.Show("talents")
-  if T.spec ~= "survival-hunter" or not (T.note:GetText() or ""):find("one build") then mock.err("talents", "Survival Melee doesn't land on Survival with a note") end
+  if T.spec ~= "survival-melee-hunter" or not (T.note:GetText() or ""):find("WoWSims") then mock.err("talents", "Survival Melee doesn't open its own WoWSims build") end
   local printed = #mock.prints
   SlashCmdList["GHCLABS"]("talents")
   if not (mock.prints[#mock.prints] or ""):find("named 51") or not (mock.prints[#mock.prints - 1] or ""):find("Forever Stray") then mock.err("talents", "/ghc talents doesn't say how many it named") end
@@ -2635,7 +2667,7 @@ check("talents hunter", GHCLabsFrame)
 step("v15: talents, another spec", function()
   local T = FT.Pages.talents
   pick(T.segs.ROGUE, "assassination-rogue")
-  if (T.split:GetText() or "") ~= "31/20/0" then mock.err("talents", "Assassination's split is wrong: " .. tostring(T.split:GetText())) end
+  if (T.split:GetText() or "") ~= FT.SimData.talents["assassination-rogue"].split then mock.err("talents", "Assassination's split is wrong: " .. tostring(T.split:GetText())) end
   if not (T.mine:GetText() or ""):find("Not your spec") then mock.err("talents", "another spec's build doesn't say it isn't yours") end
   -- (Update 4.1) any class's builds: the mage icon opens a mage build, and says it's another class's
   for _, b in ipairs(T.classBtns) do if b.class == "MAGE" then b:GetScript("OnClick")(b) end end

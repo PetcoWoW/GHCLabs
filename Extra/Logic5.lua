@@ -522,6 +522,10 @@ function Memory.UsefulStats(slug, class)
     if role ~= "caster" and role ~= "healer" then
         for k in pairs(P.elixirClassStats[class or ""] or {}) do out[k] = true end
     end
+    -- (Update 9) every elixir WoWSims has the spec drink helps it (that elixir, not everything sharing its stats:
+    -- WoWSims gives Holy Priests the Grizzly elixir for its crit, which doesn't make Juju Power a healer's)
+    local ws = FT.WowSims and FT.WowSims.Consumes(slug)
+    for _, id in ipairs(ws and ws.elixir or {}) do out["id:" .. id] = true end
     return out
 end
 
@@ -530,7 +534,7 @@ end
 function Memory.CountElixirs(list, useful)
     local ok = {}
     for _, e in ipairs(list) do
-        local helps = false
+        local helps = useful["id:" .. tostring(e.id)] or false
         for _, st in ipairs(e.stats or {}) do if useful[st] then helps = true end end
         if helps then ok[#ok + 1] = e end
     end

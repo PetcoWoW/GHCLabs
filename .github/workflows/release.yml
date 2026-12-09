@@ -20,6 +20,7 @@ on:
       # the data robots' readers: what they write (Data/) starts its own release
       - "tools/sims/**"
       - "tools/bis/**"
+      - "tools/wowsims/**"
       - ".github/workflows/bis.yml"
   workflow_dispatch:
 

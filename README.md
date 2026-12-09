@@ -301,9 +301,22 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
-## Update 9 (Dec 9): Me, easier to read
+## Update 9 (Dec 9): WoWSims first, and Me easier to read
 
-- **Me:** Prep and Gear and enchants are two wide cards across the bottom. Prep: four sockets two by two with each
+- **WoWSims comes first** (github.com/wowsims/forever, the sims the class Discords keep; the data robot reads it
+  twice a day with the others). For every spec WoWSims has: its gear set is the #1 each slot is measured against in
+  Gear and enchants (and counts as BiS), its enchants are the ones recommended per slot, its stat weights score
+  upgrades (MythicSim's where WoWSims has none: Feral, Mage, Warlock, Holy Paladin and the Resto healers), its talent
+  build is the Talents page's (MythicSim's split is shown beside it when they differ, and every hunter spec has its
+  own build now), and its consumables are your prep list: its first two elixirs that stack, its food and potion, and
+  its flask for tanks and healers. An elixir WoWSims has your spec drink always counts for you at a pull.
+  wowtbc.gg's lists stay as the reference for second and third picks.
+- **WoWSims links:** BiS (top) and Talents (bottom right) have a WoWSims button: the link to that spec's sim, to
+  copy and check it yourself.
+- **BiS opens on your gear:** your own spec opens on what each of your slots is worth now; click a slot for its list.
+- Fix: three elixirs' stats (Elixir of Cunning is Agility and Intellect; Sages and the Whale are Spirit), from
+  WoWSims' item database.
+- **Me:** Consumables (your Prep points) and Gear and enchants are two wide cards across the bottom. Consumables: four sockets two by two with each
   item's whole name, its icon, and where it stands (on you, in your bags, none, optional for you), then what the next
   pull does. Gear and enchants: the two strips with a legend (full, 3/4, 1/2), the easiest wins and the swap promise.
   Refresh sits next to Prep's title. On a short window the least important lines step aside instead of overlapping.

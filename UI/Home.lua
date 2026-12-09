@@ -271,7 +271,7 @@ function P.Build(p)
 
     P.place = Card(p, L["Your points"], true)
     -- (Update 9) Prep and Gear and enchants, full width under your points; Next raid and Last raid are on the Raid tab
-    P.bring = Card(p, L["Prep"]) -- (Update 6: was Bring; the key stays for the tests)
+    P.bring = Card(p, L["Consumables"]) -- (Update 6: was Bring; the key stays for the tests. Update 9: Prep's points)
     P.gearCard = Card(p, L["Gear and enchants"])
     P.talents = Card(p, L["Talents"])
     P.calls = Card(p, L["Your last calls"])

@@ -47,11 +47,11 @@ P.elixirs = {
     [8410] = { "str" },             -- R.O.I.D.S.
     [13452] = { "agi", "crit" },    -- Elixir of the Mongoose
     [9187] = { "agi" },             -- Elixir of Greater Agility
-    [250328] = { "agi" },           -- Elixir of Cunning
+    [250328] = { "agi", "int" },    -- Elixir of Cunning (25 Agility, 25 Intellect: WoWSims' item database)
     [8412] = { "agi" },             -- Ground Scorpok Assay
     [250337] = { "int", "crit" },   -- Elixir of the Owl
-    [250338] = { "crit" },          -- Elixir of Sages
-    [250348] = { "crit" },          -- Elixir of the Whale
+    [250338] = { "spi", "crit" },   -- Elixir of Sages
+    [250348] = { "spi", "crit" },   -- Elixir of the Whale
     [12460] = { "ap" },             -- Juju Might
     [12820] = { "ap" },             -- Winterfall Firewater
     [246948] = { "ap" },            -- Distilled Firewater
@@ -140,9 +140,37 @@ P.classSpec = {
 
 -- one spec's consumables: { { id, need }, ... } (flask, elixirs, potions, food), best first
 local cache = {}
+-- (Update 9) WoWSims' consumables for the spec, when it has them (Extra/Spare12.lua): its flask (tanks and healers),
+-- its first two elixirs that don't share a stat, its food and its potion
+local function FromWowSims(slug, s)
+    local ws = FT.WowSims and FT.WowSims.Consumes(slug)
+    if not ws then return nil end
+    local out = {}
+    if P.flaskRoles[s and s[2] or ""] and ws.flask[1] then out[#out + 1] = { id = ws.flask[1], need = 1, kind = "flask" } end
+    local used, n = {}, 0
+    for _, id in ipairs(ws.elixir) do
+        local st = P.elixirs[id]
+        local clash = false
+        for _, x in ipairs(st or {}) do if used[x] then clash = true end end
+        if st and not clash and n < P.perKind.elixir then
+            for _, x in ipairs(st) do used[x] = true end
+            n = n + 1
+            out[#out + 1] = { id = id, need = 2, kind = "elixir", from = "WoWSims" }
+        end
+    end
+    local pots = 0
+    for _, id in ipairs(ws.potion) do
+        if pots < P.perKind.potion then pots = pots + 1; out[#out + 1] = { id = id, need = 4, kind = "potion", from = "WoWSims" } end
+    end
+    if ws.food[1] then out[#out + 1] = { id = ws.food[1], need = 2, kind = "food", from = "WoWSims" } end
+    return #out > 0 and out or nil
+end
+
 function P.ForSpec(slug)
     if cache[slug] then return cache[slug] end
     local s = P.specs[slug]
+    local ws = FromWowSims(slug, s)
+    if ws then cache[slug] = ws return ws end
     local tags = {}
     for _, t in ipairs(s and s[1] or {}) do tags[t] = true end
     tags.everyone = true

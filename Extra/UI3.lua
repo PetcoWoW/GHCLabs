@@ -1455,9 +1455,16 @@ function TL.Build(p)
         box.list:SetPoint("TOPLEFT", 12, -36)
         TL.trees[t] = box
     end
+    -- (Update 9) the build is WoWSims' (the class Discords' sim): its link, to check it yourself
+    TL.ws = UI.Button(p, L["WoWSims"], nil, 22, "default", function()
+        local link = FT.WowSims.Link(TL.spec)
+        if link then FT.Lab.ShowCopy(L["WoWSims"], link, L["Paste it in your browser: the talent build here is that sim's."]) end
+    end)
+    TL.ws:FitText(22)
+    TL.ws:SetPoint("BOTTOMRIGHT", -PAD, PAD - 4)
     TL.note = UI.Text(p, 12, "dim")
     TL.note:SetPoint("BOTTOMLEFT", PAD + 2, PAD)
-    TL.note:SetPoint("RIGHT", -PAD, 0)
+    TL.note:SetPoint("RIGHT", TL.ws, "LEFT", -10, 0)
     TL.empty = UI.EmptyState(p, L["No sim build for your class yet"], L["MythicSim has builds for every Forever spec; they show here."])
     TL.empty:SetPoint("CENTER")
     UI.OnSize(p, function() if TL.shown then TL.Show() end end)
@@ -1582,7 +1589,11 @@ function TL.Show()
     local also
     for _, e in ipairs(specs) do if e[1] == TL.spec and e.also then also = string.format(L["MythicSim sims one build for %s and %s."], e[2], table.concat(e.also, ", ")) .. "  ·  " end end
     UI.FitBits(TL.note, (fits and "" or (FT.C("gold", L["This build doesn't fit your game's trees: Forever may have changed them since."]) .. "  ·  ")) .. (also or "")
-        .. string.format(L["From MythicSim (mythicsim.com/wow-forever), %s. Sim race: %s."], FT.SimData.updated or "?", t.race or "?"))
+        .. ((t.from == "WoWSims")
+            and (string.format(L["From WoWSims (the class Discords' sim), %s."], (FT.WowSimsData and FT.WowSimsData.updated) or "?")
+                .. ((t.mythicString and t.mythicString ~= t.string) and ("  ·  " .. string.format(L["MythicSim's build: %s"], t.mythicSplit or "?")) or ""))
+            or string.format(L["From MythicSim (mythicsim.com/wow-forever), %s. Sim race: %s."], FT.SimData.updated or "?", t.race or "?")))
+    TL.ws:SetShown(FT.WowSims.Link(TL.spec) ~= nil)
 end
 
 -- /ghc talents: one line on what the game's talent system gave us (for when a tree looks wrong)
