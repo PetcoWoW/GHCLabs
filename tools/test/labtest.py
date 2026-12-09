@@ -817,6 +817,12 @@ step("u5: the wing on the roll frame", function()
   w:GetScript("OnClick")(w)
   lw = FT.LootWindow.Frame()
   if not (lw and lw:IsShown()) then mock.err("wing", "clicking the panel didn't open the full window") end
+  -- (5.4) it opens right above the roll frame, in the game's loot style; the real frame was measured
+  local _, rel = lw:GetPoint(1)
+  if rel ~= GroupLootFrame1 then mock.err("wing", "the full window didn't open above the roll frame") end
+  if lw.skinned ~= "game" then mock.err("wing", "the full window isn't in the game's loot style") end
+  local shape = FT.db.rollShape
+  if not (shape and shape.frame and shape.frame.w == 243) then mock.err("wing", "the real roll frame wasn't measured") end
   lw.x:GetScript("OnClick")(lw.x)
   if lw:IsShown() then mock.err("wing", "the window didn't close") end
   if not w:IsShown() then mock.err("wing", "closing the window took the answer off the roll frame") end

@@ -65,6 +65,15 @@ M.SetPoint = function(self, point, a, b, c, d)
     self.__anch[point] = p
 end
 M.ClearAllPoints = function(self) self.__points = 0; self.__anch = {} end
+-- (5.4) where a frame is anchored, as the game answers it (the i-th point it was given)
+M.GetPoint = function(self, i)
+    local list = {}
+    for _, a in pairs(self.__anch or {}) do list[#list + 1] = a end
+    table.sort(list, function(x, y) return x.point < y.point end)
+    local a = list[i or 1]
+    if not a then return nil end
+    return a.point, a.rel, a.relPoint, a.x, a.y
+end
 M.SetAllPoints = function(self, rel)
     self.__points = 2
     self.__anch = { TOPLEFT = { point = "TOPLEFT", rel = rel, relPoint = "TOPLEFT", x = 0, y = 0 },

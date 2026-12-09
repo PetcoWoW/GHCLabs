@@ -301,6 +301,15 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5.4 (Dec 9)
+
+- **The full loot window in the game's loot style:** the roll frame's dark see-through box and gold edge, in every look.
+- **It opens where you clicked:** right above the roll frame its answer sits on, not at the top of the screen (a spot
+  you dragged it to is for when there's no roll frame).
+- **The real roll frame, measured:** the first real roll each session saves the game frame's size and every piece on
+  it (icons, buttons, name, timer: size, place, texture, font size) to the saved file (rollShape), so the stand-in and
+  the panel can be matched to it exactly.
+
 ## Update 5.3 (Dec 9)
 
 - **Test mode looks like a real drop:** a test drop comes up as a stand-in for the game's roll frame (icon, name, Need /

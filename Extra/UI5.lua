@@ -33,7 +33,8 @@ end
 function FT.ResetLootWindow() if win then FT.db.lootPos = nil; Place() end end
 
 local function Build()
-    win = CreateFrame("Frame", "GHCLabsLoot", UIParent, UI.EdgeTemplate())
+    -- (5.4) the game's own loot style in every look: the roll frame's dark tooltip box and gold edge
+    win = CreateFrame("Frame", "GHCLabsLoot", UIParent, BackdropTemplateMixin and "BackdropTemplate" or UI.EdgeTemplate())
     win:SetFrameStrata("HIGH")
     win:SetSize(W, 200)
     win:SetMovable(true)
@@ -43,7 +44,7 @@ local function Build()
     win:SetScript("OnDragStart", function(self) self:StartMoving() end)
     win:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); SavePos() end)
     win:SetScale((FT.S.scale or 1) * (tonumber(FT.S.lootSize) or 1))
-    UI.Skin(win, "popup", "bg1")
+    if not (FT.RollWing and FT.RollWing.GameSkin and FT.RollWing.GameSkin(win)) then UI.Skin(win, "popup", "bg1") end
     Place()
     -- the officers' Why, beside the window
     win.side = CreateFrame("Frame", nil, win, UI.EdgeTemplate())

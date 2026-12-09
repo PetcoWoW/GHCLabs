@@ -148,6 +148,18 @@ end
 
 local ALPHA = { me = 1, on = 1, far = 0.85, off = 0.6 }
 
+-- (5.4) the game's loot look on any frame of ours: the tooltip's dark box and a gold edge (false: can't)
+local GAME_BD = { bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } }
+function Wing.GameSkin(f)
+    if not f.SetBackdrop then return false end
+    f:SetBackdrop(GAME_BD)
+    f:SetBackdropColor(0, 0, 0, 0.85)
+    f:SetBackdropBorderColor(0.8, 0.68, 0.32, 1)
+    f.skinned = "game"
+    return true
+end
+
 local function Build(f)
     local w = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
     w:SetWidth(WING_W)
@@ -177,7 +189,7 @@ local function Build(f)
     if w.l2.SetMaxLines then pcall(w.l2.SetMaxLines, w.l2, 2) end
     w:SetScript("OnEnter", function(self) Wing.Tip(self) end)
     w:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    w:SetScript("OnClick", function(self) Wing.Open(self.e) end)
+    w:SetScript("OnClick", function(self) Wing.Open(self.e, self) end)
     f.ghcWing = w
     return w
 end
@@ -266,14 +278,21 @@ function Wing.Tip(w)
     GameTooltip:Show()
 end
 
--- the full window, for this item
-function Wing.Open(e)
+-- the full window, for this item: (5.4) right above the roll frame it was opened from (a spot it was dragged to is
+-- for when there's no roll frame)
+function Wing.Open(e, from)
     if not e then return end
     for i, x in ipairs(LW.list) do if x == e then LW.current = i end end
     e.opened = true
     local win = FT.LootWindow and FT.LootWindow.Frame()
     if win then win.whyOpen = Lab.StarOf(e.id) == "GOLD" end
     FT.Fire("FT_LOOTWIN")
+    win = FT.LootWindow and FT.LootWindow.Frame()
+    local roll = from and from.GetParent and from:GetParent()
+    if win and roll then
+        win:ClearAllPoints()
+        win:SetPoint("BOTTOMLEFT", roll, "TOPLEFT", 0, 6)
+    end
 end
 
 -- our own window: only when asked for, when there's no game roll frame to sit on (test mode, master loot,
@@ -423,3 +442,56 @@ function Wing.RefreshTest()
     end
 end
 Wing.TestFrames = testFrames
+
+---------------------------------------------------------------------------
+-- (5.4) The real roll frame, measured: the first time the game shows one this session, its size and every piece on
+-- it (icons, buttons, the name, the timer: size, place, texture, font size) go to db.rollShape, so the stand-in and
+-- the panel can match it exactly
+---------------------------------------------------------------------------
+local measured = false
+local function Pt(r)
+    local out = {}
+    for i = 1, math.min(r.GetNumPoints and r:GetNumPoints() or 0, 2) do
+        local p, rel, rp, x, y = r:GetPoint(i)
+        local rn = rel and rel.GetName and rel:GetName() or (rel and "parent?") or "-"
+        out[#out + 1] = string.format("%s>%s:%s %.0f,%.0f", tostring(p), tostring(rn), tostring(rp), x or 0, y or 0)
+    end
+    return table.concat(out, " ; ")
+end
+local function Shape(r, key)
+    local e = { key = key, kind = r.GetObjectType and r:GetObjectType() or "?", name = r.GetName and r:GetName() or nil }
+    local ok = pcall(function()
+        e.w, e.h = math.floor((r:GetWidth() or 0) + 0.5), math.floor((r:GetHeight() or 0) + 0.5)
+        e.at = Pt(r)
+        e.shown = r.IsShown and r:IsShown() or nil
+        if r.GetTexture then local t = r:GetTexture(); e.tex = t and tostring(t) or nil end
+        if r.GetFont then local _, size = r:GetFont(); e.font = size and math.floor(size + 0.5) or nil; e.text = r.GetText and r:GetText() or nil end
+    end)
+    return e
+end
+function Wing.Measure(f)
+    if measured or not (f and FT.db) then return end
+    measured = true
+    local out = { t = FT.Time(), frame = Shape(f, "frame"), parts = {} }
+    local keys = {}
+    for k, v in pairs(f) do if type(v) == "table" and v.GetObjectType then keys[v] = k end end
+    local n = 0
+    local function Add(r, depth)
+        if n >= 60 or not r then return end
+        n = n + 1
+        out.parts[#out.parts + 1] = Shape(r, (keys[r] or "") .. (depth > 1 and " (in a child)" or ""))
+    end
+    for _, r in ipairs({ f.GetRegions and f:GetRegions() }) do Add(r, 1) end
+    for _, c in ipairs({ f.GetChildren and f:GetChildren() }) do
+        Add(c, 1)
+        for _, r in ipairs({ c.GetRegions and c:GetRegions() }) do Add(r, 2) end
+    end
+    FT.db.rollShape = out
+end
+FT.On("START_LOOT_ROLL", function(rollID)
+    if measured then return end
+    C_Timer.After(0.4, function()
+        local f = FramesFor(rollID)[1]
+        if f then pcall(Wing.Measure, f) end
+    end)
+end)
