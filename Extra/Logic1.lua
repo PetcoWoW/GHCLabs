@@ -473,12 +473,19 @@ end
 function Team.Live() return Team.HasLive() and not (FT.S and FT.S.sample) end
 
 -- a raid's key from a zone's name
+-- (Update 8 bug check) one word each too, in case Forever names the instance a little differently ("Mount Hyjal",
+-- "The Barrow Deeps"): a zone that doesn't match would leave a raid night's kills and attendance unrecorded
+local RAID_WORD = { bd = "barrow", hyjal = "hyjal", ony = "onyxia" }
 function Team.RaidKey(zone)
-    if not zone then return nil end
+    if type(zone) ~= "string" or zone == "" then return nil end
     local z = zone:lower()
     for _, k in ipairs(D.raidOrder) do
         local n = S.raidInfo[k].name:lower()
         if z == n or z:find(n, 1, true) or n:find(z, 1, true) then return k end
+    end
+    for _, k in ipairs(D.raidOrder) do
+        local w = RAID_WORD[k]
+        if w and z:find(w, 1, true) then return k end
     end
 end
 

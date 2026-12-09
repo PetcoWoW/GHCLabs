@@ -482,22 +482,30 @@ end
 ---------------------------------------------------------------------------
 -- the spell each flask and raid elixir puts on you (the game knows: the item's use spell)
 -- (Update 6) spellInfo[spellID] = { kind = "flask" } or { kind = "elixir", id = itemID, stats = { ... } }
-local spellInfo
+-- (Update 8 bug check) the game only answers for items it has loaded: right after login some come back empty. Those
+-- are asked for, and the table is built again (at most every 5 seconds) until every item has answered.
+local spellInfo, missing, tried = nil, 0, 0
 local function SpellInfo()
-    if spellInfo then return spellInfo end
-    spellInfo = {}
+    if spellInfo and (missing == 0 or GetTime() - tried < 5) then return spellInfo end
+    spellInfo, missing, tried = {}, 0, GetTime()
     local f = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    local load = C_Item and C_Item.RequestLoadItemDataByID
     local P = FT.PREP
     local function Add(id, info)
         if not f then return end
         local ok, _, spellID = pcall(f, id)
-        if ok and spellID then spellInfo[spellID] = info end
+        if ok and spellID then spellInfo[spellID] = info
+        else
+            missing = missing + 1
+            if load then pcall(load, id) end
+        end
     end
     for _, c in ipairs(P.consumables) do if c[2] == "flask" then Add(c[1], { kind = "flask" }) end end
     for id, stats in pairs(P.elixirs or {}) do Add(id, { kind = "elixir", id = id, stats = stats }) end
     return spellInfo
 end
 Memory.SpellInfo = SpellInfo
+function Memory.SpellInfoReset() spellInfo, missing, tried = nil, 0, 0 end
 
 local function WellFedName()
     local f = (C_Spell and C_Spell.GetSpellName) or (GetSpellInfo and function(id) return (GetSpellInfo(id)) end)

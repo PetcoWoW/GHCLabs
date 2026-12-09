@@ -171,7 +171,13 @@ local function SnapGuild()
     end
     Add({ e = "GHC_GUILD", a = { n = 1, table.concat(out, ",") } })
 end
-FT.On("GROUP_ROSTER_UPDATE", function() if Rec.On() then C_Timer.After(2, function() SnapGroup() end) end end)
+-- (Update 8 bug check) a 40-player raid forming sends dozens of these: one snapshot 2 seconds after the last burst
+local snapPending = false
+FT.On("GROUP_ROSTER_UPDATE", function()
+    if not Rec.On() or snapPending then return end
+    snapPending = true
+    C_Timer.After(2, function() snapPending = false; SnapGroup() end)
+end)
 -- the game blocking something of ours (a roll from our buttons, if Forever protects it): worth knowing
 for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
     FT.On(ev, function(who, what)

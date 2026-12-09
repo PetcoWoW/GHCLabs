@@ -190,6 +190,38 @@ step("u7: raid chat off by default", function()
   if #mock.chat ~= was then mock.err("chat", "raid chat spoke while the setting is off") end
   FT.S.raidChat = true
 end)
+-- (Update 8) hybrids enter the pools their own top 3 pool stats say; hunters stay physical
+step("u8: hybrid pools", function()
+  local A = FT.Advisor
+  local function P(slug) local p = A.PoolsFor(slug) or {} return (p.phys and "P" or "") .. (p.caster and "C" or "") .. (p.healer and "H" or "") .. (p.tank and "T" or "") end
+  local want = { ["enhancement-shaman"] = "PC", ["retribution-paladin"] = "PC", ["shockadin-paladin"] = "PC", ["protection-paladin"] = "PCT", ["holy-protection-paladin"] = "CT" }
+  for slug, w in pairs(want) do
+    if FT.SimData.weights[slug] and P(slug) ~= w then mock.err("hybrid", slug .. " enters " .. P(slug) .. ", want " .. w) end
+  end
+  if A.PoolsFor("hunter") or A.PoolsFor("survival-hunter") or A.PoolsFor("fury-warrior") then mock.err("hybrid", "a non-hybrid got pools") end
+  if not A.InPool({ caster = true }, "enhancement-shaman") then mock.err("hybrid", "Enhancement isn't in line for caster mail") end
+  if A.InPool({ healer = true }, "retribution-paladin") then mock.err("hybrid", "Ret is in line for healer plate") end
+  -- spell items: Enhancement and Ret are main users with the casters; a Fury Warrior isn't
+  if A.TierOf("spell", { role = "phys", slug = "enhancement-shaman" }) ~= 1 then mock.err("hybrid", "Enhancement waits behind casters on spell items") end
+  if A.TierOf("spell", { role = "phys", slug = "fury-warrior" }) ~= 9 then mock.err("hybrid", "a Fury Warrior is first on spell items") end
+end)
+-- (Update 8 bug check) an elixir the game hadn't loaded at login is asked for again, and counts once it answers
+step("u8: item cache retry", function()
+  local M = FT.Memory
+  C_Item = C_Item or {}
+  local was, calls = C_Item.GetItemSpell, 0
+  C_Item.GetItemSpell = function(id)
+    if id == 12451 then calls = calls + 1; if calls == 1 then return nil end; return "Juju Power", 16323 end
+    return nil
+  end
+  M.SpellInfoReset()
+  if M.SpellInfo()[16323] then mock.err("cache", "an unloaded item counted before it answered") end
+  mock.run(6, 1)
+  local x = M.SpellInfo()[16323]
+  if not (x and x.kind == "elixir" and x.id == 12451) then mock.err("cache", "Juju Power never counted after the game loaded it") end
+  C_Item.GetItemSpell = was
+  M.SpellInfoReset()
+end)
 -- (Update 7) a raider's test panel: the loot drops only
 step("u7: raider test panel", function()
   local isMe = FT.Officers.IsMe
@@ -1570,11 +1602,12 @@ step("u2: main users first", function()
   o = outs(t)
   if not (o.Brakk == "in" and o.Tanky ~= "in") then mock.err("tiers", "off-tanks don't come next once the main tanks are geared") end
   A.TierOf = roles0
-  -- spell items: Sarge (prot paladin) in the casters' pool; an enhancement shaman waits
-  t = { C("Sarge", "tank", "protection-paladin", 10), C("Hexxa", "caster", "fire-mage", 9), C("Stormy", "phys", "enhancement-shaman", 25) }
+  -- spell items: Sarge (prot paladin) in the casters' pool; (Update 8) an enhancement shaman too (Intellect and
+  -- spell power are in his top 3); a fury warrior waits
+  t = { C("Sarge", "tank", "protection-paladin", 10), C("Hexxa", "caster", "fire-mage", 9), C("Stormy", "phys", "enhancement-shaman", 25), C("Grunt", "phys", "fury-warrior", 30) }
   A.Tiers("spell", t)
   o = outs(t)
-  if not (o.Sarge == "in" and o.Hexxa == "in" and o.Stormy ~= "in") then mock.err("tiers", "spell item pools are wrong") end
+  if not (o.Sarge == "in" and o.Hexxa == "in" and o.Stormy == "in" and o.Grunt ~= "in") then mock.err("tiers", "spell item pools are wrong") end
   -- melee weapons: melee first, a hunter's stat stick after; survival melee counts as melee
   t = { C("Arrowyn", "phys", "marksmanship-hunter", 40), C("Kragg", "phys", "fury-warrior", 9), C("Spear", "phys", "survival-melee-hunter", 20) }
   A.Tiers("phys", t, true)

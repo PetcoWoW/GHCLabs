@@ -1139,6 +1139,59 @@ function Advisor.MeleeWeapon(id)
 end
 -- paladin tanks turn spell power into threat: on spell items they're in the casters' pool
 Advisor.SPELL_TANKS = { ["protection-paladin"] = true, ["holy-protection-paladin"] = true }
+
+-- (Update 8) hybrids: the pools a spec enters, from its own top 3 "pool stats" in MythicSim's weights (each worth at
+-- least half its best one). Pool stats say whose gear it is: Strength, Agility, attack power (physical); spell power,
+-- Intellect (caster); healing, mp5, Spirit (healer); block, defense, dodge, parry (tank). Crit, hit, haste and
+-- expertise are on every pool's gear, so they don't say. Only these specs (hunters stay physical: Jay, Dec 9).
+-- The weights update with the data robot, so the pools follow them.
+Advisor.HYBRIDS = {
+    ["enhancement-shaman"] = true, ["retribution-paladin"] = true, ["shockadin-paladin"] = true,
+    ["protection-paladin"] = true, ["ret-protection-paladin"] = true, ["holy-protection-paladin"] = true,
+}
+local POOL_STAT = {
+    ITEM_MOD_STRENGTH_SHORT = "phys", ITEM_MOD_AGILITY_SHORT = "phys", ITEM_MOD_ATTACK_POWER_SHORT = "phys",
+    ITEM_MOD_SPELL_POWER_SHORT = "caster", ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "caster", ITEM_MOD_INTELLECT_SHORT = "caster",
+    ITEM_MOD_SPELL_HEALING_DONE_SHORT = "healer", ITEM_MOD_MANA_REGENERATION_SHORT = "healer", ITEM_MOD_SPIRIT_SHORT = "healer",
+    ITEM_MOD_BLOCK_RATING_SHORT = "tank", ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "tank", ITEM_MOD_DODGE_RATING_SHORT = "tank", ITEM_MOD_PARRY_RATING_SHORT = "tank",
+}
+Advisor.POOL_STAT = POOL_STAT
+local poolCache = {}
+-- { phys = true, caster = true, top = { {stat, weight}, ... } } or nil (not a hybrid, or no weights)
+function Advisor.PoolsFor(slug)
+    if not (slug and Advisor.HYBRIDS[slug]) then return nil end
+    -- MythicSim's own numbers (not the tank mix the upgrade score uses), the same ones the pools were picked from
+    local sim = FT.SimData and FT.SimData.weights and FT.SimData.weights[slug]
+    local w = sim and (sim.dps or sim.threat)
+    if not w then return nil end
+    local c = poolCache[slug]
+    if c and c.w == w then return c.pools end
+    local list = {}
+    for k, v in pairs(w) do if POOL_STAT[k] and (tonumber(v) or 0) > 0 then list[#list + 1] = { k, v } end end
+    table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+    local pools = { top = {} }
+    local best = list[1] and list[1][2] or 0
+    -- the spell damage and spell power keys are one stat: count it once
+    local seen = {}
+    for _, x in ipairs(list) do
+        if #pools.top >= 3 or x[2] < best / 2 then break end
+        local key = (x[1] == "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT") and "ITEM_MOD_SPELL_POWER_SHORT" or x[1]
+        if not seen[key] then
+            seen[key] = true
+            pools.top[#pools.top + 1] = x
+            pools[POOL_STAT[x[1]]] = true
+        end
+    end
+    poolCache[slug] = { w = w, pools = pools }
+    return pools
+end
+-- (Update 8) is a hybrid in one of the item's lines through its pools
+function Advisor.InPool(roles, slug)
+    local pools = Advisor.PoolsFor(slug)
+    if not (pools and roles) then return false end
+    for r in pairs(roles) do if pools[r] then return true end end
+    return false
+end
 -- the tier a candidate is in for this kind of item (1 first); main tanks 1, off-tanks 2, other tanks 3 on tank gear
 function Advisor.TierOf(kind, c, melee)
     local role, slug = c.role, c.slug or ""
@@ -1148,9 +1201,11 @@ function Advisor.TierOf(kind, c, melee)
         if tags.maintank then return 1 elseif tags.offtank then return 2 end
         return 3
     elseif kind == "spell" then
-        return (role == "caster" or role == "healer" or Advisor.SPELL_TANKS[slug]) and 1 or 9
+        local pools = Advisor.PoolsFor(slug)
+        return (role == "caster" or role == "healer" or Advisor.SPELL_TANKS[slug] or (pools and (pools.caster or pools.healer))) and 1 or 9
     elseif kind == "phys" then
-        if role ~= "phys" and role ~= "tank" then return 9 end
+        local pools = Advisor.PoolsFor(slug)
+        if role ~= "phys" and role ~= "tank" and not (pools and pools.phys) then return 9 end
         if melee and slug:find("hunter", 1, true) and slug ~= "survival-melee-hunter" then return 9 end
         return 1
     end
@@ -1892,7 +1947,7 @@ function Advisor.Rank(id, skip)
         local out
         if not Here.Is(who) then out = L["not in this raid"]
         elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then out = L["can't use it"]
-        elseif roles and p.role and not roles[p.role] and not kind then out = L["not for their spec"]
+        elseif roles and p.role and not roles[p.role] and not kind and not Advisor.InPool(roles, Team.SpecOf(who)) then out = L["not for their spec"]
         elseif F.Owes(who) then out = L["owes a trade"] end
         if not out and F.declined[id] and F.declined[id][who] then out = L["said not for me"] end
         -- (v1.10) Jay: pugs are a different loot system (Open mode). If one is in a Core raid, they're never in line.

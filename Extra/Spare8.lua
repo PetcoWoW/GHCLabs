@@ -201,5 +201,10 @@ local function Soon()
     end)
 end
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do FT.On(ev, Soon) end
-FT.On("UNIT_AURA", function(unit) if unit == "player" then Soon() end end)
+-- (Update 8 bug check) your own buffs only: the game sends them for "player" alone (RegisterUnitEvent), so 40 raiders'
+-- buffs don't each run a handler (as Logic5's casts and mana, Update 4.1)
+local auraFrame = CreateFrame("Frame")
+if auraFrame.RegisterUnitEvent then pcall(auraFrame.RegisterUnitEvent, auraFrame, "UNIT_AURA", "player")
+else pcall(auraFrame.RegisterEvent, auraFrame, "UNIT_AURA") end
+auraFrame:SetScript("OnEvent", function(_, _, unit) if unit == "player" then Soon() end end)
 FT.On("PLAYER_LOGIN", function() C.scanned = FT.Time() end)

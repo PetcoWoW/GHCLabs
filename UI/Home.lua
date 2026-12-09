@@ -291,7 +291,7 @@ function P.Build(p)
         local ph = UI.RowH(40) + UI.Size(40) + 12 + 22 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
         local rh, th = UI.RowH(152), UI.RowH(118)
         -- (Update 6) points you control: prep and gear side by side, two lines under them
-        local bh = math.min(P.ControlHeight(), h - top - bottom - ph - GAP)
+        local bh = math.max(UI.RowH(60), math.min(P.ControlHeight(), h - top - bottom - ph - GAP))
         P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD, -top); P.place:SetSize(lw, ph)
         P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(lw, bh)
         P.calls:ClearAllPoints(); P.calls:SetPoint("TOPLEFT", P.bring, "BOTTOMLEFT", 0, -GAP)

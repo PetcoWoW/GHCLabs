@@ -301,6 +301,20 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 8 (Dec 9): hybrids, and a bug check
+
+- **Hybrids enter the loot pools their own stats say.** For Enhancement Shaman, Retribution, Shockadin, Protection,
+  Ret-Prot and Holy-Prot Paladins, the top 3 "pool stats" in MythicSim's weights (each worth at least half the best
+  one) decide the pools: Strength, Agility, attack power (physical); spell power, Intellect (caster); healing, mp5,
+  Spirit (healer); block, defense, dodge, parry (tank). Enhancement and Ret: physical and caster. Protection:
+  tank, caster and physical. They're no longer "not for their spec" on those items, and they stand with the main
+  users. Hunters stay physical. The pools follow the weights as the data robot updates them. Armour type still
+  applies (plate for paladins, mail for shamans).
+- **Bug check fixes:** an elixir or flask the game hadn't loaded yet at login never counted that session (it's asked
+  for again now, until it answers). The Points you control panel listened to all 40 raiders' buffs (now only yours).
+  A raid zone named a little differently ("Mount Hyjal") would have gone unrecorded (one word each matches now).
+  Roster changes while the test recording runs take one snapshot, not one each.
+
 ## Update 7 (Dec 9): raid night
 
 - **Raid chat is off unless an officer turns it on** (Settings, Loot call). The calls, grats lines and "no officer
