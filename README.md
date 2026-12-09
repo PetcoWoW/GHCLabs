@@ -301,6 +301,15 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5.6 (Dec 9)
+
+- **Built from WoW Forever's own roll frame:** Forever uses the modern loot-toast roll frame (Blizzard's
+  GroupLootFrameBaseTemplate, 277x67; Forever's interface code: github.com/Gethe/wow-ui-source, branch forever), not
+  the classic one. The test drop's stand-in and the answer panel are now made from that template itself, so the art is
+  the game's: the toast background and edge tinted by quality, the 34x34 icon in its quality border, and Need / Pass /
+  Greed with the toast's own icons where the game puts them. (If the template were ever missing, the 5.5 build stays as
+  the fallback.)
+
 ## Update 5.5 (Dec 9)
 
 - **Test drops look exactly like the game's roll frame:** rebuilt to Blizzard's own GroupLootFrameTemplate (243x84;

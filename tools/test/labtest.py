@@ -2697,6 +2697,9 @@ step("v13: why", function()
     if f:IsShown() and f.e == e and f.ghcWing then f.ghcWing:GetScript("OnClick")(f.ghcWing); opened = true end
   end
   if not opened then mock.err("test roll", "a test drop has no stand-in roll frame with the answer on it") end
+  -- (5.6) made from Forever's own roll frame (the modern loot toast), with Need / Pass / Greed where the game puts them
+  local tf = GHCLabsTestRoll1
+  if not (tf and tf.forever and tf.rolls and tf.rolls.need and tf.rolls.greed and tf.rolls.pass) then mock.err("test roll", "the stand-in isn't Forever's roll frame") end
   for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Why?" then b.onClick(b) break end end
 end)
 check("v13 why", GHCLabsLoot)

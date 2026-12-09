@@ -232,6 +232,18 @@ function CreateFrame(kind, name, parent, template)
     mock.frames[#mock.frames + 1] = f
     f.__ci = #mock.frames
     if name then _G[name] = f end
+    -- (5.6) WoW Forever's roll frame base (Blizzard's GroupLootFrameBaseTemplate): its parts, at their sizes
+    if template == "GroupLootFrameBaseTemplate" then
+        f:SetSize(277, 67)
+        f.Background = f:CreateTexture(nil, "BACKGROUND"); f.Background:SetAllPoints()
+        f.Border = f:CreateTexture(nil, "BORDER"); f.Border:SetSize(286, 76); f.Border:SetPoint("CENTER")
+        f.Name = f:CreateFontString(nil, "ARTWORK"); f.Name:SetSize(125, 30); f.Name:SetPoint("TOPLEFT", f.Background, "TOPLEFT", 60, -15)
+        f.Name:SetJustifyH("LEFT")
+        f.IconFrame = CreateFrame("Button", nil, f); f.IconFrame:SetSize(34, 34); f.IconFrame:SetPoint("TOPLEFT", f.Background, "TOPLEFT", 10, -11)
+        f.IconFrame.Icon = f.IconFrame:CreateTexture(nil, "ARTWORK"); f.IconFrame.Icon:SetSize(34, 34); f.IconFrame.Icon:SetPoint("TOPLEFT")
+        f.IconFrame.Border = f.IconFrame:CreateTexture(nil, "OVERLAY"); f.IconFrame.Border:SetSize(42, 42); f.IconFrame.Border:SetPoint("CENTER", 0, -2)
+        f.Timer = CreateFrame("StatusBar", nil, f); f.Timer:SetSize(190, 8); f.Timer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 3, 2)
+    end
     return f
 end
 mock.newObj = newObj

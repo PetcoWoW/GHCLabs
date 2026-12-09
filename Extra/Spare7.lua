@@ -160,7 +160,57 @@ function Wing.GameSkin(f)
     return true
 end
 
+-- (5.6) WoW Forever's roll frame is the modern loot-toast one (Blizzard's GroupLootFrameBaseTemplate, 277x67): our
+-- frames are made from that same template when the game has it, so the art is the game's own
+local BASE = "GroupLootFrameBaseTemplate"
+local function FromBase(kind, name, parent)
+    local ok, f = pcall(CreateFrame, kind, name, parent, BASE)
+    if ok and f and type(f.Background) == "table" and type(f.Border) == "table" then return f end
+    if ok and f then f:Hide() end
+    return nil
+end
+Wing.FromBase = FromBase
+local QUALITY_BORDER = { [2] = "loottoast-itemborder-green", [3] = "loottoast-itemborder-blue", [4] = "loottoast-itemborder-purple",
+    [5] = "loottoast-itemborder-orange" }
+local function QualityColor(q)
+    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q or 4]
+    if c then return c.r, c.g, c.b end
+    return 0.64, 0.21, 0.93
+end
+Wing.QualityColor = QualityColor
+
 local function Build(f)
+    local base = FromBase("Button", nil, f)
+    if base then
+        local w = base
+        w:SetSize(WING_W, (f.GetHeight and f:GetHeight() or 67))
+        w:SetFrameLevel((f.GetFrameLevel and f:GetFrameLevel() or 1) + 2)
+        for _, k in ipairs({ "IconFrame", "Timer", "Name" }) do if w[k] then w[k]:Hide() end end
+        -- the toast's edge is drawn at 286x76 around 277x67: the same 9 and 9 around ours
+        w.Border:ClearAllPoints(); w.Border:SetPoint("CENTER"); w.Border:SetSize(WING_W + 9, (w:GetHeight() or 67) + 9)
+        if type(f.Border) == "table" and f.Border.GetVertexColor then w.Border:SetVertexColor(f.Border:GetVertexColor()) end
+        w.pad = 14
+        w.crest = w:CreateTexture(nil, "ARTWORK")
+        w.crest:SetSize(14, 14)
+        w.crest:SetPoint("TOPRIGHT", -12, -12)
+        w.crest:SetTexture(FT.LOGO)
+        w.crest:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        w.l1 = w:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        w.l1:SetPoint("TOPLEFT", 14, -15)
+        w.l1:SetPoint("RIGHT", w.crest, "LEFT", -4, 0)
+        w.l1:SetJustifyH("LEFT")
+        w.l2 = w:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        w.l2:SetPoint("TOPLEFT", w.l1, "BOTTOMLEFT", 0, -3)
+        w.l2:SetPoint("RIGHT", -12, 0)
+        w.l2:SetJustifyH("LEFT")
+        w.l2:SetJustifyV("TOP")
+        if w.l2.SetMaxLines then pcall(w.l2.SetMaxLines, w.l2, 2) end
+        w:SetScript("OnEnter", function(self) Wing.Tip(self) end)
+        w:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        w:SetScript("OnClick", function(self) Wing.Open(self.e, self) end)
+        f.ghcWing = w
+        return w
+    end
     local w = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
     w:SetWidth(WING_W)
     w:SetFrameLevel((f.GetFrameLevel and f:GetFrameLevel() or 1) + 2)
@@ -354,8 +404,64 @@ local function InList(e) for _, x in ipairs(LW.list) do if x == e then return tr
 -- built to the game's own GroupLootFrameTemplate (Blizzard's Classic interface code): 243x84, the empty slot ring, the
 -- 34x34 icon, the name on the merchant label plate, Need (dice) and Greed (coin) at 32x32, Pass as the red X in the
 -- corner, the yellow timer in the skills bar's frame; the gold border and dragon for bind-on-pickup (every raid epic)
+local function TestFrameForever(i)
+    local n = "GHCLabsTestRoll" .. i
+    local f = FromBase("Frame", n, UIParent)
+    if not f then return nil end
+    f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true)
+    f:ClearAllPoints()
+    f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 190 + (i - 1) * 74)
+    f.forever = true
+    f.name, f.icon = f.Name, f.IconFrame.Icon
+    f.timer = f.Timer
+    f.timer:SetMinMaxValues(0, 1)
+    f.IconFrame:SetScript("OnEnter", function(self)
+        local e = f.e
+        if not e then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if e.link and GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, e.link) end
+        GameTooltip:AddLine(L["TEST"], 1, 0.5, 0.25)
+        GameTooltip:Show()
+    end)
+    f.IconFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f.IconFrame:SetScript("OnClick", nil)
+    f.IconFrame:SetScript("OnUpdate", nil)
+    -- the buttons as Forever lays them out: Need, Pass beside it, Greed under Need (32x32, the toast's own icons)
+    local box = CreateFrame("Frame", nil, f)
+    box:SetPoint("LEFT", f.Name, "RIGHT", 3, 0)
+    box:SetPoint("TOP", f, "TOP")
+    box:SetPoint("BOTTOMRIGHT", f.Background, "BOTTOMRIGHT")
+    local function Btn(what, label)
+        local b = CreateFrame("Button", nil, box)
+        b:SetSize(32, 32)
+        local up, hi, dn = "lootroll-toast-icon-" .. what .. "-up", "lootroll-toast-icon-" .. what .. "-highlight", "lootroll-toast-icon-" .. what .. "-down"
+        if b.SetNormalAtlas then b:SetNormalAtlas(up); b:SetHighlightAtlas(hi, "ADD"); b:SetPushedAtlas(dn)
+        else b:SetNormalTexture(ROLL_TEX[what]) end
+        b:SetScript("OnClick", function() if f.e then LW.Roll(f.e, what) end f:Hide() end)
+        b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(label); GameTooltip:Show() end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        return b
+    end
+    local need, pass, greed = Btn("need", L["Need"]), Btn("pass", L["Pass"]), Btn("greed", L["Greed"])
+    need:SetPoint("TOPLEFT", box, "TOPLEFT", 14, -7)
+    pass:SetPoint("LEFT", need, "RIGHT", 6, 2)
+    greed:SetPoint("TOP", need, "BOTTOM", 0, 5)
+    f.rolls = { need = need, pass = pass, greed = greed }
+    f:SetScript("OnUpdate", function(self)
+        local e = self.e
+        if not e then return end
+        local left = math.max(0, (e.ends or 0) - FT.Time())
+        self.timer:SetValue(math.min(1, left / (self.span or 60)))
+    end)
+    f:Hide()
+    return f
+end
+
 local function TestFrame(i)
     if testFrames[i] then return testFrames[i] end
+    local ff = TestFrameForever(i)
+    if ff then testFrames[i] = ff; return ff end
     local n = "GHCLabsTestRoll" .. i
     local f = CreateFrame("Frame", n, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(243, 84)
@@ -468,7 +574,17 @@ function Wing.ShowTest(e)
     f.e, f.span = e, math.max(1, (e.ends or FT.Time()) - FT.Time())
     local name, q, icon = FT.Item(e.id)
     f.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-    f.name:SetText((e.link and FT.LinkText(e.link)) or FT.ItemText(e.id) or name or "")
+    if f.forever then
+        -- the game's way: plain name in its quality colour, the toast's edge and the icon's border tinted to match
+        f.name:SetText(name or "")
+        local r, g, b = QualityColor(q)
+        f.name:SetVertexColor(r, g, b)
+        f.Border:SetVertexColor(r, g, b)
+        local atlas = QUALITY_BORDER[q or 4] or QUALITY_BORDER[4]
+        if type(f.IconFrame.Border) == "table" and f.IconFrame.Border.SetAtlas then pcall(f.IconFrame.Border.SetAtlas, f.IconFrame.Border, atlas) end
+    else
+        f.name:SetText((e.link and FT.LinkText(e.link)) or FT.ItemText(e.id) or name or "")
+    end
     f:Show()
     local w = f.ghcWing or Build(f)
     Side(w, f)
