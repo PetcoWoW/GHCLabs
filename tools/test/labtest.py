@@ -245,6 +245,41 @@ step("u9: wowsims first", function()
   local link = FT.WowSims.Link("enhancement-shaman")
   if not (link or ""):find("wowsims.com/forever/shaman/enhancement") then mock.err("wowsims", "no WoWSims link: " .. tostring(link)) end
 end)
+-- (Update 11) a 2nd or 3rd BiS costs nothing; a listed piece in your bags counts like one you wear
+step("u11: top 3 in full, bags count", function()
+  local F, slug = FT.Factors, "combat-rogue"
+  F.ClearLists(); F.ClearCredit()
+  local lists = FT.BiSData.lists[slug]
+  local g = lists and (lists["pre-raid-realistic"] or lists["pre-raid"])
+  local chest = g and g.chest
+  if not (chest and chest[3]) then mock.err("u11", "no chest list to test with") return end
+  local gl = F.GearLists(slug)
+  for i = 2, 3 do
+    local id = chest[i][1]
+    if id ~= gl.chest.bar and (gl.chest.credit[id] or 0) < 1 then mock.err("u11", "the chest's #" .. i .. " doesn't count in full") end
+  end
+  local id3 = chest[3][1]
+  local _, how = F.SlotWhy(slug, "chest", id3)
+  if id3 ~= gl.chest.bar and not tostring(how):find("counts in full") then mock.err("u11", "the #3 doesn't say it counts in full: " .. tostring(how)) end
+  -- carried, not worn
+  local D = FT.Data
+  local me = D.me
+  local p = D.players[me]
+  local oldSlug, oldGear, oldSeen = p.slug, FT.db.gear[me], FT.db.gearSeen and FT.db.gearSeen[me]
+  p.slug = slug
+  if FT.db.gearSeen then FT.db.gearSeen[me] = nil end
+  Purple(id3, true)
+  FT.db.gear[me] = { ts = FT.Time(), slug = slug, slots = { [1] = 1 }, bag = { id3 }, ench = {} }
+  local live0 = D.live
+  D.live = true
+  local _, _, _, det = F.Geared(me, true)
+  D.live = live0
+  if not (det and det.items.chest == id3 and (det.slots.chest or 0) >= 1) then mock.err("u11", "a BiS chest in your bags doesn't count") end
+  Purple(id3, false)
+  p.slug, FT.db.gear[me] = oldSlug, oldGear
+  if FT.db.gearSeen then FT.db.gearSeen[me] = oldSeen end
+  F.ClearLists(); F.ClearCredit()
+end)
 -- (Update 7) a raider's test panel: the loot drops only
 step("u7: raider test panel", function()
   local isMe = FT.Officers.IsMe
@@ -1768,7 +1803,7 @@ step("u3: bis how it counts", function()
   FT.Show("bis")
   local B = FT.Pages.bis
   B.how.onClick(B.how)
-  if not (B.howText and B.howText:IsShown() and tostring(B.howText:GetText()):find("Within 3%%")) then mock.err("bishow", "How it counts doesn't show") end
+  if not (B.howText and B.howText:IsShown() and tostring(B.howText:GetText()):find("#2 or #3")) then mock.err("bishow", "How it counts doesn't show") end
 end)
 check("bis how it counts", GHCLabsFrame)
 step("u3: bis how it counts off", function() local B = FT.Pages.bis; B.how.onClick(B.how); if B.howText:IsShown() then mock.err("bishow", "How it counts doesn't go back") end end)
@@ -2216,7 +2251,7 @@ do
   local m = FT.Factors.Mine(D.me)
   local t = P.place.of:GetText() or ""
   if not t:find("Up 2 points since") then mock.err("me", "Me didn't say you're up 2: " .. t) end
-  for i, w in ipairs({ "Waiting", "Attendance", "Prep", "Parses" }) do
+  for i, w in ipairs({ "Waiting", "Attendance", "Prep", "Gear", "Parses" }) do
     local r = P.place.rows[i]
     if not (r and r:IsShown() and (r.name:GetText() or "") == w and (r.note:GetText() or "") ~= "") then mock.err("me", "Me doesn't show " .. w .. " with what it's made of") end
   end
@@ -2250,8 +2285,9 @@ end
 step("v18: home in a launch week", function()
   FT.Factors.weekOverride = 1
   FT.Show("home")
-  local r = FT.Pages.home.place.rows[1]
-  if (r.name:GetText() or "") ~= "Gear" then mock.err("launch", "Home's first row isn't Gear in week 1: " .. tostring(r.name:GetText())) end
+  -- (Update 11) all five parts, every week: Gear is the fourth row
+  local r = FT.Pages.home.place.rows[4]
+  if not (r:IsShown() and (r.name:GetText() or "") == "Gear") then mock.err("launch", "Home has no Gear row in week 1: " .. tostring(r.name:GetText())) end
 end)
 check("v18 home launch week", GHCLabsFrame)
 step("v18: home after", function()

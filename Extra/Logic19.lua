@@ -367,7 +367,7 @@ function Rules.Discord()
         string.format(L["- **Parses, up to %s**: your damage against your own class in similar gear (healers: your healing against other healers). Tanks and healers count half the spread. Under 3 kills: the middle."], P("parse")),
         string.format(L["- **Attendance, up to %s**: raid nights you came, of the last 8 (bench counts). 75%% or more makes you a regular: regulars come first."], P("att")),
         string.format(L["- **Prep, up to %s**: boss pulls you came with a flask or elixirs, plus food."], P("prep")),
-        string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant. A piece within 3%% of your spec's #1 pre-raid pick = full slot, within 8%% = 3/4, anything else on the list = 1/2. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),
+        string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant. Your spec's #1, #2 or #3 = full slot (no #1 needed), so is anything within 3%% of the #1; within 8%% = 3/4, further down the list = 1/2. Listed pieces in your bags count too. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),
         "",
         "**" .. L["Around the score"] .. "**",
         L["- One epic a night each, unless nobody else needs the next one."],
@@ -440,6 +440,8 @@ function F.SlotWhy(slug, slotName, id)
     if sc then pct = 100 * (sc - bar) / bar end
     local stat = pct and (pct >= F.CLOSE_PCT and 1 or pct >= F.NEAR_PCT and 0.75 or 0) or 0
     local function P(x) return string.format("%+.0f%%", x) end
+    local rank = o.rank and o.rank[id]
+    if listed and rank and rank <= (F.TOP_FULL or 3) then return listed, string.format(L["#%d on the list: counts in full"], rank) end
     if (listed or 0) >= stat and listed then
         return listed, listed >= 1 and L["on the list, within 3%"] or listed >= 0.75 and L["on the list, within 8%"] or L["further down the list"]
     end
@@ -474,6 +476,8 @@ function F.GearPoints(who)
                 local _, h = F.SlotWhy(p.slug, sl, id)
                 how = id and h or L["nothing worn"]
             end
+            -- (Update 11) a piece you carry rather than wear
+            if id and g.bag then for _, b in ipairs(g.bag) do if b == id then how = how .. "  ·  " .. L["in your bags"]; break end end end
             rows[#rows + 1] = { kind = "gear", slot = sl, id = id, credit = credit, how = how, points = credit * per }
         end
     end

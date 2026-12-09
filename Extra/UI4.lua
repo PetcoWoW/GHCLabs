@@ -73,14 +73,10 @@ local function Host(key, subs, first, opts)
     return P
 end
 
--- Loot opens on Tonight on a raid night (or a practice or test night), else on Past nights
-local function LiveNight()
-    local t = FT.Team.Tonight()
-    return not FT.Data.live or (t and t.live and not t.empty) or (FT.Test and FT.Test.on)
-end
 -- every tab with pages inside, from the switchboard (Data/Extra3.lua: FT.LAYOUT.hosts)
 local OPTS = {
-    loot = { first = function() return LiveNight() and "tonight" or "history" end },
+    -- (Update 11) Raid opens on the raiders: next raid, last raid and the roster
+    loot = { first = function() return "raiders" end },
 }
 local hosts = {}
 for _, key in ipairs(FT.LAYOUT.tabs) do

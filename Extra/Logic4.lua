@@ -288,6 +288,16 @@ local function SlotIndex()
         end
         slotIndex[slug] = bySlot
     end
+    -- (Update 11) WoWSims' picks are BiS too: carried in your bags, they count
+    for slug, sp in pairs(FT.WowSimsData and FT.WowSimsData.specs or {}) do
+        local bySlot = slotIndex[slug] or {}
+        slotIndex[slug] = bySlot
+        for slot, id in pairs(sp.gear or {}) do
+            local key = slot:gsub(" 2$", " 1")
+            bySlot[key] = bySlot[key] or {}
+            if type(id) == "number" then bySlot[key][id] = bySlot[key][id] or 1 end
+        end
+    end
     return slotIndex
 end
 

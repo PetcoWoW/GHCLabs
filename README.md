@@ -301,6 +301,23 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 11 (Dec 9): one job per tab, your gear slot by slot, and no #1 needed
+
+- **Tabs:** Me (your score) · Raid (the raiders, next and last raid, My loot, Past nights, Guild bank: everything
+  that was on Loot) · Leaderboard · **Rules** (how loot works and where you stand on each part: its own tab now, one
+  click away) · Officer.
+- **Me:** Your points shows all five parts (Waiting, Attendance, Prep, Gear, Parses), each with its bar and what it's
+  made of; click Gear for your gear on BiS. Consumables is only what you bring (with the raid's reminder), the whole
+  width. The Gear and enchants card moved to BiS.
+- **BiS, slot by slot:** your own spec's character wears your gear, with a strip under each slot (green: counts in
+  full, gold: part, red: nothing yet). Tick **Show BiS** to see the BiS pieces in every slot. Click a slot: what you
+  have, the BiS piece, your points now out of the slot's, what the BiS piece and its enchant would add, and the
+  enchant you're missing.
+- **A #2 or #3 costs nothing:** the top 3 of your spec's list count in full, however far behind the #1. Within 8%
+  of the #1 is three quarters, further down half, as before.
+- **Bags count:** a listed piece in your bags counts like one you wear, so swapping to an odd piece for its effect
+  doesn't cost you. WoWSims' picks are looked for in bags too.
+
 ## Update 10 (Dec 9): one honest online count
 
 - **"Online with GHCLabs" is the same for everyone.** Raiders (top) and Me (bottom left) now count the copies

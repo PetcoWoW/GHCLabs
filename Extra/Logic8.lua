@@ -1602,6 +1602,8 @@ end
 --         (raid gear that beats it included);
 --   3/4:  anything within 8% (on a list, or by its stats);
 --   1/2:  anything further down either list;
+--   (Update 11, Jay: a 2nd or 3rd BiS costs nothing) the top 3 of a list count in full, however far behind the #1;
+--   a listed piece in your bags counts like one you wear (swap to a niche piece for its effect: no points lost);
 --   your pick (My picks, Logic19) counts in full once an officer OKs it.
 -- Each slot wowtbc.gg recommends an enchant for counts as a slot of its own: any enchant on it counts in full, a
 -- leveling enchant (Minor, Lesser...) half. Returns share 0..1, gear slots (rounded), out of, and the details.
@@ -1612,6 +1614,7 @@ F.GEAR_SLOTS = GEAR_SLOTS
 F.CLOSE_PCT = -3     -- within this % of the #1: full
 F.NEAR_PCT = -8      -- within this %: three quarters
 F.STEP_FULL, F.STEP_NEAR, F.STEP_LISTED = 1, 0.75, 0.5
+F.TOP_FULL = 3       -- (Update 11) a list's top 3 count in full
 -- what a list's % behind the #1 is worth
 function F.StepOf(pct)
     if pct == nil or pct >= F.CLOSE_PCT then return F.STEP_FULL end
@@ -1637,9 +1640,12 @@ local function GearLists(slug)
             for slotName, g in pairs(lists[phase] or {}) do
                 local o = out[slotName]
                 if o then
-                    for _, e in ipairs(g) do
+                    o.rank = o.rank or {}
+                    for i, e in ipairs(g) do
                         local st = F.StepOf(e[2])
+                        if i <= F.TOP_FULL then st = F.STEP_FULL end
                         if st > (o.credit[e[1]] or 0) then o.credit[e[1]] = st end
+                        if not o.rank[e[1]] or i < o.rank[e[1]] then o.rank[e[1]] = i end
                     end
                 end
             end
@@ -1716,6 +1722,13 @@ function F.Geared(who, real)
         for _, s in ipairs(GEAR_SLOTS[slotName]) do
             if g.slots[s] then ids[#ids + 1] = g.slots[s] end
             for _, x in ipairs(SeenIds(who, s)) do ids[#ids + 1] = x end
+        end
+        -- (Update 11) listed pieces in your bags (your copy reads them; others get them with your gear)
+        for _, x in ipairs(g.bag or {}) do
+            local _, inv = Advisor.InvFor(x)
+            for _, s in ipairs(inv or {}) do
+                for _, want in ipairs(GEAR_SLOTS[slotName]) do if s == want then ids[#ids + 1] = x; break end end
+            end
         end
         return ids
     end

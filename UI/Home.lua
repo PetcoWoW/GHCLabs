@@ -244,8 +244,8 @@ local function Bar(parent, inked)
     return b
 end
 
--- the four parts of your points that are about you
-local FACTORS = { { "wait", L["Waiting"] }, { "att", L["Attendance"] }, { "prep", L["Prep"] }, { "parse", L["Parses"] } }
+-- the parts of your points that are about you. (Update 11) all five, Gear and enchants among them (click it: BiS)
+local FACTORS = { { "wait", L["Waiting"] }, { "att", L["Attendance"] }, { "prep", L["Prep"] }, { "geared", L["Gear"] }, { "parse", L["Parses"] } }
 
 function P.Build(p)
     P.hello = UI.Title(p, 20, "text")
@@ -288,7 +288,18 @@ function P.Build(p)
         local top = PAD + UI.RowH(42)
         local bottom = PAD + UI.RowH(26)
         local m0 = FT.Factors and FT.Factors.Mine(D.me)
-        local ph = UI.RowH(40) + UI.Size(40) + 12 + 22 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
+        local ph0 = UI.RowH(40) + UI.Size(40) + 12 + 22 + #FACTORS * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
+        -- (Update 11) Consumables takes what it needs (one row of four when it's wide); the rest goes to the top row,
+        -- the parts of your points spaced out to fill it
+        local inner = w - PAD * 2 - 32
+        local need = P.ControlHeight and P.ControlHeight(inner >= 620 and 1 or 2, (FT.Control and FT.Control.RaidItem and FT.Control.RaidItem()) and 3 or 2) or UI.RowH(160)
+        local ph = math.max(ph0, h - top - bottom - GAP - need)
+        local spread = math.min(UI.RowH(14), math.floor((ph - ph0) / (#FACTORS + 1)))
+        for i, r in ipairs(P.place.rows or {}) do
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", i == 1 and P.place.meter or P.place.rows[i - 1], "BOTTOMLEFT", 0, (i == 1 and -12 or -4) - spread)
+            r:SetPoint("RIGHT", P.place, "RIGHT", -16, 0)
+        end
         local th = UI.RowH(118)
         P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD, -top); P.place:SetSize(lw, ph)
         P.talents:ClearAllPoints(); P.talents:SetPoint("TOPLEFT", PAD + lw + GAP, -top); P.talents:SetSize(rw, th)
@@ -297,9 +308,10 @@ function P.Build(p)
         P.calls:SetSize(rw, math.max(10, ch))
         P.calls:SetShown(ch >= UI.RowH(64))
         local bh = math.max(UI.RowH(60), h - top - bottom - ph - GAP)
-        local hw = math.floor((w - PAD * 2 - GAP) / 2)
-        P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(hw, bh)
-        P.gearCard:ClearAllPoints(); P.gearCard:SetPoint("TOPLEFT", P.bring, "TOPRIGHT", GAP, 0); P.gearCard:SetSize(w - PAD * 2 - GAP - hw, bh)
+        -- (Update 11) Consumables, the whole width: gear and enchants are on BiS, slot by slot (the card is kept, hidden)
+        P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(w - PAD * 2, bh)
+        P.gearCard:ClearAllPoints(); P.gearCard:SetPoint("TOPLEFT", P.bring, "TOPRIGHT", GAP, 0); P.gearCard:SetSize(10, bh)
+        P.gearCard:Hide()
         -- (only once the page is built: the size can change while it's still being made)
         if P.talents.split and P.calls.rows and P.place:IsVisible() then P.Show() end
     end)
@@ -350,7 +362,7 @@ function P.Build(p)
         -- (v1.11) the Gear row opens your gear points: what each slot and enchant adds
         r:EnableMouse(true)
         r:SetScript("OnMouseUp", function(self) if self.key == "geared" and FT.Pages.bis and FT.Pages.bis.OpenGearPoints then FT.Pages.bis.OpenGearPoints() end end)
-        r:SetScript("OnEnter", function(self) if self.key == "geared" then UI.TipText(self, L["Gear and enchants"], L["Click to see what each of your slots and enchants adds."]) end end)
+        r:SetScript("OnEnter", function(self) if self.key == "geared" then UI.TipText(self, L["Gear and enchants"], L["Click: your gear on BiS, with what each slot and enchant adds."]) end end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         c.rows[i] = r
         prev = r
@@ -556,11 +568,8 @@ local function ShowPlace()
         c.meter:SetValue(pct / 10, pct >= 70 and "up" or "accent")
         -- (v1.8) the first raid weeks: Gear and enchants in Waiting's row (nobody has waited yet). (v1.11) after them, in
         -- Prep's row when your gear and enchants are what's short, else Waiting/Attendance/Prep/Parses as before
-        local launch = (FT.Score.LAUNCH[FT.Factors.LaunchWeek()] or 0) > 0
         for i, f in ipairs(FACTORS) do
             local r = c.rows[i]
-            if launch and f[1] == "wait" then f = { "geared", L["Gear"] } end
-            if not launch and f[1] == "prep" and (m.grades.geared or 10) < (m.grades.prep or 0) and (m.grades.geared or 10) < 8 then f = { "geared", L["Gear"] } end
             r.name:SetText(f[2])
             r.key = f[1]
             local g = m.grades[f[1]] or 0

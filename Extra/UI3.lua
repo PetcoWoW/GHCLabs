@@ -610,7 +610,7 @@ local RECIPE = {
     L["4. One epic a night. A win resets your wait; a small win halves it."],
     L["5. Nobody gains from it: main spec roll."],
     L["6. Gear and enchants: 5 all season; the first two raid weeks it takes 15 more from Waiting (5 in the third)."],
-    L["7. Gear credit goes by how close a piece is to the #1: within 3% full, within 8% 3/4, else on the list 1/2."],
+    L["7. Gear credit: the #1, #2 or #3 on the list count in full, as does anything within 3% of the #1; within 8% 3/4, else on the list 1/2. Pieces in your bags count."],
 }
 function Value(w, key)
     if key == "regular" then return w.regular or 75 end

@@ -63,8 +63,8 @@ local function Head(c)
 end
 
 -- the least height the Prep card wants (it gets the rest of the page)
-function P.ControlHeight()
-    return HeadH() + 2 * (SockH() + 6) + 3 * LineH() + 16
+function P.ControlHeight(rows, lines)
+    return HeadH() + (rows or 2) * (SockH() + 6) + (lines or 3) * LineH() + 16
 end
 
 function P.BuildControl(c, g)
@@ -205,8 +205,9 @@ local function ShowPrep(c)
     else
         c.val:SetText(FT.C("dim", "-")); c.bar:Set(0)
     end
-    -- the sockets, two by two
-    local sw = (inner - 8) / 2
+    -- the sockets, two by two (Update 11: a wide card, one row of four)
+    local cols = inner >= 620 and 4 or 2
+    local sw = (inner - 8 * (cols - 1)) / cols
     local y = HeadH()
     for i, s in ipairs(c.sockets) do
         local x = pr and pr.sockets[i]
@@ -214,7 +215,7 @@ local function ShowPrep(c)
         s:SetShown(x ~= nil)
         if x then
             s:ClearAllPoints()
-            s:SetPoint("TOPLEFT", 16 + ((i - 1) % 2) * (sw + 8), -(y + math.floor((i - 1) / 2) * (SockH() + 6)))
+            s:SetPoint("TOPLEFT", 16 + ((i - 1) % cols) * (sw + 8), -(y + math.floor((i - 1) / cols) * (SockH() + 6)))
             s:SetWidth(sw)
             local optional = x.kind == "flask" and not x.need
             local lit = x.on or (x.have or 0) > 0
@@ -230,7 +231,7 @@ local function ShowPrep(c)
             else s.count:SetText(FT.C("down", L["none"])) end
         end
     end
-    y = y + 2 * (SockH() + 6) + 2
+    y = y + math.ceil(#c.sockets / cols) * (SockH() + 6) + 2
     -- what the next pull does
     c.big:ClearAllPoints(); c.big:SetPoint("TOPLEFT", 16, -y); c.big:SetWidth(inner); c.big:SetHeight(LineH())
     c.detail:ClearAllPoints(); c.detail:SetPoint("TOPLEFT", c.big, "BOTTOMLEFT", 0, 0); c.detail:SetWidth(inner); c.detail:SetHeight(LineH())

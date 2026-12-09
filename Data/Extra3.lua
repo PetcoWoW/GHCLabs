@@ -32,12 +32,14 @@ function FT.Feature(key) return FT.FEATURES[key] == true end
 -- the tabs, in order, and the pages inside each one (a page key, the button's words). Move a page by moving
 -- its line; a page that's on no tab is parked (FT.LAYOUT.parked), still there, reachable from the code.
 FT.LAYOUT = {
-    tabs = { "me", "loot", "raiders", "board", "officer" },
-    labels = { me = L["Me"], loot = L["Loot"], raiders = L["Raid"], board = L["Leaderboard"], officer = L["Officer"] },
+    -- (Update 11) one job per tab: Me (your score), Raid (the raiders, tonight and every drop; the key stays "loot"),
+    -- Leaderboard, Rules (how it works and where you stand), Officer
+    tabs = { "me", "loot", "board", "rules", "officer" },
+    labels = { me = L["Me"], loot = L["Raid"], board = L["Leaderboard"], rules = L["Rules"], officer = L["Officer"] },
     hosts = {
         me = { { "home", L["Me"] }, { "bis", L["BiS"] }, { "talents", L["Talents"] } },
         -- (v1.10) the guild bank is everyone's now: Loot › Guild bank (its raid mats view stays officers-only)
-        loot = { { "mine", L["My loot"] }, { "history", L["Past nights"] }, { "bank", L["Guild bank"] }, { "rules", L["How it works"] } },
+        loot = { { "raiders", L["Raiders"] }, { "mine", L["My loot"] }, { "history", L["Past nights"] }, { "bank", L["Guild bank"] } },
         officer = { { "oroster", L["Roster"] }, { "people", L["People"] } },
     },
     -- a page that needs a switch on (off: it leaves its tab)

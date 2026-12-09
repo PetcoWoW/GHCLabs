@@ -160,6 +160,12 @@ local function SlotButton(parent, sl)
     b.noEnch:SetPoint("TOPLEFT", -3, 3)
     b.noEnch:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
     b.noEnch:Hide()
+    -- (Update 11) your own spec: a strip under the slot, how much of the slot your gear counts (green all, gold part, red none)
+    b.strip = b:CreateTexture(nil, "OVERLAY", nil, 2)
+    b.strip:SetPoint("BOTTOMLEFT", 2, 2)
+    b.strip:SetPoint("BOTTOMRIGHT", -2, 2)
+    b.strip:SetHeight(4)
+    b.strip:Hide()
     b.slot = sl
     b:SetScript("OnClick", function(self)
         if self.id and Modified(self.id) then return end
@@ -169,6 +175,7 @@ local function SlotButton(parent, sl)
     b:SetScript("OnEnter", function(self)
         if self.id then
             ItemTip(self, self.id, SLOT_NAME[self.slot] .. (self.wearing and ("  ·  " .. L["you're wearing it"]) or "")
+                .. (self.ptsLine and ("\n" .. self.ptsLine) or "")
                 .. (self.missingEnch and ("\n" .. string.format(L["No enchant yet: %s"], self.missingEnch)) or ""))
         else
             UI.TipText(self, SLOT_NAME[self.slot], L["No pick for this slot."])
@@ -177,7 +184,18 @@ local function SlotButton(parent, sl)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     function b:Update()
         local id = Best(self.slot)
+        -- (Update 11) your own spec shows your gear (the best piece seen in the slot) unless Show BiS is ticked
+        local cmp = P.Compare and P.Compare(self.slot)
+        if cmp and not P.showBiS and cmp.nowId then id = cmp.nowId end
         self.id = id
+        self.ptsLine = cmp and P.CompareLine(cmp) or nil
+        if cmp then
+            local col = cmp.credit >= 1 and "up" or cmp.credit > 0 and "gold" or "down"
+            self.strip:SetColorTexture(UI.RGB(col))
+            self.strip:Show()
+        else
+            self.strip:Hide()
+        end
         if id then
             self.icon:SetItem(id)
         else
@@ -622,7 +640,8 @@ function P.Build(p)
         if not (m and m.TryOn) then return end
         if m.Undress then pcall(m.Undress, m) end
         for _, b in ipairs(P.slots) do
-            if b.id then pcall(m.TryOn, m, ItemLink(b.id)) end
+            local best = Best(b.slot)
+            if best then pcall(m.TryOn, m, ItemLink(best)) end
         end
     end)
     P.try:FitText(28)
@@ -677,6 +696,10 @@ function P.Build(p)
 
     BuildDoll(p)
     P.doll:SetPoint("TOPLEFT", PAD, -PAD - 84)
+    -- (Update 11) your own spec: the character wears your gear (each slot's strip: how much it counts); tick to see BiS
+    P.bisCheck = UI.Check(P.doll, L["Show BiS"], function(on) P.showBiS = on; if on and FT.TestLog then FT.TestLog.Use("show bis") end; P.Show() end)
+    P.bisCheck:SetPoint("TOP", P.doll, "TOP", 0, -12)
+    P.bisCheck:SetFrameLevel(P.doll:GetFrameLevel() + 10)
     P.doll:SetPoint("BOTTOMLEFT", PAD, PAD + UI.RowH(20))
     BuildSlotList(p)
     P.box:SetPoint("TOPLEFT", P.doll, "TOPRIGHT", 12, 0)
@@ -745,7 +768,7 @@ local function Ago(t)
 end
 local HOW = {
     { L["The list"], L["Best first: the #1 is the best pre-raid piece for your spec (wowtbc.gg, or MythicSim's pick). The rest are good choices too."] },
-    { L["What counts"], L["Every gear slot and raid enchant is worth the same in Gear and enchants. Within 3% of the #1 counts in full, within 8% three quarters, anything else on the list half. Leveling enchants count half."] },
+    { L["What counts"], L["Every gear slot and raid enchant is worth the same in Gear and enchants. The #1, #2 or #3 all count in full: no #1, no problem. So does anything within 3% of the #1; within 8% three quarters; further down the list half. A listed piece in your bags counts too, so swapping to an odd piece for its effect costs nothing. Leveling enchants count half."] },
     { L["Your pick"], L["Use something that isn't on the list? Click it in the slot: it becomes your pick, and counts once an officer OKs it."] },
     { L["The loot score"], L["Gear and enchants is one part of it (more in the first two weeks). The BiS part: how close an item gets you to your #1."] },
     { L["See yours"], L["Gear points shows what every slot and enchant of yours adds, and why."] },
@@ -833,7 +856,9 @@ function P.ShowList()
     elseif MineHere() then note = L["Click the piece you really use: it becomes your pick."]
     elseif Lab.Officer() then note = L["Officers: Edit changes this list for everyone. Click an item to make it the best."]
     else note = L["Best first. Hover for the tooltip and where it comes from."] end
-    P.slotNote:SetText(enchLine .. (who and (FT.C("accent", who) .. "\n") or "") .. note)
+    local cmp = P.Compare(slot)
+    local cmpLine = cmp and (P.CompareLine(cmp, true) .. "\n") or ""
+    P.slotNote:SetText(cmpLine .. enchLine .. (who and (FT.C("accent", who) .. "\n") or "") .. note)
     local officer = Lab.Officer() and FT.BiSEdit ~= nil
     if not officer then editMode, editSel = false, nil end
     P.edit:SetShown(officer)
@@ -872,6 +897,8 @@ function P.Show()
     end
     if not (d.lists[spec][phase]) then phase = d.phases[1] end
     P.phase:SetValue(phase)
+    P.ReadPoints()
+    P.bisCheck:SetShown(MineHere() and P.gp ~= nil)
     local edits, wearing = 0, 0
     for _, b in ipairs(P.slots) do
         b:Update()
@@ -884,6 +911,39 @@ function P.Show()
         .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) edited by officers"], edits)) or "")
         .. "  ·  " .. L["drag your character to turn it"])
     P.ShowList()
+end
+
+-- (Update 11) your gear against the BiS piece, slot by slot (your own spec only): what you have now, what the #1 gives
+function P.ReadPoints()
+    P.gp, P.gpGear, P.gpEnch = nil, {}, {}
+    if not MineHere() or not (FT.Factors and FT.Factors.GearPoints) then return end
+    local ok, gp = pcall(FT.Factors.GearPoints, FT.Data.me)
+    if not ok or not gp then return end
+    P.gp = gp
+    for _, r in ipairs(gp.rows or {}) do
+        if r.kind == "gear" then P.gpGear[r.slot] = r elseif r.kind == "ench" then P.gpEnch[r.slot] = r end
+    end
+end
+function P.Compare(sl)
+    local g = P.gp and P.gpGear and P.gpGear[sl]
+    if not g then return nil end
+    local e = P.gpEnch[sl]
+    local per = P.gp.per or 0
+    local now = (g.points or 0) + (e and e.points or 0)
+    local max = per * (e and 2 or 1)
+    return { slot = sl, nowId = g.id, bestId = Best(sl), credit = g.credit or 0, now = now, max = max, gain = math.max(0, max - now),
+        ench = e, enchGain = e and math.max(0, per - (e.points or 0)) or 0, per = per }
+end
+local function Pts(x) x = math.floor((x or 0) * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
+function P.CompareLine(c, long)
+    local t = string.format(L["Now %s of %s points"], Pts(c.now), Pts(c.max))
+    if c.gain >= 0.05 then t = t .. "  ·  " .. FT.C("up", string.format(L["+%s with the BiS piece and enchant"], Pts(c.gain)))
+    else t = t .. "  ·  " .. FT.C("up", L["all of it"]) end
+    if not long then return t end
+    local now = c.nowId and FT.ItemText(c.nowId) or FT.C("dim", L["nothing worn"])
+    local best = c.bestId and FT.ItemText(c.bestId) or "-"
+    local same = c.nowId and c.nowId == c.bestId
+    return FT.C("accent", L["You"]) .. "  " .. now .. (same and FT.C("up", "  ·  " .. L["best in slot"]) or ("   " .. FT.C("accent", L["BiS"]) .. "  " .. best)) .. "\n" .. t
 end
 
 function P.Dirty() if P.list then P.list:Refresh() end end
