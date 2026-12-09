@@ -97,14 +97,15 @@ function P.BuildControl(c, g)
         s.bg:SetAllPoints()
         s.icon = UI.Icon(s, 26)
         s.icon:SetPoint("LEFT", 6, 0)
-        s.count = UI.Text(s, 13, "text", "RIGHT")
-        s.count:SetPoint("RIGHT", -8, 0)
+        -- (Update 12) the count sits on the top line, beside the kind: the item's name gets the whole width
+        s.count = UI.Text(s, 11, "text", "RIGHT")
+        s.count:SetPoint("TOPRIGHT", -8, -5)
         s.kind = UI.Text(s, 11, "muted")
         s.kind:SetPoint("TOPLEFT", 40, -5)
         s.kind:SetPoint("RIGHT", s.count, "LEFT", -6, 0)
         s.name = UI.Text(s, 13, "text")
         s.name:SetPoint("BOTTOMLEFT", 40, 5)
-        s.name:SetPoint("RIGHT", s.count, "LEFT", -6, 0)
+        s.name:SetPoint("RIGHT", -8, 0)
         s:SetScript("OnEnter", function(self)
             local x = self.x
             if not x then return end

@@ -49,11 +49,18 @@ local function Rows(sl)
     local picked, by = FT.Share.Pick(spec or "", phase or "", sl)
     local out = {}
     if picked then out[1] = { id = picked, picked = true, by = by } end
+    -- (Update 12) WoWSims' pick is the BiS: first (after an officer's pick), then wowtbc.gg's list
+    local ws = FT.WowSims and FT.WowSims.Spec(spec)
+    local wsId = ws and ws.gear and ws.gear[sl]
+    -- (officers' Edit mode works on wowtbc.gg's list as it is: WoWSims' pick isn't put on top there)
+    if editMode then wsId = nil end
+    if wsId and wsId ~= picked then out[#out + 1] = { id = wsId, ws = true, tbc = list[1] and list[1][1] == wsId } end
     for _, e in ipairs(list) do
-        if e[1] ~= picked then out[#out + 1] = { id = e[1], delta = e[2], officer = e[4] } end
+        if e[1] ~= picked and e[1] ~= wsId then out[#out + 1] = { id = e[1], delta = e[2], officer = e[4] } end
     end
     -- MythicSim's pick: marked where it's in the list, added at the end where it isn't
-    local sim = FT.SimData and FT.SimData.bis and FT.SimData.bis[spec or ""]
+    local S = FT.SimData
+    local sim = S and ((S.mythic and S.mythic.bis and S.mythic.bis[spec or ""]) or (not wsId and S.bis and S.bis[spec or ""]))
     local simId = sim and sim[sl]
     if simId then
         local found
@@ -149,19 +156,23 @@ local function SlotButton(parent, sl)
     b.sel:SetPoint("BOTTOMRIGHT", 3, -3)
     b.sel:SetColorTexture(UI.RGB("accent"))
     b.sel:Hide()
-    b.tick = b:CreateTexture(nil, "OVERLAY")
+    -- (Update 12) the marks sit on a frame above the icon (the icon is a frame of its own and hid them)
+    b.over = CreateFrame("Frame", nil, b)
+    b.over:SetAllPoints()
+    b.over:SetFrameLevel(b.icon:GetFrameLevel() + 3)
+    b.tick = b.over:CreateTexture(nil, "OVERLAY")
     b.tick:SetSize(16, 16)
     b.tick:SetPoint("BOTTOMRIGHT", 3, -3)
     b.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
     b.tick:Hide()
     -- (v1.11) your own spec: this slot has a recommended enchant and yours has none
-    b.noEnch = b:CreateTexture(nil, "OVERLAY")
+    b.noEnch = b.over:CreateTexture(nil, "OVERLAY")
     b.noEnch:SetSize(14, 14)
     b.noEnch:SetPoint("TOPLEFT", -3, 3)
     b.noEnch:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
     b.noEnch:Hide()
     -- (Update 11) your own spec: a strip under the slot, how much of the slot your gear counts (green all, gold part, red none)
-    b.strip = b:CreateTexture(nil, "OVERLAY", nil, 2)
+    b.strip = b.over:CreateTexture(nil, "OVERLAY", nil, 2)
     b.strip:SetPoint("BOTTOMLEFT", 2, 2)
     b.strip:SetPoint("BOTTOMRIGHT", -2, 2)
     b.strip:SetHeight(4)
@@ -201,7 +212,8 @@ local function SlotButton(parent, sl)
         else
             self.icon:SetIcon("Interface\\PaperDoll\\UI-Backpack-EmptySlot")
         end
-        self.wearing = Wearing(self.slot, id)
+        -- (Update 12) "you wear it": the BiS piece, whichever piece the slot shows
+        self.wearing = Wearing(self.slot, Best(self.slot))
         self.tick:SetShown(self.wearing)
         self.sel:SetShown(self.slot == slot and not enchView)
         local st = P.EnchState and P.EnchState(self.slot)
@@ -289,7 +301,8 @@ local function BuildSlotList(p)
             if r.kind then
                 -- (v1.11) a gear points row: the piece (or enchant), why it counts what it counts, and its points
                 row.rank:SetText("")
-                if r.kind == "gear" and r.id then row.icon:SetItem(r.id) else row.icon:SetIcon(r.kind == "ench" and "Interface\\Icons\\Trade_Engraving" or "Interface\\PaperDoll\\UI-Backpack-EmptySlot") end
+                local eItem = r.kind == "ench" and P.EnchantItem(r.name)
+                if r.kind == "gear" and r.id then row.icon:SetItem(r.id) elseif eItem then row.icon:SetItem(eItem) else row.icon:SetIcon(r.kind == "ench" and "Interface\\Icons\\Trade_Engraving" or "Interface\\PaperDoll\\UI-Backpack-EmptySlot") end
                 UI.FitBits(row.name, r.kind == "gear" and (r.id and FT.ItemText(r.id) or L["Nothing worn"]) or (L["Enchant"] .. ": " .. tostring(r.name)))
                 local share = r.credit >= 1 and L["full"] or r.credit >= 0.75 and "3/4" or r.credit > 0 and "1/2" or L["none"]
                 UI.FitBits(row.sub, (SLOT_NAME[r.slot] or r.slot) .. "  ·  " .. share .. "  ·  " .. tostring(r.how))
@@ -329,6 +342,10 @@ local function BuildSlotList(p)
                 row.sub:SetText(FT.C("accent", string.format(L["Officer's pick (%s)"], r.by or "?")))
             elseif r.officer and not r.delta and not r.sim then
                 row.sub:SetText(FT.C("accent", r.rank == 1 and L["Officers' list: the best"] or L["Officers' list"]))
+            elseif r.ws then
+                -- (Update 12) WoWSims' pick: the BiS
+                UI.FitBits(row.sub, FT.C("accent", (r.tbc and r.sim) and L["WoWSims' pick · all three agree"]
+                    or r.tbc and L["WoWSims' pick (wowtbc.gg's #1 too)"] or r.sim and L["WoWSims' pick (MythicSim's too)"] or L["WoWSims' pick"]))
             elseif r.sim then
                 -- MythicSim's pick: BiS too
                 UI.FitBits(row.sub, FT.C("accent", r.rank == 1 and L["wowtbc.gg's and MythicSim's pick"] or L["MythicSim's pick: BiS too"]))
@@ -371,8 +388,9 @@ local function BuildSlotList(p)
         end,
         onEnter = function(row, r)
             if r.kind == "gear" and r.id then ItemTip(row, r.id, string.format(L["%s: +%.2f points (%s)"], SLOT_NAME[r.slot] or r.slot, r.points, tostring(r.how))) return end
+            if r.kind == "ench" then P.EnchantTip(row, r.name, string.format(L["%s: +%.2f points (%s)"], SLOT_NAME[r.slot] or r.slot, r.points, tostring(r.how))) return end
             if r.kind then UI.TipText(row, SLOT_NAME[r.slot] or r.slot, string.format(L["+%.2f points (%s)"], r.points, tostring(r.how))) return end
-            if r.ench then UI.TipText(row, r.st.name, string.format(L["%s: wowtbc.gg's pick. Any raid enchant here counts in full, a cheaper one too; only leveling enchants (Minor, Lesser) count half. Click for the slot's items."], SLOT_NAME[r.slot] or r.slot)) return end
+            if r.ench then P.EnchantTip(row, r.st.name, string.format(L["%s: the recommended enchant (WoWSims first, then wowtbc.gg). Any raid enchant here counts in full; only leveling enchants (Minor, Lesser) count half. Click for the slot's items."], SLOT_NAME[r.slot] or r.slot)) return end
             ItemTip(row, r.id)
         end,
     })
@@ -656,7 +674,7 @@ function P.Build(p)
         P.Show()
     end)
     P.ench:FitText(28)
-    P.ench:SetPoint("RIGHT", P.try, "LEFT", -8, 0)
+    P.ench:SetPoint("TOPRIGHT", -PAD, -PAD - 48)
     P.points = UI.Button(p, L["Gear points"], nil, 24, "default", function()
         gearView = not gearView
         if gearView and FT.TestLog then FT.TestLog.Use("gear points") end
@@ -697,7 +715,12 @@ function P.Build(p)
     BuildDoll(p)
     P.doll:SetPoint("TOPLEFT", PAD, -PAD - 84)
     -- (Update 11) your own spec: the character wears your gear (each slot's strip: how much it counts); tick to see BiS
-    P.bisCheck = UI.Check(P.doll, L["Show BiS"], function(on) P.showBiS = on; if on and FT.TestLog then FT.TestLog.Use("show bis") end; P.Show() end)
+    P.bisCheck = UI.Check(P.doll, L["Show BiS"], function(on)
+        P.showBiS = on
+        if on and FT.TestLog then FT.TestLog.Use("show bis") end
+        P.Show()
+        P.Dress(on)
+    end)
     P.bisCheck:SetPoint("TOP", P.doll, "TOP", 0, -12)
     P.bisCheck:SetFrameLevel(P.doll:GetFrameLevel() + 10)
     P.doll:SetPoint("BOTTOMLEFT", PAD, PAD + UI.RowH(20))
@@ -858,7 +881,8 @@ function P.ShowList()
     else note = L["Best first. Hover for the tooltip and where it comes from."] end
     local cmp = P.Compare(slot)
     local cmpLine = cmp and (P.CompareLine(cmp, true) .. "\n") or ""
-    P.slotNote:SetText(cmpLine .. enchLine .. (who and (FT.C("accent", who) .. "\n") or "") .. note)
+    -- (Update 12) as many lines as it needs (it was cut to one)
+    UI.Wrap(P.slotNote, cmpLine .. enchLine .. (who and (FT.C("accent", who) .. "\n") or "") .. note, math.max(200, (P.box:GetWidth() or 500) - 32))
     local officer = Lab.Officer() and FT.BiSEdit ~= nil
     if not officer then editMode, editSel = false, nil end
     P.edit:SetShown(officer)
@@ -874,11 +898,16 @@ end
 function P.Show()
     local d = Data()
     local has = spec ~= nil and d.lists[spec] ~= nil
-    for _, f in ipairs({ P.phase, P.missing, P.mine, P.try, P.lead, P.doll, P.box, P.search, P.ench }) do f:SetShown(has) end
+    for _, f in ipairs({ P.phase, P.lead, P.doll, P.box, P.search, P.ench }) do f:SetShown(has) end
+    -- (Update 12, Jay: too much going on) Show BiS does what Try it on, Your gear and Only what I'm missing did
+    for _, f in ipairs({ P.missing, P.mine, P.try }) do f:Hide() end
     P.ws:SetShown(has and FT.WowSims.Link(spec) ~= nil)
     local my = FT.Team.MySpec()
     P.back:SetShown(has and my ~= nil and my ~= spec and Data().lists[my] ~= nil)
     P.points:SetShown(has and my ~= nil and my == spec)
+    -- (Update 12) Back to my spec and Gear points take turns in one spot: How it counts sits left of whichever shows
+    P.how:ClearAllPoints()
+    P.how:SetPoint("RIGHT", P.back:IsShown() and P.back or P.points, "LEFT", -8, 0)
     if P.ench.SetLabel then P.ench:SetLabel(enchView and L["Items"] or L["Enchants"]) end
     if P.points.SetLabel then P.points:SetLabel(gearView and L["Items"] or L["Gear points"]) end
     for _, b in ipairs(P.classBtns) do b:SetShown(has) end
@@ -906,13 +935,58 @@ function P.Show()
         if b.wearing then wearing = wearing + 1 end
         b:SetAlpha((P.onlyMissing and b.wearing) and 0.3 or 1)
     end
-    UI.FitBits(P.lead, string.format(L["From wowtbc.gg (%s) and MythicSim (%s)"], d.updated ~= "" and d.updated or "?", FT.SimData and FT.SimData.updated or "?")
+    UI.FitBits(P.lead, string.format(L["BiS from WoWSims (%s), then wowtbc.gg (%s) and MythicSim"], FT.WowSimsData and FT.WowSimsData.updated or "?", d.updated ~= "" and d.updated or "?")
         .. "  ·  " .. string.format(L["you wear %d of %d"], wearing, #P.slots)
         .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) edited by officers"], edits)) or "")
         .. "  ·  " .. L["drag your character to turn it"])
     P.ShowList()
 end
 
+-- (Update 12) an enchant's tooltip: the game's own, from its scroll or kit (or its recipe), then our line
+function P.EnchantTip(owner, name, extra)
+    local t = FT.WowSimsData and FT.WowSimsData.enchantTips and FT.WowSimsData.enchantTips[name or ""]
+    if t and (t[2] or 0) > 0 then
+        ItemTip(owner, t[2], extra)
+        return
+    end
+    if t and (t[1] or 0) > 0 and GameTooltip.SetSpellByID then
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+        local ok = pcall(GameTooltip.SetSpellByID, GameTooltip, t[1])
+        if ok then
+            if extra then GameTooltip:AddLine(" "); GameTooltip:AddLine(extra, 1, 0.82, 0, true) end
+            GameTooltip:Show()
+            return
+        end
+    end
+    UI.TipText(owner, name or "", extra or "")
+end
+function P.EnchantItem(name)
+    local t = FT.WowSimsData and FT.WowSimsData.enchantTips and FT.WowSimsData.enchantTips[name or ""]
+    return t and (t[2] or 0) > 0 and t[2] or nil
+end
+-- (Update 12) the character in the middle: the BiS pieces on (Show BiS), or you as you are
+function P.Dress(bis)
+    local m = P.model
+    if not m then return end
+    if not bis then if m.SetUnit then pcall(m.SetUnit, m, "player") end return end
+    if not m.TryOn then return end
+    if m.Undress then pcall(m.Undress, m) end
+    for _, b in ipairs(P.slots or {}) do
+        local best = Best(b.slot)
+        if best then pcall(m.TryOn, m, ItemLink(best)) end
+    end
+end
+function P.SlotName(sl) return SLOT_NAME[sl] or sl end
+-- (Update 12) from Me's gear card: straight to one slot of your own spec
+function P.OpenSlot(sl)
+    gearView, enchView, howView = false, false, false
+    P.query = nil
+    local my = FT.Team.MySpec()
+    if my and Data().lists[my] then spec = my; FT.S.bisSpec = my end
+    slot = sl or slot
+    if FT.TestLog then FT.TestLog.Use("gear slot (from Me)") end
+    FT.Show("bis")
+end
 -- (Update 11) your gear against the BiS piece, slot by slot (your own spec only): what you have now, what the #1 gives
 function P.ReadPoints()
     P.gp, P.gpGear, P.gpEnch = nil, {}, {}

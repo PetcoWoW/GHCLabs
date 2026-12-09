@@ -1643,7 +1643,6 @@ local function GearLists(slug)
                     o.rank = o.rank or {}
                     for i, e in ipairs(g) do
                         local st = F.StepOf(e[2])
-                        if i <= F.TOP_FULL then st = F.STEP_FULL end
                         if st > (o.credit[e[1]] or 0) then o.credit[e[1]] = st end
                         if not o.rank[e[1]] or i < o.rank[e[1]] then o.rank[e[1]] = i end
                     end
@@ -1669,9 +1668,19 @@ local function GearLists(slug)
                 o.bar = id
                 o.credit[id] = 1
                 o.from = "WoWSims"
+                -- (Update 12) the BiS tab's order: WoWSims' pick first, then wowtbc.gg's list
+                if o.rank then
+                    local r0 = o.rank[id]
+                    for x, r in pairs(o.rank) do if x ~= id and (not r0 or r < r0) then o.rank[x] = r + 1 end end
+                    o.rank[id] = 1
+                end
                 out[slotName] = o
             end
         end
+    end
+    -- (Update 11) the top 3 as the BiS tab shows them count in full
+    for _, o in pairs(out or {}) do
+        for x, r in pairs(o.rank or {}) do if r <= F.TOP_FULL then o.credit[x] = F.STEP_FULL end end
     end
     gearLists[slug] = out or false
     return out

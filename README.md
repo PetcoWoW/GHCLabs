@@ -301,6 +301,21 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 12 (Dec 9): real data only, WoWSims on top, less on screen
+
+- **No made-up raiders or items:** everyone sees the real guild from the start (the made-up raid is only in test
+  mode, or if you tick Show the sample raid in Settings). The calls and practice drops left from testing are cleared
+  once, so the first real raid night starts clean; rosters, specs, gear, stars and lists stay.
+- **BiS: WoWSims' pick is the BiS** in every slot (it was added at the bottom where it differed from wowtbc.gg's #1:
+  173 slots), marked "WoWSims' pick", with wowtbc.gg's list under it. The #2 and #3 you see count in full.
+- **BiS, simpler:** Show BiS now dresses your character in the BiS set (Try it on, Your gear and Only what I'm
+  missing are gone). The strips under each slot, the ticks and the missing-enchant marks show (the icon hid them),
+  "you wear" counts the BiS pieces, and a slot's compare text wraps instead of being cut.
+- **Enchant tooltips:** hover an enchant on BiS for the game's tooltip of its scroll or kit (or its recipe).
+- **Me:** Your last calls is gone (every call is on Raid > My loot); Your gear is there instead: every slot's icon and
+  strip, the biggest gain left, and the enchants still missing. Click a slot to open it on BiS. Consumables' names
+  get the whole width (the count moved up beside the kind), and "Up 4 points since last raid" has its own line.
+
 ## Update 11 (Dec 9): one job per tab, your gear slot by slot, and no #1 needed
 
 - **Tabs:** Me (your score) · Raid (the raiders, next and last raid, My loot, Past nights, Guild bank: everything

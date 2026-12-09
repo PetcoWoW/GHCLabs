@@ -472,7 +472,13 @@ function Team.HasLive()
     return false
 end
 
-function Team.Live() return Team.HasLive() and not (FT.S and FT.S.sample) end
+-- (Update 12, Jay: no made-up names or items) the real guild's data always, even before officers set a star or a
+-- list; the made-up raid only in test mode or when you tick Show the sample raid in Settings. (FT.SAMPLE_WHEN_EMPTY:
+-- the old way, made-up until the guild has data; the lab test's older steps use it)
+function Team.Live()
+    if FT.S and FT.S.sample then return false end
+    return Team.HasLive() or not FT.SAMPLE_WHEN_EMPTY
+end
 
 -- a raid's key from a zone's name
 -- (Update 8 bug check) one word each too, in case Forever names the instance a little differently ("Mount Hyjal",

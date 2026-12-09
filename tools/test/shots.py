@@ -62,6 +62,8 @@ def draw(shot, path):
 MAIN = ["v13 me full", "v13 full mine", "v13 full history", "v13 full rules", "v13 full bis", "v13 full roster",
         "v13 full board", "v13 full oroster", "v13 full people", "roster hyjal", "roster ony"]
 CAP = 0.35
+# (Update 12) Me is pared down on purpose (Jay: too much going on): a little more room there
+CAPS = {"v13 me full": 0.40}
 
 
 def check(path):
@@ -75,9 +77,10 @@ def check(path):
             bad += 1
             continue
         share, _ = dead(s)
-        over = share > CAP
+        cap = CAPS.get(key, CAP)
+        over = share > cap
         bad += over
-        print("%-24s %3d%%%s" % (key, round(share * 100), "  over %d%%" % round(CAP * 100) if over else ""))
+        print("%-24s %3d%%%s" % (key, round(share * 100), "  over %d%%" % round(cap * 100) if over else ""))
     return 1 if bad else 0
 
 

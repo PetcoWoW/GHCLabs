@@ -101,10 +101,14 @@ class Repo:
         self.items = self.names["items"]
         self.enchants = self.names["enchants"]
         self.enchName = {}
+        # (Update 12) each enchant's recipe spell and its scroll or kit item: what the BiS tab's tooltips show
+        self.enchTips = {}
         dbp = os.path.join(path, "assets/database/db.json")
         if os.path.exists(dbp):
             for e in json.load(open(dbp)).get("enchants", []):
                 self.enchName.setdefault(e.get("effectId"), e.get("name"))
+                if e.get("name") and (e.get("spellId") or e.get("itemId")):
+                    self.enchTips.setdefault(e["name"], [e.get("spellId") or 0, e.get("itemId") or 0])
         self.byNorm = {}
         for k, v in self.items.items():
             self.byNorm.setdefault(norm(k), v)
@@ -387,6 +391,10 @@ def main():
          "  specs = {"]
     for slug in sorted(specs):
         L.append('    ["%s"] = %s,' % (slug, lua(specs[slug])))
+    L += ["  },", "  -- every enchant's name: { recipe spell, scroll or kit item } (0: none), for tooltips", "  enchantTips = {"]
+    for name in sorted(repo.enchTips):
+        sp, it = repo.enchTips[name]
+        L.append("    [%s] = { %d, %d }," % (lua(name), sp, it))
     L += ["  },", "}", ""]
     open(OUT_LUA, "w").write("\n".join(L))
     print(f"read {len(specs)}/{len(SPECS)} specs")

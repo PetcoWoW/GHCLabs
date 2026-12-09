@@ -274,7 +274,8 @@ function P.Build(p)
     P.bring = Card(p, L["Consumables"]) -- (Update 6: was Bring; the key stays for the tests. Update 9: Prep's points)
     P.gearCard = Card(p, L["Gear and enchants"])
     P.talents = Card(p, L["Talents"])
-    P.calls = Card(p, L["Your last calls"])
+    -- (Update 12) your gear, slot by slot, where Your last calls was (every call is on Raid > My loot). The key stays
+    P.calls = Card(p, L["Your gear"])
     P.foot = UI.Text(p, 12, "dim")
     P.foot:SetPoint("BOTTOMLEFT", PAD + 4, PAD)
     P.foot:SetPoint("RIGHT", -PAD, 0)
@@ -283,18 +284,18 @@ function P.Build(p)
     -- (Update 9) two rows. Top: your points on the left; talents and your last calls on the right. Bottom, the rest of
     -- the height: Prep and Gear and enchants side by side, wide enough to read
     UI.OnSize(p, function(_, w, h)
-        local lw = math.floor((w - PAD * 2 - GAP) * 0.56)
+        local lw = math.floor((w - PAD * 2 - GAP) * 0.5)
         local rw = w - PAD * 2 - GAP - lw
         local top = PAD + UI.RowH(42)
         local bottom = PAD + UI.RowH(26)
         local m0 = FT.Factors and FT.Factors.Mine(D.me)
-        local ph0 = UI.RowH(40) + UI.Size(40) + 12 + 22 + #FACTORS * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
+        local ph0 = UI.RowH(40) + UI.Size(40) + 12 + 22 + #FACTORS * (UI.RowH(22) + 4) + 14 + (UI.Size(13) + 10) + ((m0 and not m0.regular) and (UI.Size(13) + 4) or 0)
         -- (Update 11) Consumables takes what it needs (one row of four when it's wide); the rest goes to the top row,
         -- the parts of your points spaced out to fill it
         local inner = w - PAD * 2 - 32
         local need = P.ControlHeight and P.ControlHeight(inner >= 620 and 1 or 2, (FT.Control and FT.Control.RaidItem and FT.Control.RaidItem()) and 3 or 2) or UI.RowH(160)
         local ph = math.max(ph0, h - top - bottom - GAP - need)
-        local spread = math.min(UI.RowH(14), math.floor((ph - ph0) / (#FACTORS + 1)))
+        local spread = math.min(UI.RowH(26), math.floor((ph - ph0) / (#FACTORS + 1)))
         for i, r in ipairs(P.place.rows or {}) do
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", i == 1 and P.place.meter or P.place.rows[i - 1], "BOTTOMLEFT", 0, (i == 1 and -12 or -4) - spread)
@@ -307,13 +308,14 @@ function P.Build(p)
         P.calls:ClearAllPoints(); P.calls:SetPoint("TOPLEFT", P.talents, "BOTTOMLEFT", 0, -GAP)
         P.calls:SetSize(rw, math.max(10, ch))
         P.calls:SetShown(ch >= UI.RowH(64))
+        P.calls.laid = nil
         local bh = math.max(UI.RowH(60), h - top - bottom - ph - GAP)
         -- (Update 11) Consumables, the whole width: gear and enchants are on BiS, slot by slot (the card is kept, hidden)
         P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(w - PAD * 2, bh)
         P.gearCard:ClearAllPoints(); P.gearCard:SetPoint("TOPLEFT", P.bring, "TOPRIGHT", GAP, 0); P.gearCard:SetSize(10, bh)
         P.gearCard:Hide()
         -- (only once the page is built: the size can change while it's still being made)
-        if P.talents.split and P.calls.rows and P.place:IsVisible() then P.Show() end
+        if P.talents.split and P.calls.slots and P.place:IsVisible() then P.Show() end
     end)
 
     -- your points: the total, then each part with a bar and what it's made of
@@ -381,23 +383,40 @@ function P.Build(p)
 
     -- your last purple calls (all of them: Loot > My loot)
     c = P.calls
-    c.all = UI.Button(c, L["My loot"], nil, 22, "default", function() FT.Show("mine") end)
+    c.all = UI.Button(c, L["Open BiS"], nil, 22, "default", function() if FT.Pages.bis and FT.Pages.bis.OpenGearPoints then FT.Pages.bis.OpenGearPoints() end end)
     c.all:FitText(24)
     c.all:SetPoint("TOPRIGHT", -12, -8)
-    c.rows = {}
-    for i = 1, 8 do
-        local r = CreateFrame("Button", nil, c)
-        r:SetHeight(UI.RowH(22))
-        r.icon = UI.Icon(r, 18)
-        r.icon:SetPoint("LEFT")
-        r.text = UI.Text(r, 13, "text")
-        r.text:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
-        r.text:SetPoint("RIGHT")
-        r:SetScript("OnClick", function() FT.Show("mine") end)
-        r:SetScript("OnEnter", function(self) if self.x then Lab.ItemTip(self, self.x.id, self.x.link, FT.Calls.ExplainText(self.x).line, L["Click: every call on My loot."]) end end)
-        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        c.rows[i] = r
+    c.val = CardText(c, 12, "muted")
+    c.val:SetPoint("LEFT", c.title, "RIGHT", 10, 0)
+    c.val:SetPoint("RIGHT", c.all, "LEFT", -8, 0)
+    -- every slot: its icon, a strip (green: counts in full, gold: part, red: nothing yet), a red mark for a missing enchant
+    c.slots = {}
+    for i = 1, 17 do
+        local b = CreateFrame("Button", nil, c)
+        b.icon = UI.Icon(b, 30)
+        b.icon:SetAllPoints()
+        b.over = CreateFrame("Frame", nil, b)
+        b.over:SetAllPoints()
+        b.over:SetFrameLevel(b.icon:GetFrameLevel() + 3)
+        b.strip = b.over:CreateTexture(nil, "OVERLAY")
+        b.strip:SetPoint("BOTTOMLEFT", 2, 2)
+        b.strip:SetPoint("BOTTOMRIGHT", -2, 2)
+        b.strip:SetHeight(4)
+        b.noEnch = b.over:CreateTexture(nil, "OVERLAY")
+        b.noEnch:SetSize(12, 12)
+        b.noEnch:SetPoint("TOPLEFT", -2, 2)
+        b.noEnch:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
+        b:SetScript("OnClick", function(self) if self.slot and FT.Pages.bis and FT.Pages.bis.OpenSlot then FT.Pages.bis.OpenSlot(self.slot) end end)
+        b:SetScript("OnEnter", function(self)
+            if self.id then Lab.ItemTip(self, self.id, nil, self.line, L["Click: this slot on BiS"])
+            else UI.TipText(self, self.name or "", (self.line or "") .. "\n" .. L["Click: this slot on BiS"]) end
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b:Hide()
+        c.slots[i] = b
     end
+    c.gain = CardText(c, 12, "text")
+    c.enchLine = CardText(c, 12, "text")
     c.empty = UI.Text(c, 13, "dim")
     c.empty:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -10)
     c.empty:SetPoint("RIGHT", -16, 0)
@@ -577,11 +596,12 @@ local function ShowPlace()
             r.bar:SetValue(g, g >= 7 and "up" or g >= 4 and "accent" or "gold")
             UI.FitBits(r.note, Note(f[1], m.c, g))
         end
+        -- (Update 12) the change since last raid on its own line under the parts (it was cut off beside the total)
         local change, col = P.Change()
-        UI.FitBits(c.of, L["of the way, before the item"] .. "   " .. FT.C(InkCol(c, col), change))
-        local t = ""
-        if not m.regular then t = FT.C(InkCol(c, "down"), string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
-        c.why:SetText(t)
+        UI.FitBits(c.of, L["of the way, before the item"])
+        local t = change and change ~= "" and FT.C(InkCol(c, col), change) or ""
+        if not m.regular then t = t .. (t ~= "" and "\n" or "") .. FT.C(InkCol(c, "down"), string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
+        UI.Wrap(c.why, t, math.max(100, (c:GetWidth() or 300) - 32))
         return
     end
     local list = D.lists[pl.role or ""] or {}
@@ -685,36 +705,71 @@ local function ShowLast()
     c.all:SetShown(lastDay ~= nil)
 end
 
+-- (Update 12) your gear: every slot's piece and how much it counts; the biggest gain left underneath
+local SLOT_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet",
+    "finger 1", "finger 2", "trinket 1", "trinket 2", "weapon", "off hand", "ranged" }
+local function N1g(x) x = math.floor((x or 0) * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
 local function ShowCalls()
     local c = P.calls
-    local calls = FT.Pages.mine and FT.Pages.mine.Calls and FT.Pages.mine.Calls() or {}
-    local fit = math.max(1, math.floor(((c:GetHeight() or 100) - UI.RowH(40)) / (UI.RowH(22) + 3)))
-    local y = -UI.RowH(36)
-    for i, r in ipairs(c.rows) do
-        local x = calls[i]
-        if x and i <= fit then
-            r:Show()
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", c, "TOPLEFT", 16, y)
-            r:SetPoint("RIGHT", c, "RIGHT", -16, 0)
-            y = y - UI.RowH(22) - 3
-            r.icon:SetItem(x.id)
-            r.x = x
-            local name = x.link and FT.LinkText(x.link) or FT.ItemText(x.id)
-            -- short: who got it and the two scores
-            local short
-            if x.out then short = FT.C("dim", string.format(L["out: %s"], x.out))
-            elseif x.winner == D.me then
-                short = FT.C("up", string.format(L["you got it, %s"], tostring(x.myTotal)))
-                if FT.Festive and FT.Festive.On() then short = short .. "  " .. FT.Festive.Present(12) .. " " .. FT.C("up", L["Merry loot!"]) end
-            else short = FT.C("muted", string.format(L["%s %s, you %s"], x.winner or "?", tostring(x.winTotal or "-"), tostring(x.myTotal or "-"))) end
-            UI.FitBits(r.text, short .. "  " .. FT.C("dim", "·") .. "  " .. name)
-        else
-            r:Hide()
+    local gp = FT.Factors.GearPoints and select(2, pcall(FT.Factors.GearPoints, D.me))
+    if type(gp) ~= "table" then gp = nil end
+    local gear, ench = {}, {}
+    for _, r in ipairs(gp and gp.rows or {}) do if r.kind == "gear" then gear[r.slot] = r else ench[r.slot] = r end end
+    local list = {}
+    for _, sl in ipairs(SLOT_ORDER) do if gear[sl] then list[#list + 1] = sl end end
+    c.empty:SetShown(#list == 0)
+    UI.FitBits(c.empty, (FT.Team.MySpec() == nil) and L["Pick your spec at the top right: your gear shows here."]
+        or L["Your gear shows here a few seconds after you log in."])
+    c.val:SetText(gp and FT.C("muted", string.format(L["%s of %s points"], N1g(gp.total), tostring(gp.weight))) or "")
+    -- the icons: as big as the card lets them (46 at most), in rows
+    local w, h = (c:GetWidth() or 300) - 32, (c:GetHeight() or 120) - UI.RowH(36) - UI.RowH(48)
+    local size = 46
+    local cols, rows
+    repeat
+        cols = math.max(1, math.floor((w + 6) / (size + 6)))
+        rows = math.ceil(math.max(1, #list) / cols)
+        if rows * (size + 6) <= h or size <= 18 then break end
+        size = size - 2
+    until false
+    local best, bestGain = nil, 0
+    local missing = {}
+    for i, b in ipairs(c.slots) do
+        local sl = list[i]
+        b:SetShown(sl ~= nil)
+        if sl then
+            local g, e = gear[sl], ench[sl]
+            local per = gp.per or 0
+            local now = (g.points or 0) + (e and e.points or 0)
+            local max = per * (e and 2 or 1)
+            local gain = math.max(0, max - now)
+            b.slot, b.id = sl, g.id
+            b.name = FT.Pages.bis and FT.Pages.bis.SlotName and FT.Pages.bis.SlotName(sl) or sl
+            b:SetSize(size, size)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", c, "TOPLEFT", 16 + ((i - 1) % cols) * (size + 6), -(UI.RowH(36) + math.floor((i - 1) / cols) * (size + 6)))
+            if g.id then b.icon:SetItem(g.id) else b.icon:SetIcon("Interface\\PaperDoll\\UI-Backpack-EmptySlot") end
+            local col = (g.credit or 0) >= 1 and "up" or (g.credit or 0) > 0 and "gold" or "down"
+            b.strip:SetColorTexture(UI.RGB(col))
+            b.noEnch:SetShown(e ~= nil and e.known and (e.credit or 0) == 0)
+            if e and e.known and (e.credit or 0) == 0 then missing[#missing + 1] = b.name end
+            b.line = string.format(L["Now %s of %s points"], N1g(now), N1g(max)) .. (gain >= 0.05 and ("  ·  " .. string.format(L["+%s with the BiS piece and enchant"], N1g(gain))) or "")
+            if gain > bestGain + 0.001 then best, bestGain = b.name, gain end
         end
     end
-    c.empty:SetShown(#calls == 0)
-    UI.FitBits(c.empty, L["Your epic calls show here: who got it, their score and yours."])
+    c.gain:ClearAllPoints()
+    c.gain:SetPoint("TOPLEFT", c, "TOPLEFT", 16, -(UI.RowH(36) + rows * (size + 6) + 2))
+    c.gain:SetPoint("RIGHT", -16, 0)
+    c.gain:SetShown(#list > 0)
+    if best then UI.FitBits(c.gain, string.format(L["Biggest gain: %s, +%s"], best, N1g(bestGain)) .. FT.C("muted", "  ·  " .. L["click a slot"]))
+    else UI.FitBits(c.gain, FT.C("up", L["Every slot counts in full."])) end
+    -- (Update 12) the enchants still to get, by name
+    c.enchLine:ClearAllPoints()
+    c.enchLine:SetPoint("TOPLEFT", c.gain, "BOTTOMLEFT", 0, -4)
+    c.enchLine:SetPoint("RIGHT", -16, 0)
+    c.enchLine:SetShown(#list > 0 and (c:GetHeight() or 0) >= UI.RowH(36) + rows * (size + 6) + 2 * UI.RowH(20))
+    if #missing > 3 then UI.FitBits(c.enchLine, FT.C("gold", string.format(L["%d slots have no enchant yet (the red marks)"], #missing)))
+    elseif #missing > 0 then UI.FitBits(c.enchLine, FT.C("gold", string.format(L["No enchant yet: %s"], table.concat(missing, ", "))))
+    else UI.FitBits(c.enchLine, FT.C("up", L["Every enchant on."])) end
 end
 
 function P.Show()
@@ -742,4 +797,8 @@ for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED
         if P.raid and P.raid:IsVisible() then P.ShowRaidCards() end
     end)
 end
+-- (Update 12) your gear card follows what you put on (your copy reads it a moment after the change)
+FT.On("PLAYER_EQUIPMENT_CHANGED", function()
+    C_Timer.After(2, function() if P.calls and P.calls:IsVisible() then ShowCalls() end end)
+end)
 FT.On("FT_CONTROL_CHANGED", function() if P.bring and P.bring:IsVisible() then ShowBring() end end)

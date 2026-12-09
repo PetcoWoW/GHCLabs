@@ -96,6 +96,10 @@ mock.run(2)
 ''')
 script = r'''
 local FT = ...
+-- (Update 12) the addon shows the real guild from the start now; most of these steps were written for the made-up
+-- raid until the guild has data, so they keep that (a u12 step checks the new way)
+FT.SAMPLE_WHEN_EMPTY = true
+FT.Team.Dirty(); FT.Team.Sync(true)
 local slow = 0
 local function step(name, fn) mock.call("step " .. name, fn) end
 local seen, overlaps, cuts = {}, 0, 0
@@ -244,6 +248,19 @@ step("u9: wowsims first", function()
   if FT.Memory.CountElixirs({ { id = 9264, stats = FT.PREP.elixirs[9264] } }, useful) ~= 1 then mock.err("wowsims", "WoWSims' Shadow Power doesn't count for Enhancement") end
   local link = FT.WowSims.Link("enhancement-shaman")
   if not (link or ""):find("wowsims.com/forever/shaman/enhancement") then mock.err("wowsims", "no WoWSims link: " .. tostring(link)) end
+end)
+-- (Update 12) real data from the start: no made-up raiders unless asked; testing's calls and practice drops cleared
+step("u12: real data only", function()
+  local hl, sw, smp = FT.Team.HasLive, FT.SAMPLE_WHEN_EMPTY, FT.S.sample
+  FT.Team.HasLive = function() return false end
+  FT.SAMPLE_WHEN_EMPTY, FT.S.sample = nil, nil
+  if not FT.Team.Live() then mock.err("u12", "an empty guild still shows the made-up raid") end
+  FT.S.sample = true
+  if FT.Team.Live() then mock.err("u12", "Show the sample raid doesn't show it") end
+  FT.Team.HasLive, FT.SAMPLE_WHEN_EMPTY, FT.S.sample = hl, sw, smp
+  local db = { explain = { a = { t = 1 }, b = { t = 2 } }, drops = { { kind = "raid", itemID = 1 }, { kind = "world", practice = true, itemID = 2 } } }
+  FT.CleanTestData(db)
+  if next(db.explain) or #db.drops ~= 1 or db.drops[1].itemID ~= 1 then mock.err("u12", "testing's calls and practice drops weren't cleared") end
 end)
 -- (Update 11) a 2nd or 3rd BiS costs nothing; a listed piece in your bags counts like one you wear
 step("u11: top 3 in full, bags count", function()
@@ -2249,7 +2266,7 @@ check("v12 me", GHCLabsFrame)
 do
   local P = FT.Pages.home
   local m = FT.Factors.Mine(D.me)
-  local t = P.place.of:GetText() or ""
+  local t = P.place.why:GetText() or ""
   if not t:find("Up 2 points since") then mock.err("me", "Me didn't say you're up 2: " .. t) end
   for i, w in ipairs({ "Waiting", "Attendance", "Prep", "Gear", "Parses" }) do
     local r = P.place.rows[i]
@@ -2802,7 +2819,7 @@ check("v13 raid full", GHCLabsFrame)
 step("v13: back to me", function() FT.Show("home") end)
 do
   local P = FT.Pages.home
-  if not (P.place.of:GetText() or ""):find("Up 4 points since") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.of:GetText())) end
+  if not (P.place.why:GetText() or ""):find("Up 4 points since") then mock.err("full", "Me doesn't say you moved up: " .. tostring(P.place.why:GetText())) end
   local shown = 0
   for _, r in ipairs(P.last.rows) do if r:IsShown() then shown = shown + 1 end end
   if shown < 3 then mock.err("full", "the last raid card shows " .. shown .. " drops") end

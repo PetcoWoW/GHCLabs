@@ -66,6 +66,29 @@ function FT.FixNames(db)
     return n
 end
 
+-- (Update 12) a clean start for the first real raid night: the calls and drops from testing (practice drops, and the
+-- calls their explanations kept) go; rosters, specs, gear, stars and lists stay
+function FT.CleanTestData(db)
+    db = db or FT.db
+    if not db then return 0 end
+    local n = 0
+    for k in pairs(type(db.explain) == "table" and db.explain or {}) do db.explain[k] = nil; n = n + 1 end
+    if type(db.drops) == "table" then
+        for i = #db.drops, 1, -1 do
+            local d = db.drops[i]
+            if type(d) ~= "table" or d.practice or d.kind ~= "raid" then table.remove(db.drops, i); n = n + 1 end
+        end
+    end
+    return n
+end
+FT.On("PLAYER_LOGIN", function()
+    local db = FT.db
+    if not db or (db.cleanU12 or 0) >= 1 then return end
+    pcall(FT.CleanTestData, db)
+    db.cleanU12 = 1
+    if FT.Team and FT.Team.Dirty then FT.Team.Dirty() end
+end)
+
 FT.On("PLAYER_LOGIN", function()
     local db = FT.db
     if not db or (db.namesFixed or 0) >= 1 then return end
