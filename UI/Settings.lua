@@ -84,7 +84,7 @@ function P.Build(p)
     P.lootFull:SetTip(L["Full window on every roll too"], L["Off: the answer sits on the game's roll frame, and the full window opens when you click it (officers get it when the call is theirs to make)."])
 
     y = y - step
-    Row(p, y, L["Try it out"], L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."])
+    P.tryLabel, P.tryHint = Row(p, y, L["Try it out"], L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."])
     P.testBtn = UI.Button(p, L["Open test mode"], nil, 22, "primary", function() FT.TestPanel.Show() end)
     P.testBtn:FitText(26)
     P.testBtn:SetPoint("TOPLEFT", 360, y)
@@ -97,8 +97,8 @@ function P.Build(p)
     -- officers: the loot call in raid chat
     y = y - step
     P.callY = y
-    P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Officers: when an epic drops, one officer's copy says in raid chat who it goes to."])
-    P.call = UI.Check(p, L["Post the loot call in raid chat"], function(on) FT.S.autoCall = on and true or false end)
+    P.callLabel, P.callHint = Row(p, y, L["Loot call"], L["Off unless you turn it on. Only for raids where everyone has GHCLabs: one officer's copy says in raid chat who an epic goes to."])
+    P.call = UI.Check(p, L["Post the loot call in raid chat"], function(on) FT.S.raidChat = on or nil end)
     P.call:SetPoint("TOPLEFT", 360, y)
 
     -- what the addon sees: are you an officer, is the team live (a quick check that guild ranks are read)
@@ -153,7 +153,7 @@ function P.Build(p)
     about:SetJustifyV("BOTTOM")
     if about.SetWordWrap then about:SetWordWrap(true) end
     about:SetHeight(UI.RowH(50))
-    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never during a fight), and only takes raid times, lines, the roster and prep from officers. The only chat lines are the loot calls on a raid night. Loot, Rules explains it."])
+    about:SetText(L["GHCLabs writes down who runs it, every loot roll in your group and who won it, and who was at each boss kill. It talks to other copies with hidden addon messages (never during a fight), and only takes raid times, lines, the roster and prep from officers. It never types in raid chat unless an officer turns the loot call on. Loot, Rules explains it."])
 end
 
 function P.Show()
@@ -174,6 +174,10 @@ function P.Show()
     P.lootSize:SetValue(tonumber(FT.S.lootSize) or 1)
     if P.sample.SetChecked then P.sample:SetChecked(FT.S.sample and true or false) end
     local officer = FT.Officers.IsMe()
+    -- (Update 7) raiders try a loot drop; officers get the whole test mode
+    P.tryHint:SetText(officer and L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."]
+        or L["Play a made-up epic drop: the game's roll frame and what GHCLabs says about it. Nothing reaches anyone."])
+    if P.testBtn.SetLabel then P.testBtn:SetLabel(officer and L["Open test mode"] or L["Try a loot drop"]) end
     P.call:SetShown(officer)
     P.callLabel:SetShown(officer)
     P.callHint:SetShown(officer)
@@ -182,7 +186,7 @@ function P.Show()
     if P.lootFull and P.lootFull.SetChecked then P.lootFull:SetChecked(FT.S.lootFull and true or false) end
     if P.lootWin.SetChecked then P.lootWin:SetChecked(FT.S.lootWin ~= false) end
     if P.adv.SetChecked then P.adv:SetChecked(FT.Advisor.On()) end
-    if P.call.SetChecked then P.call:SetChecked(FT.S.autoCall ~= false) end
+    if P.call.SetChecked then P.call:SetChecked(FT.S.raidChat and true or false) end
     -- the status
     local rankName
     if GetGuildInfo then

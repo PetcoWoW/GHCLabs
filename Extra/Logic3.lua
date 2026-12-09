@@ -148,7 +148,9 @@ function Auto.CallText(id, link)
     end
 end
 
--- raid chat, never during a boss fight (Forever locks chat then: it waits); officers can turn it off
+-- raid chat, never during a boss fight (Forever locks chat then: it waits). (Update 7) Off unless an officer turns it
+-- on in Settings (FT.S.raidChat), for nights when everyone in the raid has GHCLabs: on other nights the lines read as
+-- the addon typing at random.
 local waiting = {}
 local function Flush()
     while #waiting > 0 and not Comm.Held() do
@@ -161,7 +163,7 @@ C_Timer.NewTicker(1, function() if #waiting > 0 then Flush() end end)
 function Auto.Say(text, practice)
     if not text then return end
     if practice then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. text) return end
-    if FT.S and FT.S.autoCall == false then return end
+    if not (FT.S and FT.S.raidChat) then return end
     waiting[#waiting + 1] = text
     Flush()
 end

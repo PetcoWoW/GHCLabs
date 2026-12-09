@@ -301,6 +301,14 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 7 (Dec 9): raid night
+
+- **Raid chat is off unless an officer turns it on** (Settings, Loot call). The calls, grats lines and "no officer
+  here" line read as the addon typing at random when the raid isn't all on GHCLabs. Turn it on for nights when
+  everyone has it and the guild is using it for loot.
+- **Test mode: officers keep all of it.** Raiders get "Try a loot drop" (Settings, Try it out): an epic, a blue, three
+  at once and a roll-off, on the game's roll frame with what GHCLabs says about it. Nothing reaches anyone.
+
 ## Update 6 (Dec 9): points you control
 
 From here on every update is a whole number.

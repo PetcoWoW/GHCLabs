@@ -868,6 +868,8 @@ local TP = {}
 FT.TestPanel = TP
 local panel
 
+-- (Update 7) raiders get the loot drops only; officers get everything
+local RAIDER_SCENES = { gold = true, silver = true, three = true, close = true }
 local SCENES = {
     { "gold", L["An epic drops"] }, { "close", L["Too close: roll-off"] }, { "three", L["3 drops at once"] }, { "silver", L["A blue drops"] },
     { "pass", L["Everyone passes"] },
@@ -893,6 +895,7 @@ local function BuildPanel()
     panel.title = UI.Title(panel, 16, "text")
     panel.title:SetPoint("TOPLEFT", 16, -14)
     panel.title:SetText(L["Test"])
+    panel.titleFor = function(officer) panel.title:SetText(officer and L["Test"] or L["Try a loot drop"]) end
     panel.x = UI.CloseButton(panel, function() panel:Hide() end, 24)
     panel.x:SetPoint("TOPRIGHT", -4, -4)
     panel.tag = UI.Text(panel, 11, "orange", "RIGHT")
@@ -915,6 +918,7 @@ function TP.Draw()
     if not panel then return end
     local y = 14 + UI.Size(16) + 14
     local officer = FT.Officers.IsMe()
+    panel.titleFor(officer)
     panel.view:SetShown(officer)
     if officer then
         panel.view:ClearAllPoints()
@@ -922,23 +926,35 @@ function TP.Draw()
         panel.view:SetValue(FT.state.tools ~= false and "officer" or "raider")
         y = y + 28 + 10
     end
-    panel.night:ClearAllPoints()
-    panel.night:SetPoint("TOPLEFT", 16, -y)
-    y = y + 34 + 8
-    panel.tour:ClearAllPoints()
-    panel.tour:SetPoint("TOPLEFT", 16, -y)
-    y = y + 30 + 8
-    panel.msg:ClearAllPoints()
-    panel.msg:SetPoint("TOPLEFT", 16, -y)
-    y = y + 30 + 10
-    for i, b in ipairs(panel.btns) do
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", 16 + ((i - 1) % 2) * 153, -(y + math.floor((i - 1) / 2) * 36))
+    panel.night:SetShown(officer)
+    panel.tour:SetShown(officer)
+    panel.msg:SetShown(officer)
+    if officer then
+        panel.night:ClearAllPoints()
+        panel.night:SetPoint("TOPLEFT", 16, -y)
+        y = y + 34 + 8
+        panel.tour:ClearAllPoints()
+        panel.tour:SetPoint("TOPLEFT", 16, -y)
+        y = y + 30 + 8
+        panel.msg:ClearAllPoints()
+        panel.msg:SetPoint("TOPLEFT", 16, -y)
+        y = y + 30 + 10
     end
-    y = y + math.ceil(#panel.btns / 2) * 36 + 6
+    local n = 0
+    for i, b in ipairs(panel.btns) do
+        local show = officer or RAIDER_SCENES[SCENES[i][1]]
+        b:SetShown(show and true or false)
+        if show then
+            n = n + 1
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", 16 + ((n - 1) % 2) * 153, -(y + math.floor((n - 1) / 2) * 36))
+        end
+    end
+    y = y + math.ceil(n / 2) * 36 + 6
     panel.note:ClearAllPoints()
     panel.note:SetPoint("TOPLEFT", 16, -y)
-    local h = UI.Wrap(panel.note, Test.on and L["Test mode is on: made-up raiders on every screen. Nothing reaches the guild or the raid."]
+    local h = UI.Wrap(panel.note, not officer and L["Try a loot drop: you'll see the game's roll frame and what GHCLabs says about it. Nothing reaches anyone."]
+        or (Test.on and L["Test mode is on: made-up raiders on every screen. Nothing reaches the guild or the raid."])
         or L["Any button starts test mode: made-up raiders on every screen, nothing reaches anyone."], 298)
     y = y + h + 10
     panel.stop:ClearAllPoints()

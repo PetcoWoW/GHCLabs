@@ -243,6 +243,8 @@ end''')
             loader(open(os.path.join(ROOT, f), encoding='utf-8').read(), f, self.ns)
         self.sent_seen = 0
         self.lua.execute('mock.fire("ADDON_LOADED", "GHCLabs"); mock.fire("PLAYER_LOGIN"); mock.fire("PLAYER_ENTERING_WORLD", true, false)')
+        # (Update 7) raid chat is off unless an officer turns it on; these copies test what it says, so it's on
+        self.lua.eval('function(FT) FT.S.raidChat = true end')(self.ns)
 
     def ev(self, code):
         """run Lua with FT as `FT` and return its result"""

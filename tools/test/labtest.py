@@ -181,6 +181,31 @@ FT.Factors.weekOverride = 99
 -- (v1.10) the automatic recorder stays out of the way of the other tests (its own test turns it back on)
 FT.db.rec = FT.db.rec or { on = false, list = {} }
 FT.db.rec.autoNever = true
+-- (Update 7) raid chat is off unless an officer turns it on: off says nothing; the rest of the test has it on
+step("u7: raid chat off by default", function()
+  local was = #mock.chat
+  local s = FT.S.raidChat
+  FT.S.raidChat = nil
+  FT.Auto.Say("GHC: should not be said")
+  if #mock.chat ~= was then mock.err("chat", "raid chat spoke while the setting is off") end
+  FT.S.raidChat = true
+end)
+-- (Update 7) a raider's test panel: the loot drops only
+step("u7: raider test panel", function()
+  local isMe = FT.Officers.IsMe
+  FT.Officers.IsMe = function() return false end
+  FT.TestPanel.Show()
+  local f = FT.TestPanel.Frame()
+  local shown = 0
+  for _, b in ipairs({ f:GetChildren() }) do
+    local t = b.label and b.label:GetText()
+    if b:IsShown() and t and (t:find("Play a full raid night") or t:find("Message check") or t:find("Boss kill")) then mock.err("test", "a raider sees " .. t) end
+  end
+  f:Hide()
+  FT.Test.Stop()
+  FT.Officers.IsMe = isMe
+end)
+check("u7 raider test", GHCLabsFrame)
 step("slash", function() SlashCmdList["GHCLABS"]("") end)
 mock.run(1)
 local D = FT.Data
