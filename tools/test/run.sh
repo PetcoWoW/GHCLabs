@@ -25,7 +25,9 @@ lab() {
   local e l s
   e=$(grep -E "errors, " "$out" | tail -1); l=$(grep -E "^layout:" "$out" | tail -1); s=$(grep -E "^time:" "$out" | tail -1)
   if [[ "$e" == "0 errors, 0 distinct" && "$l" == *"0 overlapping text pairs, 0 texts"* && "$s" == "time: 0 steps"* ]]; then line "load test $look, text $t" ok
-  else line "load test $look, text $t" FAIL; grep -E "^ERROR|^(OVERLAP|CUT|SPILL|OUT)|MS OVER" "$out" | head -25; fi
+  else line "load test $look, text $t" FAIL; grep -E "^ERROR|^(OVERLAP|CUT|SPILL|OUT)|MS OVER" "$out" | head -25
+    # (nothing above: the test itself stopped; show how it ended)
+    grep -qE "^ERROR|^(OVERLAP|CUT|SPILL|OUT)|MS OVER" "$out" || tail -12 "$out"; fi
 }
 # three copies talking to each other (an officer, two raiders): a whole loot night, message by message; then the
 # officer's /ghc record of that night, played back (a real recording: python3 tools/test/replay.py GHCLabs.lua)
