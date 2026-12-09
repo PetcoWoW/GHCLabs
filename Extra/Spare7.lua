@@ -70,6 +70,18 @@ local function Note(how, n)
     while #d > 10 do table.remove(d) end
     FT.db.rollDiag = d
 end
+-- (5.7) something couldn't be drawn: one chat line per session saying what (so a screenshot shows it), kept in
+-- db.rollDiag too; the caller falls back to the plainer way
+local oopsSaid = {}
+function Wing.Oops(where, err)
+    local msg = tostring(err or "?"):gsub("^.-:%d+: ", "")
+    Note("oops " .. where .. ": " .. msg, 0)
+    if not oopsSaid[where] then
+        oopsSaid[where] = true
+        FT.Print(string.format(L["couldn't draw %s (%s): showing the plain one instead."], where, msg))
+    end
+end
+
 local function FramesFor(rollID, diag)
     local out, seen = {}, {}
     local function Take(f, how)
@@ -165,7 +177,21 @@ end
 local BASE = "GroupLootFrameBaseTemplate"
 local function FromBase(kind, name, parent)
     local ok, f = pcall(CreateFrame, kind, name, parent, BASE)
-    if ok and f and type(f.Background) == "table" and type(f.Border) == "table" then return f end
+    if ok and f and type(f.Background) == "table" and type(f.Border) == "table" then
+        -- (5.7) the template brings Blizzard's roll scripts (show, hide, events: they run a real roll's buttons and
+        -- dice animation): ours aren't real rolls, so they're switched off, and the button box they reach for is there
+        -- in case anything still does
+        for _, sc in ipairs({ "OnShow", "OnHide", "OnEvent", "OnUpdate" }) do
+            if f.HasScript and f:HasScript(sc) then pcall(f.SetScript, f, sc, nil) end
+        end
+        if type(f.LootButtonContainer) ~= "table" then
+            local c = CreateFrame("Frame", nil, f)
+            c:Hide()
+            for _, k in ipairs({ "NeedButton", "GreedButton", "PassButton", "TransmogButton" }) do c[k] = CreateFrame("Button", nil, c) end
+            f.LootButtonContainer = c
+        end
+        return f
+    end
     if ok and f then f:Hide() end
     return nil
 end
@@ -179,7 +205,7 @@ local function QualityColor(q)
 end
 Wing.QualityColor = QualityColor
 
-local function Build(f)
+local function BuildBase(f)
     local base = FromBase("Button", nil, f)
     if base then
         local w = base
@@ -211,6 +237,12 @@ local function Build(f)
         f.ghcWing = w
         return w
     end
+end
+
+local function Build(f)
+    local ok, w0 = pcall(BuildBase, f)
+    if ok and w0 then return w0 end
+    if not ok then Wing.Oops("the answer panel in Forever's style", w0) end
     local w = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
     w:SetWidth(WING_W)
     w:SetFrameLevel((f.GetFrameLevel and f:GetFrameLevel() or 1) + 2)
@@ -448,6 +480,9 @@ local function TestFrameForever(i)
     pass:SetPoint("LEFT", need, "RIGHT", 6, 2)
     greed:SetPoint("TOP", need, "BOTTOM", 0, 5)
     f.rolls = { need = need, pass = pass, greed = greed }
+    box.NeedButton, box.PassButton, box.GreedButton, box.TransmogButton = need, pass, greed, CreateFrame("Button", nil, box)
+    box.TransmogButton:Hide()
+    f.LootButtonContainer = box
     f:SetScript("OnUpdate", function(self)
         local e = self.e
         if not e then return end
@@ -460,9 +495,10 @@ end
 
 local function TestFrame(i)
     if testFrames[i] then return testFrames[i] end
-    local ff = TestFrameForever(i)
-    if ff then testFrames[i] = ff; return ff end
-    local n = "GHCLabsTestRoll" .. i
+    local okf, ff = pcall(TestFrameForever, i)
+    if okf and ff then testFrames[i] = ff; return ff end
+    if not okf then Wing.Oops("Forever's roll frame for the test", ff) end
+    local n = "GHCLabsTestRoll" .. i .. (okf and "" or "b")
     local f = CreateFrame("Frame", n, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(243, 84)
     f:SetFrameStrata("DIALOG")

@@ -301,6 +301,15 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5.7 (Dec 9)
+
+- Fix: test drops showed nothing in 5.6. The stand-in is made from Forever's roll frame template, which brings
+  Blizzard's own roll scripts; they reached for a real roll's buttons and errored. They're switched off on our copies
+  (they're for real rolls only), and the button box they expect is there.
+- If a stand-in or the answer panel ever can't be drawn, it falls back (the 5.5 build, then the full window), so a test
+  always shows something, and one chat line says what couldn't be drawn and why.
+- Long item names on Tonight's list end in "..." to fit, instead of running out of their row.
+
 ## Update 5.6 (Dec 9)
 
 - **Built from WoW Forever's own roll frame:** Forever uses the modern loot-toast roll frame (Blizzard's

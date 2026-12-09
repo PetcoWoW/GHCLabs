@@ -130,7 +130,8 @@ local function BuildLeft(p)
             end
             local it = Item(r.id)
             row.icon:SetItem(r.id)
-            row.name:SetText(FT.ItemText(r.id))
+            if row.name.SetWordWrap then row.name:SetWordWrap(false) end
+            UI.FitName(row.name, r.id)
             local kind = it.star
             row.star:SetStar(kind)
             row.word:SetText(Lab.StarWord(kind))

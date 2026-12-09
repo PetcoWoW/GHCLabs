@@ -780,6 +780,22 @@ local function Fit(fs)
     end
 end
 
+-- (5.7) an item's name in its quality colour, shortened with "..." to fit its box (one size for names, never smaller)
+function UI.FitName(fs, id)
+    local name, q = FT.Item(id)
+    if not name then fs:SetText(FT.ItemText(id)) return end
+    local hex = "|c" .. FT.QualityHex(q)
+    fs:SetText(hex .. name .. "|r")
+    local w = fs:GetWidth()
+    if not w or w <= 0 or (fs:GetStringWidth() or 0) <= w + 0.5 then return end
+    local cut = name
+    while #cut > 3 do
+        cut = cut:sub(1, -2):gsub("[\128-\191]+$", ""):gsub("[\192-\255]$", "")
+        fs:SetText(hex .. cut:gsub("%s+$", "") .. "...|r")
+        if (fs:GetStringWidth() or 0) <= w + 0.5 then return end
+    end
+end
+
 function UI.FitBits(fs, text)
     fs.fitText = text or ""
     if fs.SetWordWrap then fs:SetWordWrap(false) end

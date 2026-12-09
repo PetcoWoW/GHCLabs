@@ -2704,6 +2704,26 @@ step("v13: why", function()
 end)
 check("v13 why", GHCLabsLoot)
 check("u53 test roll frame", GHCLabsTestRoll1)
+-- (5.7) the stand-in can't be drawn (as in 5.6 in game): the full window shows instead, and chat says why
+step("u57: a test drop always shows something", function()
+  local st = FT.RollWing.ShowTest
+  FT.RollWing.ShowTest = function() error("Interface/AddOns/x.lua:1: made-up failure") end
+  local printed = #mock.prints
+  FT.Test.Play("gold"); mock.run(1)
+  FT.RollWing.ShowTest = st
+  local e = FT.LootWin.list[#FT.LootWin.list]
+  if not (GHCLabsLoot and GHCLabsLoot:IsShown() and FT.LootWin.Shown() == e) then mock.err("test roll", "a stand-in that failed left nothing on screen") end
+  local said = false
+  for i = printed + 1, #mock.prints do if mock.prints[i]:find("couldn't draw") and mock.prints[i]:find("made%-up failure") then said = true end end
+  if not said then mock.err("test roll", "chat didn't say what couldn't be drawn") end
+  -- leave nothing behind for the screens checked later (its call, its drop, its window)
+  for i = #FT.Calls.list, 1, -1 do if FT.Calls.list[i].id == e.id then table.remove(FT.Calls.list, i) end end
+  local drops = FT.Loot.Drops()
+  for i = #drops, 1, -1 do if drops[i].itemID == e.id and drops[i].test then table.remove(drops, i) end end
+  FT.LootWin.Remove(e)
+  FT.Fire("FT_CALLS_CHANGED"); FT.Fire("FT_LOOT_CHANGED")
+end)
+
 do
   local w = GHCLabsLoot
   if not (w.whyBox and w.whyBox:IsShown()) then mock.err("why", "Why didn't open")
@@ -3319,6 +3339,7 @@ step("v111: gear change in combat", function()
 end)
 -- The millisecond test (as Wolf's): what each click costs once its page is built, the middle of five runs.
 -- A click answers within 50 ms (it feels instant); picking an item or switching a list within 25.
+
 step("ms test", function()
   local function T(f) local t0 = os.clock(); f(); return (os.clock() - t0) * 1000 end
   local function Mid(f)

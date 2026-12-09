@@ -85,7 +85,14 @@ function LW.Add(id, link, opts)
     LW.list[#LW.list + 1] = e
     LW.current = #LW.list
     -- (5.3) a test drop gets its stand-in roll frame (Extra/Spare7.lua) before anything draws
-    if e.testRoll and FT.RollWing and FT.RollWing.ShowTest then pcall(FT.RollWing.ShowTest, e) end
+    if e.testRoll and FT.RollWing and FT.RollWing.ShowTest then
+        -- (5.7) no stand-in (it couldn't be drawn): the full window, as before, so a test always shows something
+        local ok, f = pcall(FT.RollWing.ShowTest, e)
+        if not (ok and f) then
+            if not ok and FT.RollWing.Oops then FT.RollWing.Oops("the test roll frame", f) end
+            e.testRoll, e.wing = nil, nil
+        end
+    end
     Changed()
     return e
 end

@@ -243,6 +243,9 @@ function CreateFrame(kind, name, parent, template)
         f.IconFrame.Icon = f.IconFrame:CreateTexture(nil, "ARTWORK"); f.IconFrame.Icon:SetSize(34, 34); f.IconFrame.Icon:SetPoint("TOPLEFT")
         f.IconFrame.Border = f.IconFrame:CreateTexture(nil, "OVERLAY"); f.IconFrame.Border:SetSize(42, 42); f.IconFrame.Border:SetPoint("CENTER", 0, -2)
         f.Timer = CreateFrame("StatusBar", nil, f); f.Timer:SetSize(190, 8); f.Timer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 3, 2)
+        -- Blizzard's roll scripts reach for the button box a real roll frame has (in game: an error on our copies)
+        local function StopAnim(self) local c = self.LootButtonContainer; c.NeedButton:Show() end
+        f:SetScript("OnShow", StopAnim); f:SetScript("OnHide", StopAnim)
     end
     return f
 end
