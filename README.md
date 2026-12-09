@@ -215,6 +215,10 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 - **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
   (`tools/bis/build.py`); when they change, a commit and a release. Items in `tools/bis/extra.json` (ones 2+ other
   BiS lists agree on that wowtbc.gg doesn't list) go on the end of their slot's list: a good option, never the #1.
+- **PvP gear and the rank ceiling** (Update 4.1): Forever raises the highest reachable PvP rank week by week (rank
+  14 from about week 10). The robot leaves titled PvP gear above this week's ceiling off the lists (`tools/bis/
+  extra.json` "pvp": season start and ceiling by week; set "cap" to pin it) and each slot counts from the best item
+  left. It comes back by itself as the ceiling rises. The untitled Premier pieces (the Honor set, no rank) stay.
 - **BiS cross-check** (by hand): `python3 tools/meta/crosscheck.py <meta-raw folder>` compares wowtbc.gg with
   MythicSim, Timesaver, EpicCarry, Kami Labs and RankedBoost (saved by the raw-pages robot; Mobalytics blocks
   robots, Icy Veins and Skill Capped have no Forever lists yet). Dec 7: MythicSim's picks were on wowtbc.gg's list

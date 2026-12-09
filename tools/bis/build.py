@@ -117,6 +117,67 @@ def build(src_dir=None):
     return specs, lists, items, phases
 
 
+# (Update 4.1, Jay: "some items at the top can't be acquired yet") PvP gear by rank title: Forever raises the highest
+# reachable rank week by week (rank 14 from about week 10). Gear above this week's ceiling leaves the lists, and each
+# slot counts again from the best item left; it comes back by itself as the ceiling rises. The untitled Premier
+# pieces are the Honor set (no rank needed) and stay.
+RANK_TITLES = [("Grand Marshal's", 14), ("High Warlord's", 14), ("Field Marshal's", 13), ("Lieutenant Commander's", 10),
+               ("Lieutenant General's", 11), ("Knight-Champion's", 9), ("Knight-Captain's", 8), ("Knight-Lieutenant's", 7),
+               ("Warlord's", 13), ("Commander's", 11), ("Marshal's", 12), ("General's", 12), ("Champion's", 10),
+               ("Centurion's", 9), ("Legionnaire's", 8), ("Blood Guard's", 7)]
+
+
+def pvp_rank(name):
+    for title, rank in RANK_TITLES:
+        if re.search(r"(^|\s)" + re.escape(title), name or ""):
+            return rank
+    return 0
+
+
+def pvp_cap(cfg, today=None):
+    """this week's highest reachable PvP rank: tools/bis/extra.json "pvp" (season start, ceiling by week)"""
+    import datetime
+    if not cfg:
+        return 14
+    if cfg.get("cap"):
+        return int(cfg["cap"])
+    start = datetime.date.fromisoformat(cfg["seasonStart"])
+    today = today or datetime.date.today()
+    week = max(1, (today - start).days // 7 + 1)
+    by = cfg.get("capByWeek") or [14]
+    return int(by[min(week, len(by)) - 1])
+
+
+def not_yet(lists, items):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra.json")
+    cfg = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f).get("pvp") or {}
+    cap = pvp_cap(cfg)
+    gone = set()
+    for slug in lists:
+        for phase in lists[slug]:
+            for slot, rows in lists[slug][phase].items():
+                def pvp(iid, name):
+                    it = items.get(iid) or {}
+                    n = it.get("n") or name or ""
+                    is_pvp = it.get("t") == "Honor Vendor" or it.get("s") == "PvP" or n.startswith("Premier ")
+                    return is_pvp and pvp_rank(n) > cap
+                keep = [r for r in rows if not pvp(r[0], r[2])]
+                if not keep or len(keep) == len(rows):
+                    continue
+                gone.update(r[0] for r in rows if r not in keep)
+                if keep[0] is not rows[0]:
+                    # the best item left is the new mark: the others count from it
+                    d0 = keep[0][1] if isinstance(keep[0][1], (int, float)) else 0
+                    keep = [(keep[0][0], None, keep[0][2])] + [
+                        (iid, (round(d - d0, 2) if isinstance(d, (int, float)) else d), nm) for iid, d, nm in keep[1:]]
+                lists[slug][phase][slot] = keep
+    print(f"PvP rank ceiling this week: {cap}; {len(gone)} items above it left the lists")
+    return cap
+
+
 def extras(lists, items):
     """(Update 3) tools/bis/extra.json: items 2+ other BiS lists agree on that wowtbc.gg doesn't list, added to the
     end of the slot's list (worst listed delta: a good option, never the #1). Read by tools/meta/crosscheck.py."""
@@ -207,6 +268,7 @@ if __name__ == "__main__":
     if "--from-dir" in sys.argv:
         src = sys.argv[sys.argv.index("--from-dir") + 1]
     specs, lists, items, phases = build(src)
+    not_yet(lists, items)
     extras(lists, items)
     if not specs:
         print("no lists read: Data/BiS.lua left as it is")
