@@ -384,6 +384,7 @@ end)
 -- The star on the game's own roll window
 ---------------------------------------------------------------------------
 local function Badge(f, rollID)
+    if FT.Quiet and FT.Quiet.On() then if f.ghcStar then f.ghcStar:SetStar(nil) end return end
     Team.Sync()
     local ok, link = pcall(GetLootRollItemLink, rollID)
     local kind = ok and link and Lab.StarOf(Loot.ItemID(link)) or nil

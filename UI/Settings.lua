@@ -40,15 +40,31 @@ function P.Build(p)
     P.size:SetPoint("TOPLEFT", 360, y)
 
     y = y - step
-    Row(p, y, L["Window"], L["Put it back in the middle of the screen (or type /ghc reset)."])
+    Row(p, y, L["Window"], L["Put it back in the middle of the screen (or type /ghc reset). Keys open it in one press."])
     local reset = UI.Button(p, L["Put it back"], nil, 22, "default", function() FT.ResetWindow() end)
     reset:FitText(26)
     reset:SetPoint("TOPLEFT", 360, y)
+    -- (Update 5) one key in: set Shift-G and Ctrl-G where nothing else uses them
+    P.keys = UI.Button(p, L["Set suggested keys"], nil, 22, "default", function()
+        local set, skipped, combat = FT.Keys.Suggest()
+        if combat then P.keysNote:SetText(L["Not in combat. Try again after the fight."]) return end
+        local t = FT.Keys.Text()
+        if skipped and #skipped > 0 then
+            P.keysNote:SetText((t ~= "" and (t .. ". ") or "") .. table.concat(skipped, ", ") .. " " .. L["already does something; pick your own in Key Bindings > AddOns."])
+        else P.keysNote:SetText(t ~= "" and t or L["Pick keys in Key Bindings > AddOns."]) end
+    end)
+    P.keys:FitText(26)
+    P.keys:SetPoint("LEFT", reset, "RIGHT", 12, 0)
+    P.keys:SetTip(L["Set suggested keys"], L["Shift-G opens GHC Labs, Ctrl-G opens Me. Only keys nothing else uses. Change them any time in the game's Key Bindings, under AddOns."])
+    P.keysNote = UI.Text(p, 11, "dim")
+    P.keysNote:SetPoint("LEFT", P.keys, "RIGHT", 10, 0)
+    P.keysNote:SetWidth(300)
+    P.keysNote:SetJustifyH("LEFT")
 
     -- the small loot window when items drop (Extra/UI5.lua)
     y = y - step
-    Row(p, y, L["Loot window"], L["A small window when an epic drops in a raid: who it goes to. No sound."])
-    P.lootWin = UI.Check(p, L["Show the loot window"], function(on)
+    Row(p, y, L["Loot rolls"], L["On the game's roll frame. Quiet in pugs."])
+    P.lootWin = UI.Check(p, L["Show it"], function(on)
         FT.S.lootWin = on and true or false
         if not on then FT.LootWin.Clear() end
     end)
@@ -62,6 +78,10 @@ function P.Build(p)
         if FT.LootWindow and FT.LootWindow.Frame() then FT.LootWindow.Draw() end
     end, 22)
     P.lootSize:SetPoint("LEFT", lwReset, "RIGHT", 12, 0)
+    -- (Update 5) the answer sits on the game's roll frame; this brings the full window back on every roll
+    P.lootFull = UI.Check(p, L["Full window on every roll too"], function(on) FT.S.lootFull = on or nil end)
+    P.lootFull:SetPoint("TOPLEFT", P.lootWin, "BOTTOMLEFT", 0, -6)
+    P.lootFull:SetTip(L["Full window on every roll too"], L["Off: the answer sits on the game's roll frame, and the full window opens when you click it (officers get it when the call is theirs to make)."])
 
     y = y - step
     Row(p, y, L["Try it out"], L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."])
@@ -158,6 +178,8 @@ function P.Show()
     P.callLabel:SetShown(officer)
     P.callHint:SetShown(officer)
     P.adv:SetShown(officer); P.advLabel:SetShown(officer); P.advHint:SetShown(officer); P.advBtn:SetShown(officer)
+    if P.keysNote and FT.Keys then P.keysNote:SetText(FT.Keys.Text()) end
+    if P.lootFull and P.lootFull.SetChecked then P.lootFull:SetChecked(FT.S.lootFull and true or false) end
     if P.lootWin.SetChecked then P.lootWin:SetChecked(FT.S.lootWin ~= false) end
     if P.adv.SetChecked then P.adv:SetChecked(FT.Advisor.On()) end
     if P.call.SetChecked then P.call:SetChecked(FT.S.autoCall ~= false) end

@@ -301,6 +301,21 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5 (Dec 9): out of the way
+
+- **The answer sits on the game's own roll frame:** a small panel on its edge, in the frame's own border, says who
+  it's going to and where you are ("#1 Sarge · You're 4th", "It's yours · Click Need", "Hold your roll"). Hover it
+  for the top three; click it for the full window. The full window no longer opens by itself on a roll (officers
+  still get it when a close call is theirs to make; Settings › Loot rolls › "Full window on every roll too" brings it
+  back for everyone who wants it). Closing the full window leaves the answer on the roll frame.
+- **Quiet in pugs:** in a 5-man with anyone who isn't running GHC Labs, nothing shows at drops and the game's roll
+  frame is left alone. With only GHC Labs users it's all on. Raids keep their rules (guild raid on; anyone from
+  outside the guild: Open mode). Joining a party says hello to it, so other users (guild or not) are known.
+- **One key in:** Key Bindings › AddOns › GHC Labs: open or close it, and "Where do I stand (Me)". Settings › Window ›
+  "Set suggested keys" sets Shift-G and Ctrl-G where nothing else uses them.
+- **Back where you were:** it reopens on the tab you left (across reloads too); after 30 minutes away, on Me.
+- **No hitch on the first open:** the window builds quietly a few seconds after login (never in a fight).
+
 ## Update 4.1 (Dec 8)
 
 - **Cozy is the default again** (the paper was too harsh against the dark box): whoever Update 4 moved goes back once.

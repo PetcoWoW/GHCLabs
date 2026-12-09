@@ -1,2 +1,279 @@
--- GHCLabs: an empty spare, listed in the .toc so a later update can fill it without a game restart.
+-- GHCLabs (Update 5): out of the way.
+--   Quiet: in a 5-man with anyone who isn't running GHCLabs (a pug), the addon says nothing at drops; the game's
+--   own roll frame is left exactly as it is. With only GHCLabs users, everything's on. Raids keep their own rules
+--   (guild raid: on; anyone from outside the guild: Open mode).
+--   The wing: our answer sits on the game's own roll frame, a small panel on its edge in the frame's own border.
+--   Hover it for Why; click it for the full window. Our window no longer opens by itself on a roll.
 local ADDON, FT = ...
+local L, UI, D = FT.L, FT.UI, FT.Data
+local LW, Lab, Roster = FT.LootWin, FT.Lab, FT.Roster
+
+---------------------------------------------------------------------------
+-- Quiet with pugs
+---------------------------------------------------------------------------
+local Q = {}
+FT.Quiet = Q
+local cache, at = false, -100
+function Q.On()
+    if FT.Test and FT.Test.on then return false end
+    if not (IsInGroup and IsInGroup()) or (IsInRaid and IsInRaid()) then return false end
+    local now = GetTime and GetTime() or 0
+    if now - at < 3 then return cache end
+    -- in a fight the game hides other players' names from addons: keep the last answer
+    if InCombatLockdown and InCombatLockdown() and at > 0 then return cache end
+    at = now
+    local quiet = false
+    for i = 1, 4 do
+        local u = "party" .. i
+        if UnitExists and UnitExists(u) then
+            local key = Roster.UnitKey and Roster.UnitKey(u)
+            if not key or not Roster.Heard(key) then quiet = true break end
+        end
+    end
+    cache = quiet
+    return quiet
+end
+-- joining a party: say hello to it, so other GHCLabs users in it (guild or not) are known
+local hiPending
+FT.On("GROUP_ROSTER_UPDATE", function()
+    at = -100
+    if hiPending or not (IsInGroup and IsInGroup()) or (IsInRaid and IsInRaid()) then return end
+    hiPending = true
+    C_Timer.After(3, function() hiPending = false; if IsInGroup() and not IsInRaid() then Roster.Hello("PARTY") end end)
+end)
+FT.On("FT_NEWCOMER", function() at = -100 end)
+
+---------------------------------------------------------------------------
+-- The wing on the game's roll frame
+---------------------------------------------------------------------------
+local Wing = {}
+FT.RollWing = Wing
+local WING_W = 190
+
+local function EntryFor(rollID)
+    for _, e in ipairs(LW.list) do if e.rollID == rollID then return e end end
+end
+
+-- the game's roll frames showing this roll
+local function FramesFor(rollID)
+    local out, seen = {}, {}
+    for i = 1, 4 do
+        local f = _G["GroupLootFrame" .. i]
+        if f and f.rollID == rollID and f.IsShown and f:IsShown() then seen[f] = true; out[#out + 1] = f end
+    end
+    local c = _G.GroupLootContainer
+    for _, f in pairs(c and c.rollFrames or {}) do
+        if type(f) == "table" and f.rollID == rollID and not seen[f] then out[#out + 1] = f end
+    end
+    return out
+end
+Wing.FramesFor = FramesFor
+
+-- my place in line (nil: not in it)
+local function Place(id)
+    local top = LW.Top(id, 40)
+    for i, n in ipairs(top) do if n == D.me then return i, top end end
+    return nil, top
+end
+local function Ord(n)
+    local s = (n % 100 >= 11 and n % 100 <= 13) and "th" or ({ "st", "nd", "rd" })[n % 10] or "th"
+    return n .. s
+end
+
+-- the two lines: the answer, then what it means for you. tone: "me" (bright), "on", "far" (faded), "off" (nearly gone)
+function Wing.Lines(e)
+    local kind = Lab.StarOf(e.id)
+    local v = LW.RaiderView(e) or {}
+    if Lab.Officer() and kind == "GOLD" and not e.open and v.state ~= "paused" then
+        local o = LW.OfficerView(e) or {}
+        if o.who then return L["Going to"] .. " " .. Lab.Who(o.who), L["Click to change it."], "on" end
+        if o.pick then
+            local left = o.left and (o.left + (FT.Calls.EARLY or 0)) or nil
+            return L["The call"] .. ": " .. Lab.Who(o.pick),
+                (o.waiting and left) and FT.C("gold", string.format(L["Close: your pick, %d s"], left)) or L["Click to change it."], "me"
+        end
+    end
+    if v.state == "paused" then return L["Plain rolls tonight"], L["Main spec over off spec."], "on" end
+    if v.state == "open" then return L["Soft reserves"], v.line or "", "on" end
+    if kind ~= "GOLD" then return L["Main spec roll"], L["Main spec over off spec."], "far" end
+    local line2 = v.mine
+    if v.state == "going" then
+        if v.who == D.me then return FT.C("up", L["It's yours"]), FT.C("up", L["Click Need."]), "me" end
+        return L["Going to"] .. " " .. Lab.Who(v.who), line2 or L["Everyone else: Pass."], "on"
+    elseif v.state == "roll-off" then
+        local mine = false
+        for _, n in ipairs(v.roll or {}) do if n == D.me then mine = true end end
+        return L["Roll-off"], mine and FT.C("up", L["You're in it: Need."]) or table.concat(v.roll or {}, ", "), mine and "me" or "on"
+    elseif v.state == "deciding" then
+        return FT.C("gold", L["Hold your roll"]), L["The addon is picking."], "on"
+    elseif v.state == "nobody" then
+        return L["Nobody needs it"], L["Main spec roll."], "far"
+    end
+    -- not called (a 5-man, or no officer here): who the score puts first, and where you are
+    local place, top = Place(e.id)
+    if not top[1] then return L["Main spec roll"], L["Main spec over off spec."], "far" end
+    local head = "#1 " .. Lab.Who(top[1])
+    if place == 1 then return head, FT.C("up", L["That's you."]), "me" end
+    if place == 2 then return head, L["You're next."], "me" end
+    if place then return head, string.format(L["You're %s."], Ord(place)), "far" end
+    return head, L["Not for you."], "off"
+end
+
+local ALPHA = { me = 1, on = 1, far = 0.85, off = 0.6 }
+
+local function Build(f)
+    local w = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    w:SetWidth(WING_W)
+    w:SetFrameLevel((f.GetFrameLevel and f:GetFrameLevel() or 1) + 2)
+    -- the roll frame's own border when it has one, else the game's tooltip edge
+    local bd = f.GetBackdrop and f:GetBackdrop()
+    if w.SetBackdrop then
+        w:SetBackdrop(bd or { bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        if bd and f.GetBackdropColor then w:SetBackdropColor(f:GetBackdropColor()) else w:SetBackdropColor(0, 0, 0, 0.82) end
+        if bd and f.GetBackdropBorderColor then w:SetBackdropBorderColor(f:GetBackdropBorderColor()) else w:SetBackdropBorderColor(0.62, 0.52, 0.28, 1) end
+    end
+    w.crest = w:CreateTexture(nil, "ARTWORK")
+    w.crest:SetSize(14, 14)
+    w.crest:SetPoint("TOPRIGHT", -7, -7)
+    w.crest:SetTexture(FT.LOGO)
+    w.crest:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    w.l1 = w:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    w.l1:SetPoint("TOPLEFT", 9, -8)
+    w.l1:SetPoint("RIGHT", w.crest, "LEFT", -4, 0)
+    w.l1:SetJustifyH("LEFT")
+    w.l2 = w:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    w.l2:SetPoint("TOPLEFT", w.l1, "BOTTOMLEFT", 0, -3)
+    w.l2:SetPoint("RIGHT", -8, 0)
+    w.l2:SetJustifyH("LEFT")
+    w.l2:SetJustifyV("TOP")
+    if w.l2.SetMaxLines then pcall(w.l2.SetMaxLines, w.l2, 2) end
+    w:SetScript("OnEnter", function(self) Wing.Tip(self) end)
+    w:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    w:SetScript("OnClick", function(self) Wing.Open(self.e) end)
+    f.ghcWing = w
+    return w
+end
+
+local function Side(w, f)
+    w:ClearAllPoints()
+    local right = f.GetRight and f:GetRight()
+    local sw = UIParent.GetWidth and UIParent:GetWidth() or 1920
+    if right and right + WING_W > sw then
+        w:SetPoint("TOPRIGHT", f, "TOPLEFT", 2, 0)
+    else
+        w:SetPoint("TOPLEFT", f, "TOPRIGHT", -2, 0)
+    end
+end
+
+function Wing.Fill(w, e)
+    w.e = e
+    local l1, l2, tone = Wing.Lines(e)
+    UI.FitBits(w.l1, l1 or "")
+    w.l2:SetText(l2 or "")
+    w:SetAlpha(ALPHA[tone] or 1)
+    w.tone = tone
+    -- as tall as the roll frame, taller only when a long name needs two lines
+    local fh = w:GetParent() and w:GetParent():GetHeight() or 0
+    local need = 8 + (w.l1:GetStringHeight() or 12) + 3 + (w.l2:GetStringHeight() or 10) + 8
+    w:SetHeight(math.max(fh or 0, need))
+end
+
+-- attach to every roll frame showing this roll; true when one was found
+function Wing.Attach(rollID)
+    local e = EntryFor(rollID)
+    local found = false
+    for _, f in ipairs(FramesFor(rollID)) do
+        local w = f.ghcWing
+        if e and not (FT.Quiet.On()) then
+            w = w or Build(f)
+            Side(w, f)
+            w.rollID = rollID
+            Wing.Fill(w, e)
+            w:Show()
+            found = true
+        elseif w then w:Hide() end
+    end
+    if e then
+        local was = e.wing
+        e.wingTried, e.wing = true, found
+        if was ~= found then FT.Fire("FT_LOOTWIN") end
+    end
+    return found
+end
+
+-- every wing showing: again (a call came in, the lists changed)
+function Wing.Refresh()
+    local frames = {}
+    for i = 1, 4 do frames[#frames + 1] = _G["GroupLootFrame" .. i] end
+    local c = _G.GroupLootContainer
+    for _, f in pairs(c and c.rollFrames or {}) do if type(f) == "table" then frames[#frames + 1] = f end end
+    for _, f in ipairs(frames) do
+        local w = f and f.ghcWing
+        if w and w:IsShown() then
+            local e = f.rollID and EntryFor(f.rollID)
+            if e and not FT.Quiet.On() then pcall(Wing.Fill, w, e) else w:Hide() end
+        end
+    end
+end
+
+function Wing.Tip(w)
+    local e = w.e
+    if not e then return end
+    GameTooltip:SetOwner(w, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("GHC Labs", 1, 0.82, 0)
+    local t3 = LW.Top3 and LW.Top3(e)
+    if t3 and t3.rows and #t3.rows > 0 then
+        for k, r in ipairs(t3.rows) do
+            GameTooltip:AddDoubleLine(k .. ". " .. Lab.Who(r.who) .. (r.who == D.me and (" " .. L["(you)"]) or ""), tostring(r.total), 1, 1, 1, 1, 0.82, 0)
+        end
+        if t3.edge then GameTooltip:AddLine(t3.edge, 0.75, 0.75, 0.75, true) end
+        local place = Place(e.id)
+        if place and place > 3 then GameTooltip:AddLine(string.format(L["You: %s in line."], Ord(place)), 0.6, 0.85, 0.5) end
+    else
+        local v = LW.RaiderView(e) or {}
+        if v.line then GameTooltip:AddLine(v.line, 0.9, 0.9, 0.9, true) end
+    end
+    GameTooltip:AddLine(L["Click for the full window."], 0.5, 0.5, 0.5)
+    GameTooltip:Show()
+end
+
+-- the full window, for this item
+function Wing.Open(e)
+    if not e then return end
+    for i, x in ipairs(LW.list) do if x == e then LW.current = i end end
+    e.opened = true
+    local win = FT.LootWindow and FT.LootWindow.Frame()
+    if win then win.whyOpen = Lab.StarOf(e.id) == "GOLD" end
+    FT.Fire("FT_LOOTWIN")
+end
+
+-- our own window: only when asked for, when there's no game roll frame to sit on (test mode, master loot,
+-- practice), or when an officer's pick is needed
+function Wing.WindowWanted(e)
+    if not e then return false end
+    if e.opened or not e.rollID then return true end
+    -- Settings: the full window on every roll too
+    if FT.S and FT.S.lootFull then return true end
+    if Lab.Officer() and FT.Calls and FT.Calls.Find then
+        local c = FT.Calls.Find(e.id)
+        if c and c.status == "waiting" then return true end
+    end
+    if e.wing then return false end
+    -- the wing gets a moment to find the frame (no flash of the window); a client without the game's roll
+    -- frames gets the window at once
+    if not e.wingTried then return not (_G.GroupLootFrame1 or _G.GroupLootContainer) end
+    return true
+end
+-- the window shows the first item that wants it
+function Wing.FirstWanted()
+    for i, x in ipairs(LW.list) do if Wing.WindowWanted(x) then return i end end
+end
+
+FT.On("START_LOOT_ROLL", function(rollID)
+    C_Timer.After(0.25, function() pcall(Wing.Attach, rollID) end)
+    -- the container can lay its frames out a moment later
+    C_Timer.After(1.2, function() pcall(Wing.Attach, rollID) end)
+end)
+FT.On("FT_LOOTWIN", function() pcall(Wing.Refresh) end)
+FT.On("FT_CALLS_CHANGED", function() pcall(Wing.Refresh) end)

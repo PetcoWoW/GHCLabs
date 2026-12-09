@@ -78,6 +78,8 @@ function LW.On() return not (FT.S and FT.S.lootWin == false) end
 function LW.Add(id, link, opts)
     opts = opts or {}
     if not (id and LW.On()) then return end
+    -- (Update 5) a 5-man with someone who isn't running GHCLabs: say nothing (Extra/Spare7.lua)
+    if FT.Quiet and FT.Quiet.On() and not (opts.test or opts.practice) then return end
     Team.Sync()
     local kind = Lab.StarOf(id)
     local open = FT.Modes and FT.Modes.Open() and not opts.core
@@ -110,7 +112,13 @@ function LW.Shown()
     local i = math.max(1, math.min(LW.current or n, n))
     return LW.list[i], i, n
 end
-function LW.Step(d) LW.current = math.max(1, math.min(#LW.list, (LW.current or 1) + d)); Changed() end
+function LW.Step(d)
+    LW.current = math.max(1, math.min(#LW.list, (LW.current or 1) + d))
+    -- (Update 5) paging in the window opens that item there too
+    local e = LW.list[LW.current]
+    if e then e.opened = true end
+    Changed()
+end
 
 C_Timer.NewTicker(1, function()
     if #LW.list == 0 then return end

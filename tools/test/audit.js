@@ -76,6 +76,6 @@ if (odd.length) { console.log('== SUSPICIOUS (lowercase globals: a local used be
 
 if (early.length) { console.log('== USED BEFORE DECLARED (a global read of a name the same file makes local): ' + early.join('  ')); process.exitCode = 1; }
 // a global written that isn't the saved data or a slash command: a local lost its declaration (menu, menuBlock)
-const ALLOWED_WRITE = /^(GHCLabsDB|SLASH_\w+|BINDING_\w+)$/;
+const ALLOWED_WRITE = /^(GHCLabsDB|SLASH_\w+|BINDING_\w+|GHCLabs_Toggle|GHCLabs_Me)$/;  // the two: Bindings.xml calls them by name
 const badWrites = gWrites.filter(w => !ALLOWED_WRITE.test(w.split(' ').pop()));
 if (badWrites.length) { console.log('== UNEXPECTED GLOBAL WRITES: ' + badWrites.join('  ')); process.exitCode = 1; }

@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="GHCLABS_TOGGLE" header="GHCLABS" category="ADDONS">
+		if GHCLabs_Toggle then GHCLabs_Toggle() end
+	</Binding>
+	<Binding name="GHCLABS_ME" category="ADDONS">
+		if GHCLabs_Me then GHCLabs_Me() end
+	</Binding>
+</Bindings>

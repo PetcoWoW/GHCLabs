@@ -796,12 +796,50 @@ step("team: give live", function() mock.chat = {}; FT.Pages.tonight.Select(19019
 -- the star on the game's roll window
 step("team: roll window star", function()
   GroupLootFrame1 = CreateFrame("Frame", "GroupLootFrame1", UIParent)
+  GroupLootFrame1:SetSize(243, 62); GroupLootFrame1:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 200)
   GroupLootFrame1.IconFrame = CreateFrame("Frame", nil, GroupLootFrame1)
   GroupLootFrame1.rollID = 22
   mock.rolls[22] = { link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" }
   mock.fire("START_LOOT_ROLL", 22, 60)
   mock.run(1)
   if not (GroupLootFrame1.ghcStar and GroupLootFrame1.ghcStar:IsShown()) then mock.err("roll star", "no star on the roll window") end
+end)
+-- (Update 5) the answer on the game's roll frame; our window stays shut until it's clicked
+step("u5: the wing on the roll frame", function()
+  local w = GroupLootFrame1.ghcWing
+  if not (w and w:IsShown()) then mock.err("wing", "no panel on the game's roll frame") return end
+  if (w.l1:GetText() or "") == "" then mock.err("wing", "the panel on the roll frame is empty") end
+  local lw = FT.LootWindow.Frame()
+  local e
+  for _, x in ipairs(FT.LootWin.list) do if x.rollID == 22 then e = x end end
+  if lw and lw:IsShown() and FT.LootWin.Shown() == e then mock.err("wing", "our window opened by itself on a roll with a game frame") end
+  w:GetScript("OnEnter")(w); w:GetScript("OnLeave")(w)
+  w:GetScript("OnClick")(w)
+  lw = FT.LootWindow.Frame()
+  if not (lw and lw:IsShown()) then mock.err("wing", "clicking the panel didn't open the full window") end
+  lw.x:GetScript("OnClick")(lw.x)
+  if lw:IsShown() then mock.err("wing", "the window didn't close") end
+  if not w:IsShown() then mock.err("wing", "closing the window took the answer off the roll frame") end
+end)
+check("u5 wing", GroupLootFrame1)
+-- (Update 5) a 5-man with someone not running GHCLabs: nothing at drops
+step("u5: quiet with pugs", function()
+  local iig, iir, ue, uk = rawget(_G, "IsInGroup"), rawget(_G, "IsInRaid"), rawget(_G, "UnitExists"), FT.Roster.UnitKey
+  IsInGroup = function() return true end
+  IsInRaid = function() return false end
+  UnitExists = function(u) return u == "party1" end
+  FT.Roster.UnitKey = function(u) if u == "party1" then return "Randompug" end return uk(u) end
+  mock.fire("GROUP_ROSTER_UPDATE")
+  if not FT.Quiet.On() then mock.err("quiet", "a pug in the party didn't quiet the addon") end
+  local n = #FT.LootWin.list
+  FT.LootWin.Add(19019, "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r", { rollID = 77 })
+  if #FT.LootWin.list ~= n then mock.err("quiet", "a drop in a pug run still showed up") end
+  mock.fire("GROUP_ROSTER_UPDATE")
+  FT.Roster.UnitKey = function(u) if u == "party1" then return "Kragg" end return uk(u) end
+  FT.Roster.Heard = (function(h) return function(n) if n == "Kragg" then return true end return h(n) end end)(FT.Roster.Heard)
+  if FT.Quiet.On() then mock.err("quiet", "a party of GHCLabs users was quiet") end
+  rawset(_G, "IsInGroup", iig); rawset(_G, "IsInRaid", iir); rawset(_G, "UnitExists", ue); FT.Roster.UnitKey = uk
+  mock.fire("GROUP_ROSTER_UPDATE")
 end)
 -- master loot
 step("team: master loot", function()
@@ -2220,6 +2258,32 @@ step("u41: duty casts, secret units", function()
   -- 2.5 s cast + an instant's 1.5 s global cooldown, out of 10 s
   if not (act and math.abs(act - 0.4) < 0.01) then mock.err("duty", "your own casts didn't count toward duty: " .. tostring(act)) end
 end)
+-- (Update 5) one key in, and back where you were
+step("u5: keys and where it opens", function()
+  if not (BINDING_NAME_GHCLABS_TOGGLE and GHCLabs_Toggle and GHCLabs_Me) then mock.err("keys", "the key bindings aren't named") end
+  local binds, saved = { ["SHIFT-G"] = "", ["CTRL-G"] = "TOGGLEBAG1" }, false
+  local sb, gba, gbk, svb = rawget(_G, "SetBinding"), rawget(_G, "GetBindingAction"), rawget(_G, "GetBindingKey"), rawget(_G, "SaveBindings")
+  SetBinding = function(k, a) binds[k] = a; return true end
+  GetBindingAction = function(k) return binds[k] or "" end
+  GetBindingKey = function(a) for k, v in pairs(binds) do if v == a then return k end end end
+  SaveBindings = function() saved = true end
+  local set, skipped = FT.Keys.Suggest()
+  if binds["SHIFT-G"] ~= "GHCLABS_TOGGLE" then mock.err("keys", "a free key wasn't set") end
+  if binds["CTRL-G"] ~= "TOGGLEBAG1" then mock.err("keys", "a key already in use was taken over") end
+  if not (skipped and skipped[1] == "Ctrl-G" and saved) then mock.err("keys", "the skipped key isn't reported or the keys weren't saved") end
+  if FT.Keys.Text() ~= "Shift-G" then mock.err("keys", "keys text: " .. tostring(FT.Keys.Text())) end
+  rawset(_G, "SetBinding", sb); rawset(_G, "GetBindingAction", gba); rawset(_G, "GetBindingKey", gbk); rawset(_G, "SaveBindings", svb)
+  -- the tab you left comes back; after 30 minutes away, Me
+  FT.Show("loot"); GHCLabsFrame:Hide()
+  FT.Show()
+  if FT.Lab.Current() ~= "loot" then mock.err("open", "didn't reopen on the tab you left: " .. tostring(FT.Lab.Current())) end
+  GHCLabsFrame:Hide(); FT.Lab.hiddenAt = FT.Time() - 31 * 60
+  FT.Show()
+  if FT.Lab.Current() ~= "me" then mock.err("open", "after 30 minutes away it didn't open on Me") end
+  if FT.S.lastPage ~= "me" then mock.err("open", "the last tab isn't saved") end
+  GHCLabs_Me()
+  if GHCLabsFrame:IsShown() then mock.err("keys", "the Me key didn't close Me when it was open") end
+end)
 -- v1.6 healer duty: four parts, dispels only where somebody dispelled, deaths shared
 step("v16: duty", function()
   local M = FT.Memory
@@ -2760,6 +2824,7 @@ if GHCLabsLoot and GHCLabsLoot:IsShown() then mock.err("loot window", "it didn't
 -- (v1.9) Need / Greed / Pass on the window, who's #1 in a group, and whose window it is
 local inRaid0 = IsInRaid
 step("v19: loot window in a group", function()
+  FT.S.lootFull = true  -- (Update 5) these test our full window on a roll
   role("raider")
   FT.LootWin.Clear()
   -- a fresh drop of it: no earlier call
@@ -2890,6 +2955,7 @@ step("v19: record", function()
   if not (GHCLabsLoot.brand:GetText() or ""):find("REC") then mock.err("recorder", "no REC on the loot window") end
 end)
 check("loot window recording", GHCLabsLoot)
+step("u5: full window off again", function() FT.S.lootFull = nil end)
 step("v19: record stop", function()
   -- right-click on the minimap button stops it, and says to /reload
   local before0 = #mock.prints

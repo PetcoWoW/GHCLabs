@@ -504,7 +504,7 @@ function FT.SelectPage(key)
     if not FT.Pages[key] then key = "me" end
     current = key
     local lit = PARENT[key] or key
-    if lit ~= "settings" then lastPage = key end
+    if lit ~= "settings" then lastPage = key; if FT.S then FT.S.lastPage = key end end
     nav:SetValue(lit ~= "settings" and lit or nil)
     gear:SetActive(lit == "settings")
     if Lab.Status then Lab.Status() end
@@ -666,6 +666,9 @@ local function Build()
     right:SetPoint("RIGHT", -12, 0)
     right:SetText("/ghc  ·  " .. tostring(FT.VERSION))
 
+    -- (Update 5) when it was last closed: back where you were, or Me after 30 minutes away
+    win:HookScript("OnHide", function() Lab.hiddenAt = FT.Time(); if FT.S then FT.S.lastSeen = FT.Time() end end)
+
     content = CreateFrame("Frame", nil, win)
     content:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -1)
     content:SetPoint("BOTTOMRIGHT", status, "TOPRIGHT", 0, 0)
@@ -687,8 +690,34 @@ function FT.Show(key)
         if mod and mod.Pick then mod.Pick(key) end
         return
     end
-    FT.SelectPage(key or current or "me")
+    FT.SelectPage(key or Lab.StartPage())
 end
+
+-- (Update 5) where it opens: the tab you left, unless you've been away 30 minutes or more (then Me)
+local AWAY = 30 * 60
+function Lab.StartPage()
+    local seen = Lab.hiddenAt or (FT.S and FT.S.lastSeen)
+    if seen and FT.Time() - seen >= AWAY then return "me" end
+    local key = current or (FT.S and FT.S.lastPage) or "me"
+    if not FT.Pages[key] then key = "me" end
+    if (key == "officer" or OFFICER_ONLY[key]) and not Lab.SeeOfficer() then key = "me" end
+    return key
+end
+function Lab.Current() return current end
+
+-- (Update 5) the window is built quietly a few seconds after login (never in combat), so the first open
+-- in the raid doesn't hitch
+function Lab.Prebuild()
+    if not FT.db or win then return end
+    if InCombatLockdown and InCombatLockdown() then return end
+    Build()
+    local ok, err = pcall(FT.SelectPage, Lab.StartPage())
+    if not ok then geterrorhandler()(err) end
+end
+FT.On("PLAYER_LOGIN", function()
+    C_Timer.After(4, function() pcall(Lab.Prebuild) end)
+end)
+FT.On("PLAYER_REGEN_ENABLED", function() if not win then C_Timer.After(2, function() pcall(Lab.Prebuild) end) end end)
 
 function FT.Toggle(key)
     if win and win:IsShown() and not key then win:Hide() else FT.Show(key) end

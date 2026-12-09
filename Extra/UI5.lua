@@ -51,7 +51,12 @@ local function Build()
     UI.Skin(win.side, "popup", "bg1")
     win.side:Hide()
 
-    win.x = UI.CloseButton(win, function() local e = LW.Shown(); if e then LW.Remove(e) end end, 24)
+    win.x = UI.CloseButton(win, function()
+        local e = LW.Shown()
+        if not e then return end
+        -- (Update 5) a roll with its answer on the game's frame: close only this window, the answer stays there
+        if e.rollID and e.wing then e.opened = nil; win:Hide(); FT.Fire("FT_LOOTWIN") else LW.Remove(e) end
+    end, 24)
     win.x:SetPoint("TOPRIGHT", -4, -4)
     -- (v1.9) whose window this is: other addons' popups look alike
     win.brand = UI.Text(win, 11, "accent")
@@ -419,6 +424,11 @@ end
 
 local function Draw()
     local e, i, n = LW.Shown()
+    -- (Update 5) the answer sits on the game's roll frame now: this window only when it's wanted
+    if e and FT.RollWing and not FT.RollWing.WindowWanted(e) then
+        local j = FT.RollWing.FirstWanted()
+        if j then LW.current = j; e, i, n = LW.Shown() else e = nil end
+    end
     if not e then if win then win:Hide() end return end
     if not win then Build() end
     local officer = Lab.Officer()

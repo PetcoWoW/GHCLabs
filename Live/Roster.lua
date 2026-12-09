@@ -208,7 +208,7 @@ Comm.On("H", function(f, sender, channel)
     if not seenThisSession[short] then
         seenThisSession[short] = true
         FT.Fire("FT_NEWCOMER", short, channel)
-        if channel == "GUILD" or channel == "RAID" then
+        if channel == "GUILD" or channel == "RAID" or channel == "PARTY" then
             C_Timer.After(2 + math.random() * 6, function() Roster.Hello(channel) end)
         end
     end
