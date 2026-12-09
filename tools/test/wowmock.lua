@@ -112,7 +112,15 @@ function methods:Show() self.__shown = true local s = self.__scripts.OnShow if s
 function methods:Hide() local was = self.__shown self.__shown = false local s = self.__scripts.OnHide if s and was then mock.call("OnHide", s, self) end end
 function methods:SetShown(v) if v then self:Show() else self:Hide() end end
 function methods:IsShown() return self.__shown end
-function methods:IsVisible() return self.__shown end
+-- shown, and every parent shown too (the game's rule: a page hidden behind another tab isn't visible)
+function methods:IsVisible()
+    local f, n = self, 0
+    while f and n < 64 do
+        if not f.__shown then return false end
+        f, n = f.__parent, n + 1
+    end
+    return true
+end
 function methods:SetText(t) self.__text = t == nil and "" or tostring(t) end
 function methods:SetFormattedText(f, ...) self.__text = string.format(f, ...) end
 function methods:GetText() return self.__text end
