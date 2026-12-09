@@ -53,7 +53,7 @@ jobs:
             git push
             gh workflow run release.yml --ref main
             title="Data robot: what changed"
-            n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')
+            n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
             body="$(date -u '+%b %d %H:%M') UTC: new data went out in a release.
           - wowtbc.gg lists: ${bis:-no spec lists changed (items or enchants only)}
           - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
@@ -70,7 +70,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="Data robot can't read MythicSim"
-          if ! gh issue list --state open --search "$title in:title" --json number --jq '.[0].number' | grep -q .; then
+          if ! gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty' | grep -q .; then
             gh issue create --title "$title" --body "MythicSim's pages didn't read cleanly ($(grep -o 'read [0-9]*/[0-9]* weights, [0-9]*/[0-9]* BiS pages' /tmp/ms.txt)). The addon keeps the last good weights, BiS picks and talents until it's fixed: tell Claude. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           fi
           echo "::error::MythicSim's pages didn't read cleanly: the last good weights, BiS picks and talents were kept."
