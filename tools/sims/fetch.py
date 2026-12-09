@@ -152,6 +152,14 @@ def main():
     for slug in specs:
         sp = page("stat-priority", slug, a.src)
         w = weights(sp) if sp else None
+        if not w and os.environ.get("SIMS_DEBUG") and not globals().get("_dbg"):
+            globals()["_dbg"] = True
+            t = sp or ""
+            print("DEBUG", slug, "len", len(t), "tables", t.count("<table"), "EP" in t, "DPS / pt" in t)
+            k = t.find("<table")
+            print("DEBUG table:", t[k:k + 1500] if k >= 0 else "none")
+            k = t.find("Strength")
+            print("DEBUG near Strength:", t[max(0, k - 600):k + 900] if k >= 0 else "none")
         if w:
             okW += 1
             prev = old["weights"].get(slug, {})

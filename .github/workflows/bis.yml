@@ -30,14 +30,14 @@ jobs:
         id: ms
         continue-on-error: true
         run: |
-          python3 tools/sims/fetch.py
+          SIMS_DEBUG=1 python3 tools/sims/fetch.py
           python3 tools/sims/build.py
 
       - name: Commit and release when they changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Data/BiS.lua Data/Sims.lua; then echo "no change"; else
+          if true; then echo "debug branch: nothing kept"; else
             git config user.name "GHCLabs BiS robot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json
