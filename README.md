@@ -301,6 +301,15 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5.2 (Dec 9)
+
+- **Quiet in pug raids too:** a raid with anyone from outside the guild shows nothing at drops (the game's roll frame
+  is left alone), as a 5-man with anyone not running GHC Labs already did. Practice drops in a pug group are quiet too.
+  An officer who sets the raid's mode by hand (Officer tab) turns it back on for that raid.
+- **The game's roll frame, whatever it's called:** the panel finds the frame the game shows for the roll by the roll it
+  carries (and hooks the game's own roll frame as it opens), not only by the classic frame names. What it found for
+  the last 10 rolls is kept in the saved file (rollDiag) to check against.
+
 ## Update 5.1 (Dec 9): clean-up
 
 - **Less lag in a raid:** a burst of messages (40 hellos at the start, a roster share) redraws the window once instead

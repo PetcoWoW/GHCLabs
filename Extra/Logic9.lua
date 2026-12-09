@@ -70,7 +70,7 @@ function LW.Add(id, link, opts)
     opts = opts or {}
     if not (id and LW.On()) then return end
     -- (Update 5) a 5-man with someone who isn't running GHCLabs: say nothing (Extra/Spare7.lua)
-    if FT.Quiet and FT.Quiet.On() and not (opts.test or opts.practice) then return end
+    if FT.Quiet and FT.Quiet.On() and not opts.test then return end
     Team.Sync()
     local kind = Lab.StarOf(id)
     local open = FT.Modes and FT.Modes.Open() and not opts.core

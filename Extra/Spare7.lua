@@ -1,7 +1,8 @@
 -- GHCLabs (Update 5): out of the way.
---   Quiet: in a 5-man with anyone who isn't running GHCLabs (a pug), the addon says nothing at drops; the game's
---   own roll frame is left exactly as it is. With only GHCLabs users, everything's on. Raids keep their own rules
---   (guild raid: on; anyone from outside the guild: Open mode).
+--   Quiet: in a group with anyone who isn't running GHCLabs (a pug 5-man), or a raid with anyone from outside the
+--   guild (a pug raid), the addon says nothing at drops; the game's own roll frame is left exactly as it is. With
+--   only GHCLabs users, or a guild raid, everything's on. (5.2) An officer who sets the raid's mode by hand (Officer
+--   tab: Core or Open) turns it back on for that raid.
 --   The wing: our answer sits on the game's own roll frame, a small panel on its edge in the frame's own border.
 --   Hover it for Why; click it for the full window. Our window no longer opens by itself on a roll.
 local ADDON, FT = ...
@@ -16,7 +17,12 @@ FT.Quiet = Q
 local cache, at = false, -100
 function Q.On()
     if FT.Test and FT.Test.on then return false end
-    if not (IsInGroup and IsInGroup()) or (IsInRaid and IsInRaid()) then return false end
+    if not (IsInGroup and IsInGroup()) then return false end
+    -- (5.2) a raid: quiet when someone from outside the guild is in it, unless an officer set the mode by hand
+    if IsInRaid and IsInRaid() then
+        if FT.S and FT.S.raidMode then return false end
+        return FT.Modes and FT.Modes.Open() or false
+    end
     local now = GetTime and GetTime() or 0
     if now - at < 3 then return cache end
     -- in a fight the game hides other players' names from addons: keep the last answer
@@ -54,17 +60,38 @@ local function EntryFor(rollID)
     for _, e in ipairs(LW.list) do if e.rollID == rollID then return e end end
 end
 
--- the game's roll frames showing this roll
-local function FramesFor(rollID)
+-- the game's roll frames showing this roll: the classic names first, then any frame the game shows that carries
+-- this roll (5.2: WoW Forever may name them differently); what was found is kept in db.rollDiag for checking
+local known = setmetatable({}, { __mode = "k" })
+local function Note(how, n)
+    if not FT.db then return end
+    local d = FT.db.rollDiag or {}
+    table.insert(d, 1, { t = FT.Time(), how = how, n = n })
+    while #d > 10 do table.remove(d) end
+    FT.db.rollDiag = d
+end
+local function FramesFor(rollID, diag)
     local out, seen = {}, {}
-    for i = 1, 4 do
-        local f = _G["GroupLootFrame" .. i]
-        if f and f.rollID == rollID and f.IsShown and f:IsShown() then seen[f] = true; out[#out + 1] = f end
+    local function Take(f, how)
+        if f and not seen[f] and f.rollID == rollID and f.IsShown and f:IsShown() then
+            seen[f] = true; out[#out + 1] = f; known[f] = true
+            if diag then Note(how .. ":" .. tostring(f.GetName and f:GetName() or "?"), #out) end
+        end
     end
+    for i = 1, 4 do Take(_G["GroupLootFrame" .. i], "classic") end
     local c = _G.GroupLootContainer
-    for _, f in pairs(c and c.rollFrames or {}) do
-        if type(f) == "table" and f.rollID == rollID and not seen[f] then out[#out + 1] = f end
+    for _, f in pairs(c and c.rollFrames or {}) do if type(f) == "table" then Take(f, "container") end end
+    for f in pairs(known) do Take(f, "known") end
+    if #out == 0 and EnumerateFrames then
+        local f = EnumerateFrames()
+        local guard = 0
+        while f and guard < 20000 do
+            guard = guard + 1
+            if rawget(f, "rollID") == rollID then Take(f, "scan") end
+            f = EnumerateFrames(f)
+        end
     end
+    if diag and #out == 0 then Note("none", 0) end
     return out
 end
 Wing.FramesFor = FramesFor
@@ -183,7 +210,7 @@ end
 function Wing.Attach(rollID)
     local e = EntryFor(rollID)
     local found = false
-    for _, f in ipairs(FramesFor(rollID)) do
+    for _, f in ipairs(FramesFor(rollID, true)) do
         local w = f.ghcWing
         if e and not (FT.Quiet.On()) then
             w = w or Build(f)
@@ -270,6 +297,17 @@ function Wing.FirstWanted()
     for i, x in ipairs(LW.list) do if Wing.WindowWanted(x) then return i end end
 end
 
+-- the game's own roll frame, as it opens (whatever it's called): the wing goes on it at once
+if hooksecurefunc then
+    for _, fn in ipairs({ "GroupLootFrame_OpenNewFrame", "GroupLootContainer_AddFrame", "GroupLootFrame_OnShow" }) do
+        if type(_G[fn]) == "function" then
+            pcall(hooksecurefunc, fn, function(a, b)
+                local f = (type(b) == "table" and b.rollID and b) or (type(a) == "table" and a.rollID and a) or nil
+                if f then known[f] = true; C_Timer.After(0, function() pcall(Wing.Attach, f.rollID) end) end
+            end)
+        end
+    end
+end
 FT.On("START_LOOT_ROLL", function(rollID)
     C_Timer.After(0.25, function() pcall(Wing.Attach, rollID) end)
     -- the container can lay its frames out a moment later

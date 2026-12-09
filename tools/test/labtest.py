@@ -822,6 +822,18 @@ step("u5: the wing on the roll frame", function()
   if not w:IsShown() then mock.err("wing", "closing the window took the answer off the roll frame") end
 end)
 check("u5 wing", GroupLootFrame1)
+-- (5.2) a roll frame the game names differently: found by the roll it carries
+step("u52: a roll frame by another name", function()
+  local f = CreateFrame("Frame", "ForeverLootRollFrame3", UIParent)
+  f:SetSize(243, 62); f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 300); f.rollID = 23; f:Show()
+  mock.rolls[23] = { link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" }
+  mock.fire("START_LOOT_ROLL", 23, 60)
+  mock.run(1)
+  if not (f.ghcWing and f.ghcWing:IsShown()) then mock.err("wing", "a roll frame with another name got no panel") end
+  local d = FT.db.rollDiag and FT.db.rollDiag[1]
+  if not (d and d.how:find("ForeverLootRollFrame3")) then mock.err("wing", "what was found isn't kept for checking: " .. tostring(d and d.how)) end
+  f:Hide()
+end)
 -- (Update 5) a 5-man with someone not running GHCLabs: nothing at drops
 step("u5: quiet with pugs", function()
   local iig, iir, ue, uk = rawget(_G, "IsInGroup"), rawget(_G, "IsInRaid"), rawget(_G, "UnitExists"), FT.Roster.UnitKey
@@ -838,6 +850,17 @@ step("u5: quiet with pugs", function()
   FT.Roster.UnitKey = function(u) if u == "party1" then return "Kragg" end return uk(u) end
   FT.Roster.Heard = (function(h) return function(n) if n == "Kragg" then return true end return h(n) end end)(FT.Roster.Heard)
   if FT.Quiet.On() then mock.err("quiet", "a party of GHCLabs users was quiet") end
+  -- (5.2) a pug raid (someone from outside the guild): quiet; an officer's mode set by hand turns it back on
+  IsInRaid = function() return true end
+  local mo = FT.Modes.Open
+  FT.Modes.Open = function() return true end
+  if not FT.Quiet.On() then mock.err("quiet", "a pug raid wasn't quiet") end
+  FT.S.raidMode = "open"
+  if FT.Quiet.On() then mock.err("quiet", "an officer's Open mode stayed quiet") end
+  FT.S.raidMode = nil
+  FT.Modes.Open = function() return false end
+  if FT.Quiet.On() then mock.err("quiet", "a guild raid was quiet") end
+  FT.Modes.Open = mo
   rawset(_G, "IsInGroup", iig); rawset(_G, "IsInRaid", iir); rawset(_G, "UnitExists", ue); FT.Roster.UnitKey = uk
   mock.fire("GROUP_ROSTER_UPDATE")
 end)

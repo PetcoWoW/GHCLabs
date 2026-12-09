@@ -235,6 +235,11 @@ function CreateFrame(kind, name, parent, template)
     return f
 end
 mock.newObj = newObj
+-- every frame, one after another (the game's EnumerateFrames)
+function EnumerateFrames(f)
+    local i = f and f.__ci and (f.__ci + 1) or 1
+    return mock.frames[i]
+end
 
 UIParent = CreateFrame("Frame", "UIParent")
 WorldFrame = CreateFrame("Frame", "WorldFrame")
