@@ -301,6 +301,13 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 10 (Dec 9): one honest online count
+
+- **"Online with GHCLabs" is the same for everyone.** Raiders (top) and Me (bottom left) now count the copies
+  running right now: yours plus every one heard from this session that's still online. Before, each copy counted
+  everyone it had ever seen, so one raider could see more "have it" than "don't" and the next the reverse.
+- **Data robot:** reporting after a data release no longer marks the run as failed.
+
 ## Update 9 (Dec 9): WoWSims first, and Me easier to read
 
 - **WoWSims comes first** (github.com/wowsims/forever, the sims the class Discords keep; the data robot reads it

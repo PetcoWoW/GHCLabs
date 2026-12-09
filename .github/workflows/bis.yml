@@ -61,7 +61,9 @@ jobs:
             git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json
             git commit -m "Data from WoWSims, wowtbc.gg and MythicSim ($(date -u '+%Y-%m-%d %H:%M'))"
             git push
-            gh workflow run release.yml --ref main
+            gh workflow run release.yml --ref main || echo "release start said: $?"
+            # the note to Jay can't fail the run (the data and the release already went out)
+            set +e
             title="Data robot: what changed"
             n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
             body="$(date -u '+%b %d %H:%M') UTC: new data went out in a release.

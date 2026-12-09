@@ -274,10 +274,8 @@ function P.Show()
     else
         P.title:SetText(L["Everyone"])
         local names = FT.Roster.List()
-        local online = 0
-        for _, n in ipairs(names) do if FT.db.roster[n].how == "me" or FT.Officers.Online(n) then online = online + 1 end end
         local _, total = FT.Loot.Attendance()
-        P.lead:SetText(string.format(L["%d raiders have GHCLabs, %d online now  ·  raid nights out of the %d we've had with it"], #names, online, total))
+        P.lead:SetText(string.format(L["%d online with GHCLabs right now  ·  raid nights out of the %d we've had with it"], FT.Roster.OnlineNow(), total))
         nightsCache = {}
         for _, a in ipairs((FT.Loot.Attendance())) do nightsCache[a.name] = a.nights end
         newestCache = Newest()

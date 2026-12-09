@@ -137,6 +137,17 @@ end
 -- write someone down (or update them)
 -- heard from this session (their copy is running right now)
 function Roster.Heard(name) return seenThisSession[Short(name)] or Short(name) == FT.Me() end
+-- (Update 10) the copies running right now: yours and every one heard this session. Every copy answers a newcomer,
+-- so everyone online counts the same
+function Roster.OnlineNow()
+    -- (someone heard who has since logged off drops out, once the guild list has been read)
+    local known = FT.Officers and FT.Officers.online and next(FT.Officers.online) ~= nil
+    local n = 1
+    for name in pairs(seenThisSession) do
+        if name ~= FT.Me() and (not known or FT.Officers.Online(name)) then n = n + 1 end
+    end
+    return n
+end
 
 function Roster.Note(name, class, level, ver, how, spec, lock, build)
     if not (FT.db and name) then return end

@@ -625,13 +625,8 @@ local function ShowTop()
         P.tonight:SetLabel(string.format(L["Raid night: %d drops so far"], n))
         P.tonight:FitText(28)
     end
-    local names = FT.Roster.List()
-    local online = 0
-    for _, nm in ipairs(names) do
-        local r = FT.db.roster[nm]
-        if r.how == "me" or FT.Officers.Online(nm) then online = online + 1 end
-    end
-    P.foot:SetText(string.format(L["%d raiders have GHCLabs  ·  %d online now"], #names, online))
+    -- (Update 10) copies running right now: the same number on every copy
+    P.foot:SetText(string.format(L["%d online with GHCLabs right now"], FT.Roster.OnlineNow()))
 end
 
 local function ShowLast()
