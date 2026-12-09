@@ -58,15 +58,21 @@ def weights(text):
         i = j
         if not rows:
             continue
-        head = " ".join(cells(rows[0])).lower()
+        headRaw = " ".join(cells(rows[0]))
+        head = headRaw.lower()
         kind = "threat" if "threat" in head else "dps"
+        # (Dec 9 2026) the reference stat is in the header, "EP (Spell damage = 1)", and on its row as an "EP 1" badge;
+        # before that its row said "reference"
+        m = re.search(r"EP \((.+?) = 1\)", headRaw)
+        if m:
+            out["ref"] = m.group(1).strip()
         table = {}
         for r in rows[1:]:
             c = cells(r)
             if len(c) < 3:
                 continue
-            name = re.split(r"\s{2,}| 1% | reference", c[1])[0].strip()
-            if "reference" in c[1]:
+            name = re.split(r"\s{2,}| 1% | reference| EP \d", c[1])[0].strip()
+            if "reference" in c[1] or re.search(r" EP 1$", c[1]):
                 out["ref"] = name
             try:
                 table[name] = float(c[2])

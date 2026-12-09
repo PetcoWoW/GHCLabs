@@ -17,6 +17,10 @@ on:
       # (Update 5.1) the tests and the fairness simulator don't ship in the zip: changing only them needs no release
       - "tools/test/**"
       - "tools/sim/**"
+      # the data robots' readers: what they write (Data/) starts its own release
+      - "tools/sims/**"
+      - "tools/bis/**"
+      - ".github/workflows/bis.yml"
   workflow_dispatch:
 
 permissions:

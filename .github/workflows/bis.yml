@@ -2,16 +2,20 @@
 # BiS picks and talent builds into Data/Sims.lua (Update 3). When either changed, commit and start a release (a commit
 # made here doesn't start the release by itself, so it's started by hand below). If MythicSim's pages don't read
 # cleanly (the site changed), that step fails and the run shows red; wowtbc.gg's lists still go out.
+# (Dec 9, the raids are out) twice a day, and Jay hears about it: every change is a comment on the "Data robot" issue
+# (what changed, per spec), and a page that stops reading opens a "Data robot can't read" issue.
 name: BiS lists
 
 on:
   schedule:
     - cron: "17 11 * * *"
+    - cron: "17 23 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   actions: write
+  issues: write
 
 concurrency:
   group: bis
@@ -24,13 +28,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Read wowtbc.gg
-        run: python3 tools/bis/build.py
+        run: python3 tools/bis/build.py | tee /tmp/bis.txt
 
       - name: Read MythicSim
         id: ms
         continue-on-error: true
         run: |
-          python3 tools/sims/fetch.py
+          set -o pipefail
+          python3 tools/sims/fetch.py | tee /tmp/ms.txt
           python3 tools/sims/build.py
 
       - name: Commit and release when they changed
@@ -38,16 +43,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- Data/BiS.lua Data/Sims.lua; then echo "no change"; else
+            # which specs' lists changed on wowtbc.gg (Data/BiS.lua is written spec by spec)
+            bis=$(python3 tools/bis/changed.py)
+            ms=$(grep '^changed:' /tmp/ms.txt 2>/dev/null | sed 's/^changed: //')
             git config user.name "GHCLabs BiS robot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json
-            git commit -m "Data from wowtbc.gg and MythicSim ($(date -u +%Y-%m-%d))"
+            git commit -m "Data from wowtbc.gg and MythicSim ($(date -u '+%Y-%m-%d %H:%M'))"
             git push
             gh workflow run release.yml --ref main
+            title="Data robot: what changed"
+            n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')
+            body="$(date -u '+%b %d %H:%M') UTC: new data went out in a release.
+          - wowtbc.gg lists: ${bis:-no spec lists changed (items or enchants only)}
+          - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
+          Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)"
+            if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else
+              gh issue create --title "$title" --body "Every time wowtbc.gg or MythicSim change, the data robot adds a comment here (it checks twice a day).
+
+          $body"; fi
           fi
 
       - name: MythicSim didn't read cleanly
         if: steps.ms.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "::error::MythicSim's pages didn't read cleanly: yesterday's weights, BiS picks and talents were kept."
+          title="Data robot can't read MythicSim"
+          if ! gh issue list --state open --search "$title in:title" --json number --jq '.[0].number' | grep -q .; then
+            gh issue create --title "$title" --body "MythicSim's pages didn't read cleanly ($(grep -o 'read [0-9]*/[0-9]* weights, [0-9]*/[0-9]* BiS pages' /tmp/ms.txt)). The addon keeps the last good weights, BiS picks and talents until it's fixed: tell Claude. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
+          echo "::error::MythicSim's pages didn't read cleanly: the last good weights, BiS picks and talents were kept."
           exit 1
