@@ -172,11 +172,23 @@ local function SlotButton(parent, sl)
     b.noEnch:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
     b.noEnch:Hide()
     -- (Update 11) your own spec: a strip under the slot, how much of the slot your gear counts (green all, gold part, red none)
-    b.strip = b.over:CreateTexture(nil, "OVERLAY", nil, 2)
-    b.strip:SetPoint("BOTTOMLEFT", 2, 2)
-    b.strip:SetPoint("BOTTOMRIGHT", -2, 2)
-    b.strip:SetHeight(4)
-    b.strip:Hide()
+    -- (Update 14, Jay: the tick hid under the strip, and 0.5s said nothing) a plain word on a dark band across the
+    -- slot's foot: Full, 3/4, Half or None (how much of the slot your piece counts), and BiS at the top when it's the #1
+    b.band = b.over:CreateTexture(nil, "ARTWORK")
+    b.band:SetPoint("BOTTOMLEFT", 1, 1)
+    b.band:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.band:SetHeight(13)
+    b.band:SetColorTexture(0, 0, 0, 0.72)
+    b.band:Hide()
+    b.word = UI.Text(b.over, 10, "text", "CENTER")
+    b.word:SetPoint("BOTTOMLEFT", 1, 1)
+    b.word:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.word:SetHeight(13)
+    b.bisTag = UI.Text(b.over, 10, "gold", "RIGHT")
+    b.bisTag:SetPoint("TOPRIGHT", -2, -1)
+    b.bisTag:SetText("BiS")
+    b.bisTag:Hide()
+    b.strip = b.band
     b.slot = sl
     b:SetScript("OnClick", function(self)
         if self.id and Modified(self.id) then return end
@@ -200,12 +212,13 @@ local function SlotButton(parent, sl)
         if cmp and not P.showBiS and cmp.nowId then id = cmp.nowId end
         self.id = id
         self.ptsLine = cmp and P.CompareLine(cmp) or nil
-        if cmp then
-            local col = cmp.credit >= 1 and "up" or cmp.credit > 0 and "gold" or "down"
-            self.strip:SetColorTexture(UI.RGB(col))
-            self.strip:Show()
+        if cmp and not P.showBiS then
+            local c = cmp.credit or 0
+            local word = c >= 1 and L["Full"] or c >= 0.75 and "3/4" or c > 0 and L["Half"] or L["None"]
+            self.word:SetText(FT.C(c >= 1 and "up" or c > 0 and "gold" or "down", word))
+            self.band:Show(); self.word:Show()
         else
-            self.strip:Hide()
+            self.band:Hide(); self.word:Hide()
         end
         if id then
             self.icon:SetItem(id)
@@ -214,7 +227,8 @@ local function SlotButton(parent, sl)
         end
         -- (Update 12) "you wear it": the BiS piece, whichever piece the slot shows
         self.wearing = Wearing(self.slot, Best(self.slot))
-        self.tick:SetShown(self.wearing)
+        self.tick:Hide()
+        self.bisTag:SetShown(self.wearing and not P.showBiS)
         self.sel:SetShown(self.slot == slot and not enchView)
         local st = P.EnchState and P.EnchState(self.slot)
         self.missingEnch = st and st.mine and st.have == 0 and st.name or nil
@@ -906,8 +920,10 @@ function P.Show()
     P.back:SetShown(has and my ~= nil and my ~= spec and Data().lists[my] ~= nil)
     P.points:SetShown(has and my ~= nil and my == spec)
     -- (Update 12) Back to my spec and Gear points take turns in one spot: How it counts sits left of whichever shows
-    P.how:ClearAllPoints()
-    P.how:SetPoint("RIGHT", P.back:IsShown() and P.back or P.points, "LEFT", -8, 0)
+    -- (Update 14) How it counts is gone from here (Rules > Gear and enchants says it): WoWSims sits beside the others
+    P.how:Hide()
+    P.ws:ClearAllPoints()
+    P.ws:SetPoint("RIGHT", P.back:IsShown() and P.back or P.points, "LEFT", -8, 0)
     if P.ench.SetLabel then P.ench:SetLabel(enchView and L["Items"] or L["Enchants"]) end
     if P.points.SetLabel then P.points:SetLabel(gearView and L["Items"] or L["Gear points"]) end
     for _, b in ipairs(P.classBtns) do b:SetShown(has) end
@@ -935,7 +951,14 @@ function P.Show()
         if b.wearing then wearing = wearing + 1 end
         b:SetAlpha((P.onlyMissing and b.wearing) and 0.3 or 1)
     end
-    UI.FitBits(P.lead, string.format(L["BiS from WoWSims (%s), then wowtbc.gg (%s) and MythicSim"], FT.WowSimsData and FT.WowSimsData.updated or "?", d.updated ~= "" and d.updated or "?")
+    -- (Update 14) your own spec: what the words on the slots mean, in points
+    local legend = ""
+    if P.gp and not P.showBiS then
+        local per = P.gp.per or 0
+        local function N(x) x = math.floor(x * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
+        legend = string.format(L["Each slot: Full %s, 3/4 %s, Half %s, None 0 points  ·  red X: no enchant (worth %s more)"], N(per), N(per * 0.75), N(per * 0.5), N(per)) .. "  ·  "
+    end
+    UI.FitBits(P.lead, legend .. string.format(L["BiS from WoWSims (%s), then wowtbc.gg (%s) and MythicSim"], FT.WowSimsData and FT.WowSimsData.updated or "?", d.updated ~= "" and d.updated or "?")
         .. "  ·  " .. string.format(L["you wear %d of %d"], wearing, #P.slots)
         .. (edits > 0 and ("  ·  " .. string.format(L["%d slot(s) edited by officers"], edits)) or "")
         .. "  ·  " .. L["drag your character to turn it"])

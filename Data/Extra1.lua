@@ -44,11 +44,9 @@ P.elixirs = {
     [12451] = { "str" },            -- Juju Power
     [9206] = { "str" },             -- Elixir of Greater Strength
     [250351] = { "str", "crit" },   -- Elixir of the Grizzly
-    [8410] = { "str" },             -- R.O.I.D.S.
     [13452] = { "agi", "crit" },    -- Elixir of the Mongoose
     [9187] = { "agi" },             -- Elixir of Greater Agility
     [250328] = { "agi", "int" },    -- Elixir of Cunning (25 Agility, 25 Intellect: WoWSims' item database)
-    [8412] = { "agi" },             -- Ground Scorpok Assay
     [250337] = { "int", "crit" },   -- Elixir of the Owl
     [250338] = { "spi", "crit" },   -- Elixir of Sages
     [250348] = { "spi", "crit" },   -- Elixir of the Whale
@@ -58,7 +56,6 @@ P.elixirs = {
     [13454] = { "sp" },             -- Greater Arcane Elixir
     [250333] = { "heal" },          -- Greater Cleric's Elixir
     [9179] = { "int" },             -- Elixir of Greater Intellect
-    [8423] = { "int" },             -- Cerebral Cortex Compound
     [250347] = { "spi" },           -- Elixir of Greater Spirit
     [250329] = { "hp", "armor" },   -- Elixir of the Phalanx
     [250335] = { "hp" },            -- Elixir of Greater Fortitude
@@ -86,6 +83,16 @@ P.elixirClassStats = {
     HUNTER = { mp5 = true, int = true },
     DRUID = { mp5 = true },
 }
+-- (Update 14) the Blasted Lands buffs: a category of their own in Forever (Wowhead's stacking guide), so they sit
+-- beside the elixirs, one at a time. One is required (Jay, Dec 9): the spec's WoWSims pick, else by role
+P.blasted = { [8412] = "agi", [8410] = "str", [8423] = "int", [8411] = "sta" }
+P.blastedByRole = { caster = 8423, healer = 8423, tank = 8411, phys = 8410 }
+-- (Update 14) a weapon stone or oil is required too (cheap, Jay): the spec's WoWSims pick (poisons aside), else by
+-- role; a spec WoWSims gives none and its role has none (feral tanks) isn't asked
+P.imbueByRole = { caster = 20749, healer = 20748 }
+P.poisons = { [8928] = true, [8985] = true, [8927] = true, [8926] = true, [8984] = true, [20844] = true }
+-- every weapon stone and oil worth counting in the bags (any of them on the main hand counts at the pull)
+P.imbues = { 12404, 12643, 3241, 20749, 20750, 20748, 20747, 20745, 20746, 3824, 3829, 13701, 277502 }
 -- roles that need a flask at the pull (everyone else: optional, counts the same either way)
 P.flaskRoles = { tank = true, healer = true }
 
@@ -145,6 +152,8 @@ local cache = {}
 local function FromWowSims(slug, s)
     local ws = FT.WowSims and FT.WowSims.Consumes(slug)
     if not ws then return nil end
+    -- (Update 14) what counts: a flask for tanks and healers (1), two elixirs that stack (2 of each), food. Potions,
+    -- Jujus and the rest are on the optional list (FT.WowSims.Optional), never points
     local out = {}
     if P.flaskRoles[s and s[2] or ""] and ws.flask[1] then out[#out + 1] = { id = ws.flask[1], need = 1, kind = "flask" } end
     local used, n = {}, 0
@@ -158,12 +167,27 @@ local function FromWowSims(slug, s)
             out[#out + 1] = { id = id, need = 2, kind = "elixir", from = "WoWSims" }
         end
     end
-    local pots = 0
-    for _, id in ipairs(ws.potion) do
-        if pots < P.perKind.potion then pots = pots + 1; out[#out + 1] = { id = id, need = 4, kind = "potion", from = "WoWSims" } end
-    end
     if ws.food[1] then out[#out + 1] = { id = ws.food[1], need = 2, kind = "food", from = "WoWSims" } end
+    local b, i = P.BlastedFor(slug), P.ImbueFor(slug)
+    if b then out[#out + 1] = { id = b, need = 1, kind = "blasted" } end
+    if i then out[#out + 1] = { id = i, need = 2, kind = "imbue" } end
     return #out > 0 and out or nil
+end
+
+-- (Update 14) the spec's Blasted Lands buff and weapon stone or oil
+function P.BlastedFor(slug)
+    local c = FT.WowSims and FT.WowSims.Spec(slug) and FT.WowSims.Spec(slug).consumes
+    for _, id in ipairs(c and c.extra or {}) do if P.blasted[id] then return id end end
+    local s = P.specs[slug or ""]
+    return P.blastedByRole[s and s[2] or "phys"]
+end
+function P.ImbueFor(slug)
+    local c = FT.WowSims and FT.WowSims.Spec(slug) and FT.WowSims.Spec(slug).consumes
+    if c then
+        for _, id in ipairs(c.imbue or {}) do if not P.poisons[id] then return id end end
+    end
+    local s = P.specs[slug or ""]
+    return P.imbueByRole[s and s[2] or "phys"]
 end
 
 function P.ForSpec(slug)

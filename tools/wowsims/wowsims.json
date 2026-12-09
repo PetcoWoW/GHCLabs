@@ -5,15 +5,25 @@
  "specs": {
   "affliction-warlock": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      9264,
      6373
+    ],
+    "explosive": [
+     18588
     ],
     "flask": [
      13512
     ],
     "food": [
      13935
+    ],
+    "imbue": [
+     20749,
+     13701
     ],
     "potion": [
      250937
@@ -89,6 +99,10 @@
     "food": [
      13933
     ],
+    "imbue": [
+     20750,
+     277502
+    ],
     "potion": [
      13444
     ]
@@ -159,6 +173,9 @@
     "elixir": [
      13452
     ],
+    "explosive": [
+     260814
+    ],
     "extra": [
      10646,
      12451,
@@ -169,6 +186,9 @@
     ],
     "food": [
      20452
+    ],
+    "imbue": [
+     12404
     ],
     "potion": [
      13442
@@ -252,6 +272,9 @@
   },
   "assassination-rogue": {
    "consumes": {
+    "conjured": [
+     7676
+    ],
     "elixir": [
      13452,
      250335,
@@ -264,6 +287,12 @@
     ],
     "food": [
      250072
+    ],
+    "imbue": [
+     12643,
+     12404,
+     8928,
+     8985
     ],
     "potion": [
      250943
@@ -354,11 +383,17 @@
   },
   "balance-druid": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      13454,
      250343,
      250337,
      250341
+    ],
+    "explosive": [
+     260814
     ],
     "extra": [
      8423
@@ -368,6 +403,9 @@
     ],
     "food": [
      13933
+    ],
+    "imbue": [
+     20750
     ],
     "potion": [
      13444,
@@ -442,10 +480,16 @@
   },
   "beast-mastery-hunter": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      13452,
      9206,
      250341
+    ],
+    "explosive": [
+     18588
     ],
     "extra": [
      10646,
@@ -458,6 +502,9 @@
     ],
     "food": [
      250072
+    ],
+    "imbue": [
+     20745
     ],
     "potion": [
      13444,
@@ -547,6 +594,9 @@
   },
   "combat-rogue": {
    "consumes": {
+    "conjured": [
+     7676
+    ],
     "elixir": [
      13452,
      250335,
@@ -559,6 +609,12 @@
     ],
     "food": [
      250072
+    ],
+    "imbue": [
+     12643,
+     12404,
+     8928,
+     8985
     ],
     "potion": [
      250943
@@ -649,15 +705,25 @@
   },
   "demonology-warlock": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      9264,
      6373
+    ],
+    "explosive": [
+     18588
     ],
     "flask": [
      13512
     ],
     "food": [
      13935
+    ],
+    "imbue": [
+     20749,
+     13701
     ],
     "potion": [
      250937
@@ -722,15 +788,25 @@
   },
   "destruction-warlock": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      9264,
      6373
+    ],
+    "explosive": [
+     18588
     ],
     "flask": [
      13512
     ],
     "food": [
      13935
+    ],
+    "imbue": [
+     20749,
+     13701
     ],
     "potion": [
      250937
@@ -794,6 +870,9 @@
   },
   "discipline-priest": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      250351,
      250328,
@@ -802,6 +881,9 @@
     ],
     "food": [
      249870
+    ],
+    "imbue": [
+     20748
     ],
     "potion": [
      13444
@@ -842,6 +924,9 @@
   },
   "elemental-shaman": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      250343,
      6373,
@@ -858,6 +943,9 @@
     ],
     "food": [
      13935
+    ],
+    "imbue": [
+     20750
     ],
     "potion": [
      13444
@@ -937,6 +1025,9 @@
   },
   "enhancement-shaman": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      250341,
      250343,
@@ -946,6 +1037,9 @@
      9088,
      250329,
      6373
+    ],
+    "explosive": [
+     260814
     ],
     "extra": [
      10646,
@@ -959,6 +1053,10 @@
     ],
     "food": [
      250067
+    ],
+    "imbue": [
+     3824,
+     3829
     ],
     "potion": [
      13444
@@ -1047,6 +1145,9 @@
   },
   "feral-dps-druid": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      13452,
      250329,
@@ -1055,6 +1156,9 @@
      247755,
      13454,
      6373
+    ],
+    "explosive": [
+     260817
     ],
     "extra": [
      12460,
@@ -1070,7 +1174,11 @@
     "food": [
      250072
     ],
+    "imbue": [
+     12643
+    ],
     "potion": [
+     13444,
      13442
     ]
    },
@@ -1140,6 +1248,9 @@
   },
   "feral-tank-druid": {
    "consumes": {
+    "conjured": [
+     9421
+    ],
     "elixir": [
      9088,
      250329,
@@ -1160,6 +1271,7 @@
      250068
     ],
     "potion": [
+     13455,
      13442
     ]
    },
@@ -1241,6 +1353,10 @@
     "food": [
      13933
     ],
+    "imbue": [
+     20750,
+     277502
+    ],
     "potion": [
      13444
     ]
@@ -1315,6 +1431,10 @@
     "food": [
      13933
     ],
+    "imbue": [
+     20750,
+     277502
+    ],
     "potion": [
      13444
     ]
@@ -1380,6 +1500,9 @@
     "elixir": [
      13452
     ],
+    "explosive": [
+     260814
+    ],
     "extra": [
      10646,
      12451,
@@ -1390,6 +1513,10 @@
     ],
     "food": [
      20452
+    ],
+    "imbue": [
+     12643,
+     12404
     ],
     "potion": [
      13442
@@ -1509,6 +1636,9 @@
   },
   "holy-priest": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      250351,
      250328,
@@ -1517,6 +1647,9 @@
     ],
     "food": [
      249870
+    ],
+    "imbue": [
+     20748
     ],
     "potion": [
      13444
@@ -1557,10 +1690,16 @@
   },
   "marksmanship-hunter": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      13452,
      9206,
      250341
+    ],
+    "explosive": [
+     18588
     ],
     "extra": [
      10646,
@@ -1573,6 +1712,9 @@
     ],
     "food": [
      250072
+    ],
+    "imbue": [
+     20745
     ],
     "potion": [
      13444,
@@ -1662,6 +1804,9 @@
   },
   "protection-paladin": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      21546,
      13454,
@@ -1670,6 +1815,9 @@
      13445,
      250350,
      13452
+    ],
+    "explosive": [
+     18588
     ],
     "extra": [
      10646,
@@ -1680,6 +1828,12 @@
     ],
     "food": [
      13935
+    ],
+    "imbue": [
+     20749
+    ],
+    "potion": [
+     13455
     ]
    },
    "enchants": {
@@ -1753,11 +1907,17 @@
   },
   "protection-warrior": {
    "consumes": {
+    "conjured": [
+     9421
+    ],
     "elixir": [
      13452,
      9088,
      250335,
      13445
+    ],
+    "explosive": [
+     260814
     ],
     "extra": [
      10646,
@@ -1770,6 +1930,9 @@
     ],
     "food": [
      20452
+    ],
+    "imbue": [
+     3241
     ],
     "potion": [
      250943
@@ -1875,6 +2038,9 @@
   },
   "restoration-shaman": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      250333,
      250337,
@@ -1887,6 +2053,9 @@
     "food": [
      249870
     ],
+    "imbue": [
+     20747
+    ],
     "potion": [
      13444
     ]
@@ -1896,12 +2065,18 @@
   },
   "retribution-paladin": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      21546,
      13452,
      250329,
      13454,
      250341
+    ],
+    "explosive": [
+     284868
     ],
     "extra": [
      8410,
@@ -1916,6 +2091,9 @@
     ],
     "food": [
      13933
+    ],
+    "imbue": [
+     3824
     ],
     "potion": [
      250937,
@@ -2005,6 +2183,9 @@
   },
   "shadow-priest": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      9264,
      13454,
@@ -2020,6 +2201,9 @@
     ],
     "food": [
      13935
+    ],
+    "imbue": [
+     20750
     ],
     "potion": [
      13444,
@@ -2046,6 +2230,10 @@
     "weapon": [
      7662,
      "Enchant 2H Weapon - Spellblasting"
+    ],
+    "wrist": [
+     7665,
+     "Enchant Bracer - Greater Spellpower"
     ]
    },
    "gear": {
@@ -2061,7 +2249,8 @@
     "trinket 1": 272438,
     "trinket 2": 13968,
     "waist": 18405,
-    "weapon": 13937
+    "weapon": 13937,
+    "wrist": 13062
    },
    "link": "https://www.wowsims.com/forever/priest/dps/",
    "preset": "defaults",
@@ -2084,12 +2273,18 @@
   },
   "shockadin-paladin": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      21546,
      13452,
      250329,
      13454,
      250341
+    ],
+    "explosive": [
+     284868
     ],
     "extra": [
      8410,
@@ -2104,6 +2299,10 @@
     ],
     "food": [
      13933
+    ],
+    "imbue": [
+     3824,
+     3829
     ],
     "potion": [
      250937,
@@ -2193,6 +2392,9 @@
   },
   "subtlety-rogue": {
    "consumes": {
+    "conjured": [
+     7676
+    ],
     "elixir": [
      13452,
      250335,
@@ -2205,6 +2407,12 @@
     ],
     "food": [
      250072
+    ],
+    "imbue": [
+     12643,
+     12404,
+     8928,
+     8985
     ],
     "potion": [
      250943
@@ -2295,10 +2503,16 @@
   },
   "survival-hunter": {
    "consumes": {
+    "conjured": [
+     12662
+    ],
     "elixir": [
      13452,
      9206,
      250341
+    ],
+    "explosive": [
+     18588
     ],
     "extra": [
      10646,
@@ -2311,6 +2525,9 @@
     ],
     "food": [
      250072
+    ],
+    "imbue": [
+     12404
     ],
     "potion": [
      13444,
@@ -2399,118 +2616,6 @@
     "ITEM_MOD_RANGED_ATTACK_POWER_SHORT": 0.19,
     "ITEM_MOD_SPIRIT_SHORT": 0.03,
     "ITEM_MOD_STRENGTH_SHORT": 0.22
-   }
-  },
-  "survival-melee-hunter": {
-   "consumes": {
-    "elixir": [
-     13452,
-     9206,
-     250341
-    ],
-    "extra": [
-     10646,
-     12460,
-     12217,
-     8412
-    ],
-    "flask": [
-     274274
-    ],
-    "food": [
-     250072
-    ],
-    "potion": [
-     13444,
-     250943
-    ]
-   },
-   "enchants": {
-    "back": [
-     7667,
-     "Enchant Cloak - Agility"
-    ],
-    "chest": [
-     1891,
-     "Enchant Chest - Greater Stats"
-    ],
-    "feet": [
-     911,
-     "Enchant Boots - Minor Speed"
-    ],
-    "hands": [
-     931,
-     "Enchant Gloves - Minor Haste"
-    ],
-    "head": [
-     2543,
-     "Arcanum of Rapidity"
-    ],
-    "legs": [
-     2543,
-     "Arcanum of Rapidity"
-    ],
-    "neck": [
-     904,
-     "Enchant Necklace - Agility"
-    ],
-    "off hand": [
-     2564,
-     "Enchant Gloves - Superior Agility"
-    ],
-    "ranged": [
-     664,
-     "Sniper Scope"
-    ],
-    "weapon": [
-     1900,
-     "Enchant Weapon - Crusader"
-    ],
-    "wrist": [
-     7656,
-     "Enchant Bracer - Superior Agility"
-    ]
-   },
-   "gear": {
-    "back": 13340,
-    "chest": 252483,
-    "feet": 226881,
-    "finger 1": 272408,
-    "finger 2": 19325,
-    "hands": 15063,
-    "head": 252605,
-    "legs": 15062,
-    "neck": 15411,
-    "off hand": 18392,
-    "ranged": 18323,
-    "shoulder": 18686,
-    "trinket 1": 22321,
-    "trinket 2": 260205,
-    "waist": 272397,
-    "weapon": 1728,
-    "wrist": 18375
-   },
-   "link": "https://www.wowsims.com/forever/hunter/dps/",
-   "preset": "sv_melee",
-   "talents": "53200005001-005005-5002302300500221",
-   "weights": {
-    "ITEM_MOD_AGILITY_SHORT": 1.0,
-    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.15,
-    "ITEM_MOD_ATTACK_POWER_SHORT": 0.34,
-    "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 1.13,
-    "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 1.13,
-    "ITEM_MOD_CRIT_RATING_SHORT": 1.13,
-    "ITEM_MOD_DAMAGE_PER_SECOND_SHORT": 0.598,
-    "ITEM_MOD_EXPERTISE_RATING_SHORT": 1.84,
-    "ITEM_MOD_HASTE_MELEE_RATING_SHORT": 0.83,
-    "ITEM_MOD_HASTE_RATING_SHORT": 0.83,
-    "ITEM_MOD_HIT_MELEE_RATING_SHORT": 2.32,
-    "ITEM_MOD_HIT_RANGED_RATING_SHORT": 2.32,
-    "ITEM_MOD_HIT_RATING_SHORT": 2.32,
-    "ITEM_MOD_INTELLECT_SHORT": 0.69,
-    "ITEM_MOD_MANA_REGENERATION_SHORT": 0.22,
-    "ITEM_MOD_RANGED_ATTACK_POWER_SHORT": 0.14,
-    "ITEM_MOD_STRENGTH_SHORT": 0.38
    }
   }
  }

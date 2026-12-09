@@ -160,6 +160,8 @@ function Roster.Note(name, class, level, ver, how, spec, lock, build)
     if build then r.build = build end
     r.seen = FT.Time()
     r.how = how or r.how
+    -- (Update 14) an older copy may still send a spec we've retired: its replacement
+    if spec and FT.RETIRED_SPECS and FT.RETIRED_SPECS[spec] then spec = FT.RETIRED_SPECS[spec] end
     if spec and spec ~= "" then r.spec = spec end
     -- v1.5: their spec lock, from their hello (false: not locked)
     if lock ~= nil then r.locked = lock or nil end

@@ -288,7 +288,7 @@ function FT.Bags.Sample(who)
     local ids = {}
     for _, id in pairs(g and g.slots or {}) do if #ids < 8 then ids[#ids + 1] = id end end
     local p = D.players[who]
-    for _, c in ipairs(FT.PREP.ForSpec(p and p.slug or "")) do if #ids < 14 then ids[#ids + 1] = c.id end end
+    for _, c in ipairs(FT.PREP.ForSpec(p and p.slug or "")) do if #ids < 12 then ids[#ids + 1] = c.id end end
     table.sort(ids)
     return { ts = FT.Time() - 1800, ids = ids, sample = true }
 end

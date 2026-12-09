@@ -301,6 +301,31 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 14 (Dec 9): consumables that count, both BiS lists, clearer slots, a real launch
+
+- **Consumables, required and optional** (Jay, Dec 9). Required for your prep points: a flask for tanks and healers
+  (1 in your bags), two elixirs that stack (2 of each), food (2), one Blasted Lands buff (Ground Scorpok, R.O.I.D.S.,
+  Cerebral Cortex or Lung Juice: a category of its own in Forever, one at a time, stacks with elixirs) and a weapon
+  stone or oil (2). At a pull, the Blasted Lands buff and a stone or oil on your main hand count with the rest.
+  Optional, shown under them and lit when it's in your bags: a DPS flask, every Juju, sappers and explosives,
+  potions, Demonic and Dark Runes, and the rest of your spec's WoWSims list. No points either way.
+- **The WoWSims robot reads everything:** runes and tea, explosives, weapon stones, oils and poisons, and all three
+  potions (it skipped those before), and says when a name matches no item. Survival Melee is gone: Survival is
+  WoWSims' weave preset, and anyone on Survival Melee moves to Survival.
+- **Gear counts by either list:** a piece's best place on Pre-raid or Pre-raid realistic decides it (top 3 on either
+  is a full slot), and a slot says where it sits on each ("#3 Pre-raid, #2 Realistic: counts in full"). WoWSims' pick
+  no longer pushes the others down a place.
+- **BiS slots in plain words:** Full, 3/4, Half or None on each slot of your gear, BiS at the top when it's the #1,
+  a red X for a missing enchant, and what each word is worth in points under the character. How it counts left the
+  tab (Rules says it).
+- **Officer tab:** names to nudge instead of counts ("Update: ... · Lock spec: ... · No GHCLabs: ..."); error reports
+  only as a count to copy when there are some.
+- **A real launch:** no Launch reset button. Each copy clears its test weeks once by itself, only if it has no raid
+  kill recorded (a raid night before the update is never touched). Show the sample raid is gone from Settings, and
+  each row's controls line up from one column.
+- **Test for everyone:** raiders get the Test button too, with a few loot drops to watch the roll frame, the GHC line
+  and the call; officers keep the whole suite.
+
 ## Update 13 (Dec 9): the raid item log
 
 - **Every raid drop, kept:** each copy writes down every item that drops in a raid (Onyxia, Barrow Deeps, any raid):

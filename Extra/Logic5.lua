@@ -502,6 +502,8 @@ local function SpellInfo()
     end
     for _, c in ipairs(P.consumables) do if c[2] == "flask" then Add(c[1], { kind = "flask" }) end end
     for id, stats in pairs(P.elixirs or {}) do Add(id, { kind = "elixir", id = id, stats = stats }) end
+    -- (Update 14) the Blasted Lands buffs
+    for id in pairs(P.blasted or {}) do Add(id, { kind = "blasted", id = id }) end
     return spellInfo
 end
 Memory.SpellInfo = SpellInfo
@@ -556,7 +558,7 @@ end
 -- what you have on: flask (true/false), elixirs (how many count), food (true/false), the elixirs' item ids
 function Memory.MyBuffs()
     local info = SpellInfo()
-    local flask, food = false, false
+    local flask, food, blasted = false, false, false
     local found = {}
     local fed = WellFedName()
     if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
@@ -567,7 +569,8 @@ function Memory.MyBuffs()
             if not Secret(id) then
                 local x = info[id]
                 if x and x.kind == "flask" then flask = true
-                elseif x and x.kind == "elixir" then found[#found + 1] = { id = x.id, stats = x.stats } end
+                elseif x and x.kind == "elixir" then found[#found + 1] = { id = x.id, stats = x.stats }
+                elseif x and x.kind == "blasted" then blasted = true end
             end
             if not Secret(name) and type(name) == "string" then
                 if name == fed then food = true end
@@ -577,22 +580,31 @@ function Memory.MyBuffs()
     end
     local _, class = UnitClass("player")
     local n, ids = Memory.CountElixirs(found, Memory.UsefulStats(Team.MySpec(), class))
-    return flask, n, food, ids
+    return flask, n, food, ids, blasted, Memory.WeaponImbued()
+end
+-- (Update 14) a stone, oil or poison on the main hand (the game's temporary weapon enchant)
+function Memory.WeaponImbued()
+    if not GetWeaponEnchantInfo then return false end
+    local ok, has = pcall(GetWeaponEnchantInfo)
+    return ok and has and not Secret(has) and true or false
 end
 
 -- (Update 6) what a pull needs, by role: tanks and healers a flask (everyone else: optional, counts the same), two
 -- raid elixirs that help you and stack, any Well Fed. The raid's "bring this too" is a reminder, never points.
 function Memory.Wants(slug)
     local role = Team.SpecRole(slug or "") or "phys"
-    return { flask = FT.PREP.flaskRoles[role] and true or false, elixirs = 2, food = true }
+    local P = FT.PREP
+    -- (Update 14) and one Blasted Lands buff, and a weapon stone or oil (where the spec has one)
+    return { flask = P.flaskRoles[role] and true or false, elixirs = 2, food = true,
+        blasted = P.BlastedFor and P.BlastedFor(slug) or nil, imbue = P.ImbueFor and P.ImbueFor(slug) or nil }
 end
 
 -- did you come prepared: { t, flask, elixirs, food, ok }
 function Memory.CheckMe()
     local want = Memory.Wants(Team.MySpec())
-    local flask, elixirs, food = Memory.MyBuffs()
-    local ok = (not want.flask or flask) and elixirs >= want.elixirs and food
-    return { t = FT.Time(), flask = flask, elixirs = elixirs, food = food, ok = ok and true or false }
+    local flask, elixirs, food, _, blasted, imbued = Memory.MyBuffs()
+    local ok = (not want.flask or flask) and elixirs >= want.elixirs and food and (not want.blasted or blasted) and (not want.imbue or imbued)
+    return { t = FT.Time(), flask = flask, elixirs = elixirs, food = food, blasted = blasted, imbue = imbued, ok = ok and true or false }
 end
 
 function Memory.NotePrep(name, e)

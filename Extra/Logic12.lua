@@ -202,7 +202,7 @@ function RH.ClassSpec(className, specName, roleName)
     if class == "DRUID" and word == "feral" then
         slug = (roleName == "Tanks" or className == "Tank") and "feral-tank-druid" or "feral-dps-druid"
     elseif class == "HUNTER" and word == "survival" then
-        slug = roleName == "Melee" and "survival-melee-hunter" or "survival-hunter"
+        slug = "survival-hunter" -- (Update 14) weave only, whatever Raid-Helper's role
     else
         slug = word .. "-" .. class:lower()
     end
@@ -572,6 +572,16 @@ Comm.On("LR", function(f, sender)
         Bump(ts)
     end
     LR.Apply(ts)
+end)
+
+-- (Update 14) the launch, for real: each copy clears its test weeks once, by itself, as long as it has no raid kill
+-- recorded (a raid night before this update came in is never touched)
+FT.On("PLAYER_LOGIN", function()
+    local db = FT.db
+    if not db or (db.autoLaunch or 0) >= 1 then return end
+    db.autoLaunch = 1
+    if type(db.kills) == "table" and #db.kills > 0 then return end
+    pcall(LR.Apply, FT.Time())
 end)
 
 -- a copy catching up hears what it missed

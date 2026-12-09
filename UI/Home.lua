@@ -293,7 +293,7 @@ function P.Build(p)
         -- (Update 11) Consumables takes what it needs (one row of four when it's wide); the rest goes to the top row,
         -- the parts of your points spaced out to fill it
         local inner = w - PAD * 2 - 32
-        local need = P.ControlHeight and P.ControlHeight(inner >= 620 and 1 or 2, (FT.Control and FT.Control.RaidItem and FT.Control.RaidItem()) and 3 or 2) or UI.RowH(160)
+        local need = P.ControlHeight and P.ControlHeight(inner >= 620 and 2 or 3, (FT.Control and FT.Control.RaidItem and FT.Control.RaidItem()) and 3 or 2) or UI.RowH(160)
         local ph = math.max(ph0, h - top - bottom - GAP - need)
         local spread = math.min(UI.RowH(26), math.floor((ph - ph0) / (#FACTORS + 1)))
         for i, r in ipairs(P.place.rows or {}) do

@@ -71,7 +71,8 @@ function P.Build(p)
     P.lootWin:SetPoint("TOPLEFT", 360, y)
     local lwReset = UI.Button(p, L["Put it back"], nil, 22, "default", function() if FT.ResetLootWindow then FT.ResetLootWindow() else FT.db.lootPos = nil end end)
     lwReset:FitText(26)
-    lwReset:SetPoint("TOPLEFT", 640, y)
+    -- (Update 14, Jay: controls floated off on their own) each row's controls follow one another from the same column
+    lwReset:SetPoint("LEFT", P.lootWin, "RIGHT", 24, 0)
     -- (v1.10) how big it is, on the same row: raiders said it covered too much
     P.lootSize = UI.Segmented(p, { { 0.8, L["Small"] }, { 1, L["Normal"] }, { 1.15, L["Large"] } }, function(v)
         FT.S.lootSize = v
@@ -93,6 +94,8 @@ function P.Build(p)
         FT.Team.Dirty()
     end)
     P.sample:SetPoint("LEFT", P.testBtn, "RIGHT", 24, 0)
+    -- (Update 14, Jay: no made-up data) the sample raid is test mode's alone now
+    P.sample:Hide()
 
     -- officers: the loot call in raid chat
     y = y - step
@@ -118,7 +121,7 @@ function P.Build(p)
     P.adv:SetPoint("TOPLEFT", 360, y)
     P.advBtn = UI.Button(p, L["How the advisor decides"], nil, 22, "default", function() FT.Show("advisor") end)
     P.advBtn:FitText(26)
-    P.advBtn:SetPoint("TOPLEFT", 640, y)
+    P.advBtn:SetPoint("LEFT", P.adv, "RIGHT", 24, 0)
 
     -- (Update 3) festive touches: on by themselves Dec 1 to Jan 2 (Extra/Spare5.lua)
     y = y - step
@@ -171,12 +174,13 @@ function P.Show()
         P.items:ClearAllPoints()
         if P.reload:IsShown() then P.items:SetPoint("RIGHT", P.reload, "LEFT", -8, 0) else P.items:SetPoint("TOPRIGHT", -PAD, -PAD) end
     end
-    P.launch:SetShown(FT.Officers.IsMe() and FT.LaunchReset.Can() and not FT.LaunchReset.When() and true or false)
+    -- (Update 14, Jay: treat it as a real launch) no button: each copy does the reset once by itself (Extra/Logic12.lua)
+    P.launch:Hide()
     -- raiders don't have the officers' two rows: the festive row moves up into their place
     local fy = FT.Officers.IsMe() and P.festY or P.callY
     P.festLabel:ClearAllPoints(); P.festLabel:SetPoint("TOPLEFT", PAD, fy)
     P.festive:ClearAllPoints(); P.festive:SetPoint("TOPLEFT", 360, fy)
-    P.snow:ClearAllPoints(); P.snow:SetPoint("TOPLEFT", 640, fy)
+    P.snow:ClearAllPoints(); P.snow:SetPoint("LEFT", P.festive, "RIGHT", 24, 0)
     -- (Update 3) on a short window with big text, the paragraph at the bottom makes way for the last row
     local lastBottom = -fy + P.step
     local room = (P.page:GetHeight() or 600) - UI.RowH(50) - PAD * 2
@@ -187,6 +191,7 @@ function P.Show()
     P.size:SetValue(tonumber(FT.S.textSize) or 0)
     P.lootSize:SetValue(tonumber(FT.S.lootSize) or 1)
     if P.sample.SetChecked then P.sample:SetChecked(FT.S.sample and true or false) end
+    P.sample:Hide()
     local officer = FT.Officers.IsMe()
     -- (Update 7) raiders try a loot drop; officers get the whole test mode
     P.tryHint:SetText(officer and L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."]

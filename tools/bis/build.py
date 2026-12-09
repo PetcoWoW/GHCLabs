@@ -10,6 +10,7 @@ BASE = "https://wowtbc.gg"
 INDEX = BASE + "/page-data/warcraftforever/bis-list/page-data.json"
 PAGE = BASE + "/page-data/warcraftforever/bis-list/{slug}/page-data.json"
 # the 30 spec pages wowtbc.gg had on Nov 28, 2026 (the index is read first; this is the fallback)
+RETIRED = {"survival-melee-hunter"}
 KNOWN = [
     "balance-druid", "feral-tank-druid", "feral-dps-druid", "restoration-druid",
     "beast-mastery-hunter", "marksmanship-hunter", "survival-hunter", "survival-melee-hunter",
@@ -54,7 +55,8 @@ def slugs(src_dir):
         for s in re.findall(r"/warcraftforever/bis-list/([a-z0-9-]+)/", json.dumps(data)):
             if s not in found:
                 found.append(s)
-    return found or KNOWN
+    # (Update 14, Jay: Survival is weave only; the melee build is pointless) specs we don't carry
+    return [s for s in (found or KNOWN) if s not in RETIRED]
 
 
 def lua_str(s):

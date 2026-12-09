@@ -30,7 +30,6 @@ SPECS = {
     "beast-mastery-hunter": dict(dir="hunter/dps", gear="builds/bm.siml", talents="builds/bm.siml", consumes="builds/bm.siml", ep="TurretEpWeights"),
     "marksmanship-hunter": dict(dir="hunter/dps", gear="builds/mm.siml", talents="builds/mm.siml", consumes="builds/mm.siml", ep="TurretEpWeights"),
     "survival-hunter": dict(dir="hunter/dps", gear="builds/sv_weave.siml", talents="builds/sv_weave.siml", consumes="builds/sv_weave.siml", ep="WeaveEpWeights"),
-    "survival-melee-hunter": dict(dir="hunter/dps", gear="builds/sv_melee.siml", talents="builds/sv_melee.siml", consumes="builds/sv_melee.siml", ep="MeleeEpWeights"),
     "arcane-mage": dict(dir="mage/dps", gear="gear_sets/preraid.gear.json", talents="ArcaneTalents", consumes="DefaultConsumables"),
     "fire-mage": dict(dir="mage/dps", gear="gear_sets/preraidFire.gear.json", talents="FireTalents", consumes="DefaultConsumables"),
     "frost-mage": dict(dir="mage/dps", gear="gear_sets/preraidFrost.gear.json", talents="FrostMedTalents", consumes="DefaultConsumables"),
@@ -85,9 +84,20 @@ STAT = {
     "MainHandDps": ["*ITEM_MOD_DAMAGE_PER_SECOND_SHORT"], "RangedDps": ["*ITEM_MOD_DAMAGE_PER_SECOND_SHORT"],
 }
 # the consumable kinds that matter for Prep and the bag list (siml keys and ConsumesSpec fields)
+# (Update 14) every kind WoWSims lists: runes and tea (conjured), explosives, weapon stones, oils and poisons (imbue),
+# and all three potions, not just flask, food, elixirs and extras
 CKIND = {"flask": "flask", "flaskId": "flask", "food": "food", "foodId": "food", "elixir": "elixir",
          "elixirIds": "elixir", "extra": "extra", "extraIds": "extra", "resource_pot": "potion", "resourcePotId": "potion",
-         "offensive_pot": "potion", "offensivePotId": "potion", "battle_elixir": "elixir", "guardian_elixir": "elixir"}
+         "offensive_pot": "potion", "offensivePotId": "potion", "battle_elixir": "elixir", "guardian_elixir": "elixir",
+         "defensive_pot": "potion", "defensivePotId": "potion",
+         "conjured": "conjured", "conjuredId": "conjured", "explosive": "explosive", "explosiveId": "explosive",
+         "mh_imbue": "imbue", "oh_imbue": "imbue", "swap_mh_imbue": "imbue", "mhImbueId": "imbue", "ohImbueId": "imbue",
+         "mhWeaponImbueId": "imbue", "ohWeaponImbueId": "imbue"}
+# names in a consumables list that matched no item (printed by main: nothing is skipped quietly)
+UNMATCHED = []
+# siml keys and ConsumesSpec fields that aren't consumables
+# ("potions" and "conjured_items": Enhancement's pools of everything the sim may try, not what it recommends)
+NOT_CONSUMES = {"greater_blessing_of_wisdom", "greater_blessing_of_might", "potions", "conjured_items"}
 
 
 def norm(s):
@@ -120,7 +130,12 @@ class Repo:
     def item(self, name):
         if name in self.items:
             return self.items[name]
-        return self.byNorm.get(norm(name))
+        v = self.byNorm.get(norm(name))
+        if v:
+            return v
+        # (Update 14) a name with the item's id at the end (MajorHealthstone9421): the id
+        m = re.search(r"[A-Za-z_](\d{3,6})$", name)
+        return int(m.group(1)) if m else None
 
     def enchant(self, name):
         e = self.enchants.get(name)
@@ -212,11 +227,16 @@ def siml_consumes(repo, base, rel):
         key, _, rest = l.partition(" ")
         kind = CKIND.get(key)
         if not kind:
+            if key and key not in NOT_CONSUMES:
+                UNMATCHED.append("%s: unknown kind %s" % (rel, key))
             continue
         for name in [x.strip() for x in rest.split(",") if x.strip()]:
             iid = repo.item(name)
             if iid:
-                out.setdefault(kind, []).append(iid)
+                if iid not in out.get(kind, []):
+                    out.setdefault(kind, []).append(iid)
+            else:
+                UNMATCHED.append("%s: %s %s" % (rel, key, name))
     return out
 
 
@@ -254,15 +274,26 @@ def ts_consumes(repo, ts, const, depth=0):
     if spread:
         out = ts_consumes(repo, ts, spread.group(1), depth + 1) or {}
         out = {k: list(v) for k, v in out.items()}
+    # (Update 14) fields of one kind add up (the main hand's and the off hand's imbue), a spread's fields are replaced
+    mine = {}
     for field, body in re.findall(r"(\w+Ids?):\s*(\[[^\]]*\]|[^,\n]+)", b):
         kind = CKIND.get(field)
         if not kind:
             continue
         names = re.findall(r"Consumables\.([A-Za-z0-9_]+)\.id", body)
-        ids = [repo.item(n) for n in names]
-        ids = [i for i in ids if i]
+        ids = []
+        for n in names:
+            iid = repo.item(n)
+            if iid:
+                ids.append(iid)
+            else:
+                UNMATCHED.append("%s: %s %s" % (const, field, n))
         if ids or body.strip() in ("0", "[]"):
-            out[kind] = ids
+            lst = mine.setdefault(kind, [])
+            for i in ids:
+                if i not in lst:
+                    lst.append(i)
+    out.update(mine)
     return out
 
 
@@ -400,6 +431,8 @@ def main():
     print(f"read {len(specs)}/{len(SPECS)} specs")
     if missing:
         print("not found:", ", ".join(missing))
+    if UNMATCHED:
+        print("consumables not matched to an item:", "; ".join(sorted(set(UNMATCHED))))
     print("changed:", ", ".join(changed) if changed else "nothing")
 
 

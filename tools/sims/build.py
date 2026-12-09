@@ -13,7 +13,7 @@ MAP = {
     "protection-paladin": "protection-paladin", "retribution-paladin": "retribution-paladin",
     "shockadin-paladin": "shockadin-paladin", "holy-paladin": "holy-paladin",
     "beast-mastery-hunter": "hunter", "marksmanship-hunter": "marksmanship-hunter",
-    "survival-hunter": "survival-hunter", "survival-melee-hunter": "survival-hunter",
+    "survival-hunter": "survival-hunter",
     "assassination-rogue": "assassination-rogue", "combat-rogue": "combat-rogue", "subtlety-rogue": "subtlety-rogue",
     "shadow-priest": "shadow-priest", "discipline-priest": "discipline-priest", "holy-priest": "holy-priest",
     "elemental-shaman": "elemental-shaman", "enhancement-shaman": "enhancement-shaman",

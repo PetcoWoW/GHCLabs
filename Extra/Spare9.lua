@@ -9,9 +9,10 @@ local UI, L, Lab = FT.UI, FT.L, FT.Lab
 local P = FT.Pages.home
 local C = FT.Control
 
-local KIND = { flask = L["Flask"], elixir = L["Elixir"], food = L["Food"] }
+local KIND = { flask = L["Flask"], elixir = L["Elixir"], food = L["Food"], blasted = L["Blasted Lands buff"], imbue = L["Weapon stone or oil"] }
 -- an icon for each kind when there's no item to show
-local KIND_ICON = { flask = "Interface\\Icons\\INV_Potion_62", elixir = "Interface\\Icons\\INV_Potion_32", food = "Interface\\Icons\\INV_Misc_Food_64" }
+local KIND_ICON = { flask = "Interface\\Icons\\INV_Potion_62", elixir = "Interface\\Icons\\INV_Potion_32", food = "Interface\\Icons\\INV_Misc_Food_64",
+    blasted = "Interface\\Icons\\INV_Drink_12", imbue = "Interface\\Icons\\INV_Stone_SharpeningStone_05" }
 local CREDIT_COL = { [1] = "up", [0.75] = "gold", [0.5] = "muted" }
 local NSEG, MAXWINS = 20, 4
 
@@ -63,8 +64,11 @@ local function Head(c)
 end
 
 -- the least height the Prep card wants (it gets the rest of the page)
+-- (Update 14) the optional row: a label and small icons
+local OPT = 22
+local function OptH() return math.max(UI.RowH(OPT), OPT) + 8 end
 function P.ControlHeight(rows, lines)
-    return HeadH() + (rows or 2) * (SockH() + 6) + (lines or 3) * LineH() + 16
+    return HeadH() + (rows or 2) * (SockH() + 6) + OptH() + (lines or 3) * LineH() + 16
 end
 
 function P.BuildControl(c, g)
@@ -90,7 +94,8 @@ function P.BuildControl(c, g)
     c.hit = UI.Text(c, 12, "text"); c.hit:Hide()
     c.missing = UI.Text(c, 12, "muted"); c.missing:Hide()
     c.sockets = {}
-    for i = 1, 4 do
+    -- (Update 14) up to six: a flask (tanks and healers), two elixirs, food, a Blasted Lands buff, a stone or oil
+    for i = 1, 6 do
         local s = CreateFrame("Button", nil, c)
         s:SetHeight(SockH())
         s.bg = UI.Tex(s, "BACKGROUND", "bg2", 1)
@@ -116,6 +121,8 @@ function P.BuildControl(c, g)
             else lines[1] = L["None in your bags. A pull without it doesn't count."] end
             if x.kind == "elixir" then lines[2] = L["Any two raid elixirs that help your spec count, if they give different stats (two Strength elixirs count once, and only one 2% crit counts)."]
             elseif x.kind == "food" then lines[2] = L["Any Well Fed food counts."]
+            elseif x.kind == "blasted" then lines[2] = L["Any one of Ground Scorpok Assay, R.O.I.D.S., Cerebral Cortex Compound or Lung Juice Cocktail counts (one at a time; they stack with your elixirs)."]
+            elseif x.kind == "imbue" then lines[2] = L["Any stone or oil on your main hand counts at the pull."]
             elseif x.kind == "flask" and x.need then lines[2] = L["Any flask counts, a Natural one too."] end
             if x.id then Lab.ItemTip(self, x.id, nil, lines[1], lines[2])
             else UI.TipText(self, KIND[x.kind] or "", lines[1] .. (lines[2] and ("\n" .. lines[2]) or "")) end
@@ -207,7 +214,10 @@ local function ShowPrep(c)
         c.val:SetText(FT.C("dim", "-")); c.bar:Set(0)
     end
     -- the sockets, two by two (Update 11: a wide card, one row of four)
-    local cols = inner >= 620 and 4 or 2
+    local cols = inner >= 620 and 3 or 2
+    -- (Update 14) a card too short for two rows of slots: one row of all of them
+    local nSock = pr and #pr.sockets or 4
+    if HeadH() + math.ceil(nSock / cols) * (SockH() + 6) + 12 > (c:GetHeight() or 300) then cols = math.max(cols, nSock) end
     local sw = (inner - 8 * (cols - 1)) / cols
     local y = HeadH()
     for i, s in ipairs(c.sockets) do
@@ -227,12 +237,55 @@ local function ShowPrep(c)
             local name = ItemName(x.id) or (x.kind == "food" and L["Any Well Fed food"]) or (x.kind == "flask" and L["Any flask"]) or L["A raid elixir"]
             Trim(s.name, (lit or optional) and name or FT.C("down", name))
             if x.on then s.count:SetText(FT.C("up", L["on you"]))
+            elseif (x.have or 0) > 0 and x.have < (x.want or 1) then s.count:SetText(FT.C("gold", string.format(L["%d of %d"], x.have, x.want)))
             elseif (x.have or 0) > 0 then s.count:SetText(string.format(L["%d in bags"], x.have))
             elseif optional then s.count:SetText("")
             else s.count:SetText(FT.C("down", L["none"])) end
         end
     end
     y = y + math.ceil(#c.sockets / cols) * (SockH() + 6) + 2
+    -- (Update 14) optional: the rest of your spec's WoWSims list, lit when it's in your bags (no points either way)
+    c.opt = c.opt or {}
+    if not c.optLabel then
+        c.optLabel = UI.Text(c, 11, "muted")
+        c.optLabel:SetText(L["Optional:"])
+    end
+    c.optLabel:ClearAllPoints()
+    c.optLabel:SetPoint("TOPLEFT", 16, -(y + (OptH() - 8 - UI.Size(11)) / 2))
+    local ox = 16 + math.ceil(c.optLabel:GetStringWidth() or 50) + 8
+    local fit = math.max(0, math.floor((16 + inner - ox + 4) / (OPT + 4)))
+    local opts = pr and pr.optional or {}
+    -- (only when the card has room for it and the lines under it)
+    if y + OptH() + 2 * LineH() + 12 > (c:GetHeight() or 300) then opts = {} end
+    c.optLabel:SetShown(#opts > 0)
+    for i = 1, math.max(#c.opt, math.min(#opts, fit)) do
+        local b = c.opt[i]
+        local x = opts[i]
+        if not b and x and i <= fit then
+            b = CreateFrame("Button", nil, c)
+            b:SetSize(OPT, OPT)
+            b.icon = UI.Icon(b, OPT)
+            b.icon:SetAllPoints()
+            b:SetScript("OnEnter", function(self)
+                local o = self.x
+                if o then Lab.ItemTip(self, o.id, nil, (o.have or 0) > 0 and string.format(L["%d in your bags"], o.have) or L["None in your bags"],
+                    L["Optional: good to have, no points either way."]) end
+            end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            c.opt[i] = b
+        end
+        if b then
+            b.x = (i <= fit) and x or nil
+            b:SetShown(b.x ~= nil)
+            if b.x then
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", ox + (i - 1) * (OPT + 4), -(y + 4))
+                b.icon:SetItem(x.id)
+                b.icon:SetAlpha((x.have or 0) > 0 and 1 or 0.35)
+            end
+        end
+    end
+    if #opts > 0 then y = y + OptH() end
     -- what the next pull does
     c.big:ClearAllPoints(); c.big:SetPoint("TOPLEFT", 16, -y); c.big:SetWidth(inner); c.big:SetHeight(LineH())
     c.detail:ClearAllPoints(); c.detail:SetPoint("TOPLEFT", c.big, "BOTTOMLEFT", 0, 0); c.detail:SetWidth(inner); c.detail:SetHeight(LineH())
@@ -242,17 +295,23 @@ local function ShowPrep(c)
         Trim(c.big, FT.C("up", L["Ready: the next pull counts."]))
         Trim(c.detail, string.format(L["After it: %s of %d."], N1(pr.ifReady), pr.weight))
     elseif #pr.missing > 0 then
-        local what = {}
-        for _, s in ipairs(pr.missing) do what[#what + 1] = (KIND[s.kind] or ""):lower() end
-        Trim(c.big, FT.C("down", string.format(L["%d missing (%s): a pull without everything doesn't count."], #pr.missing, table.concat(what, ", "))))
+        -- (the red slots above say which)
+        Trim(c.big, FT.C("down", string.format(#pr.missing == 1 and L["%d missing: a pull without everything doesn't count."] or L["%d missing: a pull without everything doesn't count."], #pr.missing)))
         Trim(c.detail, string.format(L["After a pull you're ready for: %s. Not ready: %s."], N1(pr.ifReady), N1(pr.ifNot)))
     else
         Trim(c.big, L["All in your bags. Have it on at the pull."])
         Trim(c.detail, string.format(L["After a pull you're ready for: %s. Not ready: %s."], N1(pr.ifReady), N1(pr.ifNot)))
     end
+    -- (Update 14) a card too short for even the status line (big text, small window): the count goes beside Refresh
+    local room = (c:GetHeight() or 300) - y - 12
+    c.big:SetShown(room >= LineH())
+    if room < LineH() and pr and #pr.missing > 0 then
+        c.when:SetText(C.When() .. "  ·  " .. FT.C("down", string.format(L["%d missing"], #pr.missing)))
+    elseif room < LineH() and pr and pr.readyNow then
+        c.when:SetText(C.When() .. "  ·  " .. FT.C("up", L["ready"]))
+    end
     -- the raid's reminder, at the bottom. A short card (big text): the detail line goes first, then the reminder
     local ri = C.RaidItem and C.RaidItem()
-    local room = (c:GetHeight() or 300) - y - 12
     local wantLines = 2 + (ri and 1 or 0)
     c.detail:SetShown(room >= wantLines * LineH() or (not ri and room >= 2 * LineH()))
     if ri and room < 3 * LineH() then ri = (room >= 2 * LineH() and not c.detail:IsShown()) and ri or nil end

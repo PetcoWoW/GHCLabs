@@ -81,7 +81,7 @@ function UnitResistance(u, i) return 30, 120, 0, 0 end
 ''')
 look, text = os.environ.get('GHC_LOOK', 'classic'), os.environ.get('GHC_TEXT', '0')
 # the sample raid first (the live team takes over in the live part, below)
-lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true, parchOnce = true, cozyAgain = true, sample = true } }' % (look, text))
+lua.execute('GHCLabsDB = { settings = { look = "%s", textSize = %s, cozyOnce = true, parchOnce = true, cozyAgain = true, sample = true, sampleCleared = true } }' % (look, text))
 ns = lua.eval('{}')
 for f in toc:
     loader(open(os.path.join(root, f), encoding='utf-8').read(), f, ns)
@@ -248,6 +248,39 @@ step("u9: wowsims first", function()
   if FT.Memory.CountElixirs({ { id = 9264, stats = FT.PREP.elixirs[9264] } }, useful) ~= 1 then mock.err("wowsims", "WoWSims' Shadow Power doesn't count for Enhancement") end
   local link = FT.WowSims.Link("enhancement-shaman")
   if not (link or ""):find("wowsims.com/forever/shaman/enhancement") then mock.err("wowsims", "no WoWSims link: " .. tostring(link)) end
+end)
+-- (Update 14) a raider on Survival Melee moves to Survival (weave), and an older copy's hello saying it is read so
+step("u14: survival melee retired", function()
+  local my = FT.S.mySpec
+  FT.S.mySpec = "survival-melee-hunter"
+  FT.WowSims.MoveRetired()
+  if FT.S.mySpec ~= "survival-hunter" then mock.err("u14", "Survival Melee wasn't moved to Survival: " .. tostring(FT.S.mySpec)) end
+  FT.S.mySpec = my
+  local r = FT.Roster.Note("Oldcopy", "HUNTER", 60, "13", "hello", "survival-melee-hunter")
+  if not (r and r.spec == "survival-hunter") then mock.err("u14", "an older copy's Survival Melee wasn't read as Survival") end
+  FT.db.roster.Oldcopy = nil
+end)
+-- (Update 14) what counts: a flask for tanks and healers (1), two elixirs (2 each), food (2), one Blasted Lands buff,
+-- a stone or oil (2); the rest of WoWSims' list is optional
+step("u14: consumables", function()
+  local P = FT.PREP
+  if P.BlastedFor("combat-rogue") ~= 8412 then mock.err("u14", "Combat's Blasted Lands buff isn't Scorpok: " .. tostring(P.BlastedFor("combat-rogue"))) end
+  if P.BlastedFor("holy-priest") ~= 8423 then mock.err("u14", "a healer's Blasted Lands buff isn't Cerebral Cortex") end
+  local imb = P.ImbueFor("combat-rogue")
+  if not imb or P.poisons[imb] then mock.err("u14", "Combat's stone is a poison or missing: " .. tostring(imb)) end
+  if P.ImbueFor("feral-tank-druid") ~= nil then mock.err("u14", "a feral tank is asked for a weapon stone") end
+  if P.ImbueFor("holy-paladin") ~= 20748 then mock.err("u14", "a Holy Paladin isn't asked for Brilliant Mana Oil") end
+  if P.elixirs[8412] or P.elixirs[8410] then mock.err("u14", "a Blasted Lands buff still counts as an elixir") end
+  local w = FT.Memory.Wants("combat-rogue")
+  if w.flask or not w.blasted or not w.imbue then mock.err("u14", "Combat's wants are wrong") end
+  local pr = FT.Control.Prep()
+  local kinds, opt = {}, {}
+  for _, s in ipairs(pr.sockets) do kinds[#kinds + 1] = s.kind .. ":" .. tostring(s.want) end
+  for _, o in ipairs(pr.optional or {}) do opt[o.kind] = true end
+  local k = table.concat(kinds, ",")
+  if not (k:find("elixir:2") and k:find("food:2") and k:find("blasted:1")) then mock.err("u14", "the slots aren't right: " .. k) end
+  if FT.Team.SpecRole(FT.Team.MySpec()) ~= "tank" and FT.Team.SpecRole(FT.Team.MySpec()) ~= "healer" and k:find("flask") then mock.err("u14", "a DPS has a required flask") end
+  if not (opt.extra or opt.potion) then mock.err("u14", "the optional list is empty") end
 end)
 -- (Update 13) the raid item log: a boss's drop seen two ways counts once; trash after the boss window; nothing in
 -- test mode or outside a raid; the export reads back
@@ -1815,7 +1848,8 @@ step("u3: pause and test button", function()
   -- the Test button: hidden for raiders
   role("raider")
   FT.Lab.HeaderButtons()
-  if FT.Lab.testBtn:IsShown() then mock.err("pause", "raiders still see the Test button") end
+  -- (Update 14) everyone has the Test button: raiders get the small version
+  if not FT.Lab.testBtn:IsShown() then mock.err("pause", "raiders don't see the Test button") end
   FT.Officers.Is, FT.Officers.IsMe = is0, isMe
   role("officer")
   FT.Lab.HeaderButtons()
@@ -1850,10 +1884,11 @@ step("u3: passes", function()
   if n ~= 1 or small ~= 1 then mock.err("passes", "pass count wrong: " .. n .. "/" .. small) end
   FT.db.passes = p0
 end)
--- (Update 3) the BiS tab's How it counts card
+-- (Update 14) How it counts left the BiS tab (Rules says it); its card still works for the code that opens it
 step("u3: bis how it counts", function()
   FT.Show("bis")
   local B = FT.Pages.bis
+  if B.how:IsShown() then mock.err("bishow", "How it counts is still on the BiS tab") end
   B.how.onClick(B.how)
   if not (B.howText and B.howText:IsShown() and tostring(B.howText:GetText()):find("#2 or #3")) then mock.err("bishow", "How it counts doesn't show") end
 end)
@@ -2527,7 +2562,9 @@ step("u6: prep and enchant rules", function()
   local c = FT.Pages.home.bring
   local shown = 0
   for _, s in ipairs(c.left.sockets) do if s:IsShown() then shown = shown + 1 end end
-  if shown ~= 4 then mock.err("control", "Points you control shows " .. shown .. " sockets") end
+  -- (Update 14) a DPS: two elixirs, food, a Blasted Lands buff, a stone or oil (the flask is optional for them)
+  local want = #FT.Control.Prep().sockets
+  if shown ~= want or want < 4 then mock.err("control", "Points you control shows " .. shown .. " sockets, not " .. want) end
   if (c.big:GetText() or "") == "" then mock.err("control", "no prep status") end
   if (c.right.head.val:GetText() or "") == "" then mock.err("control", "no gear points") end
   c.refresh.onClick(c.refresh)
@@ -2739,13 +2776,15 @@ step("v17: talents the way Forever hands them over (hunter)", function()
   end
   if not (maxedCell and maxedCell.badge:IsShown() and (maxedCell.rank:GetText() or ""):find("/")) then mock.err("talents", "a maxed talent has no rank badge") end
   if not (emptyCell and not emptyCell.badge:IsShown()) then mock.err("talents", "an untaken talent shows a badge") end
-  -- (Update 9) WoWSims has a build of its own for each hunter spec: four tabs, and Survival Melee opens its own
+  -- (Update 14) Survival is weave only: three hunter tabs, and Survival opens WoWSims' weave build
   local tabs = 0
   for _, b in ipairs(T.seg.buttons or {}) do if b:IsShown() then tabs = tabs + 1 end end
-  if T.seg.buttons and tabs ~= 4 then mock.err("talents", "hunters see " .. tabs .. " tabs, not 4") end
-  FT.Pages.talents.spec = "survival-melee-hunter"
+  if T.seg.buttons and tabs ~= 3 then mock.err("talents", "hunters see " .. tabs .. " tabs, not 3") end
+  FT.Pages.talents.spec = "survival-hunter"
   FT.Show("talents")
-  if T.spec ~= "survival-melee-hunter" or not (T.note:GetText() or ""):find("WoWSims") then mock.err("talents", "Survival Melee doesn't open its own WoWSims build") end
+  if T.spec ~= "survival-hunter" or not (T.note:GetText() or ""):find("WoWSims") then mock.err("talents", "Survival doesn't open its WoWSims build") end
+  if FT.WowSimsData.specs["survival-hunter"].preset ~= "sv_weave" then mock.err("talents", "Survival isn't WoWSims' weave preset") end
+  for _, sp in ipairs(FT.BiSData.specs) do if sp[1] == "survival-melee-hunter" then mock.err("talents", "Survival Melee is still a spec") end end
   local printed = #mock.prints
   SlashCmdList["GHCLABS"]("talents")
   if not (mock.prints[#mock.prints] or ""):find("named 51") or not (mock.prints[#mock.prints - 1] or ""):find("Forever Stray") then mock.err("talents", "/ghc talents doesn't say how many it named") end
@@ -3857,7 +3896,7 @@ step("raid-helper: names and classes", function()
   for _, t in ipairs(f) do if RH.Fold(t[1]) ~= t[2] then mock.err("raidhelper", "fold " .. t[1] .. " gave " .. RH.Fold(t[1])) end end
   local cs = { { "Tank", "Protection1", "Tanks", "PALADIN", "protection-paladin" }, { "Tank", "Protection", "Tanks", "WARRIOR", "protection-warrior" },
     { "Shaman", "Restoration1", "Healers", "SHAMAN", "restoration-shaman" }, { "Paladin", "Holy1", "Healers", "PALADIN", "holy-paladin" },
-    { "Hunter", "Survival", "Melee", "HUNTER", "survival-melee-hunter" }, { "Druid", "Feral", "Melee", "DRUID", "feral-dps-druid" },
+    { "Hunter", "Survival", "Melee", "HUNTER", "survival-hunter" }, { "Druid", "Feral", "Melee", "DRUID", "feral-dps-druid" },
     { "Hunter", "Beastmastery", "Ranged", "HUNTER", "beast-mastery-hunter" } }
   for _, c in ipairs(cs) do
     local class, slug = RH.ClassSpec(c[1], c[2], c[3])
@@ -3988,7 +4027,8 @@ step("settings: the launch reset button", function()
   FT.Show("settings")
 end)
 check("settings launch reset", GHCLabsFrame)
-if not FT.Pages.settings.launch:IsShown() then mock.err("launch", "a leader has no Launch reset button in Settings") end
+-- (Update 14) no Launch reset button: each copy does it once by itself
+if FT.Pages.settings.launch:IsShown() then mock.err("launch", "Settings still has a Launch reset button") end
 FT.db.shared.launch = launch0
 FT.Pages.settings.Show()
 if FT.Pages.settings.launch:IsShown() then mock.err("launch", "the Launch reset button stays after it's done") end

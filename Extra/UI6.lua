@@ -1351,27 +1351,35 @@ function PE.Show()
     -- the counts
     local ready, have, old = 0, 0, 0
     local shown = {}
+    -- (Update 14, Jay: counts don't help) who to nudge, by name, grouped by what they need
+    local nudge, order = {}, { L["needs: update"], L["needs: spec"], L["needs: spec lock"], L["needs: enchants"], L["no GHCLabs"] }
     for _, n in ipairs(all) do
         local st = Status(n)
         if st ~= L["no GHCLabs"] then have = have + 1 end
         if st == L["ready"] then ready = ready + 1 end
         if st == L["needs: update"] then old = old + 1 end
+        if st ~= L["ready"] then nudge[st] = nudge[st] or {}; table.insert(nudge[st], n) end
         local keep = filter == "all" or (filter == "needs" and st ~= L["ready"]) or (filter == "tanks" and IsTank(n))
             or (filter == "officers" and FT.Officers.Is(n))
         if keep then shown[#shown + 1] = n end
     end
     local errs = FT.Ready.Errors()
     local fbs = FT.Feedback and FT.Feedback.List() or {}
-    local bits = {
-        FT.C("up", string.format("%d/%d", ready, #all)) .. " " .. L["ready"],
-        (old > 0 and FT.C("down", tostring(old)) or FT.C("dim", "0")) .. " " .. L["old version"],
-        (#errs > 0 and FT.C("down", tostring(#errs)) or FT.C("dim", "0")) .. " " .. (#errs == 1 and L["error"] or L["errors"]),
-        (#fbs > 0 and FT.C("accent", tostring(#fbs)) or FT.C("dim", "0")) .. " " .. L["feedback"],
-    }
-    if FT.LaunchReset.Can() and not FT.LaunchReset.When() and FT.Officers.IsLeaderMe() then
-        bits[#bits + 1] = FT.C("gold", L["Launch reset not done yet: Settings"])
+    local NUDGE = { [L["needs: update"]] = L["Update"], [L["needs: spec"]] = L["Pick a spec"], [L["needs: spec lock"]] = L["Lock spec"],
+        [L["needs: enchants"]] = L["Enchants"], [L["no GHCLabs"]] = L["No GHCLabs"] }
+    local bits = {}
+    for _, st in ipairs(order) do
+        local list = nudge[st]
+        if list and #list > 0 then
+            table.sort(list)
+            local names = #list > 4 and (table.concat(list, ", ", 1, 4) .. string.format(L[" +%d"], #list - 4)) or table.concat(list, ", ")
+            bits[#bits + 1] = FT.C("gold", NUDGE[st] .. ":") .. " " .. names
+        end
     end
-    UI.FitBits(PE.errs.text, table.concat(bits, "  ·  ") .. FT.C("muted", "  ·  " .. L["click to copy for Discord"]))
+    if #bits == 0 then bits[1] = FT.C("up", L["Everyone's ready."]) end
+    -- error reports and feedback only when there are some, and only as a count to copy
+    if #errs + #fbs > 0 then bits[#bits + 1] = FT.C("muted", string.format(L["%d reports to copy"], #errs + #fbs)) end
+    UI.FitBits(PE.errs.text, table.concat(bits, "  ·  "))
     PE.filter:SetValue(filter)
     local dry = FT.Factors.DrySpells and FT.Factors.DrySpells(3) or {}
     local db = {}

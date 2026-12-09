@@ -622,9 +622,13 @@ local function Build()
     fbBtn:SetTip(L["Feedback"], L["Tell the officers what's broken, confusing or missing. One line is plenty."])
     Lab.fbBtn = fbBtn
     -- (Update 3) the Test button is for officers again (it stays while test mode runs); Feedback takes its place
+    -- (Update 14, Jay: Test for everyone) raiders get the small version (a few loot drops: the roll frame, the GHC line,
+    -- the call; Extra/UI6.lua), officers the whole suite
     function Lab.HeaderButtons()
-        local show = Lab.Officer() or (FT.Test and FT.Test.on) or false
+        local show = true
         testBtn:SetShown(show)
+        if Lab.Officer() then testBtn:SetTip(L["Test mode"], L["Every screen fills with a made-up raid, and buttons play loot drops, a ready check, a boss kill and more. Nothing reaches the guild or the raid."])
+        else testBtn:SetTip(L["Try a loot drop"], L["Watch a few made-up epics drop: the roll window, the GHC line on it and the call, when you win and when you don't. Nothing reaches anyone."]) end
         fbBtn:ClearAllPoints()
         if show then fbBtn:SetPoint("RIGHT", testBtn, "LEFT", -8, 0) else fbBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0) end
     end

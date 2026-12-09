@@ -57,8 +57,8 @@ function C.Prep()
     local slug = Team.MySpec()
     local _, class = UnitClass("player")
     local want = FT.Memory.Wants(slug)
-    local flaskOn, nOn, foodOn, onIds = false, 0, false, {}
-    if FT.Memory.MyBuffs then flaskOn, nOn, foodOn, onIds = FT.Memory.MyBuffs() end
+    local flaskOn, nOn, foodOn, onIds, blastedOn, imbueOn = false, 0, false, {}, false, false
+    if FT.Memory.MyBuffs then flaskOn, nOn, foodOn, onIds, blastedOn, imbueOn = FT.Memory.MyBuffs() end
     onIds = onIds or {}
     local out = { sockets = {} }
     -- flask
@@ -110,11 +110,29 @@ function C.Prep()
     for _, c in ipairs(P.ForSpec(slug or "")) do if c.kind == "food" then local n = Count(c.id); if n > 0 then food, fdh = c.id, n end; food = food or c.id end end
     if fdh == 0 then for _, id in ipairs(C.FOODS) do local n = Count(id); if n > 0 then food, fdh = id, n break end end end
     out.sockets[4] = { kind = "food", need = true, on = foodOn, have = fdh, id = food }
+    -- (Update 14) a Blasted Lands buff (any of the four; one at a time) and a weapon stone or oil, where the spec has one
+    if want.blasted then
+        local bid, bh = want.blasted, Count(want.blasted)
+        if bh == 0 then for id in pairs(P.blasted) do local n = Count(id); if n > 0 then bid, bh = id, n break end end end
+        out.sockets[#out.sockets + 1] = { kind = "blasted", need = true, on = blastedOn, have = bh, id = bid }
+    end
+    if want.imbue then
+        local iid, ih = want.imbue, Count(want.imbue)
+        if ih == 0 then for _, id in ipairs(P.imbues) do local n = Count(id); if n > 0 then iid, ih = id, n break end end end
+        out.sockets[#out.sockets + 1] = { kind = "imbue", need = true, on = imbueOn, have = ih, id = iid }
+    end
+    -- (Update 14) a flask that isn't required goes to the optional row (Jay: optional for DPS)
+    if not want.flask then table.remove(out.sockets, 1) end
     -- ready right now (buffs, what the pull reads), and stocked (on, or in your bags)
     local now = FT.Memory.CheckMe and FT.Memory.CheckMe() or { ok = false }
     out.readyNow = now.ok and true or false
     local missing = {}
-    for _, s in ipairs(out.sockets) do if s.need and not s.on and (s.have or 0) < 1 then missing[#missing + 1] = s end end
+    -- (Update 14) stocked: a flask and food, one; each elixir, two (Jay: 2 minimum a person)
+    for _, s in ipairs(out.sockets) do
+        -- (Update 14) two of everything but the flask and the Blasted Lands buff (one of each; the buff is unique)
+        s.want = (s.kind == "flask" or s.kind == "blasted") and 1 or 2
+        if s.need and not s.on and (s.have or 0) < s.want then missing[#missing + 1] = s end
+    end
     out.missing = missing
     out.stocked = #missing == 0
     -- the points: now, and after the next pull either way
@@ -125,6 +143,13 @@ function C.Prep()
     out.ifReady = Pts((ok + 1) / (n + 1), w)
     out.ifNot = Pts(ok / (n + 1), w)
     out.ok, out.n = ok, n
+    -- (Update 14) the rest of your spec's WoWSims list: optional, lit when it's in your bags
+    out.optional = {}
+    local taken = {}
+    for _, s in ipairs(out.sockets) do if s.id then taken[s.id] = true end end
+    for _, x in ipairs(FT.WowSims and FT.WowSims.Optional(slug, want.flask) or {}) do
+        if not taken[x.id] then out.optional[#out.optional + 1] = { id = x.id, kind = x.kind, have = Count(x.id) } end
+    end
     return out
 end
 

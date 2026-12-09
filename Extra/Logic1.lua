@@ -475,6 +475,10 @@ end
 -- (Update 12, Jay: no made-up names or items) the real guild's data always, even before officers set a star or a
 -- list; the made-up raid only in test mode or when you tick Show the sample raid in Settings. (FT.SAMPLE_WHEN_EMPTY:
 -- the old way, made-up until the guild has data; the lab test's older steps use it)
+-- (Update 14) the Show the sample raid switch is gone from Settings: anyone who had it on gets the real guild back
+FT.On("PLAYER_LOGIN", function()
+    if FT.S and not FT.S.sampleCleared then FT.S.sample, FT.S.sampleCleared = nil, true end
+end)
 function Team.Live()
     if FT.S and FT.S.sample then return false end
     return Team.HasLive() or not FT.SAMPLE_WHEN_EMPTY

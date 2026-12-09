@@ -441,9 +441,19 @@ function F.SlotWhy(slug, slotName, id)
     local stat = pct and (pct >= F.CLOSE_PCT and 1 or pct >= F.NEAR_PCT and 0.75 or 0) or 0
     local function P(x) return string.format("%+.0f%%", x) end
     local rank = o.rank and o.rank[id]
-    if listed and rank and rank <= (F.TOP_FULL or 3) then return listed, string.format(L["#%d on the list: counts in full"], rank) end
+    -- (Update 14) where it sits on each list: "#3 Pre-raid, #2 Realistic"
+    local rs = o.ranks and o.ranks[id]
+    local where
+    if rs then
+        local t = {}
+        if rs["pre-raid"] then t[#t + 1] = string.format(L["#%d Pre-raid"], rs["pre-raid"]) end
+        if rs["pre-raid-realistic"] then t[#t + 1] = string.format(L["#%d Realistic"], rs["pre-raid-realistic"]) end
+        if #t > 0 then where = table.concat(t, ", ") end
+    end
+    if listed and rank and rank <= (F.TOP_FULL or 3) then return listed, (where or string.format(L["#%d on the list"], rank)) .. ": " .. L["counts in full"] end
     if (listed or 0) >= stat and listed then
-        return listed, listed >= 1 and L["on the list, within 3%"] or listed >= 0.75 and L["on the list, within 8%"] or L["further down the list"]
+        local why = listed >= 1 and L["within 3% of the #1"] or listed >= 0.75 and L["within 8% of the #1"] or L["further down the list"]
+        return listed, where and (where .. ": " .. why) or why
     end
     if stat > 0 then return stat, string.format(L["by its stats: %s vs the #1"], P(pct)) end
     return 0, pct and string.format(L["by its stats: %s vs the #1"], P(pct)) or L["stats not known yet"]
