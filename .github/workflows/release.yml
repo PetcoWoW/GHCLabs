@@ -14,6 +14,9 @@ on:
       - "tools/meta/**"
       - ".github/workflows/meta-raw.yml"
       - ".github/workflows/release.yml"
+      # (Update 5.1) the tests and the fairness simulator don't ship in the zip: changing only them needs no release
+      - "tools/test/**"
+      - "tools/sim/**"
   workflow_dispatch:
 
 permissions:

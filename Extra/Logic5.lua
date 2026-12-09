@@ -118,7 +118,6 @@ end
 -- Each healer's own copy measures it during the pull and shares it with the kill.
 ---------------------------------------------------------------------------
 local duty = nil
-local function DutyOn() return duty ~= nil end
 local function NowT() return GetTime and GetTime() or 0 end
 local function StartDuty()
     duty = { start = NowT(), cast = 0, castFrom = nil, gcdUntil = 0, mana = 0,

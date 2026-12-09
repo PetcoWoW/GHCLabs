@@ -3318,7 +3318,7 @@ step("ms test", function()
   end)
   Check("everyone list", 25, function() FT.Show("raiders"); pick(FT.Pages.raiders.seg, "everyone") end)
   Check("pick a BiS spec", 25, function() FT.Show("bis"); local cb = FT.Pages.bis.classBtns[1]; cb:GetScript("OnClick")(cb) end)
-  if mock.layout and mock.layout.Live then mock.layout.Live(false) end
+  if mock.layout and mock.layout.Live then mock.layout.Live(mock.layout.LIVE_DEFAULT) end
 end)
 -- v1.7: the loot night pipeline
 local function Fresh(id) FT.Auto.decided[id] = nil; FT.Factors.declined[id] = nil; FT.Factors.current = nil; FT.Calls.list = {}; FT.db.owes = {}

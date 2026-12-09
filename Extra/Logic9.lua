@@ -47,15 +47,6 @@ function Star.Set(id, kind, role, classes, specs)
     return true
 end
 
--- a new star on an item that just dropped: its call opens (the lead's copy, or a practice/test one)
-function Star.AndCall(id, kind, link, practice)
-    if not Star.Set(id, kind) then return end
-    Team.Sync(true)
-    if kind == "NONE" then return end
-    if practice or Team.IsLead("raid") then Calls.Open(id, link, practice) end
-    FT.Fire("FT_LOOTWIN")
-end
-
 -- an item nobody has decided on: no star, no "none", not in the sample book
 function Star.Undecided(id)
     if not id or Share.Decided(id) then return false end

@@ -219,11 +219,6 @@ local function Group()
     return cache
 end
 
-function Here.Filtering()
-    if Here.test then return true end
-    return D.live and IsInRaid and IsInRaid() or false
-end
-
 function Here.Is(name)
     if Here.test then return Here.test[name] == true end
     if not (D.live and IsInRaid and IsInRaid()) then return true end
@@ -591,15 +586,6 @@ function R.Members(k, key)
     return out
 end
 
-function R.Mix(k, key)
-    local t, h, d = 0, 0, 0
-    for _, n in ipairs(R.Members(k, key)) do
-        local role = RoleOf(n)
-        if role == "tank" then t = t + 1 elseif role == "healer" then h = h + 1 else d = d + 1 end
-    end
-    return string.format(L["%d tanks · %d healers · %d damage"], t, h, d)
-end
-
 function R.Leads(k, key)
     local out = {}
     for _, n in ipairs(R.Members(k, key)) do if R.IsOfficer(n) then out[#out + 1] = n end end
@@ -682,25 +668,6 @@ R.RAID_BUFFS = {
     { "bless", L["Blessings"], 3 }, { "shout", L["Battle Shout"] }, { "trueshot", L["Trueshot Aura"] },
     { "pack", L["Leader of the Pack"] }, { "moonkin", L["Moonkin Aura"] }, { "totems", L["Shaman totems"], 2 },
 }
--- { { label, have, need, ok } } for everyone in the raid's groups (not the bench)
-function R.RaidBuffs(key)
-    local have = {}
-    local groups = R.Groups(key)
-    for k = 1, groups do
-        for _, n in ipairs(R.Members(k, key)) do
-            for _, b in ipairs(Brings(n)) do
-                local id = b == "kings" and "bless" or b
-                have[id] = (have[id] or 0) + 1
-            end
-        end
-    end
-    local out = {}
-    for _, b in ipairs(R.RAID_BUFFS) do
-        local need = b[3] or 1
-        out[#out + 1] = { label = b[2], have = have[b[1]] or 0, need = need, ok = (have[b[1]] or 0) >= need }
-    end
-    return out
-end
 -- the buffs and debuffs a comp brings (the list wowtbc.gg's planner shows): { label, kind, class, specs (any of
 -- these slugs; nil: any spec), need (how many raiders it takes), short (the word on a group's line) }
 local ANY_PRIEST_HEAL = { "discipline-priest", "holy-priest" }
@@ -918,11 +885,6 @@ function R.Roles(name)
     for r in tostring(e and e.r or ""):gmatch("[^,]+") do out[r] = true end
     return out
 end
-function R.RoleWords(name)
-    local t = {}
-    for _, r in ipairs(R.ROLES) do if R.Roles(name)[r[1]] then t[#t + 1] = r[2] end end
-    return table.concat(t, ", ")
-end
 -- who has a role (the first one: the raid's enchanter)
 function R.WhoIs(role)
     if not FT.Feature("raidRoles") then return nil end
@@ -1057,7 +1019,6 @@ function Advisor.Learned(slug)
 end
 
 -- the hit a raider needs against a raid boss (Forever: 8% melee and ranged, 17% spells) and what they have
-local CASTER = { caster = true, healer = true }
 function Advisor.HitCap(who)
     local role = R.RoleOf(who)
     return (role == "caster") and 17 or 8
@@ -1092,17 +1053,6 @@ local function GearLevel(who)
     end
     lvlCache[key] = n >= 5 and (sum / n) or false
     return lvlCache[key] or nil
-end
-
--- what they've won in the last three weeks (gold counts double)
-local function RecentWins(who)
-    local n = 0
-    for _, d in ipairs(FT.Loot.Drops()) do
-        if d.winner == who and FT.Time() - (d.time or 0) < 21 * 86400 and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then
-            n = n + ((FT.Share.Star(d.itemID) == "GOLD") and 2 or 1)
-        end
-    end
-    return n
 end
 
 ---------------------------------------------------------------------------

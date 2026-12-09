@@ -650,7 +650,6 @@ FT.On("FT_ROSTER_SET", function() if RO.view and RO.view:IsVisible() then RV.Sho
 ---------------------------------------------------------------------------
 local OR = {}
 FT.Pages.oraiders = OR
-local orView = "lists"
 
 function OR.Build(p)
     OR.title, OR.lead = Head(p, L["Raiders"])
@@ -1329,7 +1328,6 @@ function PE.Side(n)
 end
 
 function PE.Select(n) picked = n; PE.Show() end
-function PE.Picked() return picked end
 
 function PE.Show()
     PE.lead:SetText(L["Click someone: their spec, raid jobs, passes and more are on the right."])

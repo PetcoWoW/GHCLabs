@@ -70,18 +70,6 @@ local function Host(key, subs, first, opts)
         end
     end
     function P.Current() return forced or current end
-    -- a button's words again ("Now · 3"): the row lays itself out again
-    function P.Relabel(k, text)
-        if not P.seg then return end
-        local x = UI.Classic() and 0 or 2
-        for _, b in ipairs(P.seg.buttons) do
-            if b.value == k then b:SetLabel(text); b:FitText(18) end
-            b:ClearAllPoints()
-            b:SetPoint("LEFT", x, 0)
-            x = x + b:GetWidth() + (UI.Classic() and 1 or 2)
-        end
-        P.seg:SetWidth(x)
-    end
     return P
 end
 
@@ -150,5 +138,4 @@ function officer.ShowFix()
     end
 end
 function officer.OnShown() officer.ShowFix() end
-function FT.Pages.officer.SetCount() if officer.bar and officer.bar:IsVisible() then officer.ShowFix() end end
 FT.On("FT_NOW_CHANGED", function() if officer.bar and officer.bar:GetParent():IsVisible() then officer.ShowFix() end end)

@@ -3,7 +3,7 @@
 --   Names: only when there's someone new; each sign-up with the character it goes to. Build roster puts the
 --   sign-ups in groups, shares it, and says it once in guild chat. From then on a paste builds it straight away.
 local ADDON, FT = ...
-local UI, L, D = FT.UI, FT.L, FT.Data
+local UI, L = FT.UI, FT.L
 local Lab = FT.Lab
 local RH, LR, R = FT.RaidHelper, FT.LaunchReset, FT.RaidRoster
 

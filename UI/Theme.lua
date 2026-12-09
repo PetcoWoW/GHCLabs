@@ -370,33 +370,6 @@ function UI.RoundTex(parent, layer, color, alpha, sub, corners, radius)
     return o
 end
 
--- a small round dot (a status light)
-function UI.Dot(parent, size, color, alpha, layer)
-    local t = parent:CreateTexture(nil, layer or "ARTWORK")
-    t:SetTexture(DISC)
-    t:SetSize(size or 7, size or 7)
-    t.tinted = true
-    UI.SetTexColor(t, color or "dim", alpha)
-    return t
-end
-
--- vertical or horizontal fade from (color, a1) to (color, a2)
-function UI.Gradient(tex, orientation, color, a1, a2, color2)
-    local c1 = type(color) == "table" and color or C[color]
-    local c2 = color2 and (type(color2) == "table" and color2 or C[color2]) or c1
-    tex:SetColorTexture(1, 1, 1, 1)
-    if CreateColor and tex.SetGradient then
-        local ok = pcall(tex.SetGradient, tex, orientation, CreateColor(c1[1], c1[2], c1[3], a1),
-            CreateColor(c2[1], c2[2], c2[3], a2))
-        if ok then return end
-    end
-    if tex.SetGradientAlpha then
-        local ok = pcall(tex.SetGradientAlpha, tex, orientation, c1[1], c1[2], c1[3], a1, c2[1], c2[2], c2[3], a2)
-        if ok then return end
-    end
-    tex:SetColorTexture(c1[1], c1[2], c1[3], (a1 + a2) / 2)
-end
-
 -- the classic look: the window's stone shows through the page (bg0) and, darkened, through its panels (bg1)
 local CLASSIC_FILL = { bg0 = 0.2, bg1 = 0.6 }
 
@@ -564,39 +537,6 @@ function UI.Skin(f, kind, color, alpha, border)
     return 1
 end
 
--- the classic look: the game's dialog title banner over the top edge, with a gold title; nil in the dark look
-local HEADER = "Interface\\DialogFrame\\UI-DialogBox-Header"
-function UI.TitleBanner(f, text, size)
-    if not UI.Classic() or UI.Parch() then return nil end
-    local b = CreateFrame("Frame", nil, f)
-    b:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
-    b.text = UI.Text(b, size or 13, "accent", "CENTER")
-    b.text:SetPoint("CENTER", 0, -1)
-    local left = b:CreateTexture(nil, "ARTWORK")
-    left:SetTexture(HEADER)
-    left:SetTexCoord(0.2265625, 0.31640625, 0, 0.640625)
-    left:SetSize(23, 41)
-    local right = b:CreateTexture(nil, "ARTWORK")
-    right:SetTexture(HEADER)
-    right:SetTexCoord(0.68359375, 0.7734375, 0, 0.640625)
-    right:SetSize(23, 41)
-    local mid = b:CreateTexture(nil, "ARTWORK")
-    mid:SetTexture(HEADER)
-    mid:SetTexCoord(0.31640625, 0.68359375, 0, 0.640625)
-    mid:SetHeight(41)
-    mid:SetPoint("TOPLEFT", left, "TOPRIGHT")
-    mid:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
-    left:SetPoint("TOPLEFT")
-    right:SetPoint("TOPRIGHT")
-    function b:SetTitle(t)
-        self.text:SetText(t or "")
-        self:SetSize(math.max(120, math.ceil(self.text:GetStringWidth()) + 70), 41)
-    end
-    b:SetPoint("BOTTOM", f, "TOP", 0, -16)
-    b:SetTitle(text)
-    return b
-end
-
 -- the classic look: the game's input box edge (InputBoxTemplate's three pieces) on an edit box; false otherwise
 local INPUT = "Interface\\Common\\Common-Input-Border"
 function UI.InputEdge(e)
@@ -647,37 +587,6 @@ function UI.CheckArt(box)
     end
     lit:Hide()
     return true
-end
-
--- construction tape: gold and black blocks across its width (redrawn when it changes size)
-function UI.HazardTape(parent, h)
-    local f = CreateFrame("Frame", nil, parent)
-    f:SetHeight(h or 8)
-    f.blocks = {}
-    local function Draw(self)
-        local w = math.max(0, self:GetWidth() or 0)
-        local bw, n = 14, 0
-        local x = 0
-        while x < w do
-            n = n + 1
-            local t = self.blocks[n]
-            if not t then
-                t = self:CreateTexture(nil, "ARTWORK")
-                self.blocks[n] = t
-            end
-            t:ClearAllPoints()
-            t:SetPoint("TOPLEFT", x, 0)
-            t:SetPoint("BOTTOMLEFT", x, 0)
-            t:SetWidth(math.min(bw, w - x))
-            if n % 2 == 1 then t:SetColorTexture(1, 0.78, 0.05, 1) else t:SetColorTexture(0.06, 0.05, 0.04, 1) end
-            t:Show()
-            x = x + bw
-        end
-        for i = n + 1, #self.blocks do self.blocks[i]:Hide() end
-    end
-    f:SetScript("OnSizeChanged", Draw)
-    f:SetScript("OnShow", Draw)
-    return f
 end
 
 -- a round portrait (the game's portrait mask) with the gold ring the minimap buttons have
@@ -839,12 +748,6 @@ function UI.HLine(parent, color, alpha)
     return t
 end
 
-function UI.VLine(parent, color, alpha)
-    local t = UI.Tex(parent, "BORDER", color or "line", alpha or 1)
-    t:SetWidth(1)
-    return t
-end
-
 -- a text's size with the Text size setting added (Settings > General)
 function UI.Size(size)
     local bump = FT.S and tonumber(FT.S.textSize) or 0
@@ -886,19 +789,6 @@ function UI.FitBits(fs, text)
         if p and p.HookScript then p:HookScript("OnSizeChanged", function() if fs.fitText then Fit(fs) end end) end
     end
     Fit(fs)
-end
-
--- A text that shrinks (up to `less` points, 2 by default) before it would be cut short: a name in a narrow column
-function UI.FitSize(fs, text, size, less)
-    local full = UI.Size(size or 12)
-    fs:SetFont(UI.FONT, full, "")
-    fs:SetText(text or "")
-    local w = fs:GetWidth()
-    if not w or w <= 0 then return end
-    for s = full - 1, full - (less or 2), -1 do
-        if (fs:GetStringWidth() or 0) <= w + 0.5 then return end
-        fs:SetFont(UI.FONT, s, "")
-    end
 end
 
 -- Sets a wrapping text and returns the height it needs at `width`

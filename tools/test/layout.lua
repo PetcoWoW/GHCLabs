@@ -167,7 +167,10 @@ function M.Reset() cache = {} end
 -- like the game: sizes remembered until something moves (the ms test - it measures the addon, not this solver)
 local live = false
 function M.Live(on) live, caching, cache = on, on, {} end
-for _, k in ipairs({ "SetPoint", "ClearAllPoints", "SetAllPoints", "SetWidth", "SetHeight", "SetSize", "SetParent", "SetText", "SetFormattedText", "Show", "Hide" }) do
+-- (Update 6) on from the start, as in the game; GHC_LAYOUT_CACHE=0 turns it off to compare
+M.LIVE_DEFAULT = (os.getenv("GHC_LAYOUT_CACHE") ~= "0")
+for _, k in ipairs({ "SetPoint", "ClearAllPoints", "SetAllPoints", "SetWidth", "SetHeight", "SetSize", "SetParent", "SetText", "SetFormattedText", "Show", "Hide",
+    "SetFont", "SetWordWrap", "SetMaxLines", "SetJustifyH" }) do
     local fn = M[k]
     if fn then M[k] = function(...) if live then cache = {} end return fn(...) end end
 end
@@ -184,8 +187,13 @@ M.GetCenter = function(self) local r = M.Rect(self) return (r[1] + r[2]) / 2, (r
 M.GetRect = function(self) local r = M.Rect(self) return r[1], r[4], r[2] - r[1], r[3] - r[4] end
 
 -- the game tells frames when their size changes: here, for every shown frame that listens, with its size now
+-- (sizes are remembered while it walks, and forgotten the moment a script moves anything; a pass where nothing
+-- changed size ends it)
 function M.Settle(root)
+    local live0, caching0 = live, caching
     for _ = 1, 3 do
+        local fired = false
+        live, caching, cache = true, true, {}
         local function walk(f)
             if f.__shown == false then return end
             local fn = f.__scripts and f.__scripts.OnSizeChanged
@@ -194,13 +202,16 @@ function M.Settle(root)
                 local w, h = r[2] - r[1], r[3] - r[4]
                 if f.__lastW ~= w or f.__lastH ~= h then
                     f.__lastW, f.__lastH = w, h
+                    fired = true
                     mock.call("OnSizeChanged", fn, f, w, h)
                 end
             end
             for _, k in ipairs(f.__kids or {}) do walk(k) end
         end
         walk(root)
+        if not fired then break end
     end
+    live, caching, cache = live0, caching0, {}
 end
 
 local function Shown(f)
@@ -235,6 +246,7 @@ end
 -- every text drawn in a window (shown, with letters), its ink and whether it's cut
 function M.Texts(root)
     M.Reset()
+    local caching0 = caching
     caching = true
     local out = {}
     local function walk(f, clip)
@@ -274,7 +286,8 @@ function M.Texts(root)
         for _, k in ipairs(f.__kids or {}) do walk(k, clip) end
     end
     walk(root)
-    caching = false
+    caching = caching0
+    if live then cache = {} end
     return out
 end
 
@@ -305,3 +318,5 @@ function M.Where(f)
     end
     return table.concat(parts, " < ")
 end
+
+M.Live(M.LIVE_DEFAULT)

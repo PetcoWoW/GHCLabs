@@ -223,51 +223,6 @@ local function GameTabs(parent, items, onSelect)
     return nil
 end
 
--- top navigation: text tabs with an accent line under the chosen one
--- (Update 4) Cozy classic: tabs that hang off the window's bottom edge, like the character sheet's. The chosen one is
--- taller and joins the window; the rest sit back, dark, with gold words.
-local function BottomTabs(parent, items, onSelect)
-    local f = CreateFrame("Frame", nil, parent)
-    f.tabs = {}
-    f.bottom = true
-    local x = 0
-    for _, it in ipairs(items) do
-        local b = CreateFrame("Button", nil, f)
-        b.bg = UI.Tex(b, "BACKGROUND", "bg0", 0.95)
-        b.bg:SetAllPoints()
-        b.edges = {}
-        for i = 1, 3 do b.edges[i] = UI.Tex(b, "BORDER", { 0.62, 0.62, 0.62 }, 1) end
-        b.edges[1]:SetPoint("TOPLEFT"); b.edges[1]:SetPoint("BOTTOMLEFT"); b.edges[1]:SetWidth(2)
-        b.edges[2]:SetPoint("TOPRIGHT"); b.edges[2]:SetPoint("BOTTOMRIGHT"); b.edges[2]:SetWidth(2)
-        b.edges[3]:SetPoint("BOTTOMLEFT"); b.edges[3]:SetPoint("BOTTOMRIGHT"); b.edges[3]:SetHeight(2)
-        b.text = UI.Title(b, 13, "accent")
-        b.text:SetJustifyH("CENTER")
-        b.text:SetPoint("CENTER", 0, 0)
-        b.text:SetText(it[2])
-        local w = math.ceil(b.text:GetStringWidth()) + 30
-        b:SetSize(w, 26)
-        b:SetPoint("TOPLEFT", x, 0)
-        x = x + w + 3
-        b.key = it[1]
-        b:SetScript("OnEnter", function(self) if f.value ~= self.key then UI.SetTextColor(self.text, "text") end end)
-        b:SetScript("OnLeave", function(self) if f.value ~= self.key then UI.SetTextColor(self.text, "accent") end end)
-        b:SetScript("OnClick", function(self) onSelect(self.key) end)
-        f.tabs[#f.tabs + 1] = b
-    end
-    f:SetSize(math.max(1, x), 32)
-    function f:SetValue(key)
-        self.value = key
-        for _, b in ipairs(self.tabs) do
-            local on = b.key == key
-            b:SetHeight(on and 32 or 26)
-            UI.SetTexColor(b.bg, on and "bg0" or "black", 0.95)
-            for i = 1, 3 do UI.SetTexColor(b.edges[i], on and { 0.70, 0.70, 0.70 } or { 0.42, 0.42, 0.42 }, 1) end
-            UI.SetTextColor(b.text, on and "text" or "accent")
-        end
-    end
-    return f
-end
-
 function UI.NavTabs(parent, items, onSelect)
     local game = GameTabs(parent, items, onSelect)
     if game then return game end
@@ -303,52 +258,6 @@ function UI.NavTabs(parent, items, onSelect)
         end
     end
     return f
-end
-
--- a filter pill
-function UI.Chip(parent, text, onClick)
-    local b = CreateFrame("Button", nil, parent)
-    b.bg = UI.RoundTex(b, "BACKGROUND", "bg2", 1)
-    b.bg:SetAllPoints()
-    UI.Border(b, "line")
-    b.label = UI.Text(b, 11, "muted", "CENTER")
-    b.label:SetPoint("CENTER")
-    b.label:SetText(text)
-    b:SetSize(math.ceil(b.label:GetStringWidth()) + 18, 20)
-    local function Paint2(self, hover)
-        if self.on then
-            UI.SetTexColor(self.bg, "accent", 0.12)
-            self:SetBorderColor("accent", 0.8)
-            UI.SetTextColor(self.label, "accent")
-        else
-            UI.SetTexColor(self.bg, hover and "bg3" or "bg2", 1)
-            self:SetBorderColor("line", 1)
-            UI.SetTextColor(self.label, hover and "text" or "muted")
-        end
-    end
-    b:SetScript("OnEnter", function(self) Paint2(self, true) end)
-    b:SetScript("OnLeave", function(self) Paint2(self, false) end)
-    b:SetScript("OnClick", function(self) if onClick then onClick(self) end end)
-    function b:SetOn(on)
-        self.on = on and true or false
-        Paint2(self, false)
-    end
-    function b:SetLabel(t)
-        self.label:SetText(t)
-        self:SetWidth(math.ceil(self.label:GetStringWidth()) + 18)
-    end
-    Paint2(b, false)
-    return b
-end
-
--- lay chips out left to right, wrapping is not needed: returns the width used
-function UI.RowLayout(parent, items, x, y, gap)
-    for _, it in ipairs(items) do
-        it:ClearAllPoints()
-        it:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-        x = x + it:GetWidth() + (gap or 6)
-    end
-    return x
 end
 
 ---------------------------------------------------------------------------
@@ -509,125 +418,6 @@ function UI.Confirm(opts)
     d:Raise()
 end
 
--- the question closed from outside (as Cancel); owner: only that one's question
-function UI.CloseConfirm(owner)
-    if confirm and confirm:IsShown() and (owner == nil or confirm.owner == owner) then confirm:Hide() end
-end
-
--- a "×" at the end of an input that empties it (shown while there is text); onClear() after
-function UI.ClearButton(e, onClear)
-    local b = UI.Button(e, "×", 20, 20, "ghost", function()
-        e:SetValue("")
-        e:ClearFocus()
-        if onClear then onClear() end
-    end)
-    b.label:SetFont(UI.FONT, UI.Size(15), "")
-    b:SetPoint("RIGHT", -2, 0)
-    b:SetFrameLevel(e:GetFrameLevel() + 3)
-    b:SetTip(L["Clear"])
-    e:SetTextInsets(8, 24, 0, 0)
-    e.ph:SetPoint("RIGHT", -24, 0)
-    b:Hide()
-    e:HookScript("OnTextChanged", function(self) b:SetShown(self:GetText() ~= "") end)
-    return b
-end
-
--- "12.5" (gold), "12g 50s", "75s", "3g20s15c" -> copper; nil when empty or unreadable
-function FT.ParseMoney(str)
-    if type(str) ~= "string" then return nil end
-    -- Russian units (з = gold, с = silver, м = copper) are two bytes each: turn them into g / s / c first
-    str = str:lower():gsub("з", "g"):gsub("З", "g"):gsub("с", "s"):gsub("С", "s"):gsub("м", "c"):gsub("М", "c")
-    str = str:gsub(",", "."):gsub("%s+", "")
-    if str == "" then return nil end
-    local plain = tonumber(str)
-    if plain then return math.floor(plain * 10000 + 0.5) end
-    local total, any = 0, false
-    for num, unit in str:gmatch("([%d%.]+)([gsc])") do
-        local v = tonumber(num)
-        if not v then return nil end
-        if unit == "g" then
-            total = total + v * 10000
-        elseif unit == "s" then
-            total = total + v * 100
-        else
-            total = total + v
-        end
-        any = true
-    end
-    return any and math.floor(total + 0.5) or nil
-end
-
----------------------------------------------------------------------------
--- Money input: three number boxes - gold, silver, copper - each with its coin
--- onCommit(copper or nil when all are empty) runs on Enter and when a box loses focus
----------------------------------------------------------------------------
--- small: the narrow one for cards (gold up to 99,999); noCopper: gold and silver only (auction prices)
-function UI.MoneyInput(parent, onCommit, small, noCopper)
-    local f = CreateFrame("Frame", nil, parent)
-    f.boxes = {}
-    local defs = small and { { "Gold", 42, 5 }, { "Silver", 22, 2 }, { "Copper", 22, 2 } }
-        or { { "Gold", 56, 7 }, { "Silver", 34, 2 }, { "Copper", 34, 2 } }
-    if noCopper then defs[3] = nil end
-    local h, coinSize, coinGap, gap = small and 22 or 24, small and 11 or 13, small and 2 or 3, small and 4 or 8
-    local x = 0
-    for i, d in ipairs(defs) do
-        local e = UI.Input(f, d[2], h, "", nil, function() f:Commit() end)
-        e:SetNumeric(true)
-        e:SetMaxLetters(d[3])
-        e:SetJustifyH("RIGHT")
-        if small then e:SetTextInsets(2, 4, 0, 0) else e:SetTextInsets(4, 6, 0, 0) end
-        e:SetPoint("LEFT", x, 0)
-        e:HookScript("OnEditFocusLost", function()
-            if not f.committing then f:Commit() end
-        end)
-        e:SetScript("OnTabPressed", function()
-            local nextBox = f.boxes[i % #defs + 1]
-            nextBox:SetFocus()
-            nextBox:HighlightText()
-        end)
-        local coin = f:CreateTexture(nil, "ARTWORK")
-        coin:SetTexture("Interface\\MoneyFrame\\UI-" .. d[1] .. "Icon")
-        coin:SetSize(coinSize, coinSize)
-        coin:SetPoint("LEFT", e, "RIGHT", coinGap, 0)
-        f.boxes[i] = e
-        x = x + d[2] + coinGap + coinSize + gap
-    end
-    f:SetSize(x - gap, h)
-
-    function f:GetValue()
-        local g, s = tonumber(self.boxes[1]:GetText()), tonumber(self.boxes[2]:GetText())
-        local c = self.boxes[3] and tonumber(self.boxes[3]:GetText())
-        if not (g or s or c) then return nil end
-        return (g or 0) * 10000 + (s or 0) * 100 + (c or 0)
-    end
-
-    -- copper -> the three boxes (nil: all empty)
-    function f:SetValue(copper)
-        if copper == nil then
-            for _, e in ipairs(self.boxes) do e:SetValue("") end
-            return
-        end
-        copper = math.max(0, math.floor(copper + 0.5))
-        self.boxes[1]:SetValue(tostring(math.floor(copper / 10000)))
-        self.boxes[2]:SetValue(tostring(math.floor((copper % 10000) / 100)))
-        if self.boxes[3] then self.boxes[3]:SetValue(tostring(copper % 100)) end
-    end
-
-    function f:HasFocus()
-        for _, e in ipairs(self.boxes) do
-            if e:HasFocus() then return true end
-        end
-        return false
-    end
-
-    function f:Commit()
-        self.committing = true
-        if onCommit then onCommit(self:GetValue()) end
-        self.committing = false
-    end
-    return f
-end
-
 ---------------------------------------------------------------------------
 -- Checkbox
 ---------------------------------------------------------------------------
@@ -776,27 +566,6 @@ function UI.TipText(owner, title, body)
     GameTooltip:Show()
 end
 
-function UI.TipItem(owner, itemID, anchor)
-    if not itemID then return end
-    GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
-    if GameTooltip.SetItemByID then
-        GameTooltip:SetItemByID(itemID)
-    else
-        GameTooltip:SetHyperlink("item:" .. itemID)
-    end
-    GameTooltip:Show()
-end
-
--- shift-click links the item in chat, ctrl-click previews it
-function UI.ItemClick(itemID)
-    if not itemID then return false end
-    local _, _, _, _, link = FT.Item(itemID)
-    if link and HandleModifiedItemClick then
-        return HandleModifiedItemClick(link)
-    end
-    return false
-end
-
 ---------------------------------------------------------------------------
 -- Columns (shared by a header and the rows of a list)
 ---------------------------------------------------------------------------
@@ -930,20 +699,6 @@ function UI.LiveRing(parent, size)
     end
     f:Hide()
     return f
-end
-
--- a circle that follows one item by itself: getID() -> the item shown there (by the "live" label)
-function UI.LiveRingFor(parent, size, getID)
-    local ring = UI.LiveRing(parent, size)
-    local tick = CreateFrame("Frame", nil, parent)
-    tick.elapsed = 0
-    tick:SetScript("OnUpdate", function(self, elapsed)
-        self.elapsed = self.elapsed + elapsed
-        if self.elapsed < 0.3 then return end
-        self.elapsed = 0
-        ring:Set(FT.Scanner.LiveTick(getID()))
-    end)
-    return ring
 end
 
 -- opts.liveID(item) -> itemID: the rows of items kept live show their countdown between the selection bar
@@ -1196,37 +951,6 @@ function UI.Badge(parent, w, h)
     return f
 end
 
-function UI.Sparkline(parent, w, h)
-    local f = CreateFrame("Frame", nil, parent)
-    f:SetSize(w, h)
-    f.pool = UI.Pool(f, function(o) return UI.NewLine(o, "ARTWORK") end)
-    function f:SetValues(values, color)
-        self.pool:Reset()
-        local n = values and #values or 0
-        if n >= 2 then
-            local lo, hi = math.huge, -math.huge
-            for i = 1, n do
-                if values[i] < lo then lo = values[i] end
-                if values[i] > hi then hi = values[i] end
-            end
-            local W, H = self:GetWidth(), self:GetHeight()
-            local span = hi - lo
-            local function Y(v)
-                if span <= 0 then return H / 2 end
-                return 1 + (v - lo) / span * (H - 2)
-            end
-            local px, py = 0, Y(values[1])
-            for i = 2, n do
-                local x, y = (i - 1) / (n - 1) * W, Y(values[i])
-                UI.PlaceLine(self.pool:Get(), px, py, x, y, 1.2, color or "muted", 0.9)
-                px, py = x, y
-            end
-        end
-        self.pool:HideRest()
-    end
-    return f
-end
-
 -- a metric card: small title, big value, small line under it
 function UI.Stat(parent, title)
     local f = UI.Panel(parent, "bg1", "line")
@@ -1250,13 +974,6 @@ function UI.Stat(parent, title)
     end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return f
-end
-
--- section title with a thin line to the right
-function UI.SectionTitle(parent, text)
-    local fs = UI.Text(parent, 11, "muted")
-    fs:SetText(string.upper(text or ""))
-    return fs
 end
 
 -- scrolling area for long pages (settings): returns scrollFrame, content

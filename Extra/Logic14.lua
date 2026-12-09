@@ -5,7 +5,7 @@
 --   doesn't have it adds it (from an officer's copy only). A copy joining the raid asks (WQ), and every officer's
 --   copy there whispers tonight's wins: the lead may have changed while they were out.
 local ADDON, FT = ...
-local Comm, D = FT.Comm, FT.Data
+local Comm = FT.Comm
 local Loot, Team = FT.Loot, FT.Team
 
 local said = {}

@@ -171,7 +171,6 @@ local function Greeting()
     if h < 18 then return L["Good afternoon"] end
     return L["Good evening"]
 end
-local function TS() return tonumber(FT.S and FT.S.textSize) or 0 end
 
 -- your spot when you walked into each raid, so Me can say what changed since ("Up 2 spots")
 local function Spot()

@@ -233,17 +233,6 @@ function P.Build(p)
     P.roster = FT.RosterView.Build(p, P.lead, false)
 end
 
--- this week's best, on one line: the fun part
-local function Strip()
-    local function Top(kind)
-        local rows = FT.Memory.HasPerf() and FT.Memory.BoardRows(nil, kind, nil, true) or {}
-        local t = {}
-        for i = 1, math.min(3, #rows) do t[i] = Lab.Who(rows[i].name) .. " " .. FT.Board.Text(rows[i].parse) end
-        return #t > 0 and table.concat(t, ", ") or FT.C("dim", L["no kills yet"])
-    end
-    return FT.C("accent", L["This week's best"]) .. "  ·  " .. L["Damage:"] .. " " .. Top("dps") .. "  ·  " .. L["Healing:"] .. " " .. Top("hps")
-end
-
 function P.Show()
     if view == "lists" and not FT.Feature("lines") then view = "roster" end
     P.seg:SetShown(FT.Feature("lines"))

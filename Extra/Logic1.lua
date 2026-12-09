@@ -252,19 +252,6 @@ function Team.Place(name, role, pos)
     return SetList(role, list)
 end
 
-function Team.MoveTo(role, name, pos) return Team.Place(name, role, pos) end
-
-function Team.TakeOff(name)
-    if not Officer() then return false end
-    for _, r in ipairs(Team.ROLES) do
-        local out, had = Without(r, name)
-        if had then SetList(r, out) end
-    end
-    local off = Without("off", name)
-    off[#off + 1] = name
-    return SetList("off", off)
-end
-
 -- incoming lists (only from officers), in parts
 local pendingL = {}
 Comm.On("L", function(f, sender)
@@ -739,7 +726,8 @@ function Team.Dirty()
     dirtyFn()
     if queued then return end
     queued = true
-    C_Timer.After(0, function()
+    -- (Update 6) a burst (40 hellos at raid start, a roster share) redraws once, not once per message
+    C_Timer.After(0.2, function()
         queued = false
         Team.Sync()
         if GHCLabsFrame and GHCLabsFrame:IsShown() then FT.RefreshAll() end

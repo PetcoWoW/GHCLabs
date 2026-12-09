@@ -59,7 +59,7 @@ function mock.run(seconds, step)
         end
         mock.timers = keep
         for _, t in ipairs(due) do mock.call("timer", t.fn) end
-        for _, f in ipairs(mock.frames) do
+        for _, f in ipairs(mock.updaters) do
             local u = f.__scripts.OnUpdate
             if u and f.__shown then mock.call("OnUpdate", u, f, step) end
         end
@@ -86,11 +86,22 @@ end
 for _, k in ipairs({ "SetPropagateMouseClicks", "SetPropagateKeyboardInput", "SetPassThroughButtons" }) do
     methods[k] = function() if mock.combat then mock.err("blocked", k .. " in combat (the game blocks it)") end end
 end
-function methods:SetScript(s, fn) self.__scripts[s] = fn end
+-- frames with an OnUpdate, kept in the order they were made (mock.run walks only these, not every frame)
+mock.updaters = {}
+local function NoteUpdater(f)
+    if f.__upd or not f.__ci then return end
+    f.__upd = true
+    local list = mock.updaters
+    local i = #list + 1
+    while i > 1 and list[i - 1].__ci > f.__ci do list[i] = list[i - 1]; i = i - 1 end
+    list[i] = f
+end
+function methods:SetScript(s, fn) self.__scripts[s] = fn; if s == "OnUpdate" and fn then NoteUpdater(self) end end
 function methods:GetScript(s) return self.__scripts[s] end
 function methods:HookScript(s, fn)
     local old = self.__scripts[s]
     self.__scripts[s] = function(...) if old then old(...) end fn(...) end
+    if s == "OnUpdate" then NoteUpdater(self) end
 end
 function methods:HasScript() return true end
 function methods:RegisterEvent(e) self.__events[e] = true end
@@ -219,6 +230,7 @@ function CreateFrame(kind, name, parent, template)
         f.SetBackdrop = function() end
     end
     mock.frames[#mock.frames + 1] = f
+    f.__ci = #mock.frames
     if name then _G[name] = f end
     return f
 end

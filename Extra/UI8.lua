@@ -3,7 +3,7 @@
 -- raid mats page that used to be Officer › Bank. Officers get the buttons; everyone else reads.
 -- (The game only picks up new files in the TOC after a full restart; this file was kept empty for that.)
 local ADDON, FT = ...
-local UI, L, D = FT.UI, FT.L, FT.Data
+local UI, L = FT.UI, FT.L
 local Lab, Bank, Mats = FT.Lab, FT.Bank, FT.Mats
 
 local PAD = 14

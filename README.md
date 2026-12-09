@@ -301,6 +301,16 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5.1 (Dec 9): clean-up
+
+- **Less lag in a raid:** a burst of messages (40 hellos at the start, a roster share) redraws the window once instead
+  of once per message.
+- **Lighter:** about 550 lines of code nothing used anymore are gone (old widgets, the bottom tabs, old How it works
+  tables). How it works says the answer now shows on the game's roll window.
+- **Faster checks:** the full suite runs in about 2 minutes (was about 27): the test world remembers sizes like the
+  game does, its clock only walks frames that animate, and the checks run side by side on every core. A push that only
+  changes the tests no longer makes a release.
+
 ## Update 5 (Dec 9): out of the way
 
 - **The answer sits on the game's own roll frame:** a small panel on its edge, in the frame's own border, says who

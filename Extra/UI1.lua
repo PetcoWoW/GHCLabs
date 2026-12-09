@@ -11,45 +11,9 @@ FT.Pages.rules = P
 local PAD, GAP = 14, 12
 -- inside Loot (How it works): the title sits under the tab's row of buttons
 
-local CARDS = {
-    { "GOLD", L["Epic items"], L["The addon scores everyone out of 100. Highest score gets it."] },
-    { "SILVER", L["Too close?"], L["Within 3 points: those two roll Need. Everyone else passes."] },
-    { nil, L["Everything else"], L["Main spec roll."] },
-}
--- v1.3 and before: the lines
-local CARDS_LINES = {
-    { "GOLD", L["Epic items"], L["Whoever near the front gains most gets it. Then they go to the back."] },
-    { "SILVER", L["Too close?"], L["The two closest roll Need. Everyone else passes."] },
-    { nil, L["Everything else"], L["Main spec roll."] },
-}
-
-local LINES = {
-    { L["The score"], "", "score" },
-    { L["Your points"], L["On Me. After each call you see why."] },
-    { L["Fair share"], L["One epic a night. Regulars first."] },
-    { L["Wrong winner?"], L["Trade it to who it was for."] },
-    { L["Pug raids"], L["Soft reserves (softres.it)."] },
-    { L["Officers"], L["Can change any call."] },
-    { L["What it sends"], L["Hidden messages only. Officers see your gear."] },
-}
-local LINES_OLD = {
-    { L["Your spot"], L["On Me. When someone ahead wins, you move up."] },
-    { L["Wrong winner?"], L["Trade it to who it was for."] },
-    { L["Pug raids"], L["Soft reserves (softres.it)."] },
-    { L["Officers"], L["Can change any call."] },
-    { L["What it sends"], L["Hidden messages only. Officers see your gear."] },
-}
-
-
--- v1.5: How loot works
-local STEPS = {
-    L["An epic drops. The addon scores everyone in the raid who can use it, out of 100."],
-    L["Highest score gets it. Two scores within 3 points: those two roll Need, everyone else passes."],
-    L["Everyone in the running gets a private chat line saying why. Anything that isn't epic: main spec roll."],
-}
 -- v1.7: what a raider does, start to finish
 local PIPE = {
-    { L["An epic drops"], L["A small window opens over the game's roll."] },
+    { L["An epic drops"], L["Who it goes to shows on the game's roll window."] },
     { L["Hold your roll"], L["Don't click yet. Don't want it? Click Pass."] },
     { L["GHC calls it"], L["One raid chat line says who it goes to."] },
     { L["Roll"], L["Named: click Need. Everyone else: Pass."] },

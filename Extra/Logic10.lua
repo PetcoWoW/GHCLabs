@@ -7,7 +7,7 @@
 local ADDON, FT = ...
 local Comm, L, D = FT.Comm, FT.L, FT.Data
 local Team, Lab, Loot = FT.Team, FT.Lab, FT.Loot
-local Calls, Auto, LW, Star = FT.Calls, FT.Auto, FT.LootWin, FT.StarIt
+local Calls, Auto, LW = FT.Calls, FT.Auto, FT.LootWin
 
 local Test = { on = false }
 FT.Test = Test
@@ -335,20 +335,6 @@ local function Fresh(list)
     for _, id in ipairs(list) do if not used[id] then used[id] = true return id end end
     for k in pairs(used) do used[k] = nil end
     return list[1]
-end
-
--- an item nobody has starred: a stand-in raid's (Data/Extra2.lua)
-local function NewItem()
-    local ids = {}
-    for _, r in pairs(FT.OLDLOOT or {}) do
-        if type(r) == "table" and r.bosses then
-            for _, b in ipairs(r.bosses) do for _, id in ipairs(b[3] or {}) do
-                if Star.Undecided(id) and not FT.Sample.items[id] then ids[#ids + 1] = id end
-            end end
-        end
-    end
-    table.sort(ids)
-    return Fresh(ids)
 end
 
 -- one drop: the record, the call (officers' advisor), the loot window
