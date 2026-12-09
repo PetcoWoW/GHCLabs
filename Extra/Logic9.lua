@@ -81,9 +81,11 @@ function LW.Add(id, link, opts)
         if (opts.rollID and e.rollID == opts.rollID) then return end
     end
     local e = { id = id, link = link, t = FT.Time(), ends = opts.ends or (FT.Time() + 60), rollID = opts.rollID,
-        practice = opts.practice, test = opts.test, group = opts.group, open = open }
+        practice = opts.practice, test = opts.test, group = opts.group, open = open, testRoll = opts.testRoll }
     LW.list[#LW.list + 1] = e
     LW.current = #LW.list
+    -- (5.3) a test drop gets its stand-in roll frame (Extra/Spare7.lua) before anything draws
+    if e.testRoll and FT.RollWing and FT.RollWing.ShowTest then pcall(FT.RollWing.ShowTest, e) end
     Changed()
     return e
 end

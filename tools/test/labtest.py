@@ -2684,9 +2684,17 @@ end
 -- the Why: click it, every candidate with their numbers, one sentence on top
 step("v13: why", function()
   FT.Test.Play("gold"); mock.run(1)
+  -- (5.3) a test drop comes as a stand-in roll frame with the answer on its edge: clicking that opens the window
+  local e = FT.LootWin.list[#FT.LootWin.list]
+  local opened = false
+  for _, f in pairs(FT.RollWing.TestFrames) do
+    if f:IsShown() and f.e == e and f.ghcWing then f.ghcWing:GetScript("OnClick")(f.ghcWing); opened = true end
+  end
+  if not opened then mock.err("test roll", "a test drop has no stand-in roll frame with the answer on it") end
   for _, b in ipairs(GHCLabsLoot.btns) do if b:IsShown() and b.label:GetText() == "Why?" then b.onClick(b) break end end
 end)
 check("v13 why", GHCLabsLoot)
+check("u53 test roll frame", GHCLabsTestRoll1)
 do
   local w = GHCLabsLoot
   if not (w.whyBox and w.whyBox:IsShown()) then mock.err("why", "Why didn't open")

@@ -346,7 +346,7 @@ local function Drop(id, opts)
         zone = L["Test"], rolls = {} }
     Loot.Add(d)
     if Lab.StarOf(id) then Calls.Open(id, link, true, { close = opts.close, group = opts.group }) end
-    LW.Add(id, link, { test = true, ends = FT.Time() + (opts.secs or 60), group = opts.group })
+    LW.Add(id, link, { test = true, testRoll = true, ends = FT.Time() + (opts.secs or 60), group = opts.group })
     return d
 end
 
@@ -448,8 +448,8 @@ function SCENES.pugs()
     FT.Fire("FT_SOFTRES_CHANGED")
     FT.Modes.testOpen = true
     Say(L["a pug raid (someone from outside the guild joined): no gold calls. Officers pasted softres.it's soft reserves; the loot window tells everyone who may roll."])
-    if a then LW.Add(a, Link(a), { test = true, ends = FT.Time() + 40 }) end
-    if b then LW.Add(b, Link(b), { test = true, ends = FT.Time() + 40 }) end
+    if a then LW.Add(a, Link(a), { test = true, testRoll = true, ends = FT.Time() + 40 }) end
+    if b then LW.Add(b, Link(b), { test = true, testRoll = true, ends = FT.Time() + 40 }) end
     After(30, function() FT.Modes.testOpen = false end)
 end
 

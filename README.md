@@ -301,6 +301,12 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 5.3 (Dec 9)
+
+- **Test mode looks like a real drop:** a test drop comes up as a stand-in for the game's roll frame (icon, name, Need /
+  Greed / Pass, the timer, marked TEST) with the answer on its edge, the same as a real roll. Click the answer for the
+  full window. (Before, test drops had no roll frame to sit on, so they still opened the full window.)
+
 ## Update 5.2 (Dec 9)
 
 - **Quiet in pug raids too:** a raid with anyone from outside the guild shows nothing at drops (the game's roll frame

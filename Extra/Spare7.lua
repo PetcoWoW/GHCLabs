@@ -235,6 +235,7 @@ function Wing.Refresh()
     for i = 1, 4 do frames[#frames + 1] = _G["GroupLootFrame" .. i] end
     local c = _G.GroupLootContainer
     for _, f in pairs(c and c.rollFrames or {}) do if type(f) == "table" then frames[#frames + 1] = f end end
+    Wing.RefreshTest()
     for _, f in ipairs(frames) do
         local w = f and f.ghcWing
         if w and w:IsShown() then
@@ -279,13 +280,16 @@ end
 -- practice), or when an officer's pick is needed
 function Wing.WindowWanted(e)
     if not e then return false end
-    if e.opened or not e.rollID then return true end
+    if e.opened then return true end
     -- Settings: the full window on every roll too
     if FT.S and FT.S.lootFull then return true end
     if Lab.Officer() and FT.Calls and FT.Calls.Find then
         local c = FT.Calls.Find(e.id)
         if c and c.status == "waiting" then return true end
     end
+    -- (5.3) a test drop: its stand-in roll frame carries the answer, as a real drop's does
+    if e.testRoll then return false end
+    if not e.rollID then return true end
     if e.wing then return false end
     -- the wing gets a moment to find the frame (no flash of the window); a client without the game's roll
     -- frames gets the window at once
@@ -315,3 +319,107 @@ FT.On("START_LOOT_ROLL", function(rollID)
 end)
 FT.On("FT_LOOTWIN", function() pcall(Wing.Refresh) end)
 FT.On("FT_CALLS_CHANGED", function() pcall(Wing.Refresh) end)
+
+---------------------------------------------------------------------------
+-- (5.3) Test mode: a stand-in for the game's roll frame (icon, name, Need / Greed / Pass, the timer), so a test drop
+-- looks the way a real one will: the answer on its edge, the full window only when clicked
+---------------------------------------------------------------------------
+local testFrames = {}
+local ROLL_TEX = { need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
+    pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up" }
+local function InList(e) for _, x in ipairs(LW.list) do if x == e then return true end end return false end
+
+local function TestFrame(i)
+    if testFrames[i] then return testFrames[i] end
+    local f = CreateFrame("Frame", "GHCLabsTestRoll" .. i, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(243, 62)
+    f:SetFrameStrata("MEDIUM")
+    f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 190 + (i - 1) * 68)
+    if f.SetBackdrop then
+        f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+        f:SetBackdropColor(0, 0, 0, 0.85)
+        f:SetBackdropBorderColor(0.8, 0.68, 0.32, 1)
+    end
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.icon:SetSize(34, 34)
+    f.icon:SetPoint("LEFT", 10, 2)
+    f.name = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, -2)
+    f.name:SetWidth(110)
+    f.name:SetJustifyH("LEFT")
+    if f.name.SetWordWrap then f.name:SetWordWrap(false) end
+    f.tag = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    f.tag:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -3)
+    f.tag:SetText(L["TEST"])
+    f.rolls = {}
+    local x = -8
+    for _, what in ipairs({ "pass", "greed", "need" }) do
+        local b = CreateFrame("Button", nil, f)
+        b:SetSize(26, 26)
+        b:SetPoint("TOPRIGHT", x, -8)
+        b:SetNormalTexture(ROLL_TEX[what])
+        if b.SetHighlightTexture then b:SetHighlightTexture(ROLL_TEX[what]:gsub("%-Up$", "-Highlight"), "ADD") end
+        b:SetScript("OnClick", function()
+            if f.e then LW.Roll(f.e, what) end
+            f:Hide()
+        end)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(({ need = L["Need"], greed = L["Greed"], pass = L["Pass"] })[what])
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        f.rolls[what] = b
+        x = x - 28
+    end
+    f.timer = CreateFrame("StatusBar", nil, f)
+    f.timer:SetPoint("BOTTOMLEFT", 10, 8)
+    f.timer:SetPoint("BOTTOMRIGHT", -10, 8)
+    f.timer:SetHeight(7)
+    f.timer:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    f.timer:SetStatusBarColor(0.95, 0.6, 0.15)
+    f.timer:SetMinMaxValues(0, 1)
+    f:SetScript("OnUpdate", function(self)
+        local e = self.e
+        if not e then return end
+        local left = math.max(0, (e.ends or 0) - FT.Time())
+        self.timer:SetValue(math.min(1, left / (self.span or 60)))
+    end)
+    f:Hide()
+    testFrames[i] = f
+    return f
+end
+
+function Wing.ShowTest(e)
+    if not e then return end
+    local f
+    for i = 1, 4 do
+        local x = TestFrame(i)
+        if not x:IsShown() or not (x.e and InList(x.e)) then f = x break end
+    end
+    if not f then return end
+    f.e, f.span = e, math.max(1, (e.ends or FT.Time()) - FT.Time())
+    local name, q, icon = FT.Item(e.id)
+    f.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+    f.name:SetText((e.link and FT.LinkText(e.link)) or FT.ItemText(e.id) or name or "")
+    f:Show()
+    local w = f.ghcWing or Build(f)
+    Side(w, f)
+    Wing.Fill(w, e)
+    w:Show()
+    e.wing, e.wingTried = true, true
+    return f
+end
+
+-- the stand-ins: gone with their item (rolled, ended, cleared); their answer kept up to date
+function Wing.RefreshTest()
+    for _, f in pairs(testFrames) do
+        if f:IsShown() then
+            local e = f.e
+            if not (e and InList(e)) or (e.rolled and e.rolled ~= true) then f:Hide()
+            elseif f.ghcWing then pcall(Wing.Fill, f.ghcWing, e) end
+        end
+    end
+end
+Wing.TestFrames = testFrames
