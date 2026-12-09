@@ -301,6 +301,27 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 6 (Dec 9): points you control
+
+From here on every update is a whole number.
+
+- **Points you control (Me):** the Bring card is now a panel for the two parts of your points that are only about what
+  you bring. Prep shows four sockets (flask, two elixirs, food), lit when it's on you or in your bags, and what the
+  next pull does to your Prep. Gear and enchants shows two strips (gear, enchants, counted in halves) and the easiest
+  wins, each with the points it adds. Refresh (top right) reads your bags, buffs and gear again; it also happens by
+  itself when they change. The numbers are the loot score's own: nothing is scored differently, only shown.
+- **Prep by role (Wowhead's Forever guides):** a flask is needed only by tanks and healers. Everyone else's is
+  optional and counts the same either way (the Natural flasks can't be made yet). A pull counts with two raid elixirs
+  that help your spec and food (any Well Fed).
+- **Elixirs counted by stat (Forever's stacking rule):** two elixirs only count as two when they give different stats;
+  two Strength elixirs count once, and only one 2% crit counts. Juju Power, Juju Might, Firewater, Greater
+  Strength, Greater Agility, Cunning and the other Wowhead alternatives all count, not only the Best pick.
+- **The raid's "bring this too":** a reminder in the panel's title row (Onyxia: 2 Greater Fire Protection Potions),
+  never points.
+- **Enchants:** Minor Haste (931) counts in full (it was on the half list by its name). The best enchant you've had in
+  a slot this past week still counts, so wearing an unenchanted fire resistance piece for one fight costs nothing. The
+  BiS tab says any raid enchant counts in full, a cheaper one too.
+
 ## Update 5.7 (Dec 9)
 
 - Fix: test drops showed nothing in 5.6. The stand-in is made from Forever's roll frame template, which brings

@@ -13,13 +13,14 @@ local D = FT.Data
 
 ---------------------------------------------------------------------------
 -- Leveling enchants (from MythicSim's enchant data: Minor, Lesser, the early armor kits, profession gloves; Lesser
--- Arcanums and Minor Speed are raid enchants and count in full)
+-- Arcanums and Minor Speed are raid enchants and count in full; Update 6: Minor Haste (931) too, Wowhead's best gloves
+-- enchant for several casters and healers)
 ---------------------------------------------------------------------------
 FT.WEAK_ENCHANTS = { [1] = true, [15] = true, [24] = true, [34] = true, [44] = true, [63] = true, [65] = true, [66] = true,
     [241] = true, [242] = true, [243] = true, [246] = true, [247] = true, [248] = true, [249] = true, [250] = true,
     [255] = true, [256] = true, [723] = true, [744] = true, [783] = true, [804] = true, [805] = true, [823] = true,
     [844] = true, [845] = true, [846] = true, [847] = true, [849] = true, [853] = true, [854] = true, [863] = true,
-    [865] = true, [866] = true, [906] = true, [909] = true, [924] = true, [930] = true, [931] = true, [1897] = true,
+    [865] = true, [866] = true, [906] = true, [909] = true, [924] = true, [930] = true, [1897] = true,
     [2603] = true, [2618] = true, [8203] = true, [8204] = true, [8208] = true, [8209] = true, [8210] = true,
     [8481] = true, [8484] = true, [8487] = true, [8734] = true }
 
@@ -480,10 +481,7 @@ function F.GearPoints(who)
     for _, sl in ipairs(ORDER) do
         local r = rec[sl]
         if r then
-            local have = 0
-            for _, inv in ipairs(F.GEAR_SLOTS[sl] or {}) do
-                if g.ench and g.ench[inv] and g.slots and g.slots[inv] then have = F.EnchantWorth(g.ench[inv]) break end
-            end
+            local have = F.EnchantIn(who, F.GEAR_SLOTS[sl], g)
             rows[#rows + 1] = { kind = "ench", slot = sl, name = r[2], credit = g.ench and have or 0, known = g.ench ~= nil,
                 how = not g.ench and L["not seen yet"] or have >= 1 and L["enchanted"] or have > 0 and L["leveling enchant: half"] or L["missing"], points = have * per }
         end

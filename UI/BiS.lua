@@ -354,7 +354,7 @@ local function BuildSlotList(p)
         onEnter = function(row, r)
             if r.kind == "gear" and r.id then ItemTip(row, r.id, string.format(L["%s: +%.2f points (%s)"], SLOT_NAME[r.slot] or r.slot, r.points, tostring(r.how))) return end
             if r.kind then UI.TipText(row, SLOT_NAME[r.slot] or r.slot, string.format(L["+%.2f points (%s)"], r.points, tostring(r.how))) return end
-            if r.ench then UI.TipText(row, r.st.name, string.format(L["%s: wowtbc.gg's pick. Click for the slot's items."], SLOT_NAME[r.slot] or r.slot)) return end
+            if r.ench then UI.TipText(row, r.st.name, string.format(L["%s: wowtbc.gg's pick. Any raid enchant here counts in full, a cheaper one too; only leveling enchants (Minor, Lesser) count half. Click for the slot's items."], SLOT_NAME[r.slot] or r.slot)) return end
             ItemTip(row, r.id)
         end,
     })
@@ -696,9 +696,7 @@ function P.EnchState(sl)
         local g = FT.Advisor.Gear and FT.Advisor.Gear(FT.Data.me)
         if g and g.ench then
             out.mine, out.known, out.have = true, true, 0
-            for _, inv in ipairs(INV[sl] or {}) do
-                if g.ench[inv] and g.slots and g.slots[inv] then out.have = FT.Factors.EnchantWorth(g.ench[inv]) break end
-            end
+            out.have = FT.Factors.EnchantIn(FT.Data.me, INV[sl], g)
         end
     end
     return out
@@ -782,8 +780,8 @@ function P.ShowList()
         local have, of = 0, 0
         for _, r in ipairs(rows) do if r.st.known then of = of + 1; have = have + (r.st.have or 0) end end
         P.slotTitle:SetText(L["Enchants"] .. FT.C("muted", "  ·  " .. SpecLabel(spec)))
-        P.slotNote:SetText(mine and of > 0 and string.format(L["You have %s of %d. Each counts in Gear and enchants like a gear slot; leveling enchants (Minor, Lesser) count half."], (have == math.floor(have)) and tostring(have) or string.format("%.1f", have), of)
-            or L["wowtbc.gg's recommended enchant for each slot. Items takes you back to the slots."])
+        P.slotNote:SetText(mine and of > 0 and string.format(L["You have %s of %d. Any raid enchant counts in full; leveling ones half."], FT.Control.HalfText(have), of)
+            or L["Any raid enchant counts in full; leveling ones half."])
         P.reset:Hide()
         P.list:SetEmptyText(L["No enchants listed for this spec."])
         P.list:SetItems(rows)

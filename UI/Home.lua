@@ -271,7 +271,7 @@ function P.Build(p)
 
     P.place = Card(p, L["Your points"], true)
     P.raid = Card(p, L["Next raid"])
-    P.bring = Card(p, L["Bring"])
+    P.bring = Card(p, L["Points you control"]) -- (Update 6: was Bring; the key stays for the tests)
     P.talents = Card(p, L["Talents"])
     P.last = Card(p, L["Last raid"])
     P.calls = Card(p, L["Your last calls"])
@@ -290,10 +290,8 @@ function P.Build(p)
         local m0 = FT.Factors and FT.Factors.Mine(D.me)
         local ph = UI.RowH(40) + UI.Size(40) + 12 + 22 + 4 * (UI.RowH(22) + 4) + 14 + ((m0 and not m0.regular) and (UI.Size(13) + 10) or 0)
         local rh, th = UI.RowH(152), UI.RowH(118)
-        -- bring: as tall as its items (two to a row)
-        local m = FT.Prep and FT.Prep.Mine()
-        local brows = math.max(1, math.ceil(#(m and m.items or {}) / 2))
-        local bh = UI.RowH(40) + brows * (UI.RowH(26) + 4) + 8
+        -- (Update 6) points you control: prep and gear side by side, two lines under them
+        local bh = math.min(P.ControlHeight(), h - top - bottom - ph - GAP)
         P.place:ClearAllPoints(); P.place:SetPoint("TOPLEFT", PAD, -top); P.place:SetSize(lw, ph)
         P.bring:ClearAllPoints(); P.bring:SetPoint("TOPLEFT", P.place, "BOTTOMLEFT", 0, -GAP); P.bring:SetSize(lw, bh)
         P.calls:ClearAllPoints(); P.calls:SetPoint("TOPLEFT", P.bring, "BOTTOMLEFT", 0, -GAP)
@@ -379,39 +377,8 @@ function P.Build(p)
     c.set:FitText(28)
     c.set:SetPoint("TOPRIGHT", -12, -10)
 
-    -- what to bring: every item, with what you have
-    c = P.bring
-    c.big = UI.Text(c, 13, "text")
-    c.big:SetPoint("LEFT", c.title, "RIGHT", 10, 0)
-    c.hit = UI.Text(c, 13, "text", "RIGHT")
-    c.hit:SetPoint("TOPRIGHT", -16, -12)
-    c.hit:SetPoint("LEFT", c.big, "RIGHT", 10, 0)
-    c.missing = UI.Text(c, 12, "muted") -- (kept for the tests)
-    c.missing:Hide()
-    c.tiles = {}
-    for i = 1, 12 do
-        local t = CreateFrame("Button", nil, c)
-        t:SetHeight(UI.RowH(26))
-        t.icon = UI.Icon(t, 20)
-        t.icon:SetPoint("LEFT")
-        t.icon.ink = true
-        t.count = UI.Text(t, 13, "text", "RIGHT")
-        t.count:SetPoint("RIGHT", -4, 0)
-        t.count:SetWidth(UI.Size(13) * 3.4)
-        t.name = UI.Text(t, 13, "text")
-        t.name:SetPoint("LEFT", t.icon, "RIGHT", 8, 0)
-        t.name:SetPoint("RIGHT", t.count, "LEFT", -6, 0)
-        t:EnableMouse(true)
-        t:SetScript("OnEnter", function(self)
-            if not self.id then return end
-            Lab.ItemTip(self, self.id, nil, self.need and string.format(L["Bring %d. You have %d."], self.need, self.have or 0),
-                (self.have or 0) < (self.need or 0) and L["Buy or craft it before the raid: the prep check at each pull counts it."] or nil)
-        end)
-        t:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        c.tiles[i] = t
-    end
-    c.all = UI.Button(c, L["See the list"], nil, 24, "default", function() FT.Show("bring") end) -- (parked page)
-    c.all:Hide()
+    -- (Update 6) points you control: Prep and Gear and enchants, read from your bags, buffs and gear
+    P.BuildControl(P.bring)
 
     -- your last purple calls (all of them: Loot > My loot)
     c = P.calls
@@ -506,44 +473,7 @@ local function ShowRaid()
     c.set:SetShown(Lab.Officer())
 end
 
-local function ShowBring()
-    local c = P.bring
-    local m = FT.Prep and FT.Prep.Mine()
-    if not m or m.total == 0 then
-        c.big:SetText(FT.C("dim", L["Pick your spec first"]))
-    elseif m.done >= m.total then
-        c.big:SetText(FT.C("up", L["All ready"]))
-    else
-        c.big:SetText(string.format(L["%d missing"], m.total - m.done))
-    end
-    -- (just the consumables here: your hit against the cap is on Talents)
-    UI.FitBits(c.hit, "")
-    -- the items, two columns, missing ones first
-    local items = {}
-    for _, it in ipairs(m and m.items or {}) do if it.have < it.need then items[#items + 1] = it end end
-    for _, it in ipairs(m and m.items or {}) do if it.have >= it.need then items[#items + 1] = it end end
-    local w = math.max(200, (c:GetWidth() or 400) - 32)
-    local cw = (w - 16) / 2
-    local rowH = UI.RowH(26)
-    local fit = math.max(1, math.floor(((c:GetHeight() or 200) - UI.RowH(44)) / (rowH + 4)))
-    for i, t in ipairs(c.tiles) do
-        local it = items[i]
-        local row = math.floor((i - 1) / 2)
-        if it and row < fit then
-            t:Show()
-            t:ClearAllPoints()
-            t:SetPoint("TOPLEFT", c, "TOPLEFT", 16 + ((i - 1) % 2) * (cw + 16), -(UI.RowH(40) + row * (rowH + 4)))
-            t:SetWidth(cw)
-            t.id, t.have, t.need = it.id, it.have, it.need
-            t.icon:SetItem(it.id)
-            local ok = it.have >= it.need
-            UI.FitBits(t.name, FT.C(ok and "muted" or "text", FT.ItemText(it.id)))
-            t.count:SetText(FT.C(ok and "up" or "gold", string.format("%d/%d", it.have, it.need)))
-        else
-            t:Hide()
-        end
-    end
-end
+local function ShowBring() P.ShowControl(P.bring) end
 
 -- your spec, top right: pick it, then lock it in; locked, it says so
 local function ShowSpec()
@@ -782,8 +712,9 @@ function P.Show()
     ShowLast()
 end
 
--- the countdown, and new data while Me is open
-C_Timer.NewTicker(30, function() if P.raid and P.raid:IsVisible() then ShowRaid() end end)
+-- the countdown, and new data while Me is open (and "Refreshed 3 min ago" moving on)
+C_Timer.NewTicker(30, function() if P.raid and P.raid:IsVisible() then ShowRaid(); if P.bring.when then P.bring.when:SetText(FT.Control.When()) end end end)
 for _, ev in ipairs({ "FT_SHARED_CHANGED", "FT_ROSTER_CHANGED", "FT_LOOT_CHANGED", "FT_RANKS_CHANGED", "BAG_UPDATE_DELAYED", "FT_SPEC_LOCK", "FT_ITEMS_LOADED" }) do
     FT.On(ev, function() if P.raid and P.raid:IsVisible() then P.Show() end end)
 end
+FT.On("FT_CONTROL_CHANGED", function() if P.bring and P.bring:IsVisible() then ShowBring() end end)

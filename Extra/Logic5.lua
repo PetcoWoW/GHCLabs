@@ -2,8 +2,8 @@
 --   Performance: after every raid boss kill, each copy reads its own damage and healing per second from the
 --   game's own damage meter (C_DamageMeter, readable once the fight is over) and shares it. A "guild parse" is a
 --   number against the guild's best for the same role on the same boss (100 = the best we've seen).
---   Prep: at every ready check, each copy checks its own buffs (a flask, elixirs, food from the prep list) and
---   shares whether it came prepared.
+--   Prep: at every boss pull, each copy checks its own buffs (Update 6: a flask for tanks and healers, two raid elixirs
+--   that help you and stack, any food) and shares whether it came prepared.
 --   Standing: one number per raider out of 100 - attendance, prep, performance, and time without an item - that
 --   the raider sees on their own profile and officers see for everyone. The gold advisor uses the same pieces.
 local ADDON, FT = ...
@@ -480,20 +480,24 @@ end
 ---------------------------------------------------------------------------
 -- Prep at the ready check
 ---------------------------------------------------------------------------
--- the spell each consumable puts on you (the game knows: the item's use spell)
-local spellKind
-local function SpellKinds()
-    if spellKind then return spellKind end
-    spellKind = {}
+-- the spell each flask and raid elixir puts on you (the game knows: the item's use spell)
+-- (Update 6) spellInfo[spellID] = { kind = "flask" } or { kind = "elixir", id = itemID, stats = { ... } }
+local spellInfo
+local function SpellInfo()
+    if spellInfo then return spellInfo end
+    spellInfo = {}
     local f = (C_Item and C_Item.GetItemSpell) or GetItemSpell
-    for _, c in ipairs(FT.PREP.consumables) do
-        if f and (c[2] == "flask" or c[2] == "elixir") then
-            local ok, _, spellID = pcall(f, c[1])
-            if ok and spellID then spellKind[spellID] = c[2] end
-        end
+    local P = FT.PREP
+    local function Add(id, info)
+        if not f then return end
+        local ok, _, spellID = pcall(f, id)
+        if ok and spellID then spellInfo[spellID] = info end
     end
-    return spellKind
+    for _, c in ipairs(P.consumables) do if c[2] == "flask" then Add(c[1], { kind = "flask" }) end end
+    for id, stats in pairs(P.elixirs or {}) do Add(id, { kind = "elixir", id = id, stats = stats }) end
+    return spellInfo
 end
+Memory.SpellInfo = SpellInfo
 
 local function WellFedName()
     local f = (C_Spell and C_Spell.GetSpellName) or (GetSpellInfo and function(id) return (GetSpellInfo(id)) end)
@@ -501,10 +505,47 @@ local function WellFedName()
     return ok and n or "Well Fed"
 end
 
--- what you have on: flask (true/false), elixirs (count), food (true/false)
+-- (Update 6) the stats that help your spec (role, plus what a hybrid class uses)
+function Memory.UsefulStats(slug, class)
+    local P = FT.PREP
+    local role = Team.SpecRole(slug) or "phys"
+    local out = {}
+    for k in pairs(P.elixirStats[role] or P.elixirStats.phys) do out[k] = true end
+    if role ~= "caster" and role ~= "healer" then
+        for k in pairs(P.elixirClassStats[class or ""] or {}) do out[k] = true end
+    end
+    return out
+end
+
+-- (Update 6) how many of these elixirs count together: the most that help you and share no stat (Forever: the same
+-- stat doesn't stack, and only one 2% crit counts). list = { { id, stats }, ... }; returns the count and the ids
+function Memory.CountElixirs(list, useful)
+    local ok = {}
+    for _, e in ipairs(list) do
+        local helps = false
+        for _, st in ipairs(e.stats or {}) do if useful[st] then helps = true end end
+        if helps then ok[#ok + 1] = e end
+    end
+    local best, bestIds = 0, {}
+    local n = math.min(#ok, 8)
+    for mask = 1, 2 ^ n - 1 do
+        local used, cnt, ids, clash = {}, 0, {}, false
+        for i = 1, n do
+            if math.floor(mask / 2 ^ (i - 1)) % 2 == 1 then
+                for _, st in ipairs(ok[i].stats) do if used[st] then clash = true end; used[st] = true end
+                cnt = cnt + 1; ids[#ids + 1] = ok[i].id
+            end
+        end
+        if not clash and cnt > best then best, bestIds = cnt, ids end
+    end
+    return best, bestIds
+end
+
+-- what you have on: flask (true/false), elixirs (how many count), food (true/false), the elixirs' item ids
 function Memory.MyBuffs()
-    local kinds = SpellKinds()
-    local flask, elixirs, food = false, 0, false
+    local info = SpellInfo()
+    local flask, food = false, false
+    local found = {}
     local fed = WellFedName()
     if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
         for i = 1, 40 do
@@ -512,7 +553,9 @@ function Memory.MyBuffs()
             if not ok or not a then break end
             local id, name = a.spellId, a.name
             if not Secret(id) then
-                if kinds[id] == "flask" then flask = true elseif kinds[id] == "elixir" then elixirs = elixirs + 1 end
+                local x = info[id]
+                if x and x.kind == "flask" then flask = true
+                elseif x and x.kind == "elixir" then found[#found + 1] = { id = x.id, stats = x.stats } end
             end
             if not Secret(name) and type(name) == "string" then
                 if name == fed then food = true end
@@ -520,15 +563,23 @@ function Memory.MyBuffs()
             end
         end
     end
-    return flask, elixirs, food
+    local _, class = UnitClass("player")
+    local n, ids = Memory.CountElixirs(found, Memory.UsefulStats(Team.MySpec(), class))
+    return flask, n, food, ids
 end
 
--- did you come prepared, for your spec's list: { t, flask, elixirs, food, ok }
+-- (Update 6) what a pull needs, by role: tanks and healers a flask (everyone else: optional, counts the same), two
+-- raid elixirs that help you and stack, any Well Fed. The raid's "bring this too" is a reminder, never points.
+function Memory.Wants(slug)
+    local role = Team.SpecRole(slug or "") or "phys"
+    return { flask = FT.PREP.flaskRoles[role] and true or false, elixirs = 2, food = true }
+end
+
+-- did you come prepared: { t, flask, elixirs, food, ok }
 function Memory.CheckMe()
-    local want = { flask = 0, elixir = 0, food = 0 }
-    for _, c in ipairs(FT.PREP.ForSpec(Team.MySpec() or "")) do want[c.kind] = (want[c.kind] or 0) + 1 end
+    local want = Memory.Wants(Team.MySpec())
     local flask, elixirs, food = Memory.MyBuffs()
-    local ok = (want.flask == 0 or flask) and elixirs >= math.min(want.elixir, 2) and (want.food == 0 or food)
+    local ok = (not want.flask or flask) and elixirs >= want.elixirs and food
     return { t = FT.Time(), flask = flask, elixirs = elixirs, food = food, ok = ok and true or false }
 end
 

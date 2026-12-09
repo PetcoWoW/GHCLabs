@@ -1264,8 +1264,40 @@ end
 -- every piece a raider has been seen wearing, per slot, kept for good (so wearing old gear, or leaving the good
 -- piece in the bank for a while, doesn't pay). Up to 10 a slot; past that the weakest for their spec goes.
 local SEEN_KEEP = 10
+-- (Update 6) enchants too: the best enchant seen in each slot this past week still counts, so wearing an unenchanted
+-- fire resist cloak for one fight doesn't cost the cloak's enchant. db.enchSeen[who][inv] = { e, t }
+F.ENCH_KEEP = 7 * 86400
+local function NoteEnch(who, g, now)
+    if not g.ench then return end
+    FT.db.enchSeen = FT.db.enchSeen or {}
+    local seen = FT.db.enchSeen[who] or {}
+    FT.db.enchSeen[who] = seen
+    for inv, e in pairs(g.ench) do
+        if e and g.slots and g.slots[inv] then
+            local cur = seen[inv]
+            local w, cw = F.EnchantWorth(e), cur and F.EnchantWorth(cur.e) or -1
+            if not cur or w >= cw or now - (cur.t or 0) > F.ENCH_KEEP then seen[inv] = { e = e, t = now } end
+        end
+    end
+end
+function F.SeenEnchant(who, inv)
+    local s = FT.db and FT.db.enchSeen and FT.db.enchSeen[who] and FT.db.enchSeen[who][inv]
+    if s and FT.Time() - (s.t or 0) <= F.ENCH_KEEP then return s.e end
+end
+-- (Update 6) what a slot's enchant is worth (0, 0.5, 1): the one worn, or the best seen there this past week
+function F.EnchantIn(who, inv, g)
+    local best = 0
+    for _, sx in ipairs(inv or {}) do
+        if g and g.ench and g.ench[sx] and g.slots and g.slots[sx] then best = math.max(best, F.EnchantWorth(g.ench[sx])) end
+        local seen = F.SeenEnchant(who, sx)
+        if seen then best = math.max(best, F.EnchantWorth(seen)) end
+        if best > 0 then break end
+    end
+    return best
+end
 function Advisor.NoteSeen(who, g)
     if not (FT.db and who and g and g.slots) then return end
+    pcall(NoteEnch, who, g, FT.Time())
     FT.db.gearSeen = FT.db.gearSeen or {}
     local seen = FT.db.gearSeen[who] or {}
     FT.db.gearSeen[who] = seen
@@ -1677,9 +1709,7 @@ function F.EnchantCount(who)
         local inv = GEAR_SLOTS[slotName]
         if inv then
             of = of + 1
-            for _, sx in ipairs(inv) do
-                if g.ench[sx] and g.slots and g.slots[sx] then have = have + F.EnchantWorth(g.ench[sx]) break end
-            end
+            have = have + F.EnchantIn(who, inv, g)
         end
     end
     return have, of

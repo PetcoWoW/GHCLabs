@@ -9,21 +9,20 @@ FT.PREP = P
 P.studied = "2026-11-26"
 
 -- id, kind (flask / elixir / potion / food), who uses it (tags), how many for a raid night; best first
+-- (Update 6) the bag list follows Wowhead's Forever guides (Dec 9 2026): flasks only for tanks and healers (the
+-- others' flask is optional and counts the same either way), Juju Power and Juju Might for physical specs.
 P.consumables = {
-    { 13512, "flask", { "casters" }, 1 },                          -- Flask of Supreme Power
-    { 13510, "flask", { "tanks", "melee" }, 1 },                   -- Flask of the Titans
+    { 13510, "flask", { "tanks" }, 1 },                            -- Flask of the Titans
     { 13511, "flask", { "healers" }, 1 },                          -- Flask of Distilled Wisdom
     { 13454, "elixir", { "casters" }, 2 },                         -- Greater Arcane Elixir
-    { 13452, "elixir", { "agility", "hunters" }, 2 },              -- Elixir of the Mongoose
-    { 250351, "elixir", { "strength" }, 2 },                       -- Forever's strength elixir
-    { 250333, "elixir", { "healers" }, 2 },                        -- Forever's +40 healing elixir
     { 9264, "elixir", { "shadow" }, 2 },                           -- Elixir of Shadow Power
-    { 250341, "elixir", { "healers" }, 1 },                        -- Forever's mana regen elixir
-    { 250337, "elixir", { "casters", "healers" }, 2 },             -- Forever's intellect and crit elixir
-    { 250329, "elixir", { "tanks" }, 1 },                          -- Forever's health and armor elixir
-    { 250350, "elixir", { "rogueferal" }, 1 },                     -- Forever's strength and agility elixir
-    { 246948, "elixir", { "melee" }, 1 },                          -- Forever's attack power elixir
-    { 250328, "elixir", { "hunters" }, 1 },                        -- Forever's agility and intellect elixir
+    { 250337, "elixir", { "casters" }, 2 },                        -- Elixir of the Owl
+    { 250329, "elixir", { "tanks" }, 2 },                          -- Elixir of the Phalanx
+    { 12451, "elixir", { "strength", "tanks", "rogueferal" }, 2 }, -- Juju Power
+    { 13452, "elixir", { "agility", "hunters", "strength" }, 2 },  -- Elixir of the Mongoose
+    { 12460, "elixir", { "hunters" }, 2 },                         -- Juju Might
+    { 250333, "elixir", { "healers" }, 2 },                        -- Greater Cleric's Elixir
+    { 250341, "elixir", { "healers" }, 2 },                        -- Greater Mageblood Elixir
     { 13444, "potion", { "casters", "healers", "hunters" }, 4 },   -- Major Mana Potion
     { 250943, "potion", { "melee", "hunters" }, 2 },               -- Forever's +80 attack power potion
     { 250937, "potion", { "casters" }, 2 },                        -- Forever's +47 spell damage potion
@@ -31,12 +30,65 @@ P.consumables = {
     { 250949, "potion", { "healers" }, 2 },                        -- Forever's +88 healing potion
     { 13442, "potion", { "warriors" }, 2 },                        -- Mighty Rage Potion
     { 13455, "potion", { "tanks" }, 1 },                           -- Greater Stoneshield Potion
-    { 249870, "food", { "healers" }, 2 },                          -- +44 healing food
-    { 20452, "food", { "strength" }, 2 },                          -- +20 strength food
+    { 249870, "food", { "healers" }, 2 },                          -- Sage's Tea
+    { 20452, "food", { "strength" }, 2 },                          -- Smoked Desert Dumplings
     { 250072, "food", { "agility", "hunters" }, 2 },               -- +20 agility food
-    { 13933, "food", { "casters" }, 2 },                           -- spell damage food
-    { 250068, "food", { "tanks" }, 2 },                            -- +20 stamina food
+    { 13933, "food", { "casters" }, 2 },                           -- Lobster Stew
+    { 250081, "food", { "tanks" }, 2 },                            -- Clam Linguine
 }
+
+-- (Update 6) every raid elixir that counts at the boss pull, and the stats it gives. Elixirs giving the same stat
+-- don't stack in Forever (only one 2% crit counts either), so two only count as two when they share no stat.
+-- From Wowhead's "Consumables for Raiding Overview" (Forever, Dec 9 2026). The lower ranks don't count.
+P.elixirs = {
+    [12451] = { "str" },            -- Juju Power
+    [9206] = { "str" },             -- Elixir of Greater Strength
+    [250351] = { "str", "crit" },   -- Elixir of the Grizzly
+    [8410] = { "str" },             -- R.O.I.D.S.
+    [13452] = { "agi", "crit" },    -- Elixir of the Mongoose
+    [9187] = { "agi" },             -- Elixir of Greater Agility
+    [250328] = { "agi" },           -- Elixir of Cunning
+    [8412] = { "agi" },             -- Ground Scorpok Assay
+    [250337] = { "int", "crit" },   -- Elixir of the Owl
+    [250338] = { "crit" },          -- Elixir of Sages
+    [250348] = { "crit" },          -- Elixir of the Whale
+    [12460] = { "ap" },             -- Juju Might
+    [12820] = { "ap" },             -- Winterfall Firewater
+    [246948] = { "ap" },            -- Distilled Firewater
+    [13454] = { "sp" },             -- Greater Arcane Elixir
+    [250333] = { "heal" },          -- Greater Cleric's Elixir
+    [9179] = { "int" },             -- Elixir of Greater Intellect
+    [8423] = { "int" },             -- Cerebral Cortex Compound
+    [250347] = { "spi" },           -- Elixir of Greater Spirit
+    [250329] = { "hp", "armor" },   -- Elixir of the Phalanx
+    [250335] = { "hp" },            -- Elixir of Greater Fortitude
+    [13445] = { "armor" },          -- Elixir of Greater Defense
+    [250341] = { "mp5" },           -- Greater Mageblood Elixir
+    [20007] = { "mp5" },            -- Mageblood Elixir
+    [9264] = { "shadow" },          -- Elixir of Shadow Power
+    [250343] = { "nature" },        -- Elixir of Nature Power
+    [6373] = { "fire" },            -- Elixir of Fire Power
+    [21546] = { "holy" },           -- Elixir of Holy Power
+    [17708] = { "frost" },          -- Elixir of Frost Power
+    [9088] = { "gift" },            -- Gift of Arthas
+}
+-- the stats that help each role (so a cheap pair that does nothing for you doesn't tick the box)
+P.elixirStats = {
+    phys = { str = true, agi = true, crit = true, ap = true, hp = true, armor = true },
+    tank = { str = true, agi = true, crit = true, ap = true, hp = true, armor = true, gift = true },
+    caster = { sp = true, shadow = true, nature = true, fire = true, frost = true, holy = true, crit = true, mp5 = true, int = true, hp = true },
+    healer = { heal = true, mp5 = true, crit = true, int = true, spi = true, hp = true },
+}
+-- hybrids that use mana or spell power in a physical or tank role (Wowhead's Ret, Enhancement, Prot Paladin lists)
+P.elixirClassStats = {
+    PALADIN = { mp5 = true, sp = true, holy = true, int = true },
+    SHAMAN = { mp5 = true, sp = true, nature = true, int = true },
+    HUNTER = { mp5 = true, int = true },
+    DRUID = { mp5 = true },
+}
+-- roles that need a flask at the pull (everyone else: optional, counts the same either way)
+P.flaskRoles = { tank = true, healer = true }
+
 -- how many of each kind make one spec's list
 P.perKind = { flask = 1, elixir = 2, potion = 2, food = 1 }
 
@@ -95,6 +147,7 @@ function P.ForSpec(slug)
     for _, t in ipairs(s and s[1] or {}) do tags[t] = true end
     tags.everyone = true
     local out, taken = {}, {}
+    if not P.flaskRoles[s and s[2] or ""] then taken.flask = P.perKind.flask end
     for _, c in ipairs(P.consumables) do
         local fits = false
         for _, t in ipairs(c[3]) do if tags[t] then fits = true end end
@@ -109,7 +162,7 @@ end
 
 -- each raid's prep note (from the advisor knowledge base, Nov 29 2026): one plain line on the prep list
 P.notes = {
-    ony = "Onyxia: a fire fight. Bring 2 Greater Fire Protection Potions; tanks wear fire resistance. Keep the Drakefire Amulet in your bags.",
-    bd = "Barrow Deeps: bring Nature and Shadow Protection Potions (not confirmed yet).",
+    ony = "Onyxia: bring 2 Greater Fire Protection Potions. A reminder, not points.",
+    bd = "Barrow Deeps: your normal raid-night consumables.",
     hyjal = "Hyjal Summit: your normal raid-night consumables.",
 }

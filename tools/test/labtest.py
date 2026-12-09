@@ -2313,6 +2313,46 @@ step("u5: keys and where it opens", function()
   GHCLabs_Me()
   if GHCLabsFrame:IsShown() then mock.err("keys", "the Me key didn't close Me when it was open") end
 end)
+-- (Update 6) prep by role and by stat, enchants remembered, Minor Haste in full, the Points you control card
+step("u6: prep and enchant rules", function()
+  local M, P = FT.Memory, FT.PREP
+  local function E(...) local t = {} for _, id in ipairs({ ... }) do t[#t + 1] = { id = id, stats = P.elixirs[id] } end return t end
+  local phys = M.UsefulStats("fury-warrior", "WARRIOR")
+  local heal = M.UsefulStats("holy-priest", "PRIEST")
+  local enh = M.UsefulStats("enhancement-shaman", "SHAMAN")
+  if M.CountElixirs(E(12451, 13452), phys) ~= 2 then mock.err("prep", "Juju Power and Mongoose should count as two") end
+  if M.CountElixirs(E(12451, 250351), phys) ~= 1 then mock.err("prep", "two Strength elixirs counted twice") end
+  if M.CountElixirs(E(13452, 250351), phys) ~= 1 then mock.err("prep", "two 2% crit elixirs counted twice") end
+  if M.CountElixirs(E(12451, 12460, 13452), phys) ~= 3 then mock.err("prep", "three different stats should count three") end
+  -- (a healer: Juju Power does nothing; Mongoose's 2% crit counts, Wowhead: "any 2% crit elixir that is cheaper")
+  if M.CountElixirs(E(12451, 13452), heal) ~= 1 then mock.err("prep", "a healer's Juju Power counted, or Mongoose's crit didn't") end
+  if M.CountElixirs(E(250333, 250341), heal) ~= 2 then mock.err("prep", "Cleric's and Mageblood should count for a healer") end
+  if M.CountElixirs(E(13454, 12451), enh) ~= 2 then mock.err("prep", "an Enhancement Shaman's Greater Arcane didn't count") end
+  if M.Wants("fury-warrior").flask then mock.err("prep", "a Fury Warrior is asked for a flask") end
+  if not (M.Wants("protection-warrior").flask and M.Wants("holy-priest").flask) then mock.err("prep", "tanks and healers aren't asked for a flask") end
+  for _, c in ipairs(P.ForSpec("fury-warrior")) do if c.kind == "flask" then mock.err("prep", "a Fury Warrior's bag list has a flask") end end
+  if FT.WEAK_ENCHANTS[931] then mock.err("ench", "Minor Haste (931) still counts half") end
+  -- an enchant worn this week still counts after swapping to an unenchanted piece; after a week it doesn't
+  local F, who = FT.Factors, "Enchtest"
+  FT.db.enchSeen = nil
+  FT.Advisor.NoteSeen(who, { slots = { [15] = 111 }, ench = { [15] = 1888 } })
+  if F.EnchantIn(who, { 15 }, { slots = { [15] = 222 }, ench = {} }) ~= 1 then mock.err("ench", "a swapped-off enchant wasn't remembered") end
+  FT.db.enchSeen[who][15].t = FT.Time() - 8 * 86400
+  if F.EnchantIn(who, { 15 }, { slots = { [15] = 222 }, ench = {} }) ~= 0 then mock.err("ench", "an enchant from over a week ago still counts") end
+  FT.db.enchSeen[who] = nil
+  -- the card: four sockets, a status, the gear half, counts in halves
+  if FT.Control.HalfText(14.25) ~= "14.5" or FT.Control.HalfText(7) ~= "7" then mock.err("control", "counts aren't in halves: " .. FT.Control.HalfText(14.25)) end
+  FT.Show("home")
+  local c = FT.Pages.home.bring
+  local shown = 0
+  for _, s in ipairs(c.left.sockets) do if s:IsShown() then shown = shown + 1 end end
+  if shown ~= 4 then mock.err("control", "Points you control shows " .. shown .. " sockets") end
+  if (c.big:GetText() or "") == "" then mock.err("control", "no prep status") end
+  if (c.right.head.val:GetText() or "") == "" then mock.err("control", "no gear points") end
+  c.refresh.onClick(c.refresh)
+  if not (c.when:GetText() or ""):find("just now") then mock.err("control", "Refresh doesn't say when") end
+end)
+check("u6 me", GHCLabsFrame)
 -- v1.6 healer duty: four parts, dispels only where somebody dispelled, deaths shared
 step("v16: duty", function()
   local M = FT.Memory
