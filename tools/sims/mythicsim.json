@@ -14,6 +14,8 @@
     "neck": 18691,
     "ranged": 13396,
     "shoulder": 19050,
+    "trinket1": 18467,
+    "trinket2": 12930,
     "waist": 18405,
     "wrist": 19595
    },
@@ -103,6 +105,8 @@
     "offhand": 18392,
     "ranged": 2100,
     "shoulder": 15058,
+    "trinket1": 22321,
+    "trinket2": 272437,
     "waist": 272395,
     "wrist": 226830
    },
@@ -162,6 +166,8 @@
     "offhand": 12590,
     "ranged": 18323,
     "shoulder": 226826,
+    "trinket1": 22321,
+    "trinket2": 280065,
     "waist": 272395,
     "wrist": 226830
    },
@@ -190,6 +196,8 @@
     "neck": 22403,
     "ranged": 13938,
     "shoulder": 19050,
+    "trinket1": 18371,
+    "trinket2": 18467,
     "waist": 18405,
     "wrist": 19595
    },
@@ -218,6 +226,8 @@
     "neck": 22403,
     "ranged": 13938,
     "shoulder": 19050,
+    "trinket1": 18467,
+    "trinket2": 18371,
     "waist": 18405,
     "wrist": 19595
    },
@@ -511,6 +521,8 @@
     "offhand": 18756,
     "ranged": 18323,
     "shoulder": 226858,
+    "trinket1": 272437,
+    "trinket2": 22321,
     "waist": 226864,
     "wrist": 12936
    },
@@ -588,6 +600,8 @@
     "offhand": 13205,
     "ranged": 272435,
     "shoulder": 226969,
+    "trinket1": 272437,
+    "trinket2": 219345,
     "waist": 226971,
     "wrist": 16722
    },
@@ -616,6 +630,8 @@
     "neck": 22340,
     "ranged": 12651,
     "shoulder": 271956,
+    "trinket1": 22321,
+    "trinket2": 280065,
     "waist": 272397,
     "wrist": 16681
    },
@@ -645,6 +661,8 @@
     "offhand": 12590,
     "ranged": 18680,
     "shoulder": 271956,
+    "trinket1": 22321,
+    "trinket2": 280065,
     "waist": 272397,
     "wrist": 16681
    },
@@ -674,6 +692,8 @@
     "offhand": 22336,
     "ranged": 272434,
     "shoulder": 226969,
+    "trinket1": 272437,
+    "trinket2": 219345,
     "waist": 272404,
     "wrist": 226970
    },
@@ -703,6 +723,8 @@
     "offhand": 1169,
     "ranged": 18323,
     "shoulder": 287022,
+    "trinket1": 272437,
+    "trinket2": 22321,
     "waist": 276742,
     "wrist": 12936
    },
@@ -780,6 +802,8 @@
     "offhand": 13205,
     "ranged": 272434,
     "shoulder": 226969,
+    "trinket1": 272437,
+    "trinket2": 219345,
     "waist": 16723,
     "wrist": 226970
    },
@@ -808,6 +832,8 @@
     "neck": 22403,
     "ranged": 272435,
     "shoulder": 226969,
+    "trinket1": 219345,
+    "trinket2": 270276,
     "waist": 226971,
     "wrist": 226970
    },
@@ -836,6 +862,8 @@
     "neck": 22403,
     "ranged": 13396,
     "shoulder": 19050,
+    "trinket1": 12930,
+    "trinket2": 270276,
     "waist": 18405,
     "wrist": 19595
    },
@@ -864,6 +892,8 @@
     "neck": 22403,
     "ranged": 272435,
     "shoulder": 226969,
+    "trinket1": 219345,
+    "trinket2": 12930,
     "waist": 226971,
     "wrist": 12936
    },
@@ -892,6 +922,8 @@
     "neck": 19426,
     "ranged": 13938,
     "shoulder": 19050,
+    "trinket1": 219345,
+    "trinket2": 12930,
     "waist": 18405,
     "wrist": 19595
    },
@@ -921,6 +953,8 @@
     "offhand": 18392,
     "ranged": 2100,
     "shoulder": 226826,
+    "trinket1": 22321,
+    "trinket2": 280065,
     "waist": 272395,
     "wrist": 226830
    },
@@ -931,7 +965,7 @@
     "Hemorrhage 1/1",
     "Death Mark 1/1"
    ],
-   "race": "Undead",
+   "race": "Night Elf",
    "split": "12/8/31",
    "talents": "00530301-320003-005203131321021151"
   },
@@ -949,6 +983,8 @@
     "neck": 15411,
     "ranged": 12651,
     "shoulder": 271956,
+    "trinket1": 22321,
+    "trinket2": 280065,
     "waist": 272397,
     "wrist": 19587
    },
@@ -995,8 +1031,8 @@
    "talents": "30303213102-050530035120100231-2"
   }
  },
- "engine": "MythicSim engine 92be713d24b0, updated 9 Dec 2026",
- "fetched": "2026-12-09",
+ "engine": "MythicSim engine 9b21a516f544, updated 9 Dec 2026",
+ "fetched": "2026-12-10",
  "note": "Read by tools/sims/fetch.py (the daily data robot) from MythicSim's stat-priority and BiS pages.",
  "source": "https://mythicsim.com/wow-forever",
  "weights": {
