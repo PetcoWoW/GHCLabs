@@ -282,6 +282,60 @@ step("u14: consumables", function()
   if FT.Team.SpecRole(FT.Team.MySpec()) ~= "tank" and FT.Team.SpecRole(FT.Team.MySpec()) ~= "healer" and k:find("flask") then mock.err("u14", "a DPS has a required flask") end
   if not (opt.extra or opt.potion) then mock.err("u14", "the optional list is empty") end
 end)
+-- (Update 15) the fit engine: profiles learned for every spec; last night's five Barrow Deeps drops (their stats as
+-- the game gave them, from Jay's saved raid log) go where Jay said; the advisor puts everyone else out
+step("u15: fit engine", function()
+  local Fit, data = FT.Fit, FT.FitData
+  local n = 0
+  for s, p in pairs(data and data.profiles or {}) do
+    n = n + 1
+    if not (p.class and p.own and p.stats) then mock.err("u15", "profile without class, own or stats: " .. s) end
+  end
+  if n < 25 then mock.err("u15", "only " .. n .. " spec profiles") end
+  local raid = { Love = "feral-dps-druid", Pretty = "restoration-druid", Jolly = "combat-rogue", ["Biggay Wolf"] = "enhancement-shaman",
+    Skitty = "protection-warrior", Wooli = "restoration-shaman", Butane = "survival-hunter", Petco = "survival-hunter",
+    ["Big Jakey"] = "arcane-mage", Odinsblade = "holy-priest", Tellin = "shadow-priest" }
+  local drops = {
+    { 278616, "INVTYPE_WAIST", 2, { ITEM_MOD_STRENGTH_SHORT = 14, ITEM_MOD_STAMINA_SHORT = 14, ITEM_MOD_INTELLECT_SHORT = 13, ITEM_MOD_AGILITY_SHORT = 13, ITEM_MOD_EXPERTISE_RATING_SHORT = 9, RESISTANCE0_NAME = 111 }, "Love" },
+    { 279496, "INVTYPE_FEET", 4, { ITEM_MOD_SPELL_HEALING_DONE_SHORT = 66, ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 22, ITEM_MOD_STAMINA_SHORT = 15, ITEM_MOD_INTELLECT_SHORT = 14, RESISTANCE0_NAME = 581 }, nil },
+    { 278992, "INVTYPE_SHIELD", 6, { ITEM_MOD_DODGE_RATING_SHORT = 12, ITEM_MOD_STAMINA_SHORT = 15, ITEM_MOD_NATURE_RESISTANCE_SHORT = 10, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 6, RESISTANCE0_NAME = 2468 }, "Skitty" },
+    { 278931, "INVTYPE_CHEST", 3, { ITEM_MOD_CRIT_RATING_SHORT = 7, ITEM_MOD_STAMINA_SHORT = 23, ITEM_MOD_INTELLECT_SHORT = 23, ITEM_MOD_SPELL_POWER_SHORT = 27, RESISTANCE0_NAME = 416 }, "Biggay Wolf" },
+    { 279494, "INVTYPE_WRIST", 3, { ITEM_MOD_CRIT_RATING_SHORT = 14, ITEM_MOD_STAMINA_SHORT = 11, ITEM_MOD_INTELLECT_SHORT = 12, ITEM_MOD_SPELL_POWER_SHORT = 16, RESISTANCE0_NAME = 208 }, "Biggay Wolf" },
+  }
+  local book = FT.db.itemBook
+  FT.db.itemBook = { items = {}, kills = {} }
+  for _, d in ipairs(drops) do
+    FT.db.itemBook.items[d[1]] = { stats = d[4] }
+    mock.items[d[1]] = { equip = d[2], class = 4, sub = d[3] }
+    local cands = {}
+    for who, slug in pairs(raid) do cands[#cands + 1] = { who = who, slug = slug } end
+    table.sort(cands, function(a, b) return a.who < b.who end)
+    local g = FT.Advisor.FitGate(d[1], cands)
+    if not g then mock.err("u15", d[1] .. ": the fit engine couldn't read it") else
+      local inn = {}
+      for _, c in ipairs(cands) do if not c.out then inn[#inn + 1] = c.who end end
+      local got = table.concat(inn, ",")
+      if d[5] == nil then
+        if not g.none or got ~= "" then mock.err("u15", d[1] .. " should be disenchanted, main users: " .. got) end
+        local line = FT.Advisor.DisenchantLine({ disenchant = g.none, forWhom = g.forWhom })
+        if not line:find("Holy Paladin") then mock.err("u15", "the Sabatons' disenchant line doesn't say it's a Holy Paladin item: " .. line) end
+      elseif got ~= d[5] then mock.err("u15", d[1] .. " should go to " .. d[5] .. ", main users: " .. got) end
+      for _, c in ipairs(cands) do
+        if c.out and not (c.out:find("uses only") or c.out:find("not who it's for") or c.out:find("can't use")) then mock.err("u15", "odd reason: " .. c.out) end
+      end
+    end
+    mock.items[d[1]] = nil
+  end
+  FT.db.itemBook = book
+  -- a mage can't wear mail; a druid can't equip a sword; anyone can wear a cloak
+  local st = { int = 20, spelldmg = 20, healing = 20 }
+  if Fit.CanEquip({ slot = 5, armor = 3 }, "MAGE") then mock.err("u15", "a mage can wear mail") end
+  if Fit.CanEquip({ slot = 13, weapon = 9, hand = 2 }, "DRUID") then mock.err("u15", "a druid can wear a sword") end
+  if not Fit.CanEquip({ slot = 4, armor = 1 }, "WARRIOR") then mock.err("u15", "a warrior can't wear a cloak") end
+  -- a pure healing item: healers only; a flat spell power item: casters first, healers waste most of it
+  local m = Fit.Mains({ healing = 60, int = 15 }, { slot = 6, armor = 1 }, { "holy-priest", "fire-mage" }, data.profiles)
+  if not (m[1] and m[1][1] == "holy-priest" and #m == 1) then mock.err("u15", "a healing bracer went to " .. tostring(m[1] and m[1][1])) end
+end)
 -- (Update 13) the raid item log: a boss's drop seen two ways counts once; trash after the boss window; nothing in
 -- test mode or outside a raid; the export reads back
 step("u13: raid item log", function()

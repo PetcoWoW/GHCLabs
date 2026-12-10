@@ -394,6 +394,9 @@ end
 local function GetItemInfoInstant(id)
     if type(id) == "string" then id = tonumber(id:match("item:(%d+)")) or tonumber(id) end
     if not id then return nil end
+    -- (Update 15) a test can give an item its real equip slot, class and subclass
+    local m = mock.items[id]
+    if m and m.equip then return id, "Armor", "Sub", m.equip, 134400, m.class, m.sub end
     local cls = (id % 5 == 0) and 4 or 7
     return id, cls == 7 and "Trade Goods" or "Armor", cls == 7 and "Herb" or "Leather", "", 134400, cls, cls == 7 and 9 or 2
 end

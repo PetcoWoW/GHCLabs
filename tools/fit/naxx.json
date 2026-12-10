@@ -1,0 +1,5170 @@
+{
+"aq": {
+"balance-druid": [
+19375,
+21608,
+19370,
+22731,
+21838,
+21186,
+21585,
+22730,
+21461,
+21600,
+21709,
+21190,
+19379,
+18820,
+19360,
+21597,
+23197
+],
+"elemental-shaman": [
+19375,
+21608,
+18829,
+19682,
+21186,
+21585,
+22730,
+19683,
+19684,
+21709,
+21836,
+19379,
+18820,
+21273,
+19360,
+21597,
+23199
+],
+"enhancement-shaman": [
+18817,
+21664,
+21665,
+22191,
+21602,
+21672,
+21586,
+21651,
+21493,
+21677,
+18821,
+23570,
+21180,
+21134,
+21242,
+21269,
+22395
+],
+"feral-druid": [
+8345,
+19377,
+21665,
+21710,
+21680,
+21602,
+21672,
+21586,
+16450,
+21493,
+19432,
+21189,
+19406,
+13965,
+9449,
+22397
+],
+"holy-paladin": [
+21615,
+21712,
+18810,
+21583,
+21663,
+21604,
+20264,
+21582,
+21667,
+19437,
+19382,
+21620,
+19395,
+20636,
+21839,
+21666,
+23201
+],
+"holy-priest": [
+21615,
+19594,
+21694,
+21583,
+16923,
+16926,
+16920,
+21582,
+19385,
+19437,
+19382,
+19140,
+19395,
+20636,
+21839,
+21666,
+21801
+],
+"hunter": [
+16939,
+19377,
+16937,
+21710,
+16942,
+16935,
+16940,
+16936,
+16938,
+16941,
+17063,
+19325,
+21670,
+23570,
+21673,
+19361
+],
+"mage": [
+19375,
+21608,
+23264,
+22731,
+21343,
+21186,
+21585,
+22730,
+21461,
+22860,
+21709,
+21836,
+19339,
+19379,
+19356,
+23466,
+21597,
+21603
+],
+"protection-paladin": [
+21387,
+22732,
+21639,
+19888,
+12618,
+16951,
+21674,
+21598,
+19855,
+21706,
+21196,
+21601,
+19431,
+18406,
+21622,
+21269,
+22401
+],
+"protection-warrior": [
+21329,
+22732,
+21639,
+21621,
+21331,
+16959,
+14551,
+21598,
+16962,
+21333,
+21601,
+21695,
+19341,
+19431,
+19019,
+21269,
+21459
+],
+"restoration-druid": [
+20628,
+21712,
+18810,
+21583,
+21663,
+21604,
+21617,
+21582,
+19385,
+19437,
+19382,
+21620,
+19395,
+20636,
+21839,
+21666,
+22399
+],
+"restoration-shaman": [
+21615,
+21712,
+18810,
+21583,
+21663,
+21604,
+21617,
+21582,
+19385,
+19437,
+19382,
+19140,
+19395,
+20636,
+21275,
+21839,
+21666,
+22396
+],
+"retribution-paladin": [
+21387,
+18404,
+21391,
+21701,
+21389,
+21618,
+21623,
+21463,
+21390,
+21388,
+17063,
+21196,
+22321,
+19289,
+21134,
+23203
+],
+"rogue": [
+21360,
+19377,
+21361,
+21710,
+21364,
+21602,
+21672,
+21586,
+21362,
+21359,
+17063,
+21196,
+23570,
+19406,
+12584,
+21126,
+23557
+],
+"shadow-priest": [
+21348,
+18814,
+19370,
+22731,
+21351,
+21611,
+21585,
+19400,
+19133,
+19131,
+21709,
+21196,
+19379,
+18820,
+19360,
+19366,
+21603
+],
+"warlock": [
+21337,
+21608,
+21335,
+22731,
+19682,
+21186,
+21585,
+22730,
+19683,
+19684,
+21709,
+21417,
+19379,
+18820,
+21622,
+21597,
+21603
+],
+"warrior-dps": [
+12640,
+21664,
+21330,
+21710,
+21814,
+21602,
+14551,
+19137,
+21332,
+19387,
+21677,
+18821,
+20130,
+19406,
+21242,
+21134,
+23557
+]
+},
+"bosses": {
+"15928": [
+22801,
+22808,
+23000,
+23001,
+23070
+],
+"15931": [
+22803,
+22810,
+22967,
+22968,
+22988
+],
+"15932": [
+22813,
+22981,
+22983,
+22994,
+23075
+],
+"15936": [
+23019,
+23033,
+23035,
+23036,
+23068
+],
+"15952": [
+22804,
+22807,
+22947,
+22954,
+23220
+],
+"15953": [
+22806,
+22940,
+22941,
+22942,
+22943
+],
+"15954": [
+22816,
+23005,
+23006,
+23028,
+23029,
+23030,
+23031
+],
+"15956": [
+22935,
+22936,
+22937,
+22938,
+22939
+],
+"15989": [
+23040,
+23041,
+23043,
+23045,
+23046,
+23047,
+23048,
+23049,
+23050,
+23242
+],
+"15990": [
+22798,
+22799,
+22802,
+22812,
+22819,
+22821,
+23053,
+23054,
+23056,
+23057,
+23059,
+23060,
+23061,
+23062,
+23063,
+23064,
+23065,
+23066,
+23067,
+23577
+],
+"16011": [
+22800,
+23037,
+23038,
+23039,
+23042
+],
+"16028": [
+22815,
+22818,
+22820,
+22960,
+22961
+],
+"16060": [
+23020,
+23021,
+23023,
+23032,
+23073
+],
+"16061": [
+23004,
+23009,
+23014,
+23017,
+23018,
+23219
+],
+"181366": [
+22691,
+22809,
+22811,
+23025,
+23027,
+23071
+],
+"trash": [
+23044,
+23069,
+23221,
+23226,
+23237,
+23238,
+23663,
+23664,
+23665,
+23666,
+23667,
+23668
+]
+},
+"class": {
+"balance-druid": "DRUID",
+"elemental-shaman": "SHAMAN",
+"enhancement-shaman": "SHAMAN",
+"feral-druid": "DRUID",
+"holy-paladin": "PALADIN",
+"holy-priest": "PRIEST",
+"hunter": "HUNTER",
+"mage": "MAGE",
+"protection-paladin": "PALADIN",
+"protection-warrior": "WARRIOR",
+"restoration-druid": "DRUID",
+"restoration-shaman": "SHAMAN",
+"retribution-paladin": "PALADIN",
+"rogue": "ROGUE",
+"shadow-priest": "PRIEST",
+"warlock": "WARLOCK",
+"warrior-dps": "WARRIOR"
+},
+"items": {
+"12584": {
+"info": {
+"hand": 2,
+"ilvl": 78,
+"slot": 13,
+"weapon": 9
+},
+"name": "Grand Marshal's Longsword",
+"stats": {
+"ap": 28,
+"crit": 1,
+"dps": 59.48275862068966,
+"rap": 28
+}
+},
+"12618": {
+"info": {
+"armor": 4,
+"ilvl": 63,
+"slot": 5
+},
+"name": "Enchanted Thorium Breastplate",
+"stats": {
+"defense": 9,
+"str": 12
+}
+},
+"12640": {
+"info": {
+"armor": 4,
+"ilvl": 61,
+"slot": 1
+},
+"name": "Lionheart Helm",
+"stats": {
+"crit": 2,
+"hit": 2,
+"str": 18
+}
+},
+"13965": {
+"info": {
+"ilvl": 63,
+"slot": 12
+},
+"name": "Blackhand's Breadth",
+"stats": {
+"crit": 2
+}
+},
+"14551": {
+"info": {
+"armor": 3,
+"ilvl": 49,
+"slot": 7
+},
+"name": "Edgemaster's Handguards",
+"stats": {}
+},
+"16450": {
+"info": {
+"armor": 2,
+"ilvl": 71,
+"slot": 9
+},
+"name": "Marshal's Dragonhide Legguards",
+"stats": {
+"agi": 18,
+"crit": 1,
+"int": 15,
+"spi": 13,
+"str": 24
+}
+},
+"16463": {
+"info": {
+"armor": 3,
+"ilvl": 71,
+"slot": 7
+},
+"name": "Marshal's Chain Grips",
+"stats": {
+"agi": 21,
+"crit": 1,
+"int": 4
+}
+},
+"16920": {
+"info": {
+"armor": 1,
+"ilvl": 76,
+"slot": 7
+},
+"name": "Handguards of Transcendence",
+"stats": {
+"healing": 29,
+"int": 20,
+"spellcrit": 1,
+"spelldmg": 0,
+"spi": 13
+}
+},
+"16922": {
+"info": {
+"armor": 1,
+"ilvl": 76,
+"slot": 9
+},
+"name": "Leggings of Transcendence",
+"stats": {
+"healing": 46,
+"int": 21,
+"mp5": 7,
+"spelldmg": 0,
+"spi": 21
+}
+},
+"16923": {
+"info": {
+"armor": 1,
+"ilvl": 76,
+"slot": 5
+},
+"name": "Robes of Transcendence",
+"stats": {
+"healing": 57,
+"int": 27,
+"spelldmg": 0,
+"spi": 16
+}
+},
+"16926": {
+"info": {
+"armor": 1,
+"ilvl": 76,
+"slot": 6
+},
+"name": "Bindings of Transcendence",
+"stats": {
+"healing": 33,
+"int": 13,
+"spelldmg": 0,
+"spi": 16
+}
+},
+"16935": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 6
+},
+"name": "Dragonstalker's Bracers",
+"stats": {
+"agi": 23,
+"int": 6,
+"spi": 6
+}
+},
+"16936": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 8
+},
+"name": "Dragonstalker's Belt",
+"stats": {
+"agi": 20,
+"crit": 1,
+"int": 13,
+"spi": 11
+}
+},
+"16937": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 3
+},
+"name": "Dragonstalker's Spaulders",
+"stats": {
+"agi": 23,
+"hit": 1,
+"int": 13,
+"spi": 6
+}
+},
+"16938": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 9
+},
+"name": "Dragonstalker's Legguards",
+"stats": {
+"agi": 31,
+"crit": 1,
+"hit": 1,
+"int": 15,
+"spi": 8
+}
+},
+"16939": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 1
+},
+"name": "Dragonstalker's Helm",
+"stats": {
+"agi": 27,
+"crit": 1,
+"int": 16,
+"spi": 8
+}
+},
+"16940": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 7
+},
+"name": "Dragonstalker's Gauntlets",
+"stats": {
+"agi": 20,
+"crit": 1,
+"int": 13,
+"spi": 6
+}
+},
+"16941": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 10
+},
+"name": "Dragonstalker's Greaves",
+"stats": {
+"agi": 30,
+"int": 6,
+"spi": 6
+}
+},
+"16942": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 5
+},
+"name": "Dragonstalker's Breastplate",
+"stats": {
+"agi": 34,
+"crit": 1,
+"int": 14,
+"spi": 6
+}
+},
+"16943": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 6
+},
+"name": "Bracers of Ten Storms",
+"stats": {
+"int": 16,
+"mp5": 6,
+"spi": 9
+}
+},
+"16947": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 1
+},
+"name": "Helmet of Ten Storms",
+"stats": {
+"healing": 27,
+"int": 24,
+"spellcrit": 1,
+"spelldmg": 9,
+"spi": 12
+}
+},
+"16948": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 7
+},
+"name": "Gauntlets of Ten Storms",
+"stats": {
+"healing": 23,
+"int": 17,
+"mp5": 6,
+"spelldmg": 8,
+"spi": 13
+}
+},
+"16951": {
+"info": {
+"armor": 4,
+"ilvl": 76,
+"slot": 6
+},
+"name": "Judgement Bindings",
+"stats": {
+"healing": 7,
+"int": 9,
+"spelldmg": 7,
+"spi": 8,
+"str": 9
+}
+},
+"16959": {
+"info": {
+"armor": 4,
+"ilvl": 76,
+"slot": 6
+},
+"name": "Bracelets of Wrath",
+"stats": {
+"str": 13
+}
+},
+"16962": {
+"info": {
+"armor": 4,
+"ilvl": 76,
+"slot": 9
+},
+"name": "Legplates of Wrath",
+"stats": {
+"defense": 11,
+"dodge": 2,
+"str": 19
+}
+},
+"17063": {
+"info": {
+"ilvl": 78,
+"slot": 11
+},
+"name": "Band of Accuria",
+"stats": {
+"agi": 16,
+"hit": 2
+}
+},
+"18404": {
+"info": {
+"ilvl": 74,
+"slot": 2
+},
+"name": "Onyxia Tooth Pendant",
+"stats": {
+"agi": 12,
+"crit": 1,
+"hit": 1
+}
+},
+"18406": {
+"info": {
+"ilvl": 74,
+"slot": 12
+},
+"name": "Onyxia Blood Talisman",
+"stats": {
+"defense": 8,
+"parry": 1
+}
+},
+"18810": {
+"info": {
+"armor": 2,
+"ilvl": 71,
+"slot": 3
+},
+"name": "Wild Growth Spaulders",
+"stats": {
+"healing": 62,
+"int": 12,
+"spelldmg": 0,
+"spi": 10
+}
+},
+"18814": {
+"info": {
+"ilvl": 78,
+"slot": 2
+},
+"name": "Choker of the Fire Lord",
+"stats": {
+"healing": 34,
+"int": 7,
+"spelldmg": 34
+}
+},
+"18817": {
+"info": {
+"armor": 3,
+"ilvl": 76,
+"slot": 1
+},
+"name": "Crown of Destruction",
+"stats": {
+"ap": 44,
+"crit": 2,
+"int": 9,
+"rap": 44,
+"spi": 9
+}
+},
+"18820": {
+"info": {
+"ilvl": 66,
+"slot": 12
+},
+"name": "Talisman of Ephemeral Power",
+"stats": {}
+},
+"18821": {
+"info": {
+"ilvl": 67,
+"slot": 11
+},
+"name": "Quick Strike Ring",
+"stats": {
+"ap": 30,
+"crit": 1,
+"rap": 30,
+"str": 5
+}
+},
+"18829": {
+"info": {
+"armor": 3,
+"ilvl": 71,
+"slot": 3
+},
+"name": "Deep Earth Spaulders",
+"stats": {
+"int": 12,
+"sp_nature": 40,
+"spi": 7
+}
+},
+"19019": {
+"info": {
+"hand": 2,
+"ilvl": 80,
+"slot": 13,
+"weapon": 9
+},
+"name": "Thunderfury, Blessed Blade of the Windseeker",
+"stats": {
+"agi": 5,
+"dps": 53.94736842105264
+}
+},
+"19131": {
+"info": {
+"armor": 1,
+"ilvl": 69,
+"slot": 10
+},
+"name": "Snowblind Shoes",
+"stats": {
+"healing": 32,
+"int": 10,
+"mp5": 5,
+"spelldmg": 32
+}
+},
+"19132": {
+"info": {
+"armor": 1,
+"ilvl": 68,
+"slot": 1
+},
+"name": "Crystal Adorned Crown",
+"stats": {
+"healing": 92,
+"int": 14,
+"spelldmg": 0,
+"spi": 13
+}
+},
+"19133": {
+"info": {
+"armor": 1,
+"ilvl": 71,
+"slot": 9
+},
+"name": "Fel Infused Leggings",
+"stats": {
+"sp_shadow": 64
+}
+},
+"19137": {
+"info": {
+"armor": 4,
+"ilvl": 78,
+"slot": 8
+},
+"name": "Onslaught Girdle",
+"stats": {
+"crit": 1,
+"hit": 1,
+"str": 31
+}
+},
+"19140": {
+"info": {
+"ilvl": 71,
+"slot": 11
+},
+"name": "Cauterizing Band",
+"stats": {
+"healing": 46,
+"int": 12,
+"spelldmg": 0
+}
+},
+"19169": {
+"info": {
+"hand": 4,
+"ilvl": 70,
+"slot": 13,
+"weapon": 1
+},
+"name": "Nightfall",
+"stats": {
+"dps": 67.0
+}
+},
+"19289": {
+"info": {
+"ilvl": 66,
+"slot": 12
+},
+"name": "Darkmoon Card: Maelstrom",
+"stats": {}
+},
+"19325": {
+"info": {
+"ilvl": 65,
+"slot": 11
+},
+"name": "Don Julio's Band",
+"stats": {
+"ap": 16,
+"crit": 1,
+"hit": 1,
+"rap": 16
+}
+},
+"19339": {
+"info": {
+"ilvl": 76,
+"slot": 12
+},
+"name": "Mind Quickening Gem",
+"stats": {}
+},
+"19341": {
+"info": {
+"ilvl": 76,
+"slot": 12
+},
+"name": "Lifegiving Gem",
+"stats": {}
+},
+"19356": {
+"info": {
+"hand": 4,
+"ilvl": 81,
+"slot": 13,
+"weapon": 8
+},
+"name": "Staff of the Shadow Flame",
+"stats": {
+"dps": 60.9375,
+"healing": 84,
+"int": 29,
+"spellcrit": 2,
+"spelldmg": 84,
+"spi": 18
+}
+},
+"19360": {
+"info": {
+"hand": 1,
+"ilvl": 81,
+"slot": 13,
+"weapon": 4
+},
+"name": "Lok'amir il Romathis",
+"stats": {
+"dps": 41.904761904761905,
+"healing": 84,
+"int": 18,
+"spelldmg": 84,
+"spi": 8
+}
+},
+"19361": {
+"info": {
+"ilvl": 77,
+"ranged": 2,
+"slot": 14
+},
+"name": "Ashjre'thul, Crossbow of Smiting",
+"stats": {
+"dps": 45.588235294117645,
+"rap": 36
+}
+},
+"19366": {
+"info": {
+"hand": 3,
+"ilvl": 83,
+"slot": 13,
+"weapon": 5
+},
+"name": "Master Dragonslayer's Orb",
+"stats": {
+"healing": 28,
+"int": 14,
+"spelldmg": 28
+}
+},
+"19370": {
+"info": {
+"armor": 1,
+"ilvl": 73,
+"slot": 3
+},
+"name": "Mantle of the Blackwing Cabal",
+"stats": {
+"healing": 34,
+"int": 16,
+"spelldmg": 34
+}
+},
+"19375": {
+"info": {
+"armor": 1,
+"ilvl": 83,
+"slot": 1
+},
+"name": "Mish'undare, Circlet of the Mind Flayer",
+"stats": {
+"healing": 35,
+"int": 24,
+"spellcrit": 2,
+"spelldmg": 35,
+"spi": 9
+}
+},
+"19377": {
+"info": {
+"ilvl": 83,
+"slot": 2
+},
+"name": "Prestor's Talisman of Connivery",
+"stats": {
+"agi": 30,
+"hit": 1
+}
+},
+"19379": {
+"info": {
+"ilvl": 83,
+"slot": 12
+},
+"name": "Neltharion's Tear",
+"stats": {
+"healing": 44,
+"spelldmg": 44,
+"spellhit": 2
+}
+},
+"19381": {
+"info": {
+"armor": 2,
+"ilvl": 83,
+"slot": 10
+},
+"name": "Boots of the Shadow Flame",
+"stats": {
+"ap": 44,
+"hit": 2,
+"rap": 44
+}
+},
+"19382": {
+"info": {
+"ilvl": 83,
+"slot": 11
+},
+"name": "Pure Elementium Band",
+"stats": {
+"healing": 53,
+"int": 10,
+"spelldmg": 0,
+"spi": 10
+}
+},
+"19385": {
+"info": {
+"armor": 1,
+"ilvl": 77,
+"slot": 9
+},
+"name": "Empowered Leggings",
+"stats": {
+"healing": 77,
+"int": 12,
+"spellcrit": 1,
+"spelldmg": 0,
+"spi": 24
+}
+},
+"19387": {
+"info": {
+"armor": 4,
+"ilvl": 77,
+"slot": 10
+},
+"name": "Chromatic Boots",
+"stats": {
+"agi": 20,
+"hit": 1,
+"str": 20
+}
+},
+"19395": {
+"info": {
+"ilvl": 75,
+"slot": 12
+},
+"name": "Rejuvenating Gem",
+"stats": {
+"healing": 66,
+"mp5": 9,
+"spelldmg": 0
+}
+},
+"19400": {
+"info": {
+"armor": 1,
+"ilvl": 75,
+"slot": 8
+},
+"name": "Firemaw's Clutch",
+"stats": {
+"healing": 35,
+"int": 12,
+"mp5": 5,
+"spelldmg": 35
+}
+},
+"19406": {
+"info": {
+"ilvl": 75,
+"slot": 12
+},
+"name": "Drake Fang Talisman",
+"stats": {
+"ap": 56,
+"dodge": 1,
+"hit": 2,
+"rap": 56
+}
+},
+"19431": {
+"info": {
+"ilvl": 75,
+"slot": 12
+},
+"name": "Styleen's Impeding Scarab",
+"stats": {
+"block": 5,
+"blockvalue": 24,
+"defense": 13
+}
+},
+"19432": {
+"info": {
+"ilvl": 75,
+"slot": 11
+},
+"name": "Circle of Applied Force",
+"stats": {
+"agi": 22,
+"str": 12
+}
+},
+"19437": {
+"info": {
+"armor": 1,
+"ilvl": 70,
+"slot": 10
+},
+"name": "Boots of Pure Thought",
+"stats": {
+"healing": 62,
+"int": 12,
+"spelldmg": 0,
+"spi": 12
+}
+},
+"19594": {
+"info": {
+"ilvl": 65,
+"slot": 2
+},
+"name": "The All-Seeing Eye of Zuldazar",
+"stats": {
+"healing": 18,
+"int": 8,
+"spelldmg": 0,
+"spi": 13
+}
+},
+"19682": {
+"info": {
+"armor": 1,
+"ilvl": 65,
+"slot": 5
+},
+"name": "Bloodvine Vest",
+"stats": {
+"healing": 27,
+"int": 13,
+"spelldmg": 27,
+"spellhit": 2
+}
+},
+"19683": {
+"info": {
+"armor": 1,
+"ilvl": 65,
+"slot": 9
+},
+"name": "Bloodvine Leggings",
+"stats": {
+"healing": 37,
+"int": 6,
+"spelldmg": 37,
+"spellhit": 1
+}
+},
+"19684": {
+"info": {
+"armor": 1,
+"ilvl": 65,
+"slot": 10
+},
+"name": "Bloodvine Boots",
+"stats": {
+"healing": 19,
+"int": 16,
+"spelldmg": 19,
+"spellhit": 1
+}
+},
+"19855": {
+"info": {
+"armor": 4,
+"ilvl": 68,
+"slot": 9
+},
+"name": "Bloodsoaked Legplates",
+"stats": {
+"defense": 10,
+"str": 36
+}
+},
+"19888": {
+"info": {
+"ilvl": 71,
+"slot": 4
+},
+"name": "Overlord's Embrace",
+"stats": {
+"block": 1,
+"defense": 7
+}
+},
+"20130": {
+"info": {
+"ilvl": 52,
+"slot": 12
+},
+"name": "Diamond Flask",
+"stats": {}
+},
+"20264": {
+"info": {
+"armor": 4,
+"ilvl": 68,
+"slot": 7
+},
+"name": "Peacekeeper Gauntlets",
+"stats": {
+"healing": 59,
+"int": 12,
+"mp5": 4,
+"spelldmg": 0
+}
+},
+"20628": {
+"info": {
+"armor": 2,
+"ilvl": 72,
+"slot": 1
+},
+"name": "Deviate Growth Cap",
+"stats": {
+"healing": 64,
+"int": 14,
+"mp5": 8,
+"spellcrit": 1,
+"spelldmg": 0
+}
+},
+"20636": {
+"info": {
+"ilvl": 71,
+"slot": 12
+},
+"name": "Hibernation Crystal",
+"stats": {}
+},
+"21126": {
+"info": {
+"hand": 2,
+"ilvl": 84,
+"slot": 13,
+"weapon": 2
+},
+"name": "Death's Sting",
+"stats": {
+"ap": 38,
+"dps": 66.38888888888889,
+"rap": 38
+}
+},
+"21134": {
+"info": {
+"hand": 4,
+"ilvl": 84,
+"slot": 13,
+"weapon": 1
+},
+"name": "Dark Edge of Insanity",
+"stats": {
+"agi": 19,
+"dps": 86.57142857142857,
+"str": 35
+}
+},
+"21180": {
+"info": {
+"ilvl": 66,
+"slot": 12
+},
+"name": "Earthstrike",
+"stats": {}
+},
+"21186": {
+"info": {
+"armor": 1,
+"ilvl": 62,
+"slot": 6
+},
+"name": "Rockfury Bracers",
+"stats": {
+"healing": 27,
+"spelldmg": 27,
+"spellhit": 1
+}
+},
+"21189": {
+"info": {
+"ilvl": 62,
+"slot": 11
+},
+"name": "Might of Cenarius",
+"stats": {
+"hit": 1
+}
+},
+"21190": {
+"info": {
+"ilvl": 66,
+"slot": 11
+},
+"name": "Wrath of Cenarius",
+"stats": {}
+},
+"21196": {
+"info": {
+"ilvl": 60,
+"slot": 11
+},
+"name": "Signet Ring of the Bronze Dragonflight",
+"stats": {
+"defense": 5,
+"str": 10
+}
+},
+"21242": {
+"info": {
+"hand": 2,
+"ilvl": 79,
+"slot": 13,
+"weapon": 1
+},
+"name": "Blessed Qiraji War Axe",
+"stats": {
+"ap": 14,
+"crit": 1,
+"dps": 60.57692307692307,
+"int": 10,
+"rap": 14
+}
+},
+"21269": {
+"info": {
+"hand": 3,
+"ilvl": 79,
+"slot": 13,
+"weapon": 7
+},
+"name": "Blessed Qiraji Bulwark",
+"stats": {
+"block": 3,
+"defense": 8
+}
+},
+"21273": {
+"info": {
+"hand": 4,
+"ilvl": 79,
+"slot": 13,
+"weapon": 8
+},
+"name": "Blessed Qiraji Acolyte Staff",
+"stats": {
+"dps": 59.833333333333336,
+"healing": 76,
+"int": 33,
+"spellcrit": 1,
+"spelldmg": 76,
+"spellhit": 2
+}
+},
+"21275": {
+"info": {
+"hand": 4,
+"ilvl": 79,
+"slot": 13,
+"weapon": 8
+},
+"name": "Blessed Qiraji Augur Staff",
+"stats": {
+"dps": 59.833333333333336,
+"healing": 143,
+"int": 24,
+"mp5": 15,
+"spelldmg": 0
+}
+},
+"21329": {
+"info": {
+"armor": 4,
+"ilvl": 81,
+"slot": 1
+},
+"name": "Conqueror's Crown",
+"stats": {
+"agi": 18,
+"defense": 6,
+"str": 29
+}
+},
+"21330": {
+"info": {
+"armor": 4,
+"ilvl": 78,
+"slot": 3
+},
+"name": "Conqueror's Spaulders",
+"stats": {
+"agi": 16,
+"defense": 4,
+"hit": 1,
+"str": 20
+}
+},
+"21331": {
+"info": {
+"armor": 4,
+"ilvl": 88,
+"slot": 5
+},
+"name": "Conqueror's Breastplate",
+"stats": {
+"agi": 24,
+"defense": 6,
+"str": 34
+}
+},
+"21332": {
+"info": {
+"armor": 4,
+"ilvl": 81,
+"slot": 9
+},
+"name": "Conqueror's Legguards",
+"stats": {
+"agi": 21,
+"defense": 6,
+"hit": 1,
+"str": 33
+}
+},
+"21333": {
+"info": {
+"armor": 4,
+"ilvl": 78,
+"slot": 10
+},
+"name": "Conqueror's Greaves",
+"stats": {
+"agi": 17,
+"defense": 4,
+"str": 21
+}
+},
+"21335": {
+"info": {
+"armor": 1,
+"ilvl": 78,
+"slot": 3
+},
+"name": "Doomcaller's Mantle",
+"stats": {
+"healing": 28,
+"int": 11,
+"spelldmg": 28,
+"spellhit": 1,
+"spellpen": 10,
+"spi": 4
+}
+},
+"21337": {
+"info": {
+"armor": 1,
+"ilvl": 81,
+"slot": 1
+},
+"name": "Doomcaller's Circlet",
+"stats": {
+"healing": 33,
+"int": 24,
+"spellcrit": 1,
+"spelldmg": 33,
+"spellhit": 1,
+"spi": 6
+}
+},
+"21343": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 5
+},
+"name": "Enigma Robes",
+"stats": {
+"healing": 39,
+"int": 23,
+"spellcrit": 1,
+"spelldmg": 39,
+"spellpen": 20,
+"spi": 7
+}
+},
+"21348": {
+"info": {
+"armor": 1,
+"ilvl": 81,
+"slot": 1
+},
+"name": "Tiara of the Oracle",
+"stats": {
+"healing": 28,
+"int": 22,
+"mp5": 7,
+"spelldmg": 28,
+"spellhit": 1,
+"spi": 16
+}
+},
+"21351": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 5
+},
+"name": "Vestments of the Oracle",
+"stats": {
+"healing": 36,
+"int": 26,
+"spellcrit": 1,
+"spelldmg": 36,
+"spellpen": 10,
+"spi": 15
+}
+},
+"21359": {
+"info": {
+"armor": 2,
+"ilvl": 78,
+"slot": 10
+},
+"name": "Deathdealer's Boots",
+"stats": {
+"agi": 26,
+"hit": 1,
+"str": 14
+}
+},
+"21360": {
+"info": {
+"armor": 2,
+"ilvl": 81,
+"slot": 1
+},
+"name": "Deathdealer's Helm",
+"stats": {
+"agi": 29,
+"crit": 1,
+"hit": 1,
+"str": 25
+}
+},
+"21361": {
+"info": {
+"armor": 2,
+"ilvl": 78,
+"slot": 3
+},
+"name": "Deathdealer's Spaulders",
+"stats": {
+"agi": 27,
+"hit": 1,
+"str": 18
+}
+},
+"21362": {
+"info": {
+"armor": 2,
+"ilvl": 81,
+"slot": 9
+},
+"name": "Deathdealer's Leggings",
+"stats": {
+"agi": 38,
+"crit": 1,
+"str": 18
+}
+},
+"21364": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 5
+},
+"name": "Deathdealer's Vest",
+"stats": {
+"agi": 37,
+"crit": 1,
+"hit": 1,
+"str": 19
+}
+},
+"21387": {
+"info": {
+"armor": 4,
+"ilvl": 81,
+"slot": 1
+},
+"name": "Avenger's Crown",
+"stats": {
+"agi": 12,
+"crit": 1,
+"healing": 23,
+"int": 22,
+"spelldmg": 23,
+"spi": 12,
+"str": 20
+}
+},
+"21388": {
+"info": {
+"armor": 4,
+"ilvl": 78,
+"slot": 10
+},
+"name": "Avenger's Greaves",
+"stats": {
+"agi": 13,
+"healing": 14,
+"int": 14,
+"mp5": 4,
+"spelldmg": 14,
+"spi": 6,
+"str": 18
+}
+},
+"21389": {
+"info": {
+"armor": 4,
+"ilvl": 88,
+"slot": 5
+},
+"name": "Avenger's Breastplate",
+"stats": {
+"agi": 12,
+"crit": 1,
+"healing": 18,
+"int": 24,
+"spellcrit": 1,
+"spelldmg": 18,
+"spi": 11,
+"str": 23
+}
+},
+"21390": {
+"info": {
+"armor": 4,
+"ilvl": 81,
+"slot": 9
+},
+"name": "Avenger's Legguards",
+"stats": {
+"agi": 12,
+"crit": 1,
+"healing": 16,
+"int": 22,
+"mp5": 4,
+"spelldmg": 16,
+"spi": 9,
+"str": 21
+}
+},
+"21391": {
+"info": {
+"armor": 4,
+"ilvl": 78,
+"slot": 3
+},
+"name": "Avenger's Pauldrons",
+"stats": {
+"agi": 14,
+"healing": 14,
+"int": 13,
+"mp5": 3,
+"spelldmg": 14,
+"spi": 6,
+"str": 18
+}
+},
+"21417": {
+"info": {
+"ilvl": 65,
+"slot": 11
+},
+"name": "Ring of Unspoken Names",
+"stats": {
+"healing": 14,
+"spellcrit": 1,
+"spelldmg": 14,
+"spellhit": 1
+}
+},
+"21459": {
+"info": {
+"ilvl": 72,
+"ranged": 2,
+"slot": 14
+},
+"name": "Crossbow of Imminent Doom",
+"stats": {
+"agi": 7,
+"dps": 41.61290322580645,
+"hit": 1,
+"str": 5
+}
+},
+"21461": {
+"info": {
+"armor": 1,
+"ilvl": 72,
+"slot": 9
+},
+"name": "Leggings of the Black Blizzard",
+"stats": {
+"healing": 41,
+"int": 16,
+"spellcrit": 1,
+"spelldmg": 41,
+"spi": 8
+}
+},
+"21463": {
+"info": {
+"armor": 3,
+"ilvl": 72,
+"slot": 8
+},
+"name": "Ossirian's Binding",
+"stats": {
+"agi": 20,
+"crit": 1,
+"hit": 1,
+"int": 10
+}
+},
+"21493": {
+"info": {
+"armor": 2,
+"ilvl": 66,
+"slot": 10
+},
+"name": "Boots of the Vanguard",
+"stats": {
+"agi": 22,
+"str": 22
+}
+},
+"21581": {
+"info": {
+"armor": 4,
+"ilvl": 88,
+"slot": 7
+},
+"name": "Gauntlets of Annihilation",
+"stats": {
+"crit": 1,
+"hit": 1,
+"str": 35
+}
+},
+"21582": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 8
+},
+"name": "Grasp of the Old God",
+"stats": {
+"healing": 59,
+"int": 19,
+"mp5": 7,
+"spelldmg": 0
+}
+},
+"21583": {
+"info": {
+"ilvl": 88,
+"slot": 4
+},
+"name": "Cloak of Clarity",
+"stats": {
+"healing": 40,
+"int": 12,
+"mp5": 8,
+"spelldmg": 0,
+"spi": 7
+}
+},
+"21585": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 7
+},
+"name": "Dark Storm Gauntlets",
+"stats": {
+"healing": 37,
+"int": 15,
+"spelldmg": 37,
+"spellhit": 1
+}
+},
+"21586": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 8
+},
+"name": "Belt of Never-ending Agony",
+"stats": {
+"ap": 64,
+"crit": 1,
+"hit": 1,
+"rap": 64
+}
+},
+"21597": {
+"info": {
+"hand": 3,
+"ilvl": 81,
+"slot": 13,
+"weapon": 5
+},
+"name": "Royal Scepter of Vek'lor",
+"stats": {
+"healing": 20,
+"int": 9,
+"spellcrit": 1,
+"spelldmg": 20,
+"spellhit": 1
+}
+},
+"21598": {
+"info": {
+"armor": 4,
+"ilvl": 81,
+"slot": 8
+},
+"name": "Royal Qiraji Belt",
+"stats": {
+"agi": 13,
+"defense": 8,
+"parry": 1,
+"str": 13
+}
+},
+"21600": {
+"info": {
+"armor": 1,
+"ilvl": 81,
+"slot": 10
+},
+"name": "Boots of Epiphany",
+"stats": {
+"healing": 34,
+"int": 19,
+"spelldmg": 34
+}
+},
+"21601": {
+"info": {
+"ilvl": 81,
+"slot": 11
+},
+"name": "Ring of Emperor Vek'lor",
+"stats": {
+"agi": 12,
+"defense": 9
+}
+},
+"21602": {
+"info": {
+"armor": 2,
+"ilvl": 81,
+"slot": 6
+},
+"name": "Qiraji Execution Bracers",
+"stats": {
+"agi": 16,
+"hit": 1,
+"str": 15
+}
+},
+"21603": {
+"info": {
+"ilvl": 78,
+"ranged": 5,
+"slot": 14
+},
+"name": "Wand of Qiraji Nobility",
+"stats": {
+"dps": 102.1875,
+"healing": 19,
+"spelldmg": 19
+}
+},
+"21604": {
+"info": {
+"armor": 1,
+"ilvl": 81,
+"slot": 6
+},
+"name": "Bracelets of Royal Redemption",
+"stats": {
+"healing": 53,
+"int": 10,
+"spelldmg": 0,
+"spi": 9
+}
+},
+"21608": {
+"info": {
+"ilvl": 81,
+"slot": 2
+},
+"name": "Amulet of Vek'nilash",
+"stats": {
+"healing": 27,
+"int": 5,
+"spellcrit": 1,
+"spelldmg": 27
+}
+},
+"21611": {
+"info": {
+"armor": 1,
+"ilvl": 81,
+"slot": 6
+},
+"name": "Burrower Bracers",
+"stats": {
+"healing": 28,
+"int": 13,
+"spelldmg": 28
+}
+},
+"21615": {
+"info": {
+"armor": 1,
+"ilvl": 81,
+"slot": 1
+},
+"name": "Don Rigoberto's Lost Hat",
+"stats": {
+"healing": 64,
+"int": 24,
+"mp5": 11,
+"spelldmg": 0
+}
+},
+"21617": {
+"info": {
+"armor": 2,
+"ilvl": 78,
+"slot": 7
+},
+"name": "Wasphide Gauntlets",
+"stats": {
+"healing": 53,
+"int": 15,
+"spelldmg": 0,
+"spi": 16
+}
+},
+"21618": {
+"info": {
+"armor": 4,
+"ilvl": 78,
+"slot": 6
+},
+"name": "Hive Defiler Wristguards",
+"stats": {
+"agi": 18,
+"str": 23
+}
+},
+"21620": {
+"info": {
+"ilvl": 78,
+"slot": 11
+},
+"name": "Ring of the Martyr",
+"stats": {
+"healing": 51,
+"mp5": 5,
+"spelldmg": 0
+}
+},
+"21621": {
+"info": {
+"ilvl": 78,
+"slot": 4
+},
+"name": "Cloak of the Golden Hive",
+"stats": {
+"agi": 10,
+"defense": 6,
+"str": 13
+}
+},
+"21622": {
+"info": {
+"hand": 1,
+"ilvl": 78,
+"slot": 13,
+"weapon": 9
+},
+"name": "Sharpened Silithid Femur",
+"stats": {
+"dps": 41.52173913043479,
+"healing": 72,
+"int": 7,
+"spellcrit": 1,
+"spelldmg": 72
+}
+},
+"21623": {
+"info": {
+"armor": 4,
+"ilvl": 78,
+"slot": 7
+},
+"name": "Gauntlets of the Righteous Champion",
+"stats": {
+"crit": 1,
+"healing": 16,
+"int": 13,
+"spelldmg": 16,
+"spi": 10,
+"str": 15
+}
+},
+"21625": {
+"info": {
+"ilvl": 78,
+"slot": 12
+},
+"name": "Scarab Brooch",
+"stats": {}
+},
+"21639": {
+"info": {
+"armor": 4,
+"ilvl": 77,
+"slot": 3
+},
+"name": "Pauldrons of the Unrelenting",
+"stats": {
+"defense": 9,
+"dodge": 1,
+"str": 11
+}
+},
+"21651": {
+"info": {
+"armor": 3,
+"ilvl": 77,
+"slot": 9
+},
+"name": "Scaled Sand Reaver Leggings",
+"stats": {
+"ap": 62,
+"crit": 2,
+"int": 10,
+"rap": 62
+}
+},
+"21663": {
+"info": {
+"armor": 1,
+"ilvl": 77,
+"slot": 5
+},
+"name": "Robes of the Guardian Saint",
+"stats": {
+"healing": 70,
+"int": 22,
+"mp5": 7,
+"spelldmg": 0
+}
+},
+"21664": {
+"info": {
+"ilvl": 77,
+"slot": 2
+},
+"name": "Barbed Choker",
+"stats": {
+"ap": 44,
+"crit": 1,
+"rap": 44
+}
+},
+"21665": {
+"info": {
+"armor": 2,
+"ilvl": 77,
+"slot": 3
+},
+"name": "Mantle of Wicked Revenge",
+"stats": {
+"agi": 30,
+"str": 16
+}
+},
+"21666": {
+"info": {
+"hand": 3,
+"ilvl": 76,
+"slot": 13,
+"weapon": 5
+},
+"name": "Sartura's Might",
+"stats": {
+"healing": 51,
+"int": 6,
+"mp5": 5,
+"spelldmg": 0
+}
+},
+"21667": {
+"info": {
+"armor": 4,
+"ilvl": 76,
+"slot": 9
+},
+"name": "Legplates of Blazing Light",
+"stats": {
+"healing": 68,
+"int": 23,
+"spellcrit": 1,
+"spelldmg": 0,
+"str": 9
+}
+},
+"21670": {
+"info": {
+"ilvl": 76,
+"slot": 12
+},
+"name": "Badge of the Swarmguard",
+"stats": {}
+},
+"21672": {
+"info": {
+"armor": 2,
+"ilvl": 76,
+"slot": 7
+},
+"name": "Gloves of Enforcement",
+"stats": {
+"agi": 20,
+"hit": 1,
+"str": 28
+}
+},
+"21673": {
+"info": {
+"hand": 1,
+"ilvl": 76,
+"slot": 13,
+"weapon": 3
+},
+"name": "Silithid Claw",
+"stats": {
+"ap": 30,
+"crit": 1,
+"dps": 57.5,
+"rap": 30
+}
+},
+"21674": {
+"info": {
+"armor": 4,
+"ilvl": 76,
+"slot": 7
+},
+"name": "Gauntlets of Steadfast Determination",
+"stats": {
+"agi": 18,
+"defense": 9,
+"str": 19
+}
+},
+"21677": {
+"info": {
+"ilvl": 78,
+"slot": 11
+},
+"name": "Ring of the Qiraji Fury",
+"stats": {
+"ap": 40,
+"crit": 1,
+"rap": 40
+}
+},
+"21680": {
+"info": {
+"armor": 2,
+"ilvl": 78,
+"slot": 5
+},
+"name": "Vest of Swift Execution",
+"stats": {
+"agi": 41,
+"str": 21
+}
+},
+"21694": {
+"info": {
+"armor": 1,
+"ilvl": 75,
+"slot": 3
+},
+"name": "Ternary Mantle",
+"stats": {
+"healing": 44,
+"int": 17,
+"spelldmg": 0,
+"spi": 20
+}
+},
+"21695": {
+"info": {
+"ilvl": 75,
+"slot": 11
+},
+"name": "Angelista's Touch",
+"stats": {
+"defense": 6,
+"dodge": 1,
+"str": 11
+}
+},
+"21701": {
+"info": {
+"ilvl": 73,
+"slot": 4
+},
+"name": "Cloak of Concentrated Hatred",
+"stats": {
+"agi": 16,
+"hit": 1,
+"str": 11
+}
+},
+"21706": {
+"info": {
+"armor": 4,
+"ilvl": 73,
+"slot": 10
+},
+"name": "Boots of the Unwavering Will",
+"stats": {
+"agi": 8,
+"defense": 5,
+"str": 12
+}
+},
+"21709": {
+"info": {
+"ilvl": 88,
+"slot": 11
+},
+"name": "Ring of the Fallen God",
+"stats": {
+"healing": 37,
+"int": 6,
+"spelldmg": 37,
+"spellhit": 1
+}
+},
+"21710": {
+"info": {
+"ilvl": 88,
+"slot": 4
+},
+"name": "Cloak of the Fallen God",
+"stats": {
+"agi": 26,
+"str": 11
+}
+},
+"21712": {
+"info": {
+"ilvl": 88,
+"slot": 2
+},
+"name": "Amulet of the Fallen God",
+"stats": {
+"healing": 57,
+"mp5": 6,
+"spelldmg": 0
+}
+},
+"21801": {
+"info": {
+"ilvl": 68,
+"ranged": 5,
+"slot": 14
+},
+"name": "Antenna of Invigoration",
+"stats": {
+"dps": 71.5625,
+"healing": 13,
+"int": 4,
+"mp5": 3,
+"spelldmg": 0
+}
+},
+"21814": {
+"info": {
+"armor": 4,
+"ilvl": 73,
+"slot": 5
+},
+"name": "Breastplate of Annihilation",
+"stats": {
+"crit": 1,
+"hit": 1,
+"str": 37
+}
+},
+"21836": {
+"info": {
+"ilvl": 71,
+"slot": 11
+},
+"name": "Ritssyn's Ring of Chaos",
+"stats": {
+"healing": 25,
+"spellcrit": 1,
+"spelldmg": 25
+}
+},
+"21838": {
+"info": {
+"armor": 1,
+"ilvl": 71,
+"slot": 5
+},
+"name": "Garb of Royal Ascension",
+"stats": {
+"healing": 30,
+"spelldmg": 30,
+"spellhit": 2
+}
+},
+"21839": {
+"info": {
+"hand": 1,
+"ilvl": 84,
+"slot": 13,
+"weapon": 4
+},
+"name": "Scepter of the False Prophet",
+"stats": {
+"dps": 41.388888888888886,
+"healing": 187,
+"int": 19,
+"mp5": 3,
+"spelldmg": 0
+}
+},
+"22191": {
+"info": {
+"armor": 3,
+"ilvl": 72,
+"slot": 5
+},
+"name": "Obsidian Mail Tunic",
+"stats": {
+"ap": 76,
+"crit": 1,
+"rap": 76
+}
+},
+"22321": {
+"info": {
+"ilvl": 61,
+"slot": 12
+},
+"name": "Heart of Wyrmthalak",
+"stats": {}
+},
+"22395": {
+"info": {
+"ilvl": 57,
+"ranged": 8,
+"slot": 14
+},
+"name": "Totem of Rage",
+"stats": {}
+},
+"22396": {
+"info": {
+"ilvl": 78,
+"ranged": 8,
+"slot": 14
+},
+"name": "Totem of Life",
+"stats": {}
+},
+"22397": {
+"info": {
+"ilvl": 57,
+"ranged": 6,
+"slot": 14
+},
+"name": "Idol of Ferocity",
+"stats": {}
+},
+"22399": {
+"info": {
+"ilvl": 78,
+"ranged": 6,
+"slot": 14
+},
+"name": "Idol of Health",
+"stats": {}
+},
+"22401": {
+"info": {
+"ilvl": 62,
+"ranged": 7,
+"slot": 14
+},
+"name": "Libram of Hope",
+"stats": {}
+},
+"22416": {
+"info": {
+"armor": 4,
+"ilvl": 92,
+"slot": 5
+},
+"name": "Dreadnaught Breastplate",
+"stats": {
+"defense": 13,
+"dodge": 1,
+"hit": 2,
+"str": 21
+}
+},
+"22417": {
+"info": {
+"armor": 4,
+"ilvl": 88,
+"slot": 9
+},
+"name": "Dreadnaught Legplates",
+"stats": {
+"blockvalue": 32,
+"defense": 13,
+"dodge": 1,
+"str": 23
+}
+},
+"22418": {
+"info": {
+"armor": 4,
+"ilvl": 88,
+"slot": 1
+},
+"name": "Dreadnaught Helmet",
+"stats": {
+"defense": 14,
+"dodge": 1,
+"str": 21
+}
+},
+"22419": {
+"info": {
+"armor": 4,
+"ilvl": 86,
+"slot": 3
+},
+"name": "Dreadnaught Pauldrons",
+"stats": {
+"blockvalue": 21,
+"defense": 9,
+"hit": 1,
+"str": 16
+}
+},
+"22420": {
+"info": {
+"armor": 4,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Dreadnaught Sabatons",
+"stats": {
+"defense": 9,
+"dodge": 1,
+"str": 15
+}
+},
+"22423": {
+"info": {
+"armor": 4,
+"ilvl": 88,
+"slot": 6
+},
+"name": "Dreadnaught Bracers",
+"stats": {
+"defense": 5,
+"str": 14
+}
+},
+"22425": {
+"info": {
+"armor": 4,
+"ilvl": 92,
+"slot": 5
+},
+"name": "Redemption Tunic",
+"stats": {
+"healing": 59,
+"int": 31,
+"mp5": 10,
+"spellcrit": 1,
+"spelldmg": 0
+}
+},
+"22428": {
+"info": {
+"armor": 4,
+"ilvl": 88,
+"slot": 1
+},
+"name": "Redemption Headpiece",
+"stats": {
+"healing": 64,
+"int": 26,
+"mp5": 8,
+"spellcrit": 1,
+"spelldmg": 0
+}
+},
+"22429": {
+"info": {
+"armor": 4,
+"ilvl": 86,
+"slot": 3
+},
+"name": "Redemption Spaulders",
+"stats": {
+"healing": 40,
+"int": 20,
+"mp5": 4,
+"spellcrit": 1,
+"spelldmg": 0
+}
+},
+"22430": {
+"info": {
+"armor": 4,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Redemption Boots",
+"stats": {
+"healing": 42,
+"int": 18,
+"mp5": 5,
+"spellcrit": 1,
+"spelldmg": 0
+}
+},
+"22436": {
+"info": {
+"armor": 3,
+"ilvl": 92,
+"slot": 5
+},
+"name": "Cryptstalker Tunic",
+"stats": {
+"agi": 45,
+"crit": 1,
+"hit": 1,
+"int": 15,
+"mp5": 4
+}
+},
+"22437": {
+"info": {
+"armor": 3,
+"ilvl": 88,
+"slot": 9
+},
+"name": "Cryptstalker Legguards",
+"stats": {
+"agi": 42,
+"crit": 1,
+"int": 10,
+"mp5": 6
+}
+},
+"22438": {
+"info": {
+"armor": 3,
+"ilvl": 88,
+"slot": 1
+},
+"name": "Cryptstalker Headpiece",
+"stats": {
+"agi": 31,
+"crit": 2,
+"int": 12,
+"mp5": 3
+}
+},
+"22439": {
+"info": {
+"armor": 3,
+"ilvl": 86,
+"slot": 3
+},
+"name": "Cryptstalker Spaulders",
+"stats": {
+"agi": 29,
+"crit": 1,
+"int": 10
+}
+},
+"22440": {
+"info": {
+"armor": 3,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Cryptstalker Boots",
+"stats": {
+"agi": 33,
+"hit": 1,
+"int": 8
+}
+},
+"22442": {
+"info": {
+"armor": 3,
+"ilvl": 88,
+"slot": 8
+},
+"name": "Cryptstalker Girdle",
+"stats": {
+"agi": 23,
+"crit": 1,
+"hit": 1,
+"int": 12,
+"mp5": 3
+}
+},
+"22443": {
+"info": {
+"armor": 3,
+"ilvl": 88,
+"slot": 6
+},
+"name": "Cryptstalker Wristguards",
+"stats": {
+"agi": 26,
+"hit": 1
+}
+},
+"22464": {
+"info": {
+"armor": 3,
+"ilvl": 92,
+"slot": 5
+},
+"name": "Earthshatter Tunic",
+"stats": {
+"healing": 59,
+"int": 32,
+"mp5": 12,
+"spelldmg": 0
+}
+},
+"22465": {
+"info": {
+"armor": 3,
+"ilvl": 88,
+"slot": 9
+},
+"name": "Earthshatter Legguards",
+"stats": {
+"healing": 59,
+"int": 30,
+"mp5": 9,
+"spelldmg": 0
+}
+},
+"22467": {
+"info": {
+"armor": 3,
+"ilvl": 86,
+"slot": 3
+},
+"name": "Earthshatter Spaulders",
+"stats": {
+"healing": 42,
+"int": 19,
+"mp5": 6,
+"spelldmg": 0
+}
+},
+"22468": {
+"info": {
+"armor": 3,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Earthshatter Boots",
+"stats": {
+"healing": 37,
+"int": 25,
+"mp5": 6,
+"spelldmg": 0
+}
+},
+"22470": {
+"info": {
+"armor": 3,
+"ilvl": 88,
+"slot": 8
+},
+"name": "Earthshatter Girdle",
+"stats": {
+"healing": 42,
+"int": 25,
+"mp5": 7,
+"spelldmg": 0
+}
+},
+"22477": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 9
+},
+"name": "Bonescythe Legplates",
+"stats": {
+"agi": 32,
+"crit": 1,
+"hit": 1,
+"str": 31
+}
+},
+"22478": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 1
+},
+"name": "Bonescythe Helmet",
+"stats": {
+"agi": 30,
+"crit": 2,
+"hit": 1,
+"str": 18
+}
+},
+"22479": {
+"info": {
+"armor": 2,
+"ilvl": 86,
+"slot": 3
+},
+"name": "Bonescythe Pauldrons",
+"stats": {
+"agi": 22,
+"crit": 1,
+"hit": 1,
+"str": 22
+}
+},
+"22480": {
+"info": {
+"armor": 2,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Bonescythe Sabatons",
+"stats": {
+"ap": 64,
+"crit": 1,
+"hit": 1,
+"rap": 64
+}
+},
+"22481": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 7
+},
+"name": "Bonescythe Gauntlets",
+"stats": {
+"ap": 66,
+"crit": 1,
+"hit": 1,
+"rap": 66
+}
+},
+"22482": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 8
+},
+"name": "Bonescythe Waistguard",
+"stats": {
+"agi": 24,
+"crit": 1,
+"str": 23
+}
+},
+"22483": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 6
+},
+"name": "Bonescythe Bracers",
+"stats": {
+"agi": 26,
+"crit": 1
+}
+},
+"22488": {
+"info": {
+"armor": 2,
+"ilvl": 92,
+"slot": 5
+},
+"name": "Dreamwalker Tunic",
+"stats": {
+"healing": 66,
+"int": 29,
+"mp5": 8,
+"spelldmg": 0,
+"spi": 19
+}
+},
+"22493": {
+"info": {
+"armor": 2,
+"ilvl": 88,
+"slot": 7
+},
+"name": "Dreamwalker Handguards",
+"stats": {
+"healing": 53,
+"int": 22,
+"spelldmg": 0,
+"spi": 16
+}
+},
+"22496": {
+"info": {
+"armor": 1,
+"ilvl": 92,
+"slot": 5
+},
+"name": "Frostfire Robe",
+"stats": {
+"healing": 47,
+"int": 27,
+"spellcrit": 1,
+"spelldmg": 47,
+"spellhit": 1,
+"spellpen": 13
+}
+},
+"22498": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 1
+},
+"name": "Frostfire Circlet",
+"stats": {
+"healing": 35,
+"int": 23,
+"spellcrit": 2,
+"spelldmg": 35,
+"spellhit": 1
+}
+},
+"22500": {
+"info": {
+"armor": 1,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Frostfire Sandals",
+"stats": {
+"healing": 28,
+"int": 18,
+"spellcrit": 1,
+"spelldmg": 28,
+"spi": 10
+}
+},
+"22504": {
+"info": {
+"armor": 1,
+"ilvl": 92,
+"slot": 5
+},
+"name": "Plagueheart Robe",
+"stats": {
+"healing": 51,
+"int": 22,
+"spellcrit": 1,
+"spelldmg": 51,
+"spellhit": 1
+}
+},
+"22506": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 1
+},
+"name": "Plagueheart Circlet",
+"stats": {
+"healing": 33,
+"int": 25,
+"spellcrit": 2,
+"spelldmg": 33,
+"spellhit": 1
+}
+},
+"22507": {
+"info": {
+"armor": 1,
+"ilvl": 86,
+"slot": 3
+},
+"name": "Plagueheart Shoulderpads",
+"stats": {
+"healing": 36,
+"int": 12,
+"spelldmg": 36,
+"spellhit": 1
+}
+},
+"22508": {
+"info": {
+"armor": 1,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Plagueheart Sandals",
+"stats": {
+"healing": 32,
+"int": 16,
+"spellcrit": 1,
+"spelldmg": 32
+}
+},
+"22514": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 1
+},
+"name": "Circlet of Faith",
+"stats": {
+"healing": 75,
+"int": 22,
+"mp5": 5,
+"spelldmg": 0,
+"spi": 22
+}
+},
+"22515": {
+"info": {
+"armor": 1,
+"ilvl": 86,
+"slot": 3
+},
+"name": "Shoulderpads of Faith",
+"stats": {
+"healing": 51,
+"int": 18,
+"mp5": 3,
+"spelldmg": 0,
+"spi": 17
+}
+},
+"22516": {
+"info": {
+"armor": 1,
+"ilvl": 86,
+"slot": 10
+},
+"name": "Sandals of Faith",
+"stats": {
+"healing": 44,
+"int": 22,
+"mp5": 6,
+"spelldmg": 0,
+"spi": 13
+}
+},
+"22517": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 7
+},
+"name": "Gloves of Faith",
+"stats": {
+"healing": 40,
+"int": 21,
+"mp5": 4,
+"spelldmg": 0,
+"spi": 22
+}
+},
+"22589": {
+"info": {
+"hand": 4,
+"ilvl": 90,
+"slot": 13,
+"weapon": 8
+},
+"name": "Atiesh, Greatstaff of the Guardian",
+"stats": {
+"dps": 64.3103448275862,
+"healing": 150,
+"int": 32,
+"spelldmg": 150,
+"spellhit": 2,
+"spi": 24
+}
+},
+"22691": {
+"info": {
+"hand": 4,
+"ilvl": 86,
+"slot": 13,
+"weapon": 9
+},
+"name": "Corrupted Ashbringer",
+"stats": {
+"crit": 2,
+"dps": 90.0,
+"hit": 1
+}
+},
+"22730": {
+"info": {
+"armor": 1,
+"ilvl": 88,
+"slot": 8
+},
+"name": "Eyestalk Waist Cord",
+"stats": {
+"healing": 41,
+"int": 9,
+"spellcrit": 1,
+"spelldmg": 41
+}
+},
+"22731": {
+"info": {
+"ilvl": 88,
+"slot": 4
+},
+"name": "Cloak of the Devoured",
+"stats": {
+"healing": 30,
+"int": 10,
+"spelldmg": 30,
+"spellhit": 1
+}
+},
+"22732": {
+"info": {
+"ilvl": 88,
+"slot": 2
+},
+"name": "Mark of C'Thun",
+"stats": {
+"defense": 10,
+"dodge": 1,
+"hit": 1
+}
+},
+"22798": {
+"info": {
+"hand": 4,
+"ilvl": 89,
+"slot": 13,
+"weapon": 4
+},
+"name": "Might of Menethil",
+"stats": {
+"crit": 2,
+"dps": 95.26315789473685,
+"str": 20
+}
+},
+"22799": {
+"info": {
+"hand": 4,
+"ilvl": 89,
+"slot": 13,
+"weapon": 8
+},
+"name": "Soulseeker",
+"stats": {
+"dps": 63.59375,
+"healing": 126,
+"int": 31,
+"spellcrit": 2,
+"spelldmg": 126,
+"spellpen": 25
+}
+},
+"22800": {
+"info": {
+"hand": 4,
+"ilvl": 83,
+"slot": 13,
+"weapon": 8
+},
+"name": "Brimstone Staff",
+"stats": {
+"dps": 61.25,
+"healing": 113,
+"int": 30,
+"spellcrit": 1,
+"spelldmg": 113,
+"spellhit": 2
+}
+},
+"22801": {
+"info": {
+"hand": 4,
+"ilvl": 83,
+"slot": 13,
+"weapon": 8
+},
+"name": "Spire of Twilight",
+"stats": {
+"dps": 61.25,
+"healing": 178,
+"int": 38,
+"mp5": 10,
+"spelldmg": 0
+}
+},
+"22802": {
+"info": {
+"hand": 2,
+"ilvl": 89,
+"slot": 13,
+"weapon": 2
+},
+"name": "Kingsfall",
+"stats": {
+"agi": 16,
+"crit": 1,
+"dps": 73.05555555555556,
+"hit": 1
+}
+},
+"22803": {
+"info": {
+"hand": 2,
+"ilvl": 81,
+"slot": 13,
+"weapon": 2
+},
+"name": "Midnight Haze",
+"stats": {
+"dps": 41.666666666666664,
+"healing": 85,
+"int": 12,
+"spelldmg": 85
+}
+},
+"22804": {
+"info": {
+"hand": 2,
+"ilvl": 83,
+"slot": 13,
+"weapon": 2
+},
+"name": "Maexxna's Fang",
+"stats": {
+"ap": 36,
+"dps": 65.27777777777777,
+"hit": 1,
+"rap": 36
+}
+},
+"22806": {
+"info": {
+"hand": 2,
+"ilvl": 81,
+"slot": 13,
+"weapon": 9
+},
+"name": "Widow's Remorse",
+"stats": {
+"dps": 62.8125,
+"hit": 1
+}
+},
+"22807": {
+"info": {
+"hand": 2,
+"ilvl": 83,
+"slot": 13,
+"weapon": 9
+},
+"name": "Wraith Blade",
+"stats": {
+"dps": 41.388888888888886,
+"healing": 95,
+"int": 8,
+"spellcrit": 1,
+"spelldmg": 95,
+"spellhit": 1
+}
+},
+"22808": {
+"info": {
+"hand": 2,
+"ilvl": 83,
+"slot": 13,
+"weapon": 4
+},
+"name": "The Castigator",
+"stats": {
+"ap": 16,
+"crit": 1,
+"dps": 65.38461538461539,
+"hit": 1,
+"rap": 16
+}
+},
+"22809": {
+"info": {
+"hand": 4,
+"ilvl": 83,
+"slot": 13,
+"weapon": 4
+},
+"name": "Maul of the Redeemed Crusader",
+"stats": {
+"dps": 84.86111111111111,
+"healing": 35,
+"int": 24,
+"mp5": 8,
+"spelldmg": 35
+}
+},
+"22810": {
+"info": {
+"ilvl": 81,
+"ranged": 3,
+"slot": 14
+},
+"name": "Toxin Injector",
+"stats": {
+"ap": 28,
+"dps": 49.0,
+"rap": 28
+}
+},
+"22811": {
+"info": {
+"ilvl": 83,
+"ranged": 1,
+"slot": 14
+},
+"name": "Soulstring",
+"stats": {
+"ap": 16,
+"crit": 1,
+"dps": 50.862068965517246,
+"rap": 16
+}
+},
+"22812": {
+"info": {
+"ilvl": 89,
+"ranged": 2,
+"slot": 14
+},
+"name": "Nerubian Slavemaker",
+"stats": {
+"ap": 24,
+"crit": 1,
+"dps": 57.1875,
+"rap": 24
+}
+},
+"22813": {
+"info": {
+"hand": 4,
+"ilvl": 81,
+"slot": 13,
+"weapon": 9
+},
+"name": "Claymore of Unholy Might",
+"stats": {
+"ap": 98,
+"dps": 81.80555555555556,
+"rap": 98
+}
+},
+"22815": {
+"info": {
+"hand": 4,
+"ilvl": 81,
+"slot": 13,
+"weapon": 1
+},
+"name": "Severance",
+"stats": {
+"crit": 2,
+"dps": 81.80555555555556,
+"str": 43
+}
+},
+"22816": {
+"info": {
+"hand": 2,
+"ilvl": 83,
+"slot": 13,
+"weapon": 1
+},
+"name": "Hatchet of Sundered Bone",
+"stats": {
+"ap": 36,
+"crit": 1,
+"dps": 65.38461538461539,
+"rap": 36
+}
+},
+"22818": {
+"info": {
+"hand": 3,
+"ilvl": 83,
+"slot": 13,
+"weapon": 7
+},
+"name": "The Plague Bearer",
+"stats": {
+"defense": 9
+}
+},
+"22819": {
+"info": {
+"hand": 3,
+"ilvl": 92,
+"slot": 13,
+"weapon": 7
+},
+"name": "Shield of Condemnation",
+"stats": {
+"healing": 59,
+"int": 10,
+"mp5": 6,
+"spelldmg": 0
+}
+},
+"22820": {
+"info": {
+"ilvl": 83,
+"ranged": 5,
+"slot": 14
+},
+"name": "Wand of Fates",
+"stats": {
+"dps": 113.66666666666667,
+"healing": 12,
+"int": 7,
+"spelldmg": 12,
+"spellhit": 1
+}
+},
+"22821": {
+"info": {
+"ilvl": 92,
+"ranged": 5,
+"slot": 14
+},
+"name": "Doomfinger",
+"stats": {
+"dps": 139.0,
+"healing": 16,
+"spellcrit": 1,
+"spelldmg": 16
+}
+},
+"22860": {
+"info": {
+"armor": 1,
+"ilvl": 66,
+"slot": 10
+},
+"name": "Blood Guard's Silk Walkers",
+"stats": {
+"healing": 15,
+"int": 10,
+"spelldmg": 15,
+"spellhit": 1
+}
+},
+"22935": {
+"info": {
+"ilvl": 83,
+"slot": 2
+},
+"name": "Touch of Frost",
+"stats": {}
+},
+"22936": {
+"info": {
+"armor": 4,
+"ilvl": 83,
+"slot": 6
+},
+"name": "Wristguards of Vengeance",
+"stats": {
+"crit": 1,
+"str": 24
+}
+},
+"22937": {
+"info": {
+"hand": 3,
+"ilvl": 83,
+"slot": 13,
+"weapon": 5
+},
+"name": "Gem of Nerubis",
+"stats": {
+"healing": 25,
+"int": 10,
+"spelldmg": 25,
+"spellpen": 10
+}
+},
+"22938": {
+"info": {
+"ilvl": 83,
+"slot": 4
+},
+"name": "Cryptfiend Silk Cloak",
+"stats": {
+"defense": 7,
+"dodge": 1,
+"hit": 1
+}
+},
+"22939": {
+"info": {
+"ilvl": 83,
+"slot": 11
+},
+"name": "Band of Unanswered Prayers",
+"stats": {
+"healing": 51,
+"int": 11,
+"spelldmg": 0,
+"spi": 12
+}
+},
+"22940": {
+"info": {
+"armor": 4,
+"ilvl": 83,
+"slot": 3
+},
+"name": "Icebane Pauldrons",
+"stats": {
+"defense": 7,
+"str": 9
+}
+},
+"22941": {
+"info": {
+"armor": 2,
+"ilvl": 83,
+"slot": 3
+},
+"name": "Polar Shoulder Pads",
+"stats": {}
+},
+"22942": {
+"info": {
+"hand": 2,
+"ilvl": 81,
+"slot": 13,
+"weapon": 4
+},
+"name": "The Widow's Embrace",
+"stats": {
+"dps": 41.8421052631579,
+"healing": 161,
+"int": 12,
+"spelldmg": 0,
+"spi": 14
+}
+},
+"22943": {
+"info": {
+"ilvl": 83,
+"slot": 2
+},
+"name": "Malice Stone Pendant",
+"stats": {
+"healing": 28,
+"int": 8,
+"spelldmg": 28,
+"spellpen": 13
+}
+},
+"22947": {
+"info": {
+"ilvl": 85,
+"slot": 2
+},
+"name": "Pendant of Forgotten Names",
+"stats": {
+"int": 18,
+"mp5": 7,
+"spi": 18
+}
+},
+"22954": {
+"info": {
+"ilvl": 85,
+"slot": 12
+},
+"name": "Kiss of the Spider",
+"stats": {
+"crit": 1,
+"hit": 1
+}
+},
+"22960": {
+"info": {
+"ilvl": 83,
+"slot": 4
+},
+"name": "Cloak of Suturing",
+"stats": {
+"healing": 48,
+"int": 12,
+"mp5": 5,
+"spelldmg": 0,
+"spi": 12
+}
+},
+"22961": {
+"info": {
+"ilvl": 83,
+"slot": 11
+},
+"name": "Band of Reanimation",
+"stats": {
+"agi": 34
+}
+},
+"22967": {
+"info": {
+"armor": 3,
+"ilvl": 83,
+"slot": 3
+},
+"name": "Icy Scale Spaulders",
+"stats": {}
+},
+"22968": {
+"info": {
+"armor": 1,
+"ilvl": 83,
+"slot": 3
+},
+"name": "Glacial Mantle",
+"stats": {
+"healing": 16,
+"spelldmg": 16
+}
+},
+"22981": {
+"info": {
+"ilvl": 83,
+"slot": 2
+},
+"name": "Gluth's Missing Collar",
+"stats": {
+"block": 3,
+"blockvalue": 15
+}
+},
+"22983": {
+"info": {
+"armor": 1,
+"ilvl": 83,
+"slot": 3
+},
+"name": "Rime Covered Mantle",
+"stats": {
+"healing": 39,
+"int": 12,
+"spellcrit": 1,
+"spelldmg": 39
+}
+},
+"22988": {
+"info": {
+"hand": 2,
+"ilvl": 83,
+"slot": 13,
+"weapon": 4
+},
+"name": "The End of Dreams",
+"stats": {
+"dps": 43.684210526315795,
+"healing": 95,
+"int": 13,
+"mp5": 5,
+"spelldmg": 95
+}
+},
+"22994": {
+"info": {
+"hand": 3,
+"ilvl": 83,
+"slot": 13,
+"weapon": 5
+},
+"name": "Digested Hand of Power",
+"stats": {
+"int": 14,
+"mp5": 10
+}
+},
+"23000": {
+"info": {
+"armor": 4,
+"ilvl": 85,
+"slot": 5
+},
+"name": "Plated Abomination Ribcage",
+"stats": {
+"crit": 1,
+"hit": 1,
+"str": 45
+}
+},
+"23001": {
+"info": {
+"ilvl": 85,
+"slot": 12
+},
+"name": "Eye of Diminution",
+"stats": {
+"spellcrit": 2
+}
+},
+"23004": {
+"info": {
+"ilvl": 83,
+"ranged": 6,
+"slot": 14
+},
+"name": "Idol of Longevity",
+"stats": {}
+},
+"23005": {
+"info": {
+"ilvl": 83,
+"ranged": 8,
+"slot": 14
+},
+"name": "Totem of Flowing Water",
+"stats": {}
+},
+"23006": {
+"info": {
+"ilvl": 83,
+"ranged": 7,
+"slot": 14
+},
+"name": "Libram of Light",
+"stats": {}
+},
+"23009": {
+"info": {
+"ilvl": 83,
+"ranged": 5,
+"slot": 14
+},
+"name": "Wand of the Whispering Dead",
+"stats": {
+"dps": 113.66666666666667,
+"healing": 22,
+"int": 10,
+"spelldmg": 0,
+"spi": 9
+}
+},
+"23014": {
+"info": {
+"hand": 2,
+"ilvl": 81,
+"slot": 13,
+"weapon": 9
+},
+"name": "Iblis, Blade of the Fallen Seraph",
+"stats": {
+"ap": 26,
+"crit": 1,
+"dps": 62.8125,
+"hit": 1,
+"rap": 26
+}
+},
+"23017": {
+"info": {
+"ilvl": 83,
+"slot": 4
+},
+"name": "Veil of Eclipse",
+"stats": {
+"healing": 28,
+"int": 10,
+"spelldmg": 28,
+"spellpen": 10
+}
+},
+"23018": {
+"info": {
+"ilvl": 83,
+"slot": 11
+},
+"name": "Signet of the Fallen Defender",
+"stats": {
+"hit": 1
+}
+},
+"23019": {
+"info": {
+"armor": 4,
+"ilvl": 83,
+"slot": 1
+},
+"name": "Icebane Helmet",
+"stats": {
+"defense": 8,
+"str": 12
+}
+},
+"23020": {
+"info": {
+"armor": 2,
+"ilvl": 83,
+"slot": 1
+},
+"name": "Polar Helmet",
+"stats": {
+"agi": 18
+}
+},
+"23021": {
+"info": {
+"armor": 1,
+"ilvl": 83,
+"slot": 6
+},
+"name": "The Soul Harvester's Bindings",
+"stats": {
+"healing": 21,
+"int": 11,
+"spellcrit": 1,
+"spelldmg": 21
+}
+},
+"23023": {
+"info": {
+"ilvl": 83,
+"slot": 2
+},
+"name": "Sadist's Collar",
+"stats": {
+"ap": 20,
+"crit": 1,
+"rap": 20
+}
+},
+"23025": {
+"info": {
+"ilvl": 85,
+"slot": 11
+},
+"name": "Seal of the Damned",
+"stats": {
+"healing": 21,
+"spellcrit": 1,
+"spelldmg": 21,
+"spellhit": 1
+}
+},
+"23027": {
+"info": {
+"ilvl": 85,
+"slot": 12
+},
+"name": "Warmth of Forgiveness",
+"stats": {
+"mp5": 10
+}
+},
+"23028": {
+"info": {
+"ilvl": 83,
+"slot": 11
+},
+"name": "Hailstone Band",
+"stats": {
+"dodge": 1
+}
+},
+"23029": {
+"info": {
+"hand": 3,
+"ilvl": 83,
+"slot": 13,
+"weapon": 5
+},
+"name": "Noth's Frigid Heart",
+"stats": {
+"healing": 53,
+"int": 12,
+"spelldmg": 0,
+"spi": 13
+}
+},
+"23030": {
+"info": {
+"ilvl": 83,
+"slot": 4
+},
+"name": "Cloak of the Scourge",
+"stats": {
+"ap": 30,
+"hit": 1,
+"rap": 30
+}
+},
+"23031": {
+"info": {
+"ilvl": 83,
+"slot": 11
+},
+"name": "Band of the Inevitable",
+"stats": {
+"healing": 36,
+"spelldmg": 36,
+"spellhit": 1
+}
+},
+"23032": {
+"info": {
+"armor": 1,
+"ilvl": 83,
+"slot": 1
+},
+"name": "Glacial Headdress",
+"stats": {
+"healing": 18,
+"int": 21,
+"spelldmg": 18
+}
+},
+"23033": {
+"info": {
+"armor": 3,
+"ilvl": 83,
+"slot": 1
+},
+"name": "Icy Scale Coif",
+"stats": {
+"agi": 18
+}
+},
+"23035": {
+"info": {
+"armor": 1,
+"ilvl": 83,
+"slot": 1
+},
+"name": "Preceptor's Hat",
+"stats": {
+"healing": 51,
+"int": 24,
+"spelldmg": 51
+}
+},
+"23036": {
+"info": {
+"ilvl": 83,
+"slot": 2
+},
+"name": "Necklace of Necropsy",
+"stats": {
+"healing": 53,
+"int": 11,
+"spelldmg": 0,
+"spi": 10
+}
+},
+"23037": {
+"info": {
+"ilvl": 85,
+"slot": 11
+},
+"name": "Ring of Spiritual Fervor",
+"stats": {
+"int": 14,
+"mp5": 10
+}
+},
+"23038": {
+"info": {
+"ilvl": 85,
+"slot": 11
+},
+"name": "Band of Unnatural Forces",
+"stats": {
+"ap": 52,
+"crit": 1,
+"hit": 1,
+"rap": 52
+}
+},
+"23039": {
+"info": {
+"hand": 4,
+"ilvl": 83,
+"slot": 13,
+"weapon": 6
+},
+"name": "The Eye of Nerub",
+"stats": {
+"agi": 45,
+"dps": 85.0
+}
+},
+"23040": {
+"info": {
+"ilvl": 90,
+"slot": 12
+},
+"name": "Glyph of Deflection",
+"stats": {
+"block": 3,
+"blockvalue": 23
+}
+},
+"23041": {
+"info": {
+"ilvl": 90,
+"slot": 12
+},
+"name": "Slayer's Crest",
+"stats": {
+"ap": 64,
+"rap": 64
+}
+},
+"23042": {
+"info": {
+"ilvl": 85,
+"slot": 12
+},
+"name": "Loatheb's Reflection",
+"stats": {}
+},
+"23043": {
+"info": {
+"hand": 3,
+"ilvl": 90,
+"slot": 13,
+"weapon": 7
+},
+"name": "The Face of Death",
+"stats": {
+"block": 3
+}
+},
+"23044": {
+"info": {
+"hand": 2,
+"ilvl": 83,
+"slot": 13,
+"weapon": 2
+},
+"name": "Harbinger of Doom",
+"stats": {
+"agi": 8,
+"crit": 1,
+"dps": 65.3125,
+"hit": 1
+}
+},
+"23045": {
+"info": {
+"ilvl": 90,
+"slot": 4
+},
+"name": "Shroud of Dominion",
+"stats": {
+"ap": 50,
+"crit": 1,
+"rap": 50
+}
+},
+"23046": {
+"info": {
+"ilvl": 90,
+"slot": 12
+},
+"name": "The Restrained Essence of Sapphiron",
+"stats": {
+"healing": 40,
+"spelldmg": 40
+}
+},
+"23047": {
+"info": {
+"ilvl": 90,
+"slot": 12
+},
+"name": "Eye of the Dead",
+"stats": {
+"healing": 70,
+"spelldmg": 0
+}
+},
+"23048": {
+"info": {
+"hand": 3,
+"ilvl": 90,
+"slot": 13,
+"weapon": 5
+},
+"name": "Sapphiron's Right Eye",
+"stats": {
+"healing": 62,
+"int": 10,
+"mp5": 4,
+"spelldmg": 0
+}
+},
+"23049": {
+"info": {
+"hand": 3,
+"ilvl": 90,
+"slot": 13,
+"weapon": 5
+},
+"name": "Sapphiron's Left Eye",
+"stats": {
+"healing": 26,
+"int": 8,
+"spellcrit": 1,
+"spelldmg": 26,
+"spellhit": 1
+}
+},
+"23050": {
+"info": {
+"ilvl": 90,
+"slot": 4
+},
+"name": "Cloak of the Necropolis",
+"stats": {
+"healing": 26,
+"int": 11,
+"spellcrit": 1,
+"spelldmg": 26,
+"spellhit": 1
+}
+},
+"23053": {
+"info": {
+"ilvl": 92,
+"slot": 2
+},
+"name": "Stormrage's Talisman of Seething",
+"stats": {
+"ap": 26,
+"crit": 2,
+"rap": 26
+}
+},
+"23054": {
+"info": {
+"hand": 2,
+"ilvl": 89,
+"slot": 13,
+"weapon": 9
+},
+"name": "Gressil, Dawn of Ruin",
+"stats": {
+"ap": 40,
+"dps": 73.14814814814814,
+"rap": 40
+}
+},
+"23056": {
+"info": {
+"hand": 2,
+"ilvl": 89,
+"slot": 13,
+"weapon": 4
+},
+"name": "Hammer of the Twisting Nether",
+"stats": {
+"dps": 41.578947368421055,
+"healing": 238,
+"int": 11,
+"mp5": 8,
+"spelldmg": 0
+}
+},
+"23057": {
+"info": {
+"ilvl": 92,
+"slot": 2
+},
+"name": "Gem of Trapped Innocents",
+"stats": {
+"healing": 15,
+"int": 7,
+"spellcrit": 2,
+"spelldmg": 15
+}
+},
+"23059": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Ring of the Dreadnaught",
+"stats": {
+"defense": 10,
+"dodge": 1
+}
+},
+"23060": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Bonescythe Ring",
+"stats": {
+"agi": 20,
+"hit": 1,
+"str": 20
+}
+},
+"23061": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Ring of Faith",
+"stats": {
+"healing": 55,
+"int": 16,
+"spelldmg": 0,
+"spi": 16
+}
+},
+"23062": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Frostfire Ring",
+"stats": {
+"healing": 30,
+"int": 10,
+"spellcrit": 1,
+"spelldmg": 30
+}
+},
+"23063": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Plagueheart Ring",
+"stats": {
+"healing": 29,
+"spelldmg": 29
+}
+},
+"23064": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Ring of the Dreamwalker",
+"stats": {
+"healing": 37,
+"int": 16,
+"spelldmg": 0,
+"spi": 16
+}
+},
+"23065": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Ring of the Earthshatterer",
+"stats": {
+"healing": 37,
+"int": 16,
+"mp5": 6,
+"spelldmg": 0
+}
+},
+"23066": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Ring of Redemption",
+"stats": {
+"healing": 37,
+"int": 16,
+"mp5": 6,
+"spelldmg": 0
+}
+},
+"23067": {
+"info": {
+"ilvl": 92,
+"slot": 11
+},
+"name": "Ring of the Cryptstalker",
+"stats": {
+"agi": 30,
+"mp5": 6
+}
+},
+"23068": {
+"info": {
+"armor": 4,
+"ilvl": 83,
+"slot": 9
+},
+"name": "Legplates of Carnage",
+"stats": {
+"crit": 2,
+"str": 42
+}
+},
+"23069": {
+"info": {
+"armor": 1,
+"ilvl": 85,
+"slot": 5
+},
+"name": "Necro-Knight's Garb",
+"stats": {
+"healing": 37,
+"spelldmg": 37
+}
+},
+"23070": {
+"info": {
+"armor": 1,
+"ilvl": 85,
+"slot": 9
+},
+"name": "Leggings of Polarity",
+"stats": {
+"healing": 44,
+"int": 14,
+"spellcrit": 2,
+"spelldmg": 44
+}
+},
+"23071": {
+"info": {
+"armor": 2,
+"ilvl": 83,
+"slot": 9
+},
+"name": "Leggings of Apocalypse",
+"stats": {
+"agi": 31,
+"crit": 2,
+"str": 15
+}
+},
+"23073": {
+"info": {
+"armor": 2,
+"ilvl": 83,
+"slot": 10
+},
+"name": "Boots of Displacement",
+"stats": {
+"agi": 33
+}
+},
+"23075": {
+"info": {
+"hand": 3,
+"ilvl": 83,
+"slot": 13,
+"weapon": 7
+},
+"name": "Death's Bargain",
+"stats": {
+"healing": 29,
+"int": 12,
+"mp5": 4,
+"spellcrit": 1,
+"spelldmg": 0
+}
+},
+"23197": {
+"info": {
+"ilvl": 65,
+"ranged": 6,
+"slot": 14
+},
+"name": "Idol of the Moon",
+"stats": {}
+},
+"23199": {
+"info": {
+"ilvl": 65,
+"ranged": 8,
+"slot": 14
+},
+"name": "Totem of the Storm",
+"stats": {}
+},
+"23201": {
+"info": {
+"ilvl": 65,
+"ranged": 7,
+"slot": 14
+},
+"name": "Libram of Divinity",
+"stats": {}
+},
+"23203": {
+"info": {
+"ilvl": 65,
+"ranged": 7,
+"slot": 14
+},
+"name": "Libram of Fervor",
+"stats": {}
+},
+"23206": {
+"info": {
+"ilvl": 90,
+"slot": 12
+},
+"name": "Mark of the Champion",
+"stats": {}
+},
+"23219": {
+"info": {
+"armor": 4,
+"ilvl": 85,
+"slot": 8
+},
+"name": "Girdle of the Mentor",
+"stats": {
+"agi": 20,
+"crit": 1,
+"hit": 1,
+"str": 21
+}
+},
+"23220": {
+"info": {
+"armor": 1,
+"ilvl": 85,
+"slot": 5
+},
+"name": "Crystal Webbed Robe",
+"stats": {
+"healing": 53,
+"int": 19,
+"spelldmg": 53
+}
+},
+"23221": {
+"info": {
+"hand": 2,
+"ilvl": 83,
+"slot": 13,
+"weapon": 4
+},
+"name": "Misplaced Servo Arm",
+"stats": {
+"dps": 65.35714285714286
+}
+},
+"23226": {
+"info": {
+"armor": 2,
+"ilvl": 83,
+"slot": 5
+},
+"name": "Ghoul Skin Tunic",
+"stats": {
+"crit": 2,
+"str": 40
+}
+},
+"23237": {
+"info": {
+"ilvl": 83,
+"slot": 11
+},
+"name": "Ring of the Eternal Flame",
+"stats": {
+"int": 10,
+"sp_fire": 34,
+"spellcrit": 1
+}
+},
+"23238": {
+"info": {
+"hand": 3,
+"ilvl": 83,
+"slot": 13,
+"weapon": 7
+},
+"name": "Stygian Buckler",
+"stats": {}
+},
+"23242": {
+"info": {
+"hand": 3,
+"ilvl": 88,
+"slot": 13,
+"weapon": 3
+},
+"name": "Claw of the Frost Wyrm",
+"stats": {
+"ap": 22,
+"crit": 1,
+"dps": 71.66666666666667,
+"hit": 1,
+"rap": 22
+}
+},
+"23264": {
+"info": {
+"armor": 1,
+"ilvl": 71,
+"slot": 3
+},
+"name": "Champion's Silk Mantle",
+"stats": {
+"healing": 15,
+"int": 11,
+"spellcrit": 1,
+"spelldmg": 15,
+"spi": 4
+}
+},
+"23466": {
+"info": {
+"hand": 2,
+"ilvl": 78,
+"slot": 13,
+"weapon": 2
+},
+"name": "High Warlord's Spellblade",
+"stats": {
+"dps": 41.5,
+"healing": 72,
+"int": 8,
+"spellcrit": 1,
+"spelldmg": 72
+}
+},
+"23557": {
+"info": {
+"ilvl": 81,
+"ranged": 3,
+"slot": 14
+},
+"name": "Larvae of the Great Worm",
+"stats": {
+"ap": 18,
+"crit": 1,
+"dps": 49.166666666666664,
+"rap": 18
+}
+},
+"23570": {
+"info": {
+"ilvl": 81,
+"slot": 12
+},
+"name": "Jom Gabbar",
+"stats": {}
+},
+"23577": {
+"info": {
+"hand": 2,
+"ilvl": 89,
+"slot": 13,
+"weapon": 9
+},
+"name": "The Hungering Cold",
+"stats": {
+"dps": 73.0
+}
+},
+"23663": {
+"info": {
+"armor": 3,
+"ilvl": 85,
+"slot": 8
+},
+"name": "Girdle of Elemental Fury",
+"stats": {
+"healing": 29,
+"int": 21,
+"mp5": 5,
+"spelldmg": 29
+}
+},
+"23664": {
+"info": {
+"armor": 3,
+"ilvl": 85,
+"slot": 3
+},
+"name": "Pauldrons of Elemental Fury",
+"stats": {
+"healing": 26,
+"int": 21,
+"spellcrit": 1,
+"spelldmg": 26,
+"spellhit": 1
+}
+},
+"23665": {
+"info": {
+"armor": 3,
+"ilvl": 85,
+"slot": 9
+},
+"name": "Leggings of Elemental Fury",
+"stats": {
+"healing": 32,
+"int": 27,
+"spellcrit": 2,
+"spelldmg": 32
+}
+},
+"23666": {
+"info": {
+"armor": 4,
+"ilvl": 85,
+"slot": 8
+},
+"name": "Belt of the Grand Crusader",
+"stats": {
+"healing": 21,
+"int": 18,
+"mp5": 7,
+"spelldmg": 21,
+"str": 18
+}
+},
+"23667": {
+"info": {
+"armor": 4,
+"ilvl": 85,
+"slot": 3
+},
+"name": "Spaulders of the Grand Crusader",
+"stats": {
+"crit": 1,
+"healing": 20,
+"int": 17,
+"mp5": 4,
+"spelldmg": 20,
+"str": 18
+}
+},
+"23668": {
+"info": {
+"armor": 4,
+"ilvl": 85,
+"slot": 9
+},
+"name": "Leggings of the Grand Crusader",
+"stats": {
+"crit": 2,
+"healing": 26,
+"int": 21,
+"spelldmg": 26,
+"str": 21
+}
+},
+"8345": {
+"info": {
+"armor": 2,
+"ilvl": 45,
+"slot": 1
+},
+"name": "Wolfshead Helm",
+"stats": {
+"spi": 10
+}
+},
+"9449": {
+"info": {
+"hand": 4,
+"ilvl": 34,
+"slot": 13,
+"weapon": 4
+},
+"name": "Manual Crowd Pummeler",
+"stats": {
+"agi": 5,
+"dps": 29.0,
+"str": 16
+}
+}
+},
+"naxx": {
+"balance-druid": [
+23035,
+21608,
+22983,
+23050,
+21838,
+21186,
+21585,
+22730,
+23070,
+21600,
+21709,
+23031,
+23206,
+23046,
+22800,
+23197
+],
+"elemental-shaman": [
+19375,
+23057,
+23664,
+19682,
+23021,
+21585,
+22730,
+19683,
+19684,
+23031,
+23025,
+19379,
+23046,
+22799,
+22988,
+23049,
+23199
+],
+"enhancement-shaman": [
+18817,
+23053,
+21665,
+23226,
+21602,
+21672,
+21586,
+21651,
+19381,
+23038,
+21677,
+22954,
+23041,
+19169,
+23221,
+22819,
+22395
+],
+"feral-druid": [
+8345,
+23053,
+21665,
+23045,
+23226,
+21602,
+21672,
+21586,
+23071,
+21493,
+23038,
+21189,
+23206,
+22954,
+9449,
+22397
+],
+"holy-paladin": [
+22428,
+21712,
+22429,
+22960,
+22425,
+21604,
+20264,
+21582,
+21667,
+22430,
+23066,
+19382,
+23047,
+19395,
+23056,
+22819,
+23006
+],
+"holy-priest": [
+22514,
+23036,
+22515,
+22960,
+16923,
+16926,
+22517,
+21582,
+16922,
+22516,
+23061,
+22939,
+23047,
+19395,
+23056,
+23048,
+23009
+],
+"hunter": [
+22438,
+19377,
+22439,
+22436,
+22443,
+16463,
+22442,
+22437,
+22440,
+23067,
+22961,
+13965,
+23041,
+22802,
+22812
+],
+"mage": [
+22498,
+23057,
+22983,
+23050,
+22496,
+23021,
+21585,
+22730,
+23070,
+22500,
+23062,
+23237,
+19379,
+23046,
+22799,
+22807,
+23049,
+22821
+],
+"protection-paladin": [
+21387,
+22732,
+21639,
+22938,
+12618,
+16951,
+21674,
+21598,
+19855,
+21706,
+21196,
+21601,
+19431,
+18406,
+22988,
+22818,
+22401
+],
+"protection-warrior": [
+22418,
+22732,
+22419,
+21710,
+22416,
+22423,
+21674,
+23219,
+22417,
+22420,
+23059,
+21601,
+19406,
+22954,
+19019,
+23043,
+22811
+],
+"restoration-druid": [
+19132,
+21712,
+18810,
+22960,
+22488,
+21604,
+22493,
+21582,
+19385,
+19437,
+19382,
+22939,
+19395,
+23047,
+23056,
+23048,
+22399
+],
+"restoration-shaman": [
+16947,
+21712,
+22467,
+21583,
+22464,
+16943,
+16948,
+22470,
+22465,
+22468,
+23065,
+19382,
+23047,
+21625,
+22801,
+23056,
+22819,
+22396
+],
+"retribution-paladin": [
+21387,
+18404,
+21391,
+23045,
+21389,
+22936,
+21623,
+23219,
+21390,
+21388,
+23038,
+21196,
+22321,
+19289,
+22691,
+23203
+],
+"rogue": [
+22478,
+19377,
+22479,
+21710,
+21364,
+22483,
+22481,
+22482,
+22477,
+22480,
+23060,
+23038,
+22954,
+23206,
+23054,
+22802,
+22812
+],
+"shadow-priest": [
+23035,
+18814,
+22983,
+22731,
+23220,
+21611,
+21585,
+19400,
+19133,
+19131,
+21709,
+21196,
+19379,
+23046,
+23206,
+22988,
+23049,
+21603
+],
+"warlock": [
+22506,
+23057,
+22507,
+23050,
+22504,
+21186,
+21585,
+22730,
+23070,
+22508,
+21709,
+23031,
+23206,
+23046,
+19379,
+22589,
+22807,
+23049,
+22820
+],
+"warrior-dps": [
+12640,
+23053,
+21330,
+23045,
+23000,
+22936,
+21581,
+23219,
+23068,
+19387,
+23038,
+19325,
+19406,
+20130,
+23054,
+22798,
+22811
+]
+},
+"source": "WoWSims Classic item database (github.com/wowsims/classic); BiS lists: wowforever.be (Icy Veins), Classic phases 5 and 6"
+}

@@ -21,6 +21,7 @@ on:
       - "tools/sims/**"
       - "tools/bis/**"
       - "tools/wowsims/**"
+      - "tools/fit/**"
       - ".github/workflows/bis.yml"
   workflow_dispatch:
 

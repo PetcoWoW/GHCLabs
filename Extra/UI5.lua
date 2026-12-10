@@ -519,7 +519,7 @@ local function Draw()
                 FT.Pages.calls.PickMenu(self, e.id)
             end } }
         else
-            label, big, why = L["In line"], FT.C("muted", L["Nobody can use it"]), L["Main spec roll."]
+            label, big, why = L["In line"], FT.C("muted", L["Nobody here it's for"]), L["Disenchant. Anyone can still roll."]
         end
     else
         local v = LW.RaiderView(e)

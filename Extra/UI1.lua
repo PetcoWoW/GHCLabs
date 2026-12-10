@@ -43,6 +43,8 @@ local SHORT = {
 }
 -- the rules around the score, one line each
 local RULES = {
+    -- (Update 15) the fit engine
+    { L["Who it's for"], L["Specs whose own BiS gear carries its stats. Nobody here: disenchant."] },
     { L["Too close"], L["Within 3 points: those two roll Need. Officers get both scores."] },
     { L["Chase items"], L["Performance first: parses 30, attendance 15."] },
     { L["Officers"], L["Can change a call. Raid chat says so, and why."] },

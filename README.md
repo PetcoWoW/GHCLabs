@@ -301,6 +301,34 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 15 (Dec 10): who an item is for, learned from the gear
+
+After the first Barrow Deeps night the advisor gave a plate healing item to a warrior, a tank shield to Enhancement
+and a spell power item to a hunter: it judged by upgrade size, and its idea of "who uses which stats" was too loose.
+Jay, Dec 10: much stricter, by the stats each spec actually uses; the weights come from the gear its BiS lists and
+sims pick, never hand-taught; armour type isn't a rule (Resto Shamans wear cloth, warriors leather).
+
+- **The fit engine** (Extra/Spare14.lua). Every spec has a profile: the share of its gear's stat budget in each stat,
+  what it looks for in a weapon, and how often it wears each armour type. A drop's fit for a spec = how much of the
+  item's budget that spec uses (stats its gear never carries are wasted), with how closely the item matches its
+  gear's shape breaking ties and armour type a light tiebreak. Wasting more than 40%: not for them.
+- **Main users first:** the best fit in the raid (50 or more) and every spec within 85% of it. Only they're scored;
+  everyone else is out with how much of it their spec would use. **Nobody here it's for: disenchant** ("it's a Holy
+  Paladin item and nobody here plays one"); anyone can still roll. Main tanks still come first on tank gear.
+- **Only game facts are written by hand:** what each class can equip (a mage can't wear mail), which spell schools a
+  spec casts, that only tanks use block value, that every avoidance stat does a tank's job, that crit and haste help
+  every heal and spell, that not being dodged helps every melee attacker.
+- **The fit robot** (tools/fit/build.py, in the twice-daily data run): reads each spec's wowtbc.gg lists (both
+  pre-raid phases, top 5 per slot) and WoWSims gear, takes every item's stats from WoWSims' Forever item database,
+  and runs the engine file itself to learn the profiles (Extra/Spare15.lua). When raid-phase lists arrive, the
+  profiles follow on their own. It leaves out what the game can't show (a shield's own block value, bonus armour).
+- **Tested:** last night's five drops go where Jay said (Love, disenchant, Skitty, Biggay Wolf, Biggay Wolf), locked
+  in the lab test. And a 40-man Naxxramas season (tools/fit/naxx.py, in the checks): the engine learns each spec only
+  from its AQ gear and never sees a Naxx item; 88% of Naxx BiS pieces name their spec a main user; under 1% of drops
+  go to someone with no use for most of it (the old way: 48%); raiders end with 23% of their Naxx BiS (old way: 9%).
+  What it can't see: items worth their proc or on-use effect (Ashbringer, Kiss of the Spider), which need the raid
+  BiS lists or an officer.
+
 ## Update 14 (Dec 9): consumables that count, both BiS lists, clearer slots, a real launch
 
 - **Consumables, required and optional** (Jay, Dec 9). Required for your prep points: a flask for tanks and healers

@@ -308,7 +308,7 @@ function Why.Headline(rank, winner)
     local inPlay = {}
     for _, r in ipairs(rank) do if not r.excluded and r.total then inPlay[#inPlay + 1] = r end end
     local a, b = inPlay[1], inPlay[2]
-    if not a then return L["Nobody could use it: main spec roll."] end
+    if not a then return rank.fit and Advisor.DisenchantLine(rank) or L["Nobody could use it: main spec roll."] end
     if rank.roll and b then
         return string.format(L["%s %s and %s %s are within %d points: too close to call, so they rolled off."], a.who, Num(a.total), b.who, Num(b.total), Score.CLOSE)
     end
@@ -358,7 +358,8 @@ function Rules.Discord()
     local launch = Score.LAUNCH[wk]
     local t = {
         "**" .. L["How GHCLabs hands out epics"] .. "**",
-        L["Fixed math, not AI. Every epic: everyone in the raid who can use it gets a score out of 100. Highest score gets it. Two scores within 3 points roll Need. Everything that isn't epic: main spec roll."],
+        L["Fixed math, not AI. Every epic, step 1: who it's for. Each spec's stats come from the gear its own BiS lists pick, and an item is for the specs that would use the most of it. Only they're scored. Nobody here it's for: disenchant (anyone can still roll)."],
+        L["Step 2: everyone it's for gets a score out of 100. Highest score gets it. Two scores within 3 points roll Need. Everything that isn't epic: main spec roll."],
         "",
         "**" .. L["The score"] .. "**" .. (launch and ("  (" .. string.format(L["raid week %d: Gear and enchants is bigger this week"], wk) .. ")") or ""),
         string.format(L["- **Upgrade, up to %s**: how much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more = full points, 2.5%% = half. Not an upgrade: you're not in line."], P("upgrade")),
@@ -374,7 +375,7 @@ function Rules.Discord()
         L["- Chase items (officers mark them): parses 30 and attendance 15 count for more."],
         L["- My picks: use a piece that isn't on your BiS list? Mark it on the BiS tab. Within 8% of the #1 it counts by itself; otherwise an officer OKs it."],
         L["- Tier: a set piece that gives you your 2-piece bonus counts as at least a 2.5% upgrade."],
-        L["- Nobody can use it: main spec roll; if everyone passes, it's disenchanted for the guild bank (tier-crafting essence)."],
+        L["- Nobody here it's for: disenchanted for the guild bank (tier-crafting essence). Anyone who wants it can still roll."],
         L["- Officers can change any call; raid chat says so, and why."],
         L["- After every call anyone can press Why in the loot window: every candidate's points, and what decided it."],
     }

@@ -372,7 +372,7 @@ function LW.RaiderView(e)
             if v.who == D.me then v.mine = v.mine or FT.C("up", L["It's yours: click Need."] .. ((FT.Festive and FT.Festive.On()) and ("  " .. FT.Festive.Present(14) .. " " .. L["Merry loot!"]) or "")) end
         elseif call and call.status == "called" then
             v.state = "nobody"
-            v.line = L["Nobody can use it: main spec roll."]
+            v.line = L["Nobody here it's for: disenchant. Anyone can still roll."]
         elseif not call and IsInRaid and IsInRaid() and not (e.practice or e.test) and not Team.Lead("raid") then
             v.state = "noofficer"
             v.top = LW.Top(id)

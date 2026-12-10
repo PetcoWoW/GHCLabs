@@ -98,7 +98,8 @@ function Auto.DecisionText(id, link, who, how, wait)
     link = LinkOf(id, link)
     -- (v1.11) a raid drop nobody needs feeds the guild's tier crafts (Malleable Essence only comes from disenchanting
     -- Barrow Deeps and Hyjal items)
-    if not who then return string.format(L["GHC: %s: nobody can use it. Main spec roll; if everyone passes, it's disenchanted for the guild bank."], link) end
+    -- (Update 15) the fit engine: nobody here it's for -> disenchant (anyone can still roll)
+    if not who then return string.format(L["GHC: %s: nobody here it's for, so it's disenchanted for the guild bank. Anyone who wants it can still roll."], link) end
     local roll = FT.Calls.RollOf(who)
     if roll then
         -- (v1.10) with their scores, so the raid sees how close it was

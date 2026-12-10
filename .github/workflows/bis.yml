@@ -47,18 +47,28 @@ jobs:
           set -o pipefail
           python3 tools/wowsims/fetch.py | tee /tmp/ws.txt
 
+      # (Update 15) the fit engine's profiles: what each spec's gear carries, learned from the lists read above
+      - name: Learn the fit profiles
+        id: fit
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          pip install --quiet lupa
+          python3 tools/fit/build.py | tee /tmp/fit.txt
+
       - name: Commit and release when they changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Data/BiS.lua Data/Sims.lua Extra/Spare11.lua; then echo "no change"; else
+          if git diff --quiet -- Data/BiS.lua Data/Sims.lua Extra/Spare11.lua Extra/Spare15.lua; then echo "no change"; else
             # which specs' lists changed on wowtbc.gg (Data/BiS.lua is written spec by spec)
             bis=$(python3 tools/bis/changed.py)
             ms=$(grep '^changed:' /tmp/ms.txt 2>/dev/null | sed 's/^changed: //')
             ws=$(grep '^changed:' /tmp/ws.txt 2>/dev/null | sed 's/^changed: //')
+            fit=$(grep '^changed:' /tmp/fit.txt 2>/dev/null | sed 's/^changed: //')
             git config user.name "GHCLabs BiS robot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json
+            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json Extra/Spare15.lua
             git commit -m "Data from WoWSims, wowtbc.gg and MythicSim ($(date -u '+%Y-%m-%d %H:%M'))"
             git push
             gh workflow run release.yml --ref main || echo "release start said: $?"
@@ -70,6 +80,7 @@ jobs:
           - WoWSims (first for points): ${ws:-nothing}
           - wowtbc.gg lists: ${bis:-no spec lists changed (items or enchants only)}
           - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
+          - Fit engine: ${fit:-no spec's stat profile moved}
           Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)"
             # a new phase (the raid lists): the score stays on pre-raid until Jay and Claude look at it together
             if echo "$bis" | grep -q "phases now"; then
@@ -94,6 +105,12 @@ jobs:
             gh issue create --title "$title" --body "WoWSims (github.com/wowsims/forever) didn't read cleanly: $(tail -2 /tmp/ws.txt). The addon keeps the last good WoWSims data until it's fixed: tell Claude. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           fi
           echo "::error::WoWSims didn't read cleanly: the last good data was kept."
+          exit 1
+
+      - name: The fit profiles didn't build
+        if: steps.fit.outcome == 'failure'
+        run: |
+          echo "::error::The fit profiles didn't build: the last good profiles were kept. $(tail -2 /tmp/fit.txt)"
           exit 1
 
       - name: MythicSim didn't read cleanly

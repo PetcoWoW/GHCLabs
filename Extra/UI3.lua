@@ -391,7 +391,7 @@ local function StatusText(e)
         return FT.C("gold", string.format(L["Waiting for you: %d s"], math.max(0, (e.deadline or FT.Time()) - FT.Time())))
     end
     local how = e.how == "officer" and L["by an officer"] or e.how == "auto" and L["by the advisor, after the wait"] or L["by the advisor"]
-    if not e.who then return FT.C("muted", e.kind == "SILVER" and L["Silver: main spec roll"] or L["Nobody it's an upgrade for: main spec roll"]) end
+    if not e.who then return FT.C("muted", e.kind == "SILVER" and L["Silver: main spec roll"] or L["Nobody here it's for: disenchant"]) end
     return FT.C("up", string.format(L["Called: %s"], e.who)) .. FT.C("dim", "  " .. how)
 end
 
@@ -604,13 +604,14 @@ local ROWS = {
     { "regular", L["Regulars first at"], L["Share of the last 8 raid nights (%)."] },
 }
 local RECIPE = {
-    L["1. Everyone in the raid who can use it gets a score: six parts, each graded 0 to 10."],
-    L["2. Regulars first: others only when no regular can use it."],
-    L["3. The highest score wins. Within 3 points: those two roll off."],
-    L["4. One epic a night. A win resets your wait; a small win halves it."],
-    L["5. Nobody gains from it: main spec roll."],
-    L["6. Gear and enchants: 5 all season; the first two raid weeks it takes 15 more from Waiting (5 in the third)."],
-    L["7. Gear credit: the #1, #2 or #3 on the list count in full, as does anything within 3% of the #1; within 8% 3/4, else on the list 1/2. Pieces in your bags count."],
+    L["1. Who it's for: the specs whose own BiS gear carries its stats (wasting 40% of it or more: not for them). Only they're scored."],
+    L["2. Everyone it's for gets a score: six parts, each graded 0 to 10."],
+    L["3. Regulars first: others only when no regular can use it."],
+    L["4. The highest score wins. Within 3 points: those two roll off."],
+    L["5. One epic a night. A win resets your wait; a small win halves it."],
+    L["6. Nobody here it's for, or it's no upgrade for them: disenchant (anyone can still roll)."],
+    L["7. Gear and enchants: 5 all season; the first two raid weeks it takes 15 more from Waiting (5 in the third)."],
+    L["8. Gear credit: the #1, #2 or #3 on the list count in full, as does anything within 3% of the #1; within 8% 3/4, else on the list 1/2. Pieces in your bags count."],
 }
 function Value(w, key)
     if key == "regular" then return w.regular or 75 end

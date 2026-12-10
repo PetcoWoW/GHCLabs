@@ -2020,8 +2020,13 @@ function Advisor.Rank(id, skip)
         end
         cands[#cands + 1] = c
     end
+    -- (Update 15) the fit engine (Extra/Spare14.lua): who the item is for, from the stats each spec's own BiS gear
+    -- carries. Only its main users are scored; nobody here it's for: disenchant.
+    local fit = D.live and Advisor.FitGate(id, cands) or nil
     -- (Update 2) main users first: tanks on tank gear (main tanks, then off-tanks), casters and healers on spell
-    -- items, physical specs on physical ones, melee before hunters on melee weapons
+    -- items, physical specs on physical ones, melee before hunters on melee weapons. With the fit engine deciding
+    -- who it's for, only the main-tank order is left of this.
+    if fit then kind = (kind == "tank") and "tank" or nil end
     local tier = Advisor.Tiers(kind, cands, kind == "phys" and Advisor.MeleeWeapon(id))
     -- the house rule: a spell item a tank gains from goes to the tanks first
     local tankRule = false
@@ -2050,7 +2055,63 @@ function Advisor.Rank(id, skip)
     rows.roll, rows.readable, rows.nobody, rows.tankRule, rows.front = r.roll, roles ~= nil, r.nobody, tankRule, r.pick
     rows.chase = chase or nil
     rows.kind, rows.tier = kind, tier
+    if fit then rows.fit, rows.forWhom, rows.disenchant = true, fit.forWhom, fit.none end
     return rows
+end
+
+-- (Update 15) why a drop goes to disenchant, in one line
+function Advisor.DisenchantLine(rank)
+    if rank.disenchant then
+        return (rank.forWhom and string.format(L["Disenchant: it's a %s item and nobody here plays one."], rank.forWhom) or L["Disenchant: nobody here it's for."])
+            .. " " .. L["Anyone can still roll."]
+    end
+    return L["Disenchant: it's not an upgrade for anyone it's for."] .. " " .. L["Anyone can still roll."]
+end
+-- (Update 15) a spec's name with its class ("Holy Paladin")
+function Advisor.SpecWords(slug)
+    local p = FT.FitData and FT.FitData.profiles and FT.FitData.profiles[slug]
+    local cls = p and p.class
+    local cn = cls and ((LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[cls]) or (cls:sub(1, 1) .. cls:sub(2):lower()))
+    local n = Team.SpecName(slug)
+    if n and cn then return n .. " " .. cn end
+    return n or slug or "?"
+end
+-- the fit engine on this raid's candidates: who's not a main user goes out, with how much of the item their spec
+-- would use. nil when the item can't be read yet or there are no profiles (then the old lines decide, as before).
+-- Returns { none = true when nobody here it's for, forWhom = "Holy Paladin" (its best users anywhere) }
+function Advisor.FitGate(id, cands)
+    local Fit = FT.Fit
+    if not (Fit and FT.FitData and FT.FitData.profiles) then return nil end
+    local specs, seen = {}, {}
+    -- everyone here who got as far as a score counts toward who the main users are, even if this one isn't an
+    -- upgrade for them (otherwise an item a main user doesn't need would slide to someone it isn't for)
+    for _, c in ipairs(cands) do
+        if c.slug and FT.FitData.profiles[c.slug] and not seen[c.slug] then seen[c.slug] = true; specs[#specs + 1] = c.slug end
+    end
+    local mains, all = Fit.Call(id, specs)
+    if not mains then return nil end
+    local ok, of = {}, {}
+    for _, m in ipairs(mains) do ok[m[1]] = true end
+    for _, x in ipairs(all) do of[x[1]] = x end
+    for _, c in ipairs(cands) do
+        if c.slug and of[c.slug] then
+            local x = of[c.slug]
+            c.fit, c.waste = x[4], x[3]
+            if not ok[c.slug] and not c.out then
+                c.out = (x[4] or 0) <= 0 and L["can't use it"]
+                    or (x[3] > Fit.WASTE * 100 and string.format(L["their spec uses only %d%% of it"], 100 - x[3]))
+                    or string.format(L["not who it's for (fit %d)"], x[2] > 0 and x[2] or x[4])
+            end
+        end
+    end
+    -- who it's for anywhere (said when nobody here is)
+    local words = {}
+    if #mains == 0 then
+        local stats, info = Fit.Read(id)
+        local m = stats and Fit.Mains(stats, info, nil, FT.FitData.profiles) or {}
+        for i = 1, math.min(2, #m) do words[#words + 1] = Advisor.SpecWords(m[i][1]) end
+    end
+    return { none = #mains == 0, forWhom = #words > 0 and table.concat(words, L[" or "]) or nil }
 end
 
 -- the two biggest reasons a score is what it is, in a few words
@@ -2075,7 +2136,7 @@ end
 function Advisor.Pick(id, skip)
     local r = Advisor.Rank(id, skip)
     local top = r[1]
-    if not top or top.excluded then return nil, L["nobody can use it"], r, false end
+    if not top or top.excluded then return nil, r.fit and L["disenchant: nobody here it's for"] or L["nobody can use it"], r, false end
     if r.roll then
         local b = r[2]
         return top.who, string.format(L["%s %s and %s %s: too close, they roll off"], r.roll[1], tostring(top.total), r.roll[2], tostring(b and b.total or "")), r, false
@@ -2088,7 +2149,8 @@ function Advisor.Explain(id, rank)
     rank = rank or Advisor.Rank(id)
     local top = rank[1]
     local summary
-    if not top or top.excluded then summary = L["Nobody can use it: main spec roll."]
+    if (not top or top.excluded) and rank.fit then summary = Advisor.DisenchantLine(rank)
+    elseif not top or top.excluded then summary = L["Nobody can use it: main spec roll."]
     elseif rank.roll and rank[2] then
         summary = string.format(L["%s %s and %s %s: too close, they roll off."], rank[1].who, tostring(rank[1].total), rank[2].who, tostring(rank[2].total))
     else

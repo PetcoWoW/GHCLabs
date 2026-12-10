@@ -72,7 +72,7 @@ function Lab.StarTip(owner, kind)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     if kind == "GOLD" and not FT.Feature("lines") then
         GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["Scored"]))
-        GameTooltip:AddLine(L["Everyone who can use it is scored out of 100. The highest score gets it."], 1, 1, 1, true)
+        GameTooltip:AddLine(L["Everyone it's for (the specs whose BiS gear carries its stats) is scored out of 100. The highest score gets it."], 1, 1, 1, true)
     elseif kind == "GOLD" then
         GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["In line"]))
         GameTooltip:AddLine(L["Whoever near the front of the line gains most gets it, then goes to the back."], 1, 1, 1, true)
