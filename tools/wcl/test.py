@@ -91,6 +91,9 @@ def main():
             continue
         probe[label] = status("https://forever.warcraftlogs.com/api/v2/client", q, {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
     probe["api_v1"] = status("https://forever.warcraftlogs.com/v1/zones")
+    # (Dec 11) the key request's body is never kept: only whether a key came back
+    if probe.get("token"):
+        probe["token"] = (probe["token"][0], "key returned" if "access_token" in probe["token"][1] else probe["token"][1][:120])
     found["foreverProbe"] = {k: {"status": v[0], "body": v[1][:300]} for k, v in probe.items()}
     for k, v in probe.items():
         print(f"forever probe {k}: {v[0]} {v[1][:120]!r}")

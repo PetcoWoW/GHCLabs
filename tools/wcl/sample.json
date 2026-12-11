@@ -780,7 +780,7 @@
   },
   "token": {
    "status": 200,
-   "body": "{\"token_type\":\"Bearer\",\"expires_in\":31104000,\"access_token\":\"eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIwMWEyNDgzZS1iYjU4LTczZTktYjRmOS1mODMwYmRiNWFhNDYiLCJqdGkiOiJhYmI4ZGIyZjVkNjY0MzI5MTFhYzk3MjcyMjE0ZTUwYTExMzA2YzcxMDJiYWM3M2MwZWI2NDQwYzY1ZjliYTAxNTkzMDQxNTc5MjQwMDAyOSIsImlhdCI6MTc5NjY2NzQ5My"
+   "body": "key returned"
   },
   "api_own_key": {
    "status": 404,

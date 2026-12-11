@@ -1,0 +1,40 @@
+# Our own Forever logs on Warcraft Logs (Jay, Dec 11): finds where the API answers for Forever and reads one raid
+# night (tools/wcl/forever.py). Run by hand: Actions -> Warcraft Logs (our logs) -> Run workflow, with the report
+# code (the letters after /reports/ in the log's link) or the guild's server.
+# Guild data never goes into the repo: the result is kept only as this run's private download (artifact, 3 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (our logs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "Report code (after /reports/ in the link)"
+        required: false
+        default: ""
+      server:
+        description: "Server slug (if no report code)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          REPORT: ${{ inputs.report }}
+          SERVER: ${{ inputs.server }}
+        run: python3 tools/wcl/forever.py "$RUNNER_TEMP/forever.json" "$REPORT" "Get Some Help" "$SERVER" US
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forever-log
+          path: ${{ runner.temp }}/forever.json
+          retention-days: 3
+          if-no-files-found: ignore

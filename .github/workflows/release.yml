@@ -10,6 +10,7 @@ on:
       # the Warcraft Logs test robot and what it writes are not part of the addon
       - "tools/wcl/**"
       - ".github/workflows/wcl.yml"
+      - ".github/workflows/wcl-forever.yml"
       # the raw-pages robot and what it reads: not part of the addon either
       - "tools/meta/**"
       - ".github/workflows/meta-raw.yml"
