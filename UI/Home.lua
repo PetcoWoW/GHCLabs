@@ -556,6 +556,8 @@ local function Note(k, c, g)
         return c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no pulls yet"]
     else
         if (c.kills or 0) < 3 then return L["after 3 kills"] end
+        -- (Update 16) from our Warcraft Logs: the percentile against your own spec there
+        if c.parseFrom == "wcl" then return string.format(L["Warcraft Logs %d, last %d kills"], math.floor((c.parse or 0) + 0.5), c.kills) end
         if c.healer then return string.format(L["healer duty: %s of 10"], N1((c.parse or 0) / 10)) end
         if c.tank then return string.format(L["%d percentile among tanks"], math.floor((c.parse or 0) + 0.5)) end
         return string.format(L["%d percentile for your role"], math.floor((c.parse or 0) + 0.5))

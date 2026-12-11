@@ -301,6 +301,22 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 16 (Dec 11): real parses from our Warcraft Logs
+
+Warcraft Logs opened WoW Forever (forever.warcraftlogs.com) and the guild's first logs went up (Jay, Dec 11). Jay:
+the robot can write them into the repo ("just a project for guild members").
+
+- **The parse robot** (tools/wcl/parses.py, in the twice-daily data run): every boss kill the guild logged in Barrow
+  Deeps and Hyjal over the last 5 weeks (never Onyxia), each player's Warcraft Logs percentile against their own
+  spec (healers: healing), two loggers of one kill counted once, the last 30 per player. Into Extra/Spare16.lua.
+- **Parses use them** (Extra/Spare10.lua): the average of a raider's last 16 logged kills, already measured against
+  their own spec. Tanks and healers still count half the spread; under 3 kills still the middle. A raider with no
+  logged kill yet keeps the addon's own meter. Me says "Warcraft Logs 45, last 4 kills".
+- **Names:** Warcraft Logs writes "First Last"; GHCLabs keys by first name unless two share it. A full key matches
+  exactly, a first name only when one logged player has it.
+- **Reading one night** (tools/wcl/forever.py, the "Warcraft Logs (our logs)" action, by hand): fights, parses, gear,
+  deaths, buffs, damage taken, kept as a private run download. The leaderboard still uses the addon's own meter.
+
 ## Update 15 (Dec 10): who an item is for, learned from the gear
 
 After the first Barrow Deeps night the advisor gave a plate healing item to a warrior, a tank shield to Enhancement

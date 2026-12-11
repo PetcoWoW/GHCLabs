@@ -289,6 +289,36 @@ step("u14: consumables", function()
   if k:gsub("imbue:1", "") ~= "flask:1,elixir:1,food:10,blasted:1," and k ~= "flask:1,elixir:1,food:10,blasted:1" then mock.err("u14", "the slots aren't right: " .. k) end
   if not (opt.extra or opt.potion) then mock.err("u14", "the optional list is empty") end
 end)
+-- (Update 16) our Warcraft Logs parses: names matched the way the addon keys raiders, the last 16 kills, healers by
+-- their healing, and the Parses factor reading them first
+step("u16: Warcraft Logs parses", function()
+  local W, F = FT.WCL, FT.Factors
+  local d0 = FT.WCLData
+  FT.WCLData = { updated = "2026-12-11 10:00", players = {
+    ["Kragg Stonefist"] = { class = "Warrior", kills = { { "bd", "A", 1, "dps", "Fury", 40 }, { "bd", "B", 2, "dps", "Fury", 60 }, { "hyjal", "C", 3, "dps", "Fury", 80 } } },
+    ["Mendi Brightwater"] = { class = "Priest", kills = { { "bd", "A", 1, "dps", "Holy", 5 }, { "bd", "A", 1, "hps", "Holy", 90 } } },
+    ["Big Jakey"] = { class = "Mage", kills = { { "bd", "A", 1, "dps", "Arcane", 64 } } },
+    ["Big Other"] = { class = "Mage", kills = { { "bd", "A", 1, "dps", "Frost", 10 } } },
+  } }
+  if W.Name("Kragg") ~= "Kragg Stonefist" then mock.err("u16", "a first name didn't find its Warcraft Logs name") end
+  if W.Name("Big") ~= nil then mock.err("u16", "a first name two players share was guessed") end
+  if W.Name("Big Jakey") ~= "Big Jakey" then mock.err("u16", "a full name didn't match") end
+  if W.Name("Nobody") ~= nil then mock.err("u16", "a raider with no logs matched someone") end
+  local v, k = W.Average("Kragg")
+  if not (v == 60 and k == 3) then mock.err("u16", "Kragg's average isn't 60 from 3 kills: " .. tostring(v) .. " " .. tostring(k)) end
+  local r = W.Recent("Kragg", 16)
+  if r[1].parse ~= 80 then mock.err("u16", "the newest kill isn't first") end
+  if select(1, W.Average("Mendi", true)) ~= 90 then mock.err("u16", "a healer didn't read their healing parse") end
+  if select(1, W.Average("Mendi", false)) ~= 5 then mock.err("u16", "a damage reader got the healing parse") end
+  local live0 = FT.Data.live
+  FT.Data.live = true
+  local p, n, from = F.Parse("Kragg")
+  if not (p == 60 and n == 3 and from == "wcl") then mock.err("u16", "the Parses factor didn't use Warcraft Logs: " .. tostring(p) .. " " .. tostring(from)) end
+  FT.Data.live = live0
+  FT.WCLData = d0
+  if W.Name("Kragg") then mock.err("u16", "old data stayed after it changed") end
+end)
+
 -- (Update 15) a 40-player raid runs its own loot system: GHCLabs records nothing there and makes no calls
 step("u15: 40-player raid", function()
   local gi0 = GetInstanceInfo

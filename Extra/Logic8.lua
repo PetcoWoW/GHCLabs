@@ -1544,6 +1544,13 @@ end
 -- it backs Came geared); after them, against similar gear again. Tanks and healers: Score halves their spread.
 function F.Parse(who)
     local role = R.RoleOf(who)
+    -- (Update 16) Jay, Dec 11: our Warcraft Logs parses first (Extra/Spare10.lua): each kill is already a percentile
+    -- against the raider's own spec on Warcraft Logs, the average of the last 16; the guild meter below when a raider
+    -- has no logged kill yet
+    if FT.WCL then
+        local v, k = FT.WCL.Average(who, role == "healer")
+        if v then return v, k, "wcl" end
+    end
     local mine, kills = AvgParse(who)
     if not mine then return nil, 0 end
     local myLvl = GearLevel(who)
@@ -1893,7 +1900,7 @@ function F.For(who, id)
     c.wait = F.Wait(who)
     c.attended, c.nights = F.Attendance(who)
     c.prep = F.Prep(who)
-    c.parse, c.kills = F.Parse(who)
+    c.parse, c.kills, c.parseFrom = F.Parse(who)
     return c
 end
 
@@ -1912,7 +1919,7 @@ function F.Mine(who)
         c.wait = F.Wait(who)
         c.attended, c.nights = F.Attendance(who)
         c.prep = F.Prep(who)
-        c.parse, c.kills = F.Parse(who)
+        c.parse, c.kills, c.parseFrom = F.Parse(who)
     end
     c.geared, c.gearedHave, c.gearedOf, c.gearedDetail = F.Geared(who)
     local g = Score.Grades(c)

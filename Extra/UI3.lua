@@ -597,7 +597,7 @@ local ROWS = {
     { "upgrade", L["Upgrade"], L["How much better than what they wear now."] },
     { "bis", L["BiS"], L["How close it gets them to their BiS piece."] },
     { "wait", L["Waiting"], L["Raid nights since their last epic."] },
-    { "parse", L["Parses"], L["How well they play for their gear."] },
+    { "parse", L["Parses"], L["Warcraft Logs percentile for their spec."] },
     { "att", L["Attendance"], L["The last 8 raid nights."] },
     { "prep", L["Prep"], L["One of each at every pull: flask, elixir, food, Blasted Lands, stone."] },
     { "geared", L["Gear and enchants"], L["Pre-raid gear and raid enchants (launch weeks add 15, 15, 5)."] },
