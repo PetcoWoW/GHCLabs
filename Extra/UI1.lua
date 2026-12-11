@@ -28,7 +28,7 @@ local PARTS = {
     { "wait", L["Raid nights you came since your last epic: 10 nights is all %s, 5 is %s. A win resets it, a small win halves it. Losing out on a call adds a night."] },
     { "parse", L["Damage against your own class in similar gear (healers: healing against other healers): the top is all %s, the middle %s. Tanks and healers count half. Under 3 kills: the middle."] },
     { "att", L["Nights you came of the last 8 (bench counts): 8 is all %s, 4 is %s. Come to 6 or more and you're a regular: regulars go first."] },
-    { "prep", L["Boss pulls with a flask or elixirs plus food: every pull is all %s, half of them %s. Nothing recorded yet: the middle."] },
+    { "prep", L["Boss pulls with one of each (flask, elixir, food, Blasted Lands buff, stone or oil): every pull is all %s, half of them %s. Nothing recorded yet: the middle."] },
     { "geared", L["Each gear slot and raid enchant. Your list's #1, #2 or #3: a full slot (no #1 needed). Within 8%% of the #1: three quarters, further down half. Pieces in your bags count. Leveling enchants half. All: %s."] },
 }
 -- the same, in a few words, for big text on a small window
@@ -38,7 +38,7 @@ local SHORT = {
     wait = L["Raid nights since your last epic. 10: full points."],
     parse = L["Damage against your class in similar gear. Healers: healing against other healers."],
     att = L["Nights you came, of the last 8. 75% or more: a regular."],
-    prep = L["Pulls with a flask or elixirs, plus food."],
+    prep = L["Pulls with one of each: flask, elixir, food, Blasted Lands buff, stone or oil."],
     geared = L["Your gear: a #1, #2 or #3 BiS all count in full. Plus raid enchants."],
 }
 -- the rules around the score, one line each

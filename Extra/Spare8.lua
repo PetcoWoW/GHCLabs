@@ -1,7 +1,7 @@
 -- GHCLabs (Update 6): Points you control. The two parts of your points that are only about what you bring, worked
 -- out with the same rules the loot score uses (nothing here is scored differently, it only shows the score):
---   Prep (10 points): the share of boss pulls you were ready for, last 4 raid nights. Ready = a flask if you tank or
---   heal, two raid elixirs that help you and stack, and food. Each pull counts whole: missing one thing loses the pull.
+--   Prep (10 points): the share of boss pulls you were ready for, last 4 raid nights. Ready (Update 15) = one of each:
+--   a flask, a raid elixir that helps you, food, a Blasted Lands buff, a stone or oil. Missing one thing loses the pull.
 --   Gear and enchants (5 points, more in the first raid weeks): every gear slot and enchant slot is an equal share.
 -- Your bags and buffs are read when they change; Refresh reads them again on demand.
 local ADDON, FT = ...
@@ -21,7 +21,8 @@ end
 C.Count = Count
 
 -- every flask (the Natural ones count when you have one, never asked for)
-C.FLASKS = { 13510, 13511, 13512, 13513, 13506, 274273, 274274, 274275, 274276 }
+-- (Update 15) Flask of Petrification left out: it turns you to stone
+C.FLASKS = { 13510, 13511, 13512, 13513, 274273, 274274, 274275, 274276 }
 -- Well Fed foods Wowhead lists for raids (any Well Fed buff counts at the pull; these are what the bags are checked for)
 C.FOODS = { 20452, 250070, 250071, 250081, 250068, 13933, 13935, 249870, 249876, 250066, 250067, 250072, 13931, 13932, 13934, 18254, 21023 }
 
@@ -66,7 +67,7 @@ function C.Prep()
     for _, id in ipairs(C.FLASKS) do local n = Count(id); if n > 0 and not fid then fid, fhave = id, n end end
     if not fid then
         for _, c in ipairs(P.ForSpec(slug or "")) do if c.kind == "flask" then fid = c.id end end
-        fid = fid or (want.flask and 13510) or nil
+        fid = fid or (want.flask and P.FlaskFor(slug)) or nil
     end
     out.sockets[1] = { kind = "flask", need = want.flask, on = flaskOn, have = fhave, id = fid }
     -- elixirs: what's on first, then the best of what's in your bags that stacks with it
@@ -90,7 +91,8 @@ function C.Prep()
     -- empty sockets suggest your spec's best (from the bag list)
     local sugg = {}
     for _, c in ipairs(P.ForSpec(slug or "")) do if c.kind == "elixir" then sugg[#sugg + 1] = c.id end end
-    for i = 1, 2 do
+    -- (Update 15) one elixir socket (P.need.elixir: Jay, Dec 11)
+    for i = 1, P.need.elixir do
         local x = picked[i]
         if x then
             out.sockets[1 + i] = { kind = "elixir", need = true, on = x.on, have = Count(x.id), id = x.id }
@@ -109,7 +111,7 @@ function C.Prep()
     local food, fdh = nil, 0
     for _, c in ipairs(P.ForSpec(slug or "")) do if c.kind == "food" then local n = Count(c.id); if n > 0 then food, fdh = c.id, n end; food = food or c.id end end
     if fdh == 0 then for _, id in ipairs(C.FOODS) do local n = Count(id); if n > 0 then food, fdh = id, n break end end end
-    out.sockets[4] = { kind = "food", need = true, on = foodOn, have = fdh, id = food }
+    out.sockets[#out.sockets + 1] = { kind = "food", need = true, on = foodOn, have = fdh, id = food }
     -- (Update 14) a Blasted Lands buff (any of the four; one at a time) and a weapon stone or oil, where the spec has one
     if want.blasted then
         local bid, bh = want.blasted, Count(want.blasted)
@@ -121,16 +123,15 @@ function C.Prep()
         if ih == 0 then for _, id in ipairs(P.imbues) do local n = Count(id); if n > 0 then iid, ih = id, n break end end end
         out.sockets[#out.sockets + 1] = { kind = "imbue", need = true, on = imbueOn, have = ih, id = iid }
     end
-    -- (Update 14) a flask that isn't required goes to the optional row (Jay: optional for DPS)
+    -- a flask that isn't required goes to the optional row (since Update 15 every role needs one)
     if not want.flask then table.remove(out.sockets, 1) end
     -- ready right now (buffs, what the pull reads), and stocked (on, or in your bags)
     local now = FT.Memory.CheckMe and FT.Memory.CheckMe() or { ok = false }
     out.readyNow = now.ok and true or false
     local missing = {}
-    -- (Update 14) stocked: a flask and food, one; each elixir, two (Jay: 2 minimum a person)
+    -- (Update 15) stocked: one of each (Jay, Dec 11: one minimum, more adds nothing); P.need holds the numbers
     for _, s in ipairs(out.sockets) do
-        -- (Update 14) two of everything but the flask and the Blasted Lands buff (one of each; the buff is unique)
-        s.want = (s.kind == "flask" or s.kind == "blasted") and 1 or 2
+        s.want = P.need[s.kind] or 1
         if s.need and not s.on and (s.have or 0) < s.want then missing[#missing + 1] = s end
     end
     out.missing = missing

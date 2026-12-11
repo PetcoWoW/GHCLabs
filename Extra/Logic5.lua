@@ -2,8 +2,8 @@
 --   Performance: after every raid boss kill, each copy reads its own damage and healing per second from the
 --   game's own damage meter (C_DamageMeter, readable once the fight is over) and shares it. A "guild parse" is a
 --   number against the guild's best for the same role on the same boss (100 = the best we've seen).
---   Prep: at every boss pull, each copy checks its own buffs (Update 6: a flask for tanks and healers, two raid elixirs
---   that help you and stack, any food) and shares whether it came prepared.
+--   Prep: at every boss pull, each copy checks its own buffs (Update 15: a flask, a raid elixir that helps you, any
+--   food, a Blasted Lands buff, a stone or oil) and shares whether it came prepared.
 --   Standing: one number per raider out of 100 - attendance, prep, performance, and time without an item - that
 --   the raider sees on their own profile and officers see for everyone. The gold advisor uses the same pieces.
 local ADDON, FT = ...
@@ -555,6 +555,8 @@ function Memory.CountElixirs(list, useful)
     return best, bestIds
 end
 
+-- the Flask of Petrification's buff (spell 17624)
+local PETRIFIED = 17624
 -- what you have on: flask (true/false), elixirs (how many count), food (true/false), the elixirs' item ids
 function Memory.MyBuffs()
     local info = SpellInfo()
@@ -568,13 +570,14 @@ function Memory.MyBuffs()
             local id, name = a.spellId, a.name
             if not Secret(id) then
                 local x = info[id]
-                if x and x.kind == "flask" then flask = true
+                -- (Update 15) Flask of Petrification turns you to stone: it never counts (10g, Jay wants one that helps)
+                if x and x.kind == "flask" then flask = flask or id ~= PETRIFIED
                 elseif x and x.kind == "elixir" then found[#found + 1] = { id = x.id, stats = x.stats }
                 elseif x and x.kind == "blasted" then blasted = true end
             end
             if not Secret(name) and type(name) == "string" then
                 if name == fed then food = true end
-                if name:find(L["Flask"], 1, true) then flask = true end
+                if name:find(L["Flask"], 1, true) and not name:find(L["Petrification"], 1, true) and (Secret(id) or id ~= PETRIFIED) then flask = true end
             end
         end
     end
@@ -589,13 +592,13 @@ function Memory.WeaponImbued()
     return ok and has and not Secret(has) and true or false
 end
 
--- (Update 6) what a pull needs, by role: tanks and healers a flask (everyone else: optional, counts the same), two
--- raid elixirs that help you and stack, any Well Fed. The raid's "bring this too" is a reminder, never points.
+-- (Update 15) what a pull needs, the same for every role (Jay, Dec 11): a flask, a raid elixir that helps you, any
+-- Well Fed, a Blasted Lands buff and a stone or oil on the main hand (where the spec uses one). The raid's "bring this
+-- too" is a reminder, never points.
 function Memory.Wants(slug)
-    local role = Team.SpecRole(slug or "") or "phys"
     local P = FT.PREP
-    -- (Update 14) and one Blasted Lands buff, and a weapon stone or oil (where the spec has one)
-    return { flask = P.flaskRoles[role] and true or false, elixirs = 2, food = true,
+    local role = Team.SpecRole(slug or "") or "phys"
+    return { flask = P.flaskRoles[role] and true or false, elixirs = P.need.elixir, food = true,
         blasted = P.BlastedFor and P.BlastedFor(slug) or nil, imbue = P.ImbueFor and P.ImbueFor(slug) or nil }
 end
 

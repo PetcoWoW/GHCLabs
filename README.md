@@ -333,6 +333,13 @@ sims pick, never hand-taught; armour type isn't a rule (Resto Shamans wear cloth
   In any 40-player raid it records nothing and makes no calls (FT.Instance in Core.lua treats it as outside a raid).
   Onyxia's loot table, the roster's eight-group layout and soft reserves (only Onyxia used them) are off.
   Older notes below still mention Onyxia; that's history.
+- **Prep: one of each, for everyone** (Jay, Dec 11). A pull counts when you have on a flask, a raid elixir that
+  helps you, food, a Blasted Lands buff and a stone or oil; one of each is the minimum and more never adds points.
+  Each pick is the spec's own from its WoWSims settings; tanks are asked for Flask of the Titans; a spec WoWSims gives
+  no flask gets its role's (healers Distilled Wisdom, casters Supreme Power, physical DPS Forever's Flask of Natural
+  Aggression). Ranged hunters aren't asked for a stone or oil. Flask of Petrification never counts as the flask.
+  The numbers live in one table (FT.PREP.need in Data/Extra1.lua) to raise later. At this morning's prices (Wolf,
+  Alliance PvP) every spec's list costs 40-59g, the flask 37-41g of it (was 4-65g).
 
 ## Update 14 (Dec 9): consumables that count, both BiS lists, clearer slots, a real launch
 

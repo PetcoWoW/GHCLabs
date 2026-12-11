@@ -241,8 +241,10 @@ step("u9: wowsims first", function()
   if S.talents["enhancement-shaman"].string ~= e.talents then mock.err("wowsims", "the talent build isn't WoWSims'") end
   local list = FT.PREP.ForSpec("enhancement-shaman")
   local el = {}
-  for _, c in ipairs(list) do if c.kind == "elixir" then el[#el + 1] = c.id end; if c.kind == "flask" then mock.err("wowsims", "Enhancement is asked for a flask") end end
-  if #el ~= 2 or el[1] ~= e.consumes.elixir[1] then mock.err("wowsims", "the prep list's elixirs aren't WoWSims' first two that stack") end
+  local fl
+  for _, c in ipairs(list) do if c.kind == "elixir" then el[#el + 1] = c.id end; if c.kind == "flask" then fl = c.id end end
+  if fl ~= e.consumes.flask[1] then mock.err("wowsims", "Enhancement's flask isn't WoWSims' pick") end
+  if #el ~= 1 or el[1] ~= e.consumes.elixir[1] then mock.err("wowsims", "the prep list's elixir isn't WoWSims' first") end
   -- a WoWSims elixir counts for its spec even off its role's stats (Shadow Power for Enhancement)
   local useful = FT.Memory.UsefulStats("enhancement-shaman", "SHAMAN")
   if FT.Memory.CountElixirs({ { id = 9264, stats = FT.PREP.elixirs[9264] } }, useful) ~= 1 then mock.err("wowsims", "WoWSims' Shadow Power doesn't count for Enhancement") end
@@ -272,14 +274,14 @@ step("u14: consumables", function()
   if P.ImbueFor("holy-paladin") ~= 20748 then mock.err("u14", "a Holy Paladin isn't asked for Brilliant Mana Oil") end
   if P.elixirs[8412] or P.elixirs[8410] then mock.err("u14", "a Blasted Lands buff still counts as an elixir") end
   local w = FT.Memory.Wants("combat-rogue")
-  if w.flask or not w.blasted or not w.imbue then mock.err("u14", "Combat's wants are wrong") end
+  if not (w.flask and w.blasted and w.imbue and w.elixirs == 1) then mock.err("u14", "Combat's wants are wrong") end
   local pr = FT.Control.Prep()
   local kinds, opt = {}, {}
   for _, s in ipairs(pr.sockets) do kinds[#kinds + 1] = s.kind .. ":" .. tostring(s.want) end
   for _, o in ipairs(pr.optional or {}) do opt[o.kind] = true end
   local k = table.concat(kinds, ",")
-  if not (k:find("elixir:2") and k:find("food:2") and k:find("blasted:1")) then mock.err("u14", "the slots aren't right: " .. k) end
-  if FT.Team.SpecRole(FT.Team.MySpec()) ~= "tank" and FT.Team.SpecRole(FT.Team.MySpec()) ~= "healer" and k:find("flask") then mock.err("u14", "a DPS has a required flask") end
+  -- (Update 15) one of each
+  if k:gsub("imbue:1", "") ~= "flask:1,elixir:1,food:1,blasted:1," and k ~= "flask:1,elixir:1,food:1,blasted:1" then mock.err("u14", "the slots aren't right: " .. k) end
   if not (opt.extra or opt.potion) then mock.err("u14", "the optional list is empty") end
 end)
 -- (Update 15) a 40-player raid runs its own loot system: GHCLabs records nothing there and makes no calls
@@ -2613,9 +2615,33 @@ step("u6: prep and enchant rules", function()
   if M.CountElixirs(E(12451, 13452), heal) ~= 1 then mock.err("prep", "a healer's Juju Power counted, or Mongoose's crit didn't") end
   if M.CountElixirs(E(250333, 250341), heal) ~= 2 then mock.err("prep", "Cleric's and Mageblood should count for a healer") end
   if M.CountElixirs(E(13454, 12451), enh) ~= 2 then mock.err("prep", "an Enhancement Shaman's Greater Arcane didn't count") end
-  if M.Wants("fury-warrior").flask then mock.err("prep", "a Fury Warrior is asked for a flask") end
-  if not (M.Wants("protection-warrior").flask and M.Wants("holy-priest").flask) then mock.err("prep", "tanks and healers aren't asked for a flask") end
-  for _, c in ipairs(P.ForSpec("fury-warrior")) do if c.kind == "flask" then mock.err("prep", "a Fury Warrior's bag list has a flask") end end
+  -- (Update 15) everyone brings a flask; tanks Flask of the Titans, a spec without a WoWSims flask its role's
+  if not (M.Wants("fury-warrior").flask and M.Wants("protection-warrior").flask and M.Wants("holy-priest").flask) then mock.err("prep", "someone isn't asked for a flask") end
+  if M.Wants("fury-warrior").elixirs ~= 1 then mock.err("prep", "more than one elixir is asked") end
+  local function Flask(slug) for _, c in ipairs(P.ForSpec(slug)) do if c.kind == "flask" then return c.id end end end
+  if Flask("fury-warrior") ~= 274274 then mock.err("prep", "a Fury Warrior's flask isn't Natural Aggression: " .. tostring(Flask("fury-warrior"))) end
+  if Flask("protection-paladin") ~= 13510 or Flask("feral-tank-druid") ~= 13510 then mock.err("prep", "a tank's flask isn't Flask of the Titans") end
+  if Flask("arcane-mage") ~= 13512 or Flask("holy-priest") ~= 13511 then mock.err("prep", "a caster or healer flask is wrong") end
+  -- one of each kind, one of each needed
+  local kinds = {}
+  for _, c in ipairs(P.ForSpec("combat-rogue")) do
+    kinds[c.kind] = (kinds[c.kind] or 0) + 1
+    if c.need ~= 1 then mock.err("prep", "Combat needs " .. c.need .. " of a " .. c.kind) end
+  end
+  for _, k in ipairs({ "flask", "elixir", "food", "blasted", "imbue" }) do if kinds[k] ~= 1 then mock.err("prep", "Combat's list has " .. tostring(kinds[k]) .. " " .. k) end end
+  -- ranged hunters aren't asked for a stone or oil; Survival (melee weave) is
+  if P.ImbueFor("marksmanship-hunter") or P.ImbueFor("beast-mastery-hunter") then mock.err("prep", "a ranged hunter is asked for a stone or oil") end
+  if not P.ImbueFor("survival-hunter") then mock.err("prep", "Survival isn't asked for a stone") end
+  -- Flask of Petrification never counts as the flask; any other does
+  local ua0 = C_UnitAuras
+  local function On(id, name)
+    C_UnitAuras = { GetAuraDataByIndex = function(_, i) if i == 1 then return { spellId = id, name = name } end end }
+    local f = M.MyBuffs()
+    C_UnitAuras = ua0
+    return f
+  end
+  if On(17624, "Flask of Petrification") then mock.err("prep", "Flask of Petrification counted as a flask") end
+  if not On(1293741, "Flask of Natural Aggression") then mock.err("prep", "a Natural flask didn't count") end
   if FT.WEAK_ENCHANTS[931] then mock.err("ench", "Minor Haste (931) still counts half") end
   -- an enchant worn this week still counts after swapping to an unenchanted piece; after a week it doesn't
   local F, who = FT.Factors, "Enchtest"

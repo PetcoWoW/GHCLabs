@@ -599,7 +599,7 @@ local ROWS = {
     { "wait", L["Waiting"], L["Raid nights since their last epic."] },
     { "parse", L["Parses"], L["How well they play for their gear."] },
     { "att", L["Attendance"], L["The last 8 raid nights."] },
-    { "prep", L["Prep"], L["Flask, elixirs and food at each boss pull."] },
+    { "prep", L["Prep"], L["One of each at every pull: flask, elixir, food, Blasted Lands, stone."] },
     { "geared", L["Gear and enchants"], L["Pre-raid gear and raid enchants (launch weeks add 15, 15, 5)."] },
     { "regular", L["Regulars first at"], L["Share of the last 8 raid nights (%)."] },
 }

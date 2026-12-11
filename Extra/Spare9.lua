@@ -88,13 +88,13 @@ function P.BuildControl(c, g)
     local tip = CreateFrame("Frame", nil, c)
     tip:SetAllPoints(c.title)
     tip:EnableMouse(true)
-    tip:SetScript("OnEnter", function(self) UI.TipText(self, L["Consumables (your Prep points)"], L["A boss pull counts when you have on: a flask if you tank or heal (optional for everyone else), two raid elixirs that help your spec and give different stats, and food. Your Prep is the share of pulls you were ready for, over your last 4 raid nights."]) end)
+    tip:SetScript("OnEnter", function(self) UI.TipText(self, L["Consumables (your Prep points)"], L["A boss pull counts when you have on one of each: a flask, a raid elixir that helps your spec, food, a Blasted Lands buff and a stone or oil on your main hand. More than one never adds points. Your Prep is the share of pulls you were ready for, over your last 4 raid nights."]) end)
     tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- (kept for the tests: the old card's fields)
     c.hit = UI.Text(c, 12, "text"); c.hit:Hide()
     c.missing = UI.Text(c, 12, "muted"); c.missing:Hide()
     c.sockets = {}
-    -- (Update 14) up to six: a flask (tanks and healers), two elixirs, food, a Blasted Lands buff, a stone or oil
+    -- up to six (Update 15 uses five: a flask, an elixir, food, a Blasted Lands buff, a stone or oil)
     for i = 1, 6 do
         local s = CreateFrame("Button", nil, c)
         s:SetHeight(SockH())
@@ -119,11 +119,11 @@ function P.BuildControl(c, g)
             elseif x.on then lines[1] = L["On you now: the next pull counts it."]
             elseif (x.have or 0) > 0 then lines[1] = string.format(L["%d in your bags. Have it on at the pull."], x.have)
             else lines[1] = L["None in your bags. A pull without it doesn't count."] end
-            if x.kind == "elixir" then lines[2] = L["Any two raid elixirs that help your spec count, if they give different stats (two Strength elixirs count once, and only one 2% crit counts)."]
+            if x.kind == "elixir" then lines[2] = L["Any raid elixir that helps your spec counts."]
             elseif x.kind == "food" then lines[2] = L["Any Well Fed food counts."]
             elseif x.kind == "blasted" then lines[2] = L["Any one of Ground Scorpok Assay, R.O.I.D.S., Cerebral Cortex Compound or Lung Juice Cocktail counts (one at a time; they stack with your elixirs)."]
             elseif x.kind == "imbue" then lines[2] = L["Any stone or oil on your main hand counts at the pull."]
-            elseif x.kind == "flask" and x.need then lines[2] = L["Any flask counts, a Natural one too."] end
+            elseif x.kind == "flask" and x.need then lines[2] = L["Any flask counts, a Natural one too. Tanks: bring Flask of the Titans."] end
             if x.id then Lab.ItemTip(self, x.id, nil, lines[1], lines[2])
             else UI.TipText(self, KIND[x.kind] or "", lines[1] .. (lines[2] and ("\n" .. lines[2]) or "")) end
         end)

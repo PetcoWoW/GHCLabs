@@ -96,7 +96,7 @@ function WS.Consumes(slug)
     local out = { flask = {}, elixir = {}, food = {}, potion = {} }
     for _, id in ipairs(c.flask or {}) do out.flask[#out.flask + 1] = id end
     for _, id in ipairs(c.elixir or {}) do out.elixir[#out.elixir + 1] = id end
-    -- (Update 14) Jujus and the other extras aren't suggested as one of the two elixirs (Jay: optional); one up at a pull
+    -- (Update 14) Jujus and the other extras aren't suggested as the elixir (Jay: optional); one up at a pull
     -- still counts by the stacking rule (FT.Memory.CountElixirs)
     for _, id in ipairs(c.food or {}) do out.food[#out.food + 1] = id end
     for _, id in ipairs(c.potion or {}) do out.potion[#out.potion + 1] = id end

@@ -93,11 +93,19 @@ P.imbueByRole = { caster = 20749, healer = 20748 }
 P.poisons = { [8928] = true, [8985] = true, [8927] = true, [8926] = true, [8984] = true, [20844] = true }
 -- every weapon stone and oil worth counting in the bags (any of them on the main hand counts at the pull)
 P.imbues = { 12404, 12643, 3241, 20749, 20750, 20748, 20747, 20745, 20746, 3824, 3829, 13701, 277502 }
--- roles that need a flask at the pull (everyone else: optional, counts the same either way)
-P.flaskRoles = { tank = true, healer = true }
+-- (Update 15) Jay, Dec 11: everyone brings one of each, the spec's own pick (its WoWSims settings): a flask (tanks:
+-- Flask of the Titans), a Blasted Lands buff, an elixir, food and a weapon stone or oil. One is the minimum; more
+-- never adds points. How many of each make the list (change a number here to ask for more):
+P.need = { flask = 1, elixir = 1, food = 1, blasted = 1, imbue = 1 }
+-- every role needs a flask at the pull now
+P.flaskRoles = { tank = true, healer = true, caster = true, phys = true }
+-- a spec whose WoWSims settings have no flask: its role's (phys: Forever's Natural Aggression, crit in Hyjal)
+P.flaskByRole = { tank = 13510, healer = 13511, caster = 13512, phys = 274274 }
+-- ranged hunters put nothing on their melee weapon that helps (Jay): no stone or oil asked
+P.noImbue = { ["beast-mastery-hunter"] = true, ["marksmanship-hunter"] = true }
 
--- how many of each kind make one spec's list
-P.perKind = { flask = 1, elixir = 2, potion = 2, food = 1 }
+-- how many of each kind make one spec's list (the old table list, used where WoWSims has nothing)
+P.perKind = { flask = 1, elixir = 1, potion = 2, food = 1 }
 
 -- the protection potion for each school, added when officers set a resistance for a raid
 P.protection = { fire = 13457, nature = 13458, shadow = 13459, frost = 13456, arcane = 13461 }
@@ -145,33 +153,27 @@ P.classSpec = {
     PALADIN = "holy-paladin",
 }
 
--- one spec's consumables: { { id, need }, ... } (flask, elixirs, potions, food), best first
+-- one spec's consumables: { { id, need, kind }, ... }: flask, elixir, food, Blasted Lands buff, stone or oil
 local cache = {}
--- (Update 9) WoWSims' consumables for the spec, when it has them (Extra/Spare12.lua): its flask (tanks and healers),
--- its first two elixirs that don't share a stat, its food and its potion
-local function FromWowSims(slug, s)
-    local ws = FT.WowSims and FT.WowSims.Consumes(slug)
-    if not ws then return nil end
-    -- (Update 14) what counts: a flask for tanks and healers (1), two elixirs that stack (2 of each), food. Potions,
-    -- Jujus and the rest are on the optional list (FT.WowSims.Optional), never points
-    local out = {}
-    if P.flaskRoles[s and s[2] or ""] and ws.flask[1] then out[#out + 1] = { id = ws.flask[1], need = 1, kind = "flask" } end
-    local used, n = {}, 0
-    for _, id in ipairs(ws.elixir) do
-        local st = P.elixirs[id]
-        local clash = false
-        for _, x in ipairs(st or {}) do if used[x] then clash = true end end
-        if st and not clash and n < P.perKind.elixir then
-            for _, x in ipairs(st) do used[x] = true end
-            n = n + 1
-            out[#out + 1] = { id = id, need = 2, kind = "elixir", from = "WoWSims" }
+
+-- the old table's first pick of a kind for the spec (its tags), for what WoWSims leaves out
+local function Legacy(kind, s)
+    local tags = { everyone = true }
+    for _, t in ipairs(s and s[1] or {}) do tags[t] = true end
+    for _, c in ipairs(P.consumables) do
+        if c[2] == kind then
+            for _, t in ipairs(c[3]) do if tags[t] then return c[1] end end
         end
     end
-    if ws.food[1] then out[#out + 1] = { id = ws.food[1], need = 2, kind = "food", from = "WoWSims" } end
-    local b, i = P.BlastedFor(slug), P.ImbueFor(slug)
-    if b then out[#out + 1] = { id = b, need = 1, kind = "blasted" } end
-    if i then out[#out + 1] = { id = i, need = 2, kind = "imbue" } end
-    return #out > 0 and out or nil
+end
+
+-- (Update 15) the spec's flask: tanks Flask of the Titans (Jay), else WoWSims' pick, else the role's
+function P.FlaskFor(slug)
+    local s = P.specs[slug or ""]
+    local role = s and s[2] or "phys"
+    if role == "tank" then return P.flaskByRole.tank end
+    local ws = FT.WowSims and FT.WowSims.Consumes(slug)
+    return ws and ws.flask[1] or P.flaskByRole[role]
 end
 
 -- (Update 14) the spec's Blasted Lands buff and weapon stone or oil
@@ -182,6 +184,7 @@ function P.BlastedFor(slug)
     return P.blastedByRole[s and s[2] or "phys"]
 end
 function P.ImbueFor(slug)
+    if P.noImbue[slug or ""] then return nil end
     local c = FT.WowSims and FT.WowSims.Spec(slug) and FT.WowSims.Spec(slug).consumes
     if c then
         for _, id in ipairs(c.imbue or {}) do if not P.poisons[id] then return id end end
@@ -193,21 +196,18 @@ end
 function P.ForSpec(slug)
     if cache[slug] then return cache[slug] end
     local s = P.specs[slug]
-    local ws = FromWowSims(slug, s)
-    if ws then cache[slug] = ws return ws end
-    local tags = {}
-    for _, t in ipairs(s and s[1] or {}) do tags[t] = true end
-    tags.everyone = true
-    local out, taken = {}, {}
-    if not P.flaskRoles[s and s[2] or ""] then taken.flask = P.perKind.flask end
-    for _, c in ipairs(P.consumables) do
-        local fits = false
-        for _, t in ipairs(c[3]) do if tags[t] then fits = true end end
-        if fits and (taken[c[2]] or 0) < P.perKind[c[2]] then
-            taken[c[2]] = (taken[c[2]] or 0) + 1
-            out[#out + 1] = { id = c[1], need = c[4], kind = c[2] }
-        end
-    end
+    local ws = FT.WowSims and FT.WowSims.Consumes(slug)
+    local out = {}
+    local function Add(id, kind, from) if id then out[#out + 1] = { id = id, need = P.need[kind], kind = kind, from = from } end end
+    Add(P.FlaskFor(slug), "flask")
+    -- the first elixir on the spec's WoWSims list the addon knows (its best: WoWSims lists them best first)
+    local el
+    for _, id in ipairs(ws and ws.elixir or {}) do if P.elixirs[id] then el = id break end end
+    Add(el or Legacy("elixir", s), "elixir", el and "WoWSims" or nil)
+    local food = ws and ws.food[1]
+    Add(food or Legacy("food", s), "food", food and "WoWSims" or nil)
+    Add(P.BlastedFor(slug), "blasted")
+    Add(P.ImbueFor(slug), "imbue")
     cache[slug] = out
     return out
 end

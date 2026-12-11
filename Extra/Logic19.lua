@@ -367,7 +367,7 @@ function Rules.Discord()
         string.format(L["- **Waiting, up to %s**: raid nights you came since your last epic, 10 nights = full. A win resets it; a small win (under 10%%) halves it. In line on a call and someone else got it: one extra night (at most one a night)."], P("wait")),
         string.format(L["- **Parses, up to %s**: your damage against your own class in similar gear (healers: your healing against other healers). Tanks and healers count half the spread. Under 3 kills: the middle."], P("parse")),
         string.format(L["- **Attendance, up to %s**: raid nights you came, of the last 8 (bench counts). 75%% or more makes you a regular: regulars come first."], P("att")),
-        string.format(L["- **Prep, up to %s**: boss pulls you came with a flask or elixirs, plus food."], P("prep")),
+        string.format(L["- **Prep, up to %s**: boss pulls you came with one of each: a flask, an elixir, food, a Blasted Lands buff and a stone or oil. More never adds points."], P("prep")),
         string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant. Your spec's #1, #2 or #3 = full slot (no #1 needed), so is anything within 3%% of the #1; within 8%% = 3/4, further down the list = 1/2. Listed pieces in your bags count too. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),
         "",
         "**" .. L["Around the score"] .. "**",
