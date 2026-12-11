@@ -111,7 +111,8 @@ function Profile.New(parent)
     end
     c.parseTitle = UI.Title(c.right, 14, "accent")
     c.parseTitle:SetPoint("TOPLEFT", c.loot, "BOTTOMLEFT", 0, -44)
-    c.parseTitle:SetText(L["Recent guild parses"])
+    -- (Update 16) officers only: Warcraft Logs, never in the score (Extra/Spare10.lua)
+    c.parseTitle:SetText(L["Warcraft Logs (officers)"])
     c.parses = UI.Text(c.right, 13, "text")
     c.parses:SetPoint("TOPLEFT", c.parseTitle, "BOTTOMLEFT", 0, -6)
     c.parses:SetPoint("RIGHT", c.right, "RIGHT")
@@ -202,7 +203,11 @@ function Profile.Fill(c, who, extras)
     local st = FT.Memory.Standing(who)
     c.score:SetText(tostring(st.score))
     c.word:SetText(st.word)
-    for i, part in ipairs(st.parts) do c.bars[i]:Set(part[1], part[2], part[3]) end
+    for i, b in ipairs(c.bars) do
+        local part = st.parts[i]
+        b:SetShown(part ~= nil)
+        if part then b:Set(part[1], part[2], part[3]) end
+    end
     -- loot
     local won, golds = {}, #(p.gold or {})
     for _, d in ipairs(FT.Loot.Drops()) do if d.winner == who then table.insert(won, 1, d.itemID) end end
@@ -213,10 +218,24 @@ function Profile.Fill(c, who, extras)
     end
     c.loot:SetText(string.format(L["%d items won  ·  %d gold"], #won, golds) .. (p.last and FT.C("muted", "  ·  " .. string.format(L["last one %d days ago"], p.last[2])) or ""))
     for i, b in ipairs(c.won) do b:SetItem(won[i]) end
-    local recent = FT.Memory.Recent(who, 6)
-    local t = {}
-    for _, r in ipairs(recent) do t[#t + 1] = FT.Board.Text(r.parse) .. FT.C("dim", " " .. (r.boss or "")) end
-    UI.FitBits(c.parses, #t > 0 and table.concat(t, "  ·  ") or FT.C("dim", L["No boss kills yet."]))
+    -- (Update 16) Warcraft Logs, officers only: the last kills, and the flag (very bottom of their spec, many kills)
+    local W = FT.WCL
+    c.mats:ClearAllPoints()
+    if extras and W then
+        c.parseTitle:Show(); c.parses:Show()
+        c.mats:SetPoint("TOPLEFT", c.parses, "BOTTOMLEFT", 0, -12)
+        local recent = W.Recent(who, 6, p.role == "healer")
+        local t = {}
+        for _, r in ipairs(recent) do t[#t + 1] = FT.Board.Text(r.parse) .. FT.C("dim", " " .. (r.boss or "")) end
+        local text = #t > 0 and table.concat(t, "  ·  ") or FT.C("dim", L["No logged kills yet."])
+        local flag = W.Flag(who, p.role)
+        if flag then text = FT.C("orange", string.format(L["Low for their spec: %d over %d kills."], math.floor(flag.avg + 0.5), flag.kills)) .. "  " .. text end
+        UI.FitBits(c.parses, text)
+    else
+        c.parseTitle:Hide(); c.parses:Hide()
+        c.mats:SetPoint("TOPLEFT", c.loot, "BOTTOMLEFT", 0, -44)
+    end
+    c.mats:SetPoint("RIGHT", c.right, "RIGHT")
     -- raid mats they hold
     local held = {}
     for _, r in ipairs(FT.Mats.Rows(who)) do
@@ -597,7 +616,6 @@ local ROWS = {
     { "upgrade", L["Upgrade"], L["How much better than what they wear now."] },
     { "bis", L["BiS"], L["How close it gets them to their BiS piece."] },
     { "wait", L["Waiting"], L["Raid nights since their last epic."] },
-    { "parse", L["Parses"], L["Warcraft Logs percentile for their spec."] },
     { "att", L["Attendance"], L["The last 8 raid nights."] },
     { "prep", L["Prep"], L["One of each at every pull: flask, elixir, food, Blasted Lands, stone."] },
     { "geared", L["Gear and enchants"], L["Pre-raid gear and raid enchants (launch weeks add 15, 15, 5)."] },
@@ -605,7 +623,7 @@ local ROWS = {
 }
 local RECIPE = {
     L["1. Who it's for: the specs whose own BiS gear carries its stats (wasting 40% of it or more: not for them). Only they're scored."],
-    L["2. Everyone it's for gets a score: six parts, each graded 0 to 10."],
+    L["2. Everyone it's for gets a score: five parts, each graded 0 to 10 (parses don't count)."],
     L["3. Regulars first: others only when no regular can use it."],
     L["4. The highest score wins. Within 3 points: those two roll off."],
     L["5. One epic a night. A win resets your wait; a small win halves it."],

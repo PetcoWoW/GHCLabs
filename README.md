@@ -301,21 +301,29 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
-## Update 16 (Dec 11): real parses from our Warcraft Logs
+## Update 16 (Dec 11): parses out of the score, Warcraft Logs for officers, no leaderboard
 
-Warcraft Logs opened WoW Forever (forever.warcraftlogs.com) and the guild's first logs went up (Jay, Dec 11). Jay:
-the robot can write them into the repo ("just a project for guild members").
+Warcraft Logs opened WoW Forever (forever.warcraftlogs.com) and the guild's first logs went up. Reading them, Jay
+(Dec 11): logs can't judge healers, can't see who the raid leader told to kick or CC, and one bad week drags for a
+month; in a 10- and 20-man friend guild, loot should follow what raiders control. The robot may write the logs
+into the repo ("just a project for guild members").
 
-- **The parse robot** (tools/wcl/parses.py, in the twice-daily data run): every boss kill the guild logged in Barrow
-  Deeps and Hyjal over the last 5 weeks (never Onyxia), each player's Warcraft Logs percentile against their own
-  spec (healers: healing), two loggers of one kill counted once, the last 30 per player. Into Extra/Spare16.lua.
-- **Parses use them** (Extra/Spare10.lua): the average of a raider's last 16 logged kills, already measured against
-  their own spec. Tanks and healers still count half the spread; under 3 kills still the middle. A raider with no
-  logged kill yet keeps the addon's own meter. Me says "Warcraft Logs 45, last 4 kills".
-- **Names:** Warcraft Logs writes "First Last"; GHCLabs keys by first name unless two share it. A full key matches
-  exactly, a first name only when one logged player has it.
+- **Parses are out of the score.** Its 10 points went to Waiting (now 30). The fairness simulator, 600 seasons:
+  every target met (the old weights missed one: the best-looted regular got 1.50x the least, now 1.41x), the longest
+  dry spell for an every-week raider 3 nights instead of 4, unfair-looking losses 1.6% instead of 2.6%. Weights an
+  officer saved with Parses in them give those points to Waiting. "parse" stays in the list at 0 so older copies
+  still read the calls this one shares.
+- **Chase items** (a legendary's parts, the best trinkets) now go by the nights put in: Waiting 30, Attendance 30,
+  Upgrade 20, BiS 10, Prep 10 (were Parses 30, Attendance 15).
+- **The Leaderboard is parked** (off the tabs; Data/Extra3.lua brings it back): rare specs and hard bosses skew it,
+  and it ranks friends against each other.
+- **Warcraft Logs, officers only.** The data robot (tools/wcl/parses.py, twice a day) reads every kill the guild
+  logged in Barrow Deeps and Hyjal over 5 weeks (never Onyxia) into Extra/Spare16.lua: each player's percentile
+  against their own spec (healers: healing). An officer opening a raider's card sees their last kills, and an orange
+  line when a damage dealer averages under 10 for their spec over 8+ kills. Tanks and healers are never flagged.
+  Names: Warcraft Logs writes "First Last"; a first name matches only when one logged player has it.
 - **Reading one night** (tools/wcl/forever.py, the "Warcraft Logs (our logs)" action, by hand): fights, parses, gear,
-  deaths, buffs, damage taken, kept as a private run download. The leaderboard still uses the addon's own meter.
+  deaths, buffs, damage taken, as a private run download.
 
 ## Update 15 (Dec 10): who an item is for, learned from the gear
 

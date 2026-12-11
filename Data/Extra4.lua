@@ -14,16 +14,21 @@ FT.Score = S
 -- first raid weeks (S.Launch). Every gear slot and every raid enchant counts the same (Logic8 F.Geared).
 S.FACTORS = { "upgrade", "bis", "wait", "parse", "att", "prep", "geared" }
 S.NAMES = { upgrade = "Upgrade", bis = "BiS", wait = "Waiting", parse = "Parses", att = "Attendance", prep = "Prep", geared = "Gear and enchants" }
-S.WEIGHTS = { upgrade = 30, bis = 15, wait = 20, parse = 10, att = 10, prep = 10, geared = 5 }
+-- (Update 16) Jay, Dec 11: parses are out of the score. Logs can't judge healers, can't see who was told to kick or
+-- CC, and one bad week drags for a month; loot follows what raiders control. Its 10 went to Waiting (the fairness
+-- simulator: every target met, the best-looted regular 1.41x the least instead of 1.50x, longest dry spell 3 nights
+-- instead of 4). "parse" stays in the list at 0 so older copies still read the calls this one shares.
+S.WEIGHTS = { upgrade = 30, bis = 15, wait = 30, parse = 0, att = 10, prep = 10, geared = 5 }
 -- an upgrade this many % or more is a full grade (v1.8: was 25, which handed the launch weeks to whoever came in
 -- the worst gear; now any real upgrade counts about the same)
 S.UP_FULL = 5
 -- extra Gear and enchants points in each of the first raid weeks, taken from Waiting (nobody has waited yet then):
 -- 20, 20, 15 in all (as before v1.11), then 5 for the rest of the season
 S.LAUNCH = { 15, 15, 5 }
--- (v1.10) chase items (officers mark them: a legendary's parts, the best trinkets): Jay wants them to go to whoever
--- performs, so parses and attendance count for more and the upgrade size for less. Same 100.
-S.CHASE = { upgrade = 20, bis = 10, wait = 15, parse = 30, att = 15, prep = 10, geared = 0 }
+-- (v1.10) chase items (officers mark them: a legendary's parts, the best trinkets): the raiders who've put in the
+-- most nights get them, so Waiting and Attendance count for more and the upgrade size for less. Same 100.
+-- (Update 16: was parses 30, attendance 15; parses are out of the score)
+S.CHASE = { upgrade = 20, bis = 10, wait = 30, parse = 0, att = 30, prep = 10, geared = 0 }
 S.CLOSE = 3        -- two scores this close roll off
 S.SMALL = 10       -- a win under this % upgrade is small: the wait halves instead of resetting
 S.WAIT_CAP = 10    -- raid nights of waiting that count (10 = a full grade)

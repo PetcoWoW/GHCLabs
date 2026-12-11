@@ -681,8 +681,8 @@ local function BuildEditor()
     end
     ed.hr = UI.Check(ed, L["Hard reserve in pug raids (the guild keeps it)"], function(on) ed.state.hr = on end)
     -- (v1.10) chase items: called with the chase recipe (performance counts for more)
-    ed.chase = UI.Check(ed, L["Chase item: performance counts for more"], function(on) ed.state.chase = on end)
-    ed.chase:SetTip(L["Chase item"], L["The ones everyone wants (a legendary's parts, the best trinkets). Scored with parses 30, attendance 15, upgrade 20, waiting 15, BiS 10, prep 10."])
+    ed.chase = UI.Check(ed, L["Chase item: who comes most counts for more"], function(on) ed.state.chase = on end)
+    ed.chase:SetTip(L["Chase item"], L["The ones everyone wants (a legendary's parts, the best trinkets). Scored with waiting 30, attendance 30, upgrade 20, BiS 10, prep 10."])
     ed.save = UI.Button(ed, L["Save and share"], nil, 28, "primary", function()
         local s = ed.state
         local list, specs = {}, {}

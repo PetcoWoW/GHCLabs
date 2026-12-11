@@ -119,8 +119,8 @@ function Auto.DecisionText(id, link, who, how, wait)
         if own then return string.format(L["GHC: %s goes to %s. Officer call by %s for themselves%s."], link, who, who, note and (": " .. note) or "") end
         return string.format(L["GHC: %s goes to %s. Officer call%s."], link, who, note and (": " .. note) or "")
     end
-    -- (v1.10) chase items say so: performance counted for more
-    if FT.Share.Chase and FT.Share.Chase(id) then return string.format(L["GHC: %s goes to %s. Chase item, performance first. Grats!"], link, who) end
+    -- (v1.10) chase items say so: waiting and attendance counted for more (Update 16)
+    if FT.Share.Chase and FT.Share.Chase(id) then return string.format(L["GHC: %s goes to %s. Chase item, for the nights put in. Grats!"], link, who) end
     -- (v1.7) the win line: grats, and what was earned
     if wait and wait >= 2 then return string.format(L["GHC: %s goes to %s. Grats, waited %d nights."], link, who, wait) end
     return string.format(L["GHC: %s goes to %s. Grats!"], link, who)

@@ -315,6 +315,22 @@ step("u16: Warcraft Logs parses", function()
   local p, n, from = F.Parse("Kragg")
   if not (p == 60 and n == 3 and from == "wcl") then mock.err("u16", "the Parses factor didn't use Warcraft Logs: " .. tostring(p) .. " " .. tostring(from)) end
   FT.Data.live = live0
+  -- parses are out of the score: no weight, and not one of the parts about you
+  if (FT.Score.WEIGHTS.parse or 0) ~= 0 or FT.Score.WEIGHTS.wait ~= 30 then mock.err("u16", "parses still weigh in, or Waiting isn't 30") end
+  for _, k in ipairs(F.MINE) do if k == "parse" then mock.err("u16", "Parses is still one of your parts") end end
+  if (FT.Advisor.ScoreWeights().parse or 0) ~= 0 then mock.err("u16", "the advisor still weighs parses") end
+  local sw0 = FT.db.shared.scoreWeights
+  FT.db.shared.scoreWeights = { upgrade = 30, bis = 15, wait = 20, parse = 10, att = 10, prep = 10, geared = 5 }
+  local w = FT.Advisor.ScoreWeights()
+  if (w.parse or 0) ~= 0 then mock.err("u16", "officers' saved weights brought parses back") end
+  FT.db.shared.scoreWeights = sw0
+  -- the officer flag: a damage dealer at the very bottom of their spec over 8+ kills; never tanks or healers
+  local low = {}
+  for i = 1, 9 do low[i] = { "bd", "A", i, "dps", "Fury", 4 } end
+  FT.WCLData = { players = { ["Lowe Dps"] = { class = "Warrior", kills = low }, ["Kragg Stonefist"] = { class = "Warrior", kills = { { "bd", "A", 1, "dps", "Fury", 3 } } } } }
+  if not W.Flag("Lowe", "melee") then mock.err("u16", "a damage dealer at the bottom over 9 kills wasn't flagged") end
+  if W.Flag("Lowe", "tank") or W.Flag("Lowe", "healer") then mock.err("u16", "a tank or healer was flagged") end
+  if W.Flag("Kragg", "melee") then mock.err("u16", "one low kill was flagged") end
   FT.WCLData = d0
   if W.Name("Kragg") then mock.err("u16", "old data stayed after it changed") end
 end)
@@ -1265,7 +1281,7 @@ step("team: memory", function()
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "B\t" .. mock.now .. "\t1\t2\t1\t1", "RAID", "Kragg-Doomhowl")
   if not (FT.db.prepLog.Kragg and FT.db.prepLog.Kragg[1].ok) then mock.err("memory", "Kragg's prep wasn't kept") end
   local st = FT.Memory.Standing("Kragg")
-  if not (st.score > 0 and #st.parts == 4) then mock.err("memory", "no standing for Kragg") end
+  if not (st.score > 0 and #st.parts == 3) then mock.err("memory", "no standing for Kragg") end  -- (Update 16) attendance, prep, waiting (no performance)
 end)
 -- (v1.10) kicks for everyone; tanks graded on avoidable damage, staying alive, kicks and some damage; shields count
 step("team: tank grade and kicks", function()
@@ -1529,7 +1545,8 @@ end)
 step("v18: launch weeks, Came geared", function()
   local S = FT.Score
   local w1 = S.Launch(S.WEIGHTS, 1)
-  if w1.geared ~= 20 or w1.wait ~= 5 then mock.err("launch", "week 1 weights: geared " .. tostring(w1.geared) .. ", wait " .. tostring(w1.wait)) end
+  -- (Update 16) Waiting is 30 now: 15 left in week 1
+  if w1.geared ~= 20 or w1.wait ~= 15 then mock.err("launch", "week 1 weights: geared " .. tostring(w1.geared) .. ", wait " .. tostring(w1.wait)) end
   -- (v1.11) week 3: 10; after: 5 all season (Gear and enchants)
   if S.Launch(S.WEIGHTS, 3).geared ~= 10 or S.Launch(S.WEIGHTS, 4) ~= S.WEIGHTS or S.WEIGHTS.geared ~= 5 then mock.err("launch", "week 3 is 10, then 5 all season") end
   Recipe({ 30, 60, -5, -5 }, function()
@@ -2250,8 +2267,8 @@ do
   local want = { upgrade = 5, bis = 5, wait = 6, parse = 7, att = 7.5, prep = 7.5 }
   for k, v in pairs(want) do if g[k] ~= v then mock.err("score", k .. " graded " .. tostring(g[k]) .. ", not " .. v) end end
   local _, total = S.Points(g)
-  -- (v1.11) Waiting 20 and Gear and enchants 5 (no gear seen: half)
-  if total ~= 59 then mock.err("score", "the total is " .. tostring(total) .. ", not 59") end
+  -- (v1.11) Gear and enchants 5 (no gear seen: half); (Update 16) Waiting 30, Parses 0
+  if total ~= 58 then mock.err("score", "the total is " .. tostring(total) .. ", not 58") end
   local n = S.Grades({ up = nil, tank = true, nights = 1, attended = 1 })
   if n.upgrade ~= 2 or n.parse ~= 5 or n.att ~= 2.5 or n.prep ~= 5 or n.bis ~= 5 then mock.err("score", "the fallbacks are wrong") end
   if S.WaitAfterWin(8, 6) ~= 4 or S.WaitAfterWin(8, 20) ~= 0 then mock.err("score", "a small win should halve the wait, a big one reset it") end
@@ -2444,10 +2461,12 @@ do
   local m = FT.Factors.Mine(D.me)
   local t = P.place.why:GetText() or ""
   if not t:find("Up 2 points since") then mock.err("me", "Me didn't say you're up 2: " .. t) end
-  for i, w in ipairs({ "Waiting", "Attendance", "Prep", "Gear", "Parses" }) do
+  for i, w in ipairs({ "Waiting", "Attendance", "Prep", "Gear" }) do
     local r = P.place.rows[i]
     if not (r and r:IsShown() and (r.name:GetText() or "") == w and (r.note:GetText() or "") ~= "") then mock.err("me", "Me doesn't show " .. w .. " with what it's made of") end
   end
+  -- (Update 16) parses are out of the score: no row for them
+  for _, r in ipairs(P.place.rows) do if r:IsShown() and (r.name:GetText() or "") == "Parses" then mock.err("me", "Me still shows Parses") end end
   -- the spec: lock it in, then it can't change until an officer unlocks it
   if not P.lock:IsShown() then mock.err("spec", "no Lock in button") end
   P.lock.onClick(P.lock)
@@ -2503,7 +2522,8 @@ do
   local open = 0
   for _, r in ipairs(R.partRows) do if r.card:IsShown() and r.name:IsShown() then open = open + 1 end end
   if open ~= #R.partRows then mock.err("rules", "not every part has a card (" .. open .. " shown)") end
-  local want = { upgrade = "30", bis = "15", wait = "20", parse = "10", att = "10", prep = "10", geared = "5" }
+  local want = { upgrade = "30", bis = "15", wait = "30", att = "10", prep = "10", geared = "5" }
+  for _, r in ipairs(R.partRows) do if r.key == "parse" then mock.err("rules", "Parses still has a card") end end
   for _, r in ipairs(R.partRows) do if not (r.pts:GetText() or ""):find(want[r.key], 1, true) then mock.err("rules", r.key .. " doesn't show its weight: " .. tostring(r.pts:GetText())) end end
   for _, r in ipairs(R.partRows) do
     if Words(r.words) > 40 then mock.err("rules", "a part's card is too long: " .. r.words) end
@@ -2523,7 +2543,7 @@ do
   if e2.rows[1].total - e2.rows[2].total > 0.5 then mock.err("rules", "example 2: 2nd BiS should cost under half a point") end
   if FT.RulesText.Example(3).rows[1].who ~= "Shivv" then mock.err("rules", "example 3: BiS and attendance should win") end
   local dtxt = FT.RulesText.Discord()
-  for _, k in ipairs({ "Upgrade, up to 30", "Waiting, up to 20", "Gear and enchants, up to 5", "not AI" }) do if not dtxt:find(k, 1, true) then mock.err("rules", "the Discord rules miss: " .. k) end end
+  for _, k in ipairs({ "Upgrade, up to 30", "Waiting, up to 30", "Gear and enchants, up to 5", "not AI" }) do if not dtxt:find(k, 1, true) then mock.err("rules", "the Discord rules miss: " .. k) end end
   check("rules with the six parts", GHCLabsFrame)
 end
 -- v1.4 MythicSim: sim stat weights, either source counts as BiS, hybrid specs, the Talents page
@@ -2981,7 +3001,7 @@ do
   local TASKS = {
     { "where I stand", "home", 0 }, { "what to bring", "home", 0 }, { "my BiS", "bis", 1 },
     { "my loot calls", "mine", 1 }, { "who got what", "history", 2 }, { "the rules", "rules", 2 },
-    { "the lines", "lists", 1 }, { "my group", "roster", 2 }, { "the leaderboard", "board", 1 },
+    { "the lines", "lists", 1 }, { "my group", "roster", 2 },
     { "set the roster (officers)", "oroster", 1 }, { "make an officer (officers)", "people", 2 },
   }
   for _, t in ipairs(TASKS) do
@@ -3755,7 +3775,6 @@ step("ms test", function()
   Check("open page: rules", 50, function() FT.Show("rules") end)
   Check("open prep", 50, function() FT.Show("prep") end)
   Check("open the week", 50, function() FT.Show("week") end)
-  Check("open the leaderboard", 50, function() FT.Show("board") end)
   Check("open Me", 50, function() FT.Show("home") end)
   Check("open Bring", 50, function() FT.Show("bring") end)
   Check("open People", 50, function() FT.Show("people") end)

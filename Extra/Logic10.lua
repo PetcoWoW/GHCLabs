@@ -413,7 +413,7 @@ function SCENES.boss()
         for i = 1, math.min(3, #rows) do t[i] = FT.Name(rows[i].name) .. " " .. FT.Board.Text(rows[i].parse) end
         return table.concat(t, ", ")
     end
-    Say(string.format(L["%s is down. Best damage: %s. Best healing: %s. The Leaderboard tab has it all."], boss, Top("dps"), Top("hps")))
+    Say(string.format(L["%s is down. Best damage: %s. Best healing: %s."], boss, Top("dps"), Top("hps")))
 end
 
 -- two 10-man groups: each calls its own loot, only for who's in it
@@ -490,7 +490,6 @@ local TOUR = {
     { "rules", L["Loot, Rules: the whole system in a few lines."] },
     { "lists", L["Raid, Lines: front of the line first. Win an epic, go to the back."] },
     { "roster", L["Raid, Roster: who's in which group for each raid."] },
-    { "board", L["Leaderboard: this week's highlights and the best parses."] },
     { "oroster", L["Officer, Roster: set the groups. Suggest groups does it in one click."], true },
     { "people", L["Officer, People: who the officers are. Make officer is on every row."], true },
     { "bank", L["Loot, Guild bank: the gold, who gave, projects, the BoEs the guild sells, and the whole ledger."], false },

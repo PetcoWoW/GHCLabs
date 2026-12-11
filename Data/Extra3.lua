@@ -33,8 +33,9 @@ function FT.Feature(key) return FT.FEATURES[key] == true end
 -- its line; a page that's on no tab is parked (FT.LAYOUT.parked), still there, reachable from the code.
 FT.LAYOUT = {
     -- (Update 11) one job per tab: Me (your score), Raid (the raiders, tonight and every drop; the key stays "loot"),
-    -- Leaderboard, Rules (how it works and where you stand), Officer
-    tabs = { "me", "loot", "board", "rules", "officer" },
+    -- Rules (how it works and where you stand), Officer. (Update 16) the Leaderboard is parked (Jay, Dec 11: rare specs
+    -- and hard bosses skew it, and it ranks friends against each other); add "board" back here to bring it back
+    tabs = { "me", "loot", "rules", "officer" },
     labels = { me = L["Me"], loot = L["Raid"], board = L["Leaderboard"], rules = L["Rules"], officer = L["Officer"] },
     hosts = {
         me = { { "home", L["Me"] }, { "bis", L["BiS"] }, { "talents", L["Talents"] } },

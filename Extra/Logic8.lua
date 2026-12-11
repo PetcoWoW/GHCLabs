@@ -1905,7 +1905,7 @@ function F.For(who, id)
 end
 
 -- your standing: the four grades that are about you, not the item (waiting, parses, attendance, prep)
-F.MINE = { "wait", "att", "prep", "parse", "geared" }
+F.MINE = { "wait", "att", "prep", "geared" }  -- (Update 16) parses out of the score
 function F.Mine(who)
     local p = D.players[who] or {}
     local c = { who = who, tank = p.role == "tank", healer = p.role == "healer" }
@@ -1963,7 +1963,17 @@ end
 
 -- the weights officers set (Settings, the advisor), else the spec's
 -- (v1.8) in the first raid weeks, Came geared takes its points from Waiting (Score.Launch)
-local function BaseWeights()
+-- (Update 16) parses are out of the score: weights officers saved with Parses in them give those points to Waiting
+local function NoParse(w)
+    if type(w) ~= "table" or (w.parse or 0) == 0 then return w end
+    local c = {}
+    for k, v in pairs(w) do c[k] = v end
+    c.wait, c.parse = (c.wait or 0) + c.parse, 0
+    return c
+end
+local BaseWeights0
+local function BaseWeights() return NoParse(BaseWeights0()) end
+function BaseWeights0()
     local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
     local e = Advisor.EffectiveWeights and Advisor.EffectiveWeights(w)
     -- (v1.11) weights officers set before Gear and enchants counted all season: its 5 come out of their Waiting
@@ -2164,7 +2174,7 @@ function Advisor.Explain(id, rank)
         summary = string.format(L["%s %s: %s."], top.who, tostring(top.total), Advisor.Because(top))
         if rank.tankRule then summary = summary .. " " .. L["Tanks first on this item."] end
     end
-    if rank.chase then summary = FT.C("orange", L["Chase item: parses and attendance count for more."]) .. " " .. summary end
+    if rank.chase then summary = FT.C("orange", L["Chase item: waiting and attendance count for more."]) .. " " .. summary end
     -- the pick wears worse than their best: scored against the best already, but worth a look
     if top and not top.excluded and top.worse then
         summary = summary .. " " .. FT.C("gold", string.format(L["%s wears worse than their best in this slot (%d%% under); scored against their best."], top.who, top.worse))
@@ -2182,7 +2192,8 @@ function Advisor.Explain(id, rank)
             local wts = Advisor.ScoreWeights()
             for _, k in ipairs(Score.FACTORS) do
                 local g = r.grades[k]
-                if k == "geared" and (wts.geared or 0) == 0 then g = nil end
+                -- a part worth nothing right now (Gear and enchants some weeks; Parses since Update 16): not listed
+                if (wts[k] or 0) == 0 then g = nil end
                 if g then d[#d + 1] = string.format("%s %s", L[Score.NAMES[k]], (g == math.floor(g)) and tostring(math.floor(g)) or string.format("%.1f", g)) end
             end
         end

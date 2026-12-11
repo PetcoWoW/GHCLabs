@@ -697,18 +697,18 @@ function Memory.Standing(name)
     local parts = {}
     local total = math.max(1, D.raids or 1)
     local att = math.min(p.att or 0, total) / total
-    parts[#parts + 1] = { L["Attendance"], att, string.format(L["%d of %d raids"], math.min(p.att or 0, total), total), 30 }
+    -- (Update 16) parses out: Attendance 40, Came prepared 30, Waiting 30
+    parts[#parts + 1] = { L["Attendance"], att, string.format(L["%d of %d raids"], math.min(p.att or 0, total), total), 40 }
     local ok, n = Memory.PrepRecord(name)
     local prep = n > 0 and ok / n or 0.5
-    parts[#parts + 1] = { L["Came prepared"], prep, n > 0 and string.format(L["%d of %d ready checks"], ok, n) or L["no ready checks yet"], 25 }
+    parts[#parts + 1] = { L["Came prepared"], prep, n > 0 and string.format(L["%d of %d ready checks"], ok, n) or L["no ready checks yet"], 30 }
     local recent = Memory.Recent(name, 10)
     local sum = 0
     for _, r in ipairs(recent) do sum = sum + r.parse end
     local perf = #recent > 0 and (sum / #recent) / 100 or 0.5
-    parts[#parts + 1] = { L["Performance"], perf, #recent > 0 and string.format(L["guild parse %d on average"], math.floor(sum / #recent + 0.5)) or L["no boss kills yet"], 25 }
     local days = p.last and p.last[2] or 21
     local dry = math.min(days, 21) / 21
-    parts[#parts + 1] = { L["Waiting for loot"], dry, p.last and string.format(L["%d days since an item"], days) or L["no item yet"], 20 }
+    parts[#parts + 1] = { L["Waiting for loot"], dry, p.last and string.format(L["%d days since an item"], days) or L["no item yet"], 30 }
     local score = 0
     for _, part in ipairs(parts) do score = score + part[4] * part[2] end
     score = math.floor(score + 0.5)

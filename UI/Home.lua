@@ -245,7 +245,8 @@ local function Bar(parent, inked)
 end
 
 -- the parts of your points that are about you. (Update 11) all five, Gear and enchants among them (click it: BiS)
-local FACTORS = { { "wait", L["Waiting"] }, { "att", L["Attendance"] }, { "prep", L["Prep"] }, { "geared", L["Gear"] }, { "parse", L["Parses"] } }
+-- (Update 16) Parses is out of the score: not a row here
+local FACTORS = { { "wait", L["Waiting"] }, { "att", L["Attendance"] }, { "prep", L["Prep"] }, { "geared", L["Gear"] } }
 
 function P.Build(p)
     P.hello = UI.Title(p, 20, "text")

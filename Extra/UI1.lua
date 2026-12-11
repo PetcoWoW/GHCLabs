@@ -26,7 +26,6 @@ local PARTS = {
     { "upgrade", L["How much better than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more: all %s points; 2.5%%: %s. Not an upgrade: you're not in line."] },
     { "bis", L["Your spec's best-in-slot (wowtbc.gg or MythicSim): all %s. Otherwise the share of the gap to it that it closes: halfway there is %s."] },
     { "wait", L["Raid nights you came since your last epic: 10 nights is all %s, 5 is %s. A win resets it, a small win halves it. Losing out on a call adds a night."] },
-    { "parse", L["Your Warcraft Logs percentile against your own spec, last 16 kills (healers: healing): the top is all %s, the middle %s. Tanks and healers count half. Under 3 kills: the middle."] },
     { "att", L["Nights you came of the last 8 (bench counts): 8 is all %s, 4 is %s. Come to 6 or more and you're a regular: regulars go first."] },
     { "prep", L["Boss pulls with one of each (flask, elixir, food, Blasted Lands buff, stone or oil): every pull is all %s, half of them %s. Nothing recorded yet: the middle."] },
     { "geared", L["Each gear slot and raid enchant. Your list's #1, #2 or #3: a full slot (no #1 needed). Within 8%% of the #1: three quarters, further down half. Pieces in your bags count. Leveling enchants half. All: %s."] },
@@ -44,12 +43,13 @@ local SHORT = {
 -- the rules around the score, one line each
 local RULES = {
     -- (Update 15) the fit engine
-    { L["Who it's for"], L["Specs whose own BiS gear carries its stats. Nobody here: disenchant."] },
+    { L["Who it's for"], L["Specs whose BiS gear carries its stats. Nobody: disenchant."] },
     { L["Too close"], L["Within 3 points: those two roll Need. Officers get both scores."] },
-    { L["Chase items"], L["Performance first: parses 30, attendance 15."] },
+    { L["Chase items"], L["The nights put in: waiting 30, attendance 30."] },
     { L["Officers"], L["Can change a call. Raid chat says so, and why."] },
     { L["One a night"], L["One epic each, unless nobody else needs the next."] },
-    { L["Pug raids"], L["Soft reserves, then roll. Pugs aren't in line."] },
+    -- (Update 16) parses out of the score; (Update 15) no pug raids in GHCLabs (Onyxia runs its own loot)
+    { L["Parses"], L["Don't count. Logs can't judge healers or see raid jobs."] },
 }
 
 local function Card(p, title)
@@ -361,7 +361,7 @@ function M.Build(p)
     M.pointsOf:SetPoint("BOTTOMLEFT", M.points, "BOTTOMRIGHT", 8, 4)
     M.pointsOf:SetPoint("RIGHT", -16, 0)
     M.factors = {}
-    for i, k in ipairs({ "wait", "att", "prep", "parse" }) do
+    for i, k in ipairs({ "wait", "att", "prep" }) do
         local r = CreateFrame("Frame", nil, M.stand)
         r:SetHeight(UI.RowH(20))
         r.name = UI.Text(r, 13, "text")

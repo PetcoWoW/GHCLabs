@@ -1,6 +1,8 @@
 -- GHCLabs (Update 16): our own Warcraft Logs parses (Extra/Spare16.lua, FT.WCLData, from tools/wcl/parses.py twice a
--- day). Jay, Dec 11: the Parses part of the score uses them once a raider has a logged kill; the guild meter the
--- addon keeps itself stays as the fallback (and for the leaderboard).
+-- day). Jay, Dec 11: parses are out of the loot score (logs can't judge healers or see who was told to kick or CC).
+-- They're for officers only: the raider card shows the recent ones, and flags a damage dealer who sits at the very
+-- bottom of their own spec over many kills. Tanks and healers are never flagged (logs rank tanks on damage, and
+-- healers split the same healing).
 -- Names: Warcraft Logs writes everyone "First Last". GHCLabs keys a raider by first name, or "First Last" when two
 -- share a first name (Live/Roster.lua): a full key matches exactly; a first name matches only when one logged
 -- player has it (two of them: no guess).
@@ -62,3 +64,15 @@ function W.Average(key, healer)
 end
 
 function W.Updated() return FT.WCLData and FT.WCLData.updated or nil end
+
+-- the officer flag: a damage dealer averaging under W.FLAG_BELOW for their own spec over at least W.FLAG_KILLS logged
+-- kills. Returns { avg, kills } or nil. Never in the score: a line for officers to look at, nothing more.
+W.FLAG_KILLS, W.FLAG_BELOW = 8, 10
+function W.Flag(key, role)
+    if role == "tank" or role == "healer" then return nil end
+    local r = W.Recent(key, 16, false)
+    local n, sum = 0, 0
+    for _, x in ipairs(r) do if x.metric == "dps" then n, sum = n + 1, sum + x.parse end end
+    if n < W.FLAG_KILLS or sum / n >= W.FLAG_BELOW then return nil end
+    return { avg = sum / n, kills = n }
+end
