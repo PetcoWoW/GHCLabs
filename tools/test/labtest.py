@@ -271,7 +271,12 @@ step("u14: consumables", function()
   local imb = P.ImbueFor("combat-rogue")
   if not imb or P.poisons[imb] then mock.err("u14", "Combat's stone is a poison or missing: " .. tostring(imb)) end
   if P.ImbueFor("feral-tank-druid") ~= nil then mock.err("u14", "a feral tank is asked for a weapon stone") end
-  if P.ImbueFor("holy-paladin") ~= 20748 then mock.err("u14", "a Holy Paladin isn't asked for Brilliant Mana Oil") end
+  -- (Update 15) Brilliant Mana Oil isn't sold anywhere: the next best, Lesser Mana Oil
+  if P.ImbueFor("holy-paladin") ~= 20747 then mock.err("u14", "a Holy Paladin isn't asked for Lesser Mana Oil") end
+  for _, s in ipairs({ "holy-paladin", "restoration-druid", "affliction-warlock", "holy-priest" }) do
+    for _, c in ipairs(P.ForSpec(s)) do if P.offMarket[c.id] then mock.err("u15", s .. " is asked for an item nobody sells: " .. c.id) end
+      if c.kind == "food" and c.need ~= 10 then mock.err("u15", "food isn't 10") end end
+  end
   if P.elixirs[8412] or P.elixirs[8410] then mock.err("u14", "a Blasted Lands buff still counts as an elixir") end
   local w = FT.Memory.Wants("combat-rogue")
   if not (w.flask and w.blasted and w.imbue and w.elixirs == 1) then mock.err("u14", "Combat's wants are wrong") end
@@ -281,7 +286,7 @@ step("u14: consumables", function()
   for _, o in ipairs(pr.optional or {}) do opt[o.kind] = true end
   local k = table.concat(kinds, ",")
   -- (Update 15) one of each
-  if k:gsub("imbue:1", "") ~= "flask:1,elixir:1,food:1,blasted:1," and k ~= "flask:1,elixir:1,food:1,blasted:1" then mock.err("u14", "the slots aren't right: " .. k) end
+  if k:gsub("imbue:1", "") ~= "flask:1,elixir:1,food:10,blasted:1," and k ~= "flask:1,elixir:1,food:10,blasted:1" then mock.err("u14", "the slots aren't right: " .. k) end
   if not (opt.extra or opt.potion) then mock.err("u14", "the optional list is empty") end
 end)
 -- (Update 15) a 40-player raid runs its own loot system: GHCLabs records nothing there and makes no calls
@@ -2626,7 +2631,7 @@ step("u6: prep and enchant rules", function()
   local kinds = {}
   for _, c in ipairs(P.ForSpec("combat-rogue")) do
     kinds[c.kind] = (kinds[c.kind] or 0) + 1
-    if c.need ~= 1 then mock.err("prep", "Combat needs " .. c.need .. " of a " .. c.kind) end
+    if c.need ~= (c.kind == "food" and 10 or 1) then mock.err("prep", "Combat needs " .. c.need .. " of a " .. c.kind) end
   end
   for _, k in ipairs({ "flask", "elixir", "food", "blasted", "imbue" }) do if kinds[k] ~= 1 then mock.err("prep", "Combat's list has " .. tostring(kinds[k]) .. " " .. k) end end
   -- ranged hunters aren't asked for a stone or oil; Survival (melee weave) is

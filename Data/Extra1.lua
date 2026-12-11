@@ -89,18 +89,26 @@ P.blasted = { [8412] = "agi", [8410] = "str", [8423] = "int", [8411] = "sta" }
 P.blastedByRole = { caster = 8423, healer = 8423, tank = 8411, phys = 8410 }
 -- (Update 14) a weapon stone or oil is required too (cheap, Jay): the spec's WoWSims pick (poisons aside), else by
 -- role; a spec WoWSims gives none and its role has none (feral tanks) isn't asked
-P.imbueByRole = { caster = 20749, healer = 20748 }
+P.imbueByRole = { caster = 20750, healer = 20747 }
 P.poisons = { [8928] = true, [8985] = true, [8927] = true, [8926] = true, [8984] = true, [20844] = true }
 -- every weapon stone and oil worth counting in the bags (any of them on the main hand counts at the pull)
 P.imbues = { 12404, 12643, 3241, 20749, 20750, 20748, 20747, 20745, 20746, 3824, 3829, 13701, 277502 }
 -- (Update 15) Jay, Dec 11: everyone brings one of each, the spec's own pick (its WoWSims settings): a flask (tanks:
 -- Flask of the Titans), a Blasted Lands buff, an elixir, food and a weapon stone or oil. One is the minimum; more
 -- never adds points. How many of each make the list (change a number here to ask for more):
-P.need = { flask = 1, elixir = 1, food = 1, blasted = 1, imbue = 1 }
+P.need = { flask = 1, elixir = 1, food = 10, blasted = 1, imbue = 1 }
 -- every role needs a flask at the pull now
 P.flaskRoles = { tank = true, healer = true, caster = true, phys = true }
 -- a spec whose WoWSims settings have no flask: its role's (phys: Forever's Natural Aggression, crit in Hyjal)
 P.flaskByRole = { tank = 13510, healer = 13511, caster = 13512, phys = 274274 }
+-- (Update 15) picks nobody sells (no listing on any of Wolf's 12 auction houses, Dec 11): the closest variant that
+-- is sold (Jay: "just find the next best thing"). The Blasted Lands buffs are quest rewards: their parts are sold.
+P.offMarket = {
+    [250066] = 250067,  -- Soaring Pamplona -> Bat Hachee (both +20 Intellect)
+    [20749] = 20750,    -- Brilliant Wizard Oil -> Wizard Oil
+    [20748] = 20747,    -- Brilliant Mana Oil -> Lesser Mana Oil
+}
+function P.Buyable(id) return id and P.offMarket[id] or id end
 -- ranged hunters put nothing on their melee weapon that helps (Jay): no stone or oil asked
 P.noImbue = { ["beast-mastery-hunter"] = true, ["marksmanship-hunter"] = true }
 
@@ -187,7 +195,7 @@ function P.ImbueFor(slug)
     if P.noImbue[slug or ""] then return nil end
     local c = FT.WowSims and FT.WowSims.Spec(slug) and FT.WowSims.Spec(slug).consumes
     if c then
-        for _, id in ipairs(c.imbue or {}) do if not P.poisons[id] then return id end end
+        for _, id in ipairs(c.imbue or {}) do if not P.poisons[id] then return P.Buyable(id) end end
     end
     local s = P.specs[slug or ""]
     return P.imbueByRole[s and s[2] or "phys"]
@@ -198,7 +206,7 @@ function P.ForSpec(slug)
     local s = P.specs[slug]
     local ws = FT.WowSims and FT.WowSims.Consumes(slug)
     local out = {}
-    local function Add(id, kind, from) if id then out[#out + 1] = { id = id, need = P.need[kind], kind = kind, from = from } end end
+    local function Add(id, kind, from) if id then out[#out + 1] = { id = P.Buyable(id), need = P.need[kind], kind = kind, from = from } end end
     Add(P.FlaskFor(slug), "flask")
     -- the first elixir on the spec's WoWSims list the addon knows (its best: WoWSims lists them best first)
     local el

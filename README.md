@@ -338,8 +338,11 @@ sims pick, never hand-taught; armour type isn't a rule (Resto Shamans wear cloth
   Each pick is the spec's own from its WoWSims settings; tanks are asked for Flask of the Titans; a spec WoWSims gives
   no flask gets its role's (healers Distilled Wisdom, casters Supreme Power, physical DPS Forever's Flask of Natural
   Aggression). Ranged hunters aren't asked for a stone or oil. Flask of Petrification never counts as the flask.
-  The numbers live in one table (FT.PREP.need in Data/Extra1.lua) to raise later. At this morning's prices (Wolf,
-  Alliance PvP) every spec's list costs 40-59g, the flask 37-41g of it (was 4-65g).
+  Food is 10 a night (in your bags; any Well Fed counts at the pull). The numbers live in one table (FT.PREP.need in
+  Data/Extra1.lua). A pick nobody sells gets its closest variant that is sold (FT.PREP.offMarket: Soaring Pamplona ->
+  Bat Hachee, Brilliant Wizard Oil -> Wizard Oil, Brilliant Mana Oil -> Lesser Mana Oil). At this morning's prices
+  (Wolf, Alliance PvP; the Blasted Lands buffs priced as their quest parts) every spec's list costs 42-57g, the
+  flask 37-41g of it (was 4-65g).
 
 ## Update 14 (Dec 9): consumables that count, both BiS lists, clearer slots, a real launch
 

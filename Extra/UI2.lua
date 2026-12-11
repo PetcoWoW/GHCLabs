@@ -125,9 +125,10 @@ function Prep.Build(p, lead)
             row.right:SetText(FT.C(ok and "up" or "down", string.format(L["%d of %d"], r.done, r.total)))
             local miss = {}
             for i, m in ipairs(r.missing or {}) do
-                if i <= 3 then miss[#miss + 1] = FT.ItemText(m[1]) .. FT.C("dim", " x" .. m[2]) end
+                -- (Update 15) two names, a count only past one (ten food made the line too long)
+                if i <= 2 then miss[#miss + 1] = FT.ItemText(m[1]) .. ((tonumber(m[2]) or 1) > 1 and FT.C("dim", " x" .. m[2]) or "") end
             end
-            local t = ok and FT.C("dim", L["Ready."]) or (L["Missing:"] .. " " .. table.concat(miss, ", ") .. ((#(r.missing or {}) > 3) and FT.C("dim", " +" .. (#r.missing - 3)) or ""))
+            local t = ok and FT.C("dim", L["Ready."]) or (L["Missing:"] .. " " .. table.concat(miss, ", ") .. ((#(r.missing or {}) > 2) and FT.C("dim", " +" .. (#r.missing - 2)) or ""))
             if r.resist then t = t .. FT.C("dim", "  ·  " .. string.format(L["resist %d"], r.resist)) end
             UI.FitBits(row.sub, t)
         end,
