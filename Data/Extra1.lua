@@ -214,7 +214,6 @@ end
 
 -- each raid's prep note (from the advisor knowledge base, Nov 29 2026): one plain line on the prep list
 P.notes = {
-    ony = "Onyxia: bring 2 Greater Fire Protection Potions. A reminder, not points.",
     bd = "Barrow Deeps: your normal raid-night consumables.",
     hyjal = "Hyjal Summit: your normal raid-night consumables.",
 }

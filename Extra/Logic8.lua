@@ -284,7 +284,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Rosters, one per raid (v1.1): shared.rosters[raid] = { ts, by, g = { [name] = 1 | 2 | 0 (bench) } }.
--- Barrow Deeps (10) has two groups; Hyjal Summit (20) and Onyxia (40, with pugs) one each.
+-- Barrow Deeps (10) has two groups; Hyjal Summit (20) one.
 ---------------------------------------------------------------------------
 local R = {}
 FT.RaidRoster = R
@@ -470,7 +470,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Groups of five (v1.5, the comp planner): a place is group * 10 + slot (11 .. 85). Barrow Deeps has two raids of
--- two groups (groups 1-2 are Raid 1, 3-4 Raid 2), Hyjal four groups, Onyxia eight. Older rosters said only the
+-- two groups (groups 1-2 are Raid 1, 3-4 Raid 2), Hyjal four groups. Older rosters said only the
 -- raid (1, 2) or the bench (0): they're laid into the first open slots of that raid when read.
 ---------------------------------------------------------------------------
 function R.Parties(key) local s = R.Size(key); return s <= 10 and 4 or math.floor(s / 5) end

@@ -191,8 +191,8 @@ end
 function C.RaidItem()
     if not (FT.Prep and FT.Prep.Settings) then return nil end
     local key = FT.Prep.NextKey and FT.Prep.NextKey()
-    local _, kind = GetInstanceInfo()
-    if kind == "raid" then key = Team.RaidKey((GetInstanceInfo())) or key end
+    local zone, kind = FT.Instance()
+    if kind == "raid" then key = Team.RaidKey(zone) or key end
     if not key then return nil end
     local st = FT.Prep.Settings(key)
     local id = st.school and P.protection[st.school]

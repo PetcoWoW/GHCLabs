@@ -22,7 +22,7 @@ local function Secret(v) return issecretvalue and issecretvalue(v) end
 -- where we are: zone name, "raid"/"party"/..., the raid size
 local function Where()
     if not GetInstanceInfo then return nil end
-    local name, kind, _, _, maxPlayers = GetInstanceInfo()
+    local name, kind, maxPlayers = FT.Instance()
     if Secret(name) then name = nil end
     return name, kind, maxPlayers
 end

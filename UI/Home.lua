@@ -11,7 +11,7 @@ FT.Pages.home = P
 local PAD, GAP = 14, 12
 local DAYS = { L["Sunday"], L["Monday"], L["Tuesday"], L["Wednesday"], L["Thursday"], L["Friday"], L["Saturday"] }
 local SHORT_DAYS = { L["Sun"], L["Mon"], L["Tue"], L["Wed"], L["Thu"], L["Fri"], L["Sat"] }
-local RAIDS = { { "Barrow Deeps", 10 }, { "Hyjal Summit", 20 }, { "Onyxia's Lair", 40 } }
+local RAIDS = { { "Barrow Deeps", 10 }, { "Hyjal Summit", 20 } }
 
 local function Clock(h, m)
     local ampm = h < 12 and "am" or "pm"
@@ -180,7 +180,7 @@ local function Spot()
 end
 local function Snapshot()
     if not (FT.db and IsInRaid and IsInRaid()) then return end
-    local _, kind = GetInstanceInfo()
+    local _, kind = FT.Instance()
     if kind ~= "raid" then return end
     FT.Team.Sync()
     local day = date("%Y-%m-%d")

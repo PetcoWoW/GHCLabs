@@ -865,7 +865,7 @@ function WK.Show() FT.RaidersWeek.Show(WK.f, WK.lead) end
 
 ---------------------------------------------------------------------------
 -- Me, Bring: what to bring to the next raid, ticked off from your bags. What you're missing first; your hit
--- against the cap; the raid's own note (fire resistance for Onyxia...).
+-- against the cap; the raid's own note (a resistance officers set).
 ---------------------------------------------------------------------------
 local BR = {}
 FT.Pages.bring = BR

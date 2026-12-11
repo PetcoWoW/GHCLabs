@@ -138,9 +138,8 @@ function RV.Build(p, top, editable)
     f:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     f.editable = editable
     local opts = {}
-    -- (Update 4.1) Onyxia is a pug raid, set up in Discord's Raid-Helper: the roster is Barrow Deeps and Hyjal
     for _, k in ipairs(D.raidOrder) do
-        if k ~= "ony" then opts[#opts + 1] = { k, FT.Sample.raidInfo[k].name .. " (" .. FT.Sample.raidInfo[k].size .. ")" } end
+        opts[#opts + 1] = { k, FT.Sample.raidInfo[k].name .. " (" .. FT.Sample.raidInfo[k].size .. ")" }
     end
     f.raid = UI.Segmented(f, opts, function(v) R.key = v; RV.Show(f) end, 24)
     f.raid:SetPoint("TOPLEFT", 0, 0)
@@ -299,7 +298,7 @@ function RV.Build(p, top, editable)
             -- the class list: as tall as its longest column (up to 8 names)
             local most = 1
             for _, c in ipairs(f.cols) do most = math.max(most, c.n or 0) end
-            -- (Onyxia's eight groups need the room: four names a class, then "+N more")
+            -- (eight groups need the room: four names a class, then "+N more")
             f.palRows = P > 4 and 4 or 8
             local ph = UI.RowH(22) + math.min(f.palRows, most) * (SLOT_H + 1) + 10
             f.palette:ClearAllPoints()
@@ -324,7 +323,7 @@ function RV.Build(p, top, editable)
             f.lobby:SetSize(w, UI.RowH(64))
             top = top + UI.RowH(64) + GAP
         end
-        -- groups: four across; Onyxia's eight in two rows. Raiders get the buffs under the groups.
+        -- groups: four across; eight in two rows. Raiders get the buffs under the groups.
         -- (raiders: two across up to four groups, so Barrow Deeps reads as Raid 1 over Raid 2)
         -- (two across when there's room for it; else four in a row)
         local under = f.editable and 0 or (UI.RowH(30) + 4 * (UI.Size(11) + 4) + GAP)
@@ -433,8 +432,8 @@ function RV.Side(f, placed, key)
 end
 
 function RV.Show(f, noLayout)
-    -- (Update 4.1) the roster is Barrow Deeps and Hyjal: an Onyxia night opens on Barrow Deeps
-    if R.Key() == "ony" then R.key = "bd" end
+    -- the roster is Barrow Deeps and Hyjal: any other night opens on Barrow Deeps
+    if not FT.Sample.raidInfo[R.Key()] then R.key = "bd" end
     local key = R.Key()
     f.raid:SetValue(key)
     local r = R.Get(key)
@@ -578,9 +577,8 @@ function RO.Show()
         for _, b in ipairs(board) do if b.r then n = n + 1; if (b.r.resist or 0) >= st.target then ok = ok + 1 end end end
         line = string.format(L["%s resistance: %d of %d raiders have %d."], st.school:sub(1, 1):upper() .. st.school:sub(2), ok, n, st.target)
     end
-    if R.Key() == "ony" then line = line .. "  ·  " .. L["Pug raid: no loot calls, soft reserves."] end
     UI.FitBits(RO.lead, line)
-    RO.sr:SetShown(R.Key() == "ony" and FT.Feature("softres"))
+    RO.sr:Hide()   -- (Update 15) soft reserves were only for the 40, which runs its own loot system
     local paused = FT.Pause and FT.Pause.On()
     RO.pause:SetLabel(paused and L["Resume GHCLabs"] or L["Pause: plain rolls tonight"])
     RO.pause:FitText(30)
@@ -588,7 +586,6 @@ function RO.Show()
     RO.pause:SetPoint("RIGHT", RO.sr:IsShown() and RO.sr or RO.test, "LEFT", -8, 0)
     RO.lead:SetPoint("RIGHT", RO.pause, "LEFT", -12, 0)
     if paused then UI.FitBits(RO.lead, FT.C("gold", string.format(L["Paused by %s: plain rolls until the night ends."], FT.Name(FT.Pause.By() or "?"))) .. "  ·  " .. line) end
-    if R.Key() == "ony" then RO.sr:SetLabel(string.format(L["Soft reserves (%d)"], FT.SoftRes.Count())); RO.sr:FitText(30) end
     RV.Show(RO.view)
 end
 FT.On("FT_SOFTRES_CHANGED", function() if RO.view and RO.view:IsVisible() then RO.Show() end end)

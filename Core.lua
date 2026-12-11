@@ -26,6 +26,16 @@ function FT.Time()
     return time()
 end
 
+-- (Update 15) where we are, as GHCLabs sees it: the zone's name, its kind ("raid", "party", "none"...) and size.
+-- GHCLabs is for the guild's 10- and 20-player raids: a raid for 40 runs its own loot system outside the addon, so
+-- there it's "none" (nothing recorded, no loot calls, no prep checks).
+function FT.Instance()
+    if not GetInstanceInfo then return nil, "none" end
+    local name, kind, _, _, size = GetInstanceInfo()
+    if kind == "raid" and tonumber(size) and tonumber(size) >= 40 then return name, "none", size end
+    return name, kind, size
+end
+
 -- (v1.10) who I am, the way every copy keys me: my first name, or "First Last" when someone else shares my first
 -- name (Forever names are first + last: Live/Roster.lua)
 function FT.Me()

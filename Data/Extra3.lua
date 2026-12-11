@@ -15,7 +15,7 @@ FT.FEATURES = {
     tankFirst = false,   -- (Update 2: off) a spell item went to the tanks first; now tanks like Sarge join the casters' pool
     lines = false,       -- the old role lines (a spot in line, front first). Off: the score decides; Me shows your points
     -- raid nights
-    softres = true,      -- pug raids (Onyxia): soft reserves from softres.it and the guild's hard reserves
+    softres = false,     -- (Update 15) off: they were only for the 40, which runs its own loot system outside GHCLabs
     disenchant = true,   -- an item everyone passed goes to the raid's enchanter
     raidRoles = true,    -- enchanter, skinner, gatherer, crafter on the roster
     mats = true,         -- raid mats tracked, and who they go to

@@ -288,7 +288,7 @@ Memory.ReadMeter = ReadMeter
 
 FT.On("ENCOUNTER_END", function(_, name, _, _, success)
     if success ~= 1 and success ~= true then Memory.EndDuty(); return end
-    local zone, kind = GetInstanceInfo()
+    local zone, kind = FT.Instance()
     if kind ~= "raid" and not (FT.Practice and FT.Practice.on) then return end
     pending = { t = FT.Time(), zone = zone, boss = name }
     C_Timer.After(2, ReadMeter)
@@ -623,7 +623,7 @@ function Memory.NotePrep(name, e)
 end
 
 FT.On("READY_CHECK", function()
-    local _, kind = GetInstanceInfo()
+    local _, kind = FT.Instance()
     if kind ~= "raid" and not (FT.Practice and FT.Practice.on) then return end
     C_Timer.After(1, function()
         local e = Memory.CheckMe()
@@ -649,7 +649,7 @@ function Memory.NotePull(name, ok, t)
     FT.Fire("FT_MEMORY_CHANGED", "prep", name)
 end
 FT.On("ENCOUNTER_START", function()
-    local _, kind = GetInstanceInfo()
+    local _, kind = FT.Instance()
     local healer = Team.SpecRole and Team.SpecRole(Team.MySpec()) == "healer"
     -- (v1.10) practice mode: dungeon bosses count the healer's duty too (testable before the raids open)
     if kind ~= "raid" then

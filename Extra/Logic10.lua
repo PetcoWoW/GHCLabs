@@ -437,7 +437,7 @@ function SCENES.split()
     end)
 end
 
--- a pug Onyxia: soft reserves instead of gold calls
+-- a pug raid: soft reserves instead of gold calls (the feature is off since Update 15)
 function SCENES.pugs()
     local ids = Items("GOLD")
     local a, b = ids[1], ids[2]

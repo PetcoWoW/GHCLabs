@@ -17,8 +17,8 @@ local function Me() return FT.Me() end
 ---------------------------------------------------------------------------
 -- What officers set per raid: a resistance (school and the number to reach)
 ---------------------------------------------------------------------------
--- Onyxia breathes fire (the one prep Blizzard confirmed); the others wait for what the raids really ask
-local DEFAULT = { ony = { school = "fire" } }
+-- none set by default: officers add one when a raid asks for it
+local DEFAULT = {}
 
 function Prep.Settings(key)
     local s = Shared() and Shared().prep[key or ""]

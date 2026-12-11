@@ -37,14 +37,13 @@ duo() {
 }
 # a raid of 12 copies over whole nights: late and lost messages, people dropping, officers leaving mid-roll
 raid()   { python3 tools/test/raidsim.py . --nights 2 --seed 7 >"$T/rs.txt" 2>&1 && line "raid simulator (2 nights)" ok || { line "raid simulator (2 nights)" FAIL; grep -E "FAIL|rror" "$T/rs.txt" | head -20; }; }
-raid40() { python3 tools/test/raidsim.py . --forty --nights 2 --seed 3 >"$T/rs40.txt" 2>&1 && line "onyxia simulator (40, pugs)" ok || { line "onyxia simulator (40, pugs)" FAIL; grep -E "FAIL|rror" "$T/rs40.txt" | head -20; }; }
 # (Update 15) the fit engine on a 40-man Naxxramas season it never learned from (tools/fit/naxx.py)
 naxx()   { python3 tools/fit/naxx.py --quiet >"$T/naxx.txt" 2>&1 && line "naxx season (fit engine)" ok || { line "naxx season (fit engine)" FAIL; cat "$T/naxx.txt"; }; }
-export -f line lint audit fair lab duo raid raid40 naxx
+export -f line lint audit fair lab duo raid naxx
 
 # the slowest first, so the cores stay busy to the end
 {
-  echo "03 fair"; echo "18 raid40"; echo "17 raid"
+  echo "03 fair"; echo "17 raid"
   n=4; for look in parchment cozy classic dark; do for t in 0 1 2; do printf '%02d lab %s %s\n' $n $look $t; n=$((n + 1)); done; done
   echo "16 duo"; echo "01 lint"; echo "02 audit"; echo "19 naxx"
 } | xargs -P "$J" -L 1 bash -c '"$@" > "$T/r/$0.txt" 2>&1'

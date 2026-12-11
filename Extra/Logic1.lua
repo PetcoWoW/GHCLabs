@@ -487,7 +487,7 @@ end
 -- a raid's key from a zone's name
 -- (Update 8 bug check) one word each too, in case Forever names the instance a little differently ("Mount Hyjal",
 -- "The Barrow Deeps"): a zone that doesn't match would leave a raid night's kills and attendance unrecorded
-local RAID_WORD = { bd = "barrow", hyjal = "hyjal", ony = "onyxia" }
+local RAID_WORD = { bd = "barrow", hyjal = "hyjal" }
 function Team.RaidKey(zone)
     if type(zone) ~= "string" or zone == "" then return nil end
     local z = zone:lower()
@@ -563,10 +563,10 @@ local function Build()
     local OLD = FT.OLDLOOT
     for _, k in ipairs(D.raidOrder) do
         local info, old = V.raidInfo[k], OLD and OLD[k]
-        -- (v1.11, the guild test) no made-up loot for raiders: only Onyxia's real table, and the stand-ins in test mode
-        if k ~= "ony" and not (FT.Test and FT.Test.on) then old = nil end
+        -- (v1.11, the guild test) no made-up loot for raiders: the stand-ins only in test mode
+        if not (FT.Test and FT.Test.on) then old = nil end
         if #info.bosses == 0 and old then
-            info.standIn = k ~= "ony" and old.from or nil
+            info.standIn = old.from
             for _, b in ipairs(old.bosses) do
                 info.bosses[#info.bosses + 1] = { b[1], b[3], as = b[2] }
                 for _, id in ipairs(b[3]) do

@@ -111,7 +111,7 @@ D.items = {
     [22339] = { name = "Rune Band of Wizardry", slot = L["Ring"], icon = I .. "inv_jewelry_ring_35", q = 3, star = "SILVER", role = "caster", seen = 1 },
     [226936] = { name = "Sorcerer's Mantle", slot = L["Shoulder"], icon = I .. "inv_shoulder_23", q = 3, star = "NONE", role = "caster", seen = 2 },
 
-    -- Hyjal Summit and Onyxia: only what another guild shared so far (an import)
+    -- Hyjal Summit: only what another guild shared so far (an import)
     [272681] = { name = "Premier High Warlord's Battle Mace", slot = L["Weapon"], icon = I .. "inv_hammer_02", q = 4, star = "GOLD", role = "healer", seen = 1, from = "import" },
     [226868] = { name = "Legguards of Heroism", slot = L["Legs"], icon = I .. "inv_pants_04", q = 3, star = "NONE", role = "tank", seen = 1, from = "import" },
     [226935] = { name = "Sorcerer's Crown", slot = L["Head"], icon = I .. "inv_crown_02", q = 4, star = "SILVER", role = "caster", seen = 1, from = "import" },
@@ -120,7 +120,8 @@ D.items = {
 }
 
 -- the loot table, raid by raid: bosses and their items
-D.raidOrder = { "bd", "hyjal", "ony" }
+-- (Update 15) the guild's 10- and 20-player raids only: a 40 runs its own loot system outside GHCLabs
+D.raidOrder = { "bd", "hyjal" }
 D.raidInfo = {
     bd = { name = L["Barrow Deeps"], size = 10, bosses = {
         { L["Deepscar Matriarch"], { 12590, 15063, 22403 } },
@@ -134,10 +135,7 @@ D.raidInfo = {
     } },
     hyjal = { name = L["Hyjal Summit"], size = 20, bosses = {
         { L["First boss (name from the import)"], { 272681, 226868 } },
-        { L["Second boss (name from the import)"], { 226935 } },
-    } },
-    ony = { name = L["Onyxia's Lair"], size = 40, bosses = {
-        { L["Onyxia"], { 20068, 272839 } },
+        { L["Second boss (name from the import)"], { 226935, 20068, 272839 } },
     } },
 }
 D.importedFrom = "<Nightfall>"

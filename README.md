@@ -328,6 +328,11 @@ sims pick, never hand-taught; armour type isn't a rule (Resto Shamans wear cloth
   go to someone with no use for most of it (the old way: 48%); raiders end with 23% of their Naxx BiS (old way: 9%).
   What it can't see: items worth their proc or on-use effect (Ashbringer, Kiss of the Spider), which need the raid
   BiS lists or an officer.
+- **Onyxia is gone from the addon** (Jay, Dec 10): a 40 always runs its own loot system outside GHCLabs, and pugs
+  would throw the numbers off. GHCLabs is for the guild's steady 10- and 20-player groups: Barrow Deeps and Hyjal.
+  In any 40-player raid it records nothing and makes no calls (FT.Instance in Core.lua treats it as outside a raid).
+  Onyxia's loot table, the roster's eight-group layout and soft reserves (only Onyxia used them) are off.
+  Older notes below still mention Onyxia; that's history.
 
 ## Update 14 (Dec 9): consumables that count, both BiS lists, clearer slots, a real launch
 

@@ -60,7 +60,7 @@ def draw(shot, path):
 
 # the screens people use, filled with test mode's made-up guild, and the most of each that may be empty
 MAIN = ["v13 me full", "v13 full mine", "v13 full history", "v13 full rules", "v13 full bis", "v13 full roster",
-        "v13 full board", "v13 full oroster", "v13 full people", "roster hyjal", "roster ony"]
+        "v13 full board", "v13 full oroster", "v13 full people", "roster hyjal"]
 CAP = 0.35
 # (Update 12) Me is pared down on purpose (Jay: too much going on): a little more room there
 CAPS = {"v13 me full": 0.40}

@@ -282,6 +282,20 @@ step("u14: consumables", function()
   if FT.Team.SpecRole(FT.Team.MySpec()) ~= "tank" and FT.Team.SpecRole(FT.Team.MySpec()) ~= "healer" and k:find("flask") then mock.err("u14", "a DPS has a required flask") end
   if not (opt.extra or opt.potion) then mock.err("u14", "the optional list is empty") end
 end)
+-- (Update 15) a 40-player raid runs its own loot system: GHCLabs records nothing there and makes no calls
+step("u15: 40-player raid", function()
+  local gi0 = GetInstanceInfo
+  GetInstanceInfo = function() return "Some Lair", "raid", 9, "40 Player", 40 end
+  local _, kind = FT.Instance()
+  if kind ~= "none" then mock.err("u15", "a 40-player raid counts as a guild raid") end
+  if FT.Loot.Recording() then mock.err("u15", "loot is recorded in a 40-player raid") end
+  if FT.ItemBook and FT.ItemBook.Recording and FT.ItemBook.Recording() then mock.err("u15", "the item log records in a 40-player raid") end
+  GetInstanceInfo = function() return "Hyjal Summit", "raid", 9, "20 Player", 20 end
+  local _, k2 = FT.Instance()
+  if k2 ~= "raid" then mock.err("u15", "Hyjal isn't a guild raid") end
+  GetInstanceInfo = gi0
+end)
+
 -- (Update 15) the fit engine: profiles learned for every spec; last night's five Barrow Deeps drops (their stats as
 -- the game gave them, from Jay's saved raid log) go where Jay said; the advisor puts everyone else out
 step("u15: fit engine", function()
@@ -348,12 +362,12 @@ step("u13: raid item log", function()
   B.Saw(19019, nil, "chat", "Kragg")
   if B.Count() ~= 0 then mock.err("u13", "logged an item outside a raid") end
   mock.inRaid = true
-  FT.Fire("ENCOUNTER_END", 1, "Onyxia", 9, 10, 1)
+  FT.Fire("ENCOUNTER_END", 1, "Chillhowl", 9, 10, 1)
   B.Saw(19019, nil, "roll")
   B.Saw(19019, nil, "chat", "Kragg")
   B.Saw(18205, nil, "chat", "Shivv")
   local T = B.Tables()
-  local bt = T["bd"] and T["bd"]["Onyxia"]
+  local bt = T["bd"] and T["bd"]["Chillhowl"]
   if not (bt and bt.kills == 1 and bt.items[19019] == 1 and bt.items[18205] == 1) then mock.err("u13", "the boss's drops weren't counted once each") end
   -- "X receives loot" lines
   LOOT_ITEM = "%s receives loot: %s."
@@ -366,7 +380,7 @@ step("u13: raid item log", function()
   FT.Test.on = false
   if FT.db.itemBook.items[12345] then mock.err("u13", "test mode logged an item") end
   local text = B.Export()
-  if not (text:find("%[19019%]") and text:find('%["Onyxia"%] = { kills = 1')) then mock.err("u13", "the export is missing the drops") end
+  if not (text:find("%[19019%]") and text:find('%["Chillhowl"%] = { kills = 1')) then mock.err("u13", "the export is missing the drops") end
   B.Show()
   FT.db.itemBook, mock.inRaid, LOOT_ITEM = saved, inRaid, li
   FT.db.kills = kills0
@@ -895,27 +909,28 @@ for _, key in ipairs({ "me", "home", "bring", "next", "raiders", "lists", "board
   check("live team " .. key, GHCLabsFrame)
 end
 -- the stand-in loot tables: raids we haven't killed in hold old raid loot
--- (v1.11) the guild test: no made-up loot for raiders. Onyxia's real table; Barrow Deeps and Hyjal fill in from kills
-if D.raidInfo.ony.standIn or #D.raidInfo.ony.bosses ~= 1 then mock.err("stand-in", "Onyxia's real loot table is missing") end
+-- (v1.11) the guild test: no made-up loot for raiders; Barrow Deeps and Hyjal fill in from kills. (Update 15) the
+-- guild's 10- and 20-player raids only
+if D.raidInfo.ony or #D.raidOrder ~= 2 then mock.err("stand-in", "a raid besides Barrow Deeps and Hyjal is listed") end
 if D.raidInfo.hyjal.standIn or #D.raidInfo.hyjal.bosses > 0 and not (FT.Test and FT.Test.on) then mock.err("stand-in", "Hyjal shows made-up loot") end
 if D.raidInfo.bd.standIn then mock.err("stand-in", "Barrow Deeps has real drops but still shows the stand-in") end
 step("team: star a stand-in item", function()
-  role("officer"); FT.Show("table"); pick(FT.Pages.table.seg, "ony")
+  role("officer"); FT.Show("table"); pick(FT.Pages.table.seg, "bd")
   local row
-  for _, r in ipairs(FT.Pages.table.list.items) do if r.id == 18813 then row = r end end
-  if not row then mock.err("stand-in", "Ring of Binding isn't in Onyxia's table") return end
+  for _, r in ipairs(FT.Pages.table.list.items) do if r.id == 18832 then row = r end end
+  if not row then mock.err("stand-in", "Barrow Deeps' table is missing 18832") return end
+  FT.Share.SetStar(18832, "NONE", "phys")
   FT.Pages.table.list.opts.onClick(row, "LeftButton")
   GHCLabsStar.save.onClick(GHCLabsStar.save)
-  if FT.Share.Star(18813) ~= "GOLD" then mock.err("stand-in", "an officer couldn't star a stand-in item") end
+  if FT.Share.Star(row.id) ~= "GOLD" then mock.err("stand-in", "an officer couldn't star an item") end
 end)
 check("team stand-in table", GHCLabsFrame)
-for _, k in ipairs({ "hyjal", "ony" }) do
+for _, k in ipairs({ "hyjal" }) do
   step("team: stand-in " .. k, function() FT.Show("table"); pick(FT.Pages.table.seg, k) end)
   check("team stand-in " .. k, GHCLabsFrame)
   step("team: next " .. k, function() FT.Show("next"); pick(FT.Pages.next.raid, k); pick(FT.Pages.next.filter, "all") end)
   check("team next " .. k, GHCLabsFrame)
 end
-if FT.Item(18813) ~= "Ring of Binding" then mock.err("stand-in", "a stand-in item has no name: " .. tostring(FT.Item(18813))) end
 step("team: a raider's list from a raider is ignored", function()
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "L\t" .. (mock.now + 999) .. "\tphys\t1\t1\tShivv,Kragg", "GUILD", "Shivv-Doomhowl")
   if FT.Team.LiveList("phys")[1] == "Shivv" and FT.Team.LiveList("phys")[2] == "Kragg" then mock.err("lists", "a raider reordered a list") end
@@ -1020,7 +1035,7 @@ step("team: gear shared", function()
 end)
 if not (FT.db.gear.Kragg and FT.db.gear.Kragg.slots[1] == 12590) then mock.err("gear", "Kragg's gear wasn't kept") end
 -- the leaderboard: every raid, one boss, the tips
-for _, k in ipairs({ "bd", "hyjal", "ony" }) do
+for _, k in ipairs({ "hyjal", "bd" }) do
   step("team: board " .. k, function() FT.Show("board"); pick(FT.Pages.raiders.board.raidSeg, k) end)
   check("team board " .. k, GHCLabsFrame)
 end
@@ -1036,10 +1051,10 @@ do
   for _, r in ipairs(FT.Board.Rows("bd", "tank")) do if (D.players[r.name] or {}).role ~= "tank" then mock.err("board", r.name .. " is on the tank board") end end
   for _, r in ipairs(FT.Board.Rows("bd", "dps")) do if (D.players[r.name] or {}).role == "tank" then mock.err("board", r.name .. ", a tank, is on the damage board") end end
   f.hps.podium[1]:GetScript("OnEnter")(f.hps.podium[1])
-  step("team: board one boss", function() f.boss = D.raidInfo.ony.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.raiders.lead) end)
+  step("team: board one boss", function() f.boss = D.raidInfo.bd.bosses[1][1]; FT.RaidersBoard.Show(f, FT.Pages.raiders.lead) end)
   check("team board boss", GHCLabsFrame)
   step("team: board tips", function() for _, r in ipairs(f.dps.list.items) do f.dps.list.opts.onEnter(GHCLabsFrame, r) end end)
-  local a, b = FT.Board.Rows("ony", "dps")[1], FT.Board.Rows("ony", "dps")[1]
+  local a, b = FT.Board.Rows("bd", "dps")[1], FT.Board.Rows("bd", "dps")[1]
   if not (a and b and a.parse == b.parse) then mock.err("board", "the made-up parses change between looks") end
 end
 step("team: the week", function() FT.Show("week") end)
@@ -2920,9 +2935,10 @@ step("v12: switches", function()
   FT.FEATURES.raidRoles = false
   if FT.RaidRoster.WhoIs("enchanter") then mock.err("switches", "raid roles off, but there's still an enchanter") end
   FT.FEATURES.raidRoles = true
+  local sr0 = FT.FEATURES.softres
   FT.FEATURES.softres = false
   if FT.SoftRes.Any(12590) then mock.err("switches", "soft reserves off, but an item has one") end
-  FT.FEATURES.softres = true
+  FT.FEATURES.softres = sr0
   FT.FEATURES.mats = false
   if FT.Mats.Is(12345) then mock.err("switches", "mats off, but a mat is tracked") end
   FT.FEATURES.mats = true
@@ -3529,14 +3545,13 @@ step("v14: preset", function()
   if FT.RaidRoster.Where("Kragg") ~= before then mock.err("preset", "Apply didn't put Kragg back") end
   FT.RosterView.Show(f)
   if not (f.presets.label:GetText() or ""):find("1") then mock.err("preset", "the menu doesn't count the preset") end
-  -- (Update 4.1) Onyxia is a pug raid set up in Discord: the roster offers Barrow Deeps and Hyjal only, and an
-  -- Onyxia night opens on Barrow Deeps
+  -- the roster offers Barrow Deeps and Hyjal only, and any other night opens on Barrow Deeps
   for _, b in ipairs(f.raid.buttons or {}) do
-    if b.value == "ony" then mock.err("roster", "the roster still offers Onyxia") end
+    if b.value ~= "bd" and b.value ~= "hyjal" then mock.err("roster", "the roster offers " .. tostring(b.value)) end
   end
-  FT.RaidRoster.key = "ony"
+  FT.RaidRoster.key = "elsewhere"
   FT.RosterView.Show(f)
-  if FT.RaidRoster.Key() ~= "bd" then mock.err("roster", "an Onyxia night should open the roster on Barrow Deeps") end
+  if FT.RaidRoster.Key() ~= "bd" then mock.err("roster", "an unknown night should open the roster on Barrow Deeps") end
   pick(f.raid, "bd")
 end)
 check("roster preset", GHCLabsFrame)
@@ -3546,7 +3561,7 @@ step("v14: preset delete", function()
   FT.RosterView.Show(FT.Pages.oroster.view)
 end)
 check("roster no presets", GHCLabsFrame)
-for _, k in ipairs({ "hyjal", "ony" }) do
+for _, k in ipairs({ "hyjal" }) do
   step("v1: roster " .. k, function() pick(FT.Pages.oroster.view.raid, k); FT.Pages.oroster.Show() end)
   check("roster " .. k, GHCLabsFrame)
 end

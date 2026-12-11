@@ -1,6 +1,6 @@
 -- GHCLabs: stand-in loot tables. Forever's raid loot is hidden until it drops, so until our own first kill in a
 -- raid, its loot table holds an old raid's loot, boss by boss: Barrow Deeps gets Molten Core's (one old boss per
--- Barrow Deeps boss), Hyjal Summit the Ruins of Ahn'Qiraj, Onyxia's Lair Onyxia's own. Officers can star them and
+-- Barrow Deeps boss), Hyjal Summit the Ruins of Ahn'Qiraj. Officers can star them and
 -- raiders mark what they want, to try the whole star system before the raids open; our own drops replace a raid's
 -- stand-in the moment we kill something there.
 -- The boss-by-boss lists come from AtlasLoot Classic (https://github.com/Hoizame/AtlasLootClassic, GPL-2.0):
@@ -25,9 +25,6 @@ FT.OLDLOOT = {
         { "Buru the Gorger", nil, { 21486, 21485, 21491, 21489, 21490, 21488 } },
         { "Ayamiss the Hunter", nil, { 21478, 21466, 21484, 21480, 21482, 21481, 21483 } },
         { "Ossirian the Unscarred", nil, { 21460, 21453, 21456, 21464, 21457, 21462, 21458, 21463, 21461, 21459, 21715, 21452, 21220 } },
-    } },
-    ony = { from = "Onyxia's Lair", bosses = {
-        { "Onyxia", nil, { 16921, 16914, 16929, 16908, 16900, 16939, 16947, 16955, 16963, 18205, 17078, 18813, 17064, 17067, 17068, 17075 } },
     } },
 }
 

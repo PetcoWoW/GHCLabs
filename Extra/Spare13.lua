@@ -24,7 +24,7 @@ end
 Book.DB = DB
 
 local function Where()
-    local name, kind, _, _, size = GetInstanceInfo()
+    local name, kind, size = FT.Instance()
     if Secret(name) then name = nil end
     return name, kind, size
 end

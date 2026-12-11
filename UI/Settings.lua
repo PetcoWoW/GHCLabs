@@ -152,7 +152,7 @@ function P.Build(p)
     P.items = UI.Button(p, L["Raid item log"], nil, 26, "default", function() if FT.ItemBook then FT.ItemBook.Show() end end)
     P.items:FitText(30)
     P.items:SetPoint("TOPRIGHT", -PAD, -PAD)
-    P.items:SetTip(L["Raid item log"], L["Every item seen dropping in our raids (Onyxia, Barrow Deeps...): what it is and which boss dropped it. Click to copy it all (/ghc items does too)."])
+    P.items:SetTip(L["Raid item log"], L["Every item seen dropping in our raids (Barrow Deeps, Hyjal Summit): what it is and which boss dropped it. Click to copy it all (/ghc items does too)."])
     P.items:Hide()
 
     local about = UI.Text(p, 13, "muted")
