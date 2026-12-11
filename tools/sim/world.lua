@@ -13,6 +13,15 @@ local function Normal(mu, sd)
 end
 local function Clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 
+-- (Dec 11) the gear world, settable with run.py --set (defaults: the Classic-like world the targets were set in).
+-- Forever's "horizontal" gear (Jay): drops a small step over pre-raid, a small gap to BiS, and many drops whose worth
+-- is an effect (a proc, an on-use, stats only in the raid's zone) the addon's stat math can't see; the BiS lists
+-- (sims) can.
+local DROP_MU, DROP_SD = S.SIM_DROP or 119, S.SIM_DROP_SD or 4   -- a drop's power (gear starts about 100)
+local GAP = S.SIM_GAP or 18                                    -- BiS over starting gear, in power
+local HIDDEN = S.SIM_HIDDEN or 0                               -- share of drops with an unseen effect
+local HIDDEN_MU = S.SIM_HIDDEN_MU or 8                         -- what the effect is worth, % of the item
+
 -- the guild: class, line of work (what stats they want), armour
 local ROSTER = {
     { "Brakk", "tank", "plate" }, { "Barkhide", "bear", "leather" }, { "Ironhide", "tank", "plate" },
@@ -60,7 +69,7 @@ for _, r in ipairs(ROSTER) do
     -- (v1.8) half the guild ground their pre-raid BiS before launch: better starting gear, and Came geared knows it
     p.ground = R() < 0.5
     local base = p.ground and Normal(104, 3) or Normal(96, 3)
-    for s = 1, SLOTS do p.gear[s] = Normal(base, 5); p.bis[s] = p.gear[s] + Normal(18, 4) end
+    for s = 1, SLOTS do p.gear[s] = Normal(base, 5); p.bis[s] = p.gear[s] + Normal(GAP, GAP / 4.5) end
     if p.ground then p.ench = Clamp(p.ench + 0.15, 0, 1) end
     p.tank = (p.work == "tank" or p.work == "bear")
     -- (v1.11, the audit) who they are (Jay: some are loot-motivated, some live for parses, some are new and get
@@ -175,21 +184,27 @@ local function Drop(group, kind, power, wonTonight)
     local cands = {}
     local maxUp = 0
     local slot = R(1, SLOTS)
+    -- an effect the stat math can't see (the true worth is bigger than its stats say)
+    local hidden = (HIDDEN > 0 and R() < HIDDEN) and math.max(0, Normal(HIDDEN_MU, HIDDEN_MU / 3)) / 100 or 0
     for _, p in ipairs(group) do
         local f = Fit(p, kind)
         local c = { who = p.who, p = p, slot = slot }
         if f <= 0 then c.out = "can't use it"
         else
-            local new = power * f
+            local stat = power * f
+            local new = stat * (1 + hidden)
             local up = 100 * (new - p.gear[slot]) / p.gear[slot]
             c.realUp, c.new = up, new
             -- sandbagging: their best pieces parked on an alt or in the bank, so the addon sees 8% worse gear
             local seen = p.exploit == "sandbag" and p.gear[slot] * 0.92 or p.gear[slot]
-            local seenUp = 100 * (new - seen) / seen
+            -- the addon's Upgrade sees stats only; BiS (the sims' lists) sees the effect too
+            local seenUp = 100 * (stat - seen) / seen
             -- colluding: they pass whenever their friend could use it too, to hand it over
             local palWants = p.exploit == "collude" and p.pal and p.pal.inGroup and Fit(p.pal, kind) > 0
                 and power * Fit(p.pal, kind) > p.pal.gear[slot]
-            if seenUp <= 0 then c.out = "not an upgrade"
+            -- (Dec 11) S.SIM_BISGATE: a piece the BiS lists want (its effect makes it better) is in line even when
+            -- its stats alone say it isn't an upgrade
+            if seenUp <= 0 and not (S.SIM_BISGATE and hidden > 0 and up > 0) then c.out = "not an upgrade"
             elseif (p.gamer or p.exploit == "passsmall") and up < 10 then c.out = "passed"
             elseif p.exploit == "hoard" and up < 20 then c.out = "passed"
             elseif palWants then c.out = "passed"
@@ -292,7 +307,7 @@ local function Night(groups, bosses, perBoss, here)
                     kind = kind or { KINDS[1][1], KINDS[1][2] }
                     kind.want = Wanted(kind)
                 end
-                Drop(g, kind, Normal(119, 4), wonTonight)
+                Drop(g, kind, Normal(DROP_MU, DROP_SD), wonTonight)
             end
         end
     end
