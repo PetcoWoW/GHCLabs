@@ -1038,24 +1038,6 @@
 "type": 3,
 "zoneStats": null
 },
-"20004": {
-"buffs": null,
-"name": "Major Troll's Blood Elixir",
-"stats": {
-"HP5": 20
-},
-"type": 11,
-"zoneStats": null
-},
-"20007": {
-"buffs": null,
-"name": "Mageblood Elixir",
-"stats": {
-"MP5": 12
-},
-"type": 11,
-"zoneStats": null
-},
 "20074": {
 "buffs": null,
 "name": "Heavy Crocolisk Stew",
@@ -1063,16 +1045,6 @@
 "Agi": 10
 },
 "type": 3,
-"zoneStats": null
-},
-"20079": {
-"buffs": null,
-"name": "Spirit of Zanza",
-"stats": {
-"Spi": 50,
-"Sta": 50
-},
-"type": 7,
 "zoneStats": null
 },
 "20452": {
@@ -1124,20 +1096,6 @@
 "20747": {
 "buffs": null,
 "name": "Lesser Mana Oil",
-"stats": {},
-"type": 6,
-"zoneStats": null
-},
-"20748": {
-"buffs": null,
-"name": "Brilliant Mana Oil",
-"stats": {},
-"type": 6,
-"zoneStats": null
-},
-"20749": {
-"buffs": null,
-"name": "Brilliant Wizard Oil",
 "stats": {},
 "type": 6,
 "zoneStats": null
@@ -1199,13 +1157,6 @@
 "Spell dmg": 7
 },
 "type": 3,
-"zoneStats": null
-},
-"215168": {
-"buffs": null,
-"name": "Ez-Thro Radiation Bomb",
-"stats": {},
-"type": 5,
 "zoneStats": null
 },
 "21546": {
@@ -2343,7 +2294,21 @@
 },
 "zoneIds": [
 616,
-3606
+16587,
+16590,
+16597,
+16805,
+16848,
+16871,
+17179,
+17181,
+17182,
+17183,
+17184,
+17185,
+17186,
+17187,
+17188
 ]
 }
 ]
@@ -2362,7 +2327,21 @@
 },
 "zoneIds": [
 616,
-3606
+16587,
+16590,
+16597,
+16805,
+16848,
+16871,
+17179,
+17181,
+17182,
+17183,
+17184,
+17185,
+17186,
+17187,
+17188
 ]
 }
 ]
@@ -2381,7 +2360,21 @@
 },
 "zoneIds": [
 616,
-3606
+16587,
+16590,
+16597,
+16805,
+16848,
+16871,
+17179,
+17181,
+17182,
+17183,
+17184,
+17185,
+17186,
+17187,
+17188
 ]
 }
 ]
@@ -2400,7 +2393,21 @@
 },
 "zoneIds": [
 616,
-3606
+16587,
+16590,
+16597,
+16805,
+16848,
+16871,
+17179,
+17181,
+17182,
+17183,
+17184,
+17185,
+17186,
+17187,
+17188
 ]
 }
 ]
@@ -4386,6 +4393,9 @@
 "252604",
 "252605",
 "252606",
+"266151",
+"266152",
+"266153",
 "268873",
 "271940",
 "271945",
@@ -4892,6 +4902,7 @@
 "278408",
 "278409",
 "278410",
+"278411",
 "278412",
 "278413",
 "278414",
@@ -4905,6 +4916,7 @@
 "278424",
 "278425",
 "278426",
+"278427",
 "278428",
 "278429",
 "278430",
@@ -4930,10 +4942,12 @@
 "278451",
 "278452",
 "278453",
+"278454",
 "278455",
 "278456",
 "278457",
 "278458",
+"278459",
 "278460",
 "278461",
 "278463",
@@ -4945,16 +4959,20 @@
 "278475",
 "278476",
 "278477",
+"278478",
 "278480",
 "278481",
 "278486",
 "278487",
+"278488",
+"278495",
 "278496",
 "278497",
 "278498",
 "278499",
 "278500",
 "278501",
+"278502",
 "278503",
 "278504",
 "278505",
@@ -5059,6 +5077,7 @@
 "279269",
 "279270",
 "279273",
+"279482",
 "279484",
 "279485",
 "279486",
@@ -5083,8 +5102,12 @@
 "279518",
 "279519",
 "2801",
+"280205",
 "280206",
+"280207",
+"280209",
 "280210",
+"280211",
 "280213",
 "280450",
 "280451",
@@ -5213,7 +5236,7 @@
 "dur": 5000,
 "name": "Eskhandar's Rake",
 "onUse": false,
-"ppm": 1,
+"ppm": 2.1,
 "stats": {}
 }
 ],
@@ -5226,7 +5249,9 @@
 "Agi": 8,
 "Str": 7
 },
-"zones": null
+"zones": [
+12
+]
 },
 "18203": {
 "dmg": [
@@ -5239,7 +5264,7 @@
 "dur": 6000,
 "name": "Eskhandar's Rage",
 "onUse": false,
-"ppm": 1,
+"ppm": 1.5,
 "stats": {}
 }
 ],
@@ -5249,7 +5274,9 @@
 "set": "Spirit of Eskhandar",
 "speed": 1.5,
 "stats": {},
-"zones": null
+"zones": [
+12
+]
 },
 "18204": {
 "dmg": null,
@@ -5265,7 +5292,9 @@
 "Hit": 10,
 "Sta": 15
 },
-"zones": null
+"zones": [
+12
+]
 },
 "278202": {
 "dmg": [
@@ -5310,7 +5339,9 @@
 "Spell dmg": 7,
 "Sta": 22
 },
-"zones": null
+"zones": [
+12
+]
 },
 "278204": {
 "dmg": null,
@@ -5546,7 +5577,7 @@
 "dur": null,
 "name": "Rotcleaver",
 "onUse": false,
-"ppm": null,
+"ppm": 2,
 "stats": {}
 }
 ],
@@ -5598,7 +5629,7 @@
 "dur": null,
 "name": "Storm Shot",
 "onUse": false,
-"ppm": 2,
+"ppm": 1.95,
 "stats": {}
 }
 ],
@@ -5658,7 +5689,7 @@
 "dur": null,
 "name": "Yjn'raathma, Sword of the Still Wind",
 "onUse": false,
-"ppm": null,
+"ppm": 2.05,
 "stats": {}
 }
 ],
@@ -7520,7 +7551,7 @@
 "dur": null,
 "name": "Skyshatter",
 "onUse": false,
-"ppm": null,
+"ppm": 3.1,
 "stats": {}
 }
 ],
@@ -8146,7 +8177,7 @@
 "dur": 10000,
 "name": "Hexcalibur",
 "onUse": false,
-"ppm": null,
+"ppm": 1.95,
 "stats": {
 "Healing": 50,
 "Spell dmg": 50
@@ -8406,7 +8437,9 @@
 "Crit": 14,
 "Sta": 16
 },
-"zones": null
+"zones": [
+13
+]
 },
 "278931": {
 "dmg": null,
@@ -8941,7 +8974,7 @@
 "dur": null,
 "name": "Light in the Dark",
 "onUse": false,
-"ppm": 1.7,
+"ppm": 1.5,
 "stats": {}
 }
 ],
@@ -8982,11 +9015,56 @@
 "zones": null
 }
 },
+"news": [
+"https://www.wowhead.com/news=383183",
+"https://www.wowhead.com/news=383962",
+"https://www.wowhead.com/news=384135",
+"https://www.wowhead.com/news=384139",
+"https://www.wowhead.com/news=384140",
+"https://www.wowhead.com/news=384144",
+"https://www.wowhead.com/news=384145",
+"https://www.wowhead.com/news=384148",
+"https://www.wowhead.com/news=384153",
+"https://www.wowhead.com/news=384155",
+"https://www.wowhead.com/news=384156",
+"https://www.wowhead.com/news=384157",
+"https://www.wowhead.com/news=384158",
+"https://www.wowhead.com/news=384159",
+"https://www.wowhead.com/news=384160",
+"https://www.wowhead.com/news=384166",
+"https://www.wowhead.com/news=384169",
+"https://www.wowhead.com/news=384170",
+"https://www.wowhead.com/news=384171",
+"https://www.wowhead.com/news=384172",
+"https://www.wowhead.com/news=384174",
+"https://www.wowhead.com/news=384176",
+"https://www.wowhead.com/news=384178",
+"https://www.wowhead.com/news=384180",
+"https://www.wowhead.com/news=384181",
+"https://www.wowhead.com/news=384182",
+"https://www.wowhead.com/news=384183",
+"https://www.wowhead.com/news=384185",
+"https://www.wowhead.com/news=384188",
+"https://www.wowhead.com/news=384190",
+"https://www.wowhead.com/news=384192",
+"https://www.wowhead.com/news=384193",
+"https://www.wowhead.com/news=384196",
+"https://www.wowhead.com/news=384197",
+"https://www.wowhead.com/news=384199",
+"https://www.wowhead.com/news=384200",
+"https://www.wowhead.com/news=384201",
+"https://www.wowhead.com/news=384202",
+"https://www.wowhead.com/news=384203",
+"https://www.wowhead.com/news=384207"
+],
 "presets": [
 "ui/specs/druid/feralbear/gear_sets/bear.gear.siml",
 "ui/specs/druid/feralbear/gear_sets/hybrid.gear.siml",
 "ui/specs/druid/feralcat/gear_sets/cat.gear.siml",
 "ui/specs/druid/feralcat/gear_sets/hybrid.gear.siml",
+"ui/specs/hunter/dps/gear_sets/bis_melee.gear.siml",
+"ui/specs/hunter/dps/gear_sets/bis_turret.gear.siml",
+"ui/specs/hunter/dps/gear_sets/bis_weave.gear.siml",
 "ui/specs/hunter/dps/gear_sets/prebis_melee.gear.siml",
 "ui/specs/hunter/dps/gear_sets/prebis_melee_cheap.gear.siml",
 "ui/specs/hunter/dps/gear_sets/prebis_turret.gear.siml",
