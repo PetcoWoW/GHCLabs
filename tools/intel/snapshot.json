@@ -1,0 +1,9027 @@
+{
+"consumables": {
+"1017": {
+"buffs": null,
+"name": "Seasoned Wolf Kabob",
+"stats": {
+"Agi": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"10305": {
+"buffs": null,
+"name": "Scroll of Protection IV",
+"stats": {
+"stat38": 240
+},
+"type": 4,
+"zoneStats": null
+},
+"10306": {
+"buffs": null,
+"name": "Scroll of Spirit IV",
+"stats": {
+"Spi": 15
+},
+"type": 4,
+"zoneStats": null
+},
+"10307": {
+"buffs": null,
+"name": "Scroll of Stamina IV",
+"stats": {
+"Sta": 16
+},
+"type": 4,
+"zoneStats": null
+},
+"10308": {
+"buffs": null,
+"name": "Scroll of Intellect IV",
+"stats": {
+"Int": 16
+},
+"type": 4,
+"zoneStats": null
+},
+"10309": {
+"buffs": null,
+"name": "Scroll of Agility IV",
+"stats": {
+"Agi": 17
+},
+"type": 4,
+"zoneStats": null
+},
+"10310": {
+"buffs": null,
+"name": "Scroll of Strength IV",
+"stats": {
+"Str": 17
+},
+"type": 4,
+"zoneStats": null
+},
+"10507": {
+"buffs": null,
+"name": "Solid Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"10514": {
+"buffs": null,
+"name": "Mithril Frag Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"10562": {
+"buffs": null,
+"name": "Hi-Explosive Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"10586": {
+"buffs": null,
+"name": "The Big One",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"10646": {
+"buffs": null,
+"name": "Goblin Sapper Charge",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"1072": {
+"buffs": null,
+"name": "Full Moonshine",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"1082": {
+"buffs": null,
+"name": "Redridge Goulash",
+"stats": {
+"Int": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"10830": {
+"buffs": null,
+"name": "M73 Frag Grenade",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"1127": {
+"buffs": null,
+"name": "Flash Bundle",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"11566": {
+"buffs": null,
+"name": "Crystal Charge",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"11584": {
+"buffs": null,
+"name": "Cactus Apple Surprise",
+"stats": {
+"Spi": 2,
+"Sta": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"1177": {
+"buffs": null,
+"name": "Oil of Olaf",
+"stats": {
+"stat38": 50
+},
+"type": 7,
+"zoneStats": null
+},
+"1178": {
+"buffs": null,
+"name": "Explosive Rocket",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"118": {
+"buffs": null,
+"name": "Minor Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"1180": {
+"buffs": null,
+"name": "Scroll of Stamina",
+"stats": {
+"Sta": 4
+},
+"type": 4,
+"zoneStats": null
+},
+"1181": {
+"buffs": null,
+"name": "Scroll of Spirit",
+"stats": {
+"Spi": 3
+},
+"type": 4,
+"zoneStats": null
+},
+"11950": {
+"buffs": null,
+"name": "Windblossom Berries",
+"stats": {
+"Sta": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"11951": {
+"buffs": null,
+"name": "Whipper Root Tuber",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"11952": {
+"buffs": null,
+"name": "Night Dragon's Breath",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"12209": {
+"buffs": null,
+"name": "Lean Wolf Steak",
+"stats": {
+"Agi": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"12210": {
+"buffs": null,
+"name": "Roast Raptor",
+"stats": {
+"Int": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"12212": {
+"buffs": null,
+"name": "Jungle Stew",
+"stats": {
+"Agi": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"12213": {
+"buffs": null,
+"name": "Carrion Surprise",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"12214": {
+"buffs": null,
+"name": "Mystery Stew",
+"stats": {
+"Sta": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"12215": {
+"buffs": null,
+"name": "Heavy Kodo Stew",
+"stats": {
+"Sta": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"12216": {
+"buffs": null,
+"name": "Spiced Chili Crab",
+"stats": {
+"Int": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"12217": {
+"buffs": null,
+"name": "Dragonbreath Chili",
+"stats": {},
+"type": 3,
+"zoneStats": null
+},
+"12218": {
+"buffs": null,
+"name": "Monster Omelet",
+"stats": {
+"Sta": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"12224": {
+"buffs": null,
+"name": "Crispy Bat Wing",
+"stats": {
+"Int": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"12404": {
+"buffs": null,
+"name": "Dense Sharpening Stone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"12451": {
+"buffs": null,
+"name": "Juju Power",
+"stats": {
+"Str": 30
+},
+"type": null,
+"zoneStats": null
+},
+"12460": {
+"buffs": null,
+"name": "Juju Might",
+"stats": {
+"AP": 40,
+"RAP": 40
+},
+"type": null,
+"zoneStats": null
+},
+"1254": {
+"buffs": null,
+"name": "Lesser Firestone",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"1262": {
+"buffs": null,
+"name": "Keg of Thunderbrew",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"12643": {
+"buffs": null,
+"name": "Dense Weightstone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"12662": {
+"buffs": null,
+"name": "Demonic Rune",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"12820": {
+"buffs": null,
+"name": "Winterfall Firewater",
+"stats": {
+"AP": 35
+},
+"type": 11,
+"zoneStats": null
+},
+"13180": {
+"buffs": null,
+"name": "Stratholme Holy Water",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"1322": {
+"buffs": null,
+"name": "Fishliver Oil",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"13442": {
+"buffs": null,
+"name": "Mighty Rage Potion",
+"stats": {
+"Str": 60
+},
+"type": 1,
+"zoneStats": null
+},
+"13443": {
+"buffs": null,
+"name": "Superior Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13444": {
+"buffs": null,
+"name": "Major Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13445": {
+"buffs": null,
+"name": "Elixir of Greater Defense",
+"stats": {
+"stat38": 450
+},
+"type": 11,
+"zoneStats": null
+},
+"13446": {
+"buffs": null,
+"name": "Major Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13447": {
+"buffs": null,
+"name": "Elixir of the Sages",
+"stats": {
+"Int": 18,
+"Spi": 18
+},
+"type": 11,
+"zoneStats": null
+},
+"13452": {
+"buffs": null,
+"name": "Elixir of the Mongoose",
+"stats": {
+"Agi": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"13453": {
+"buffs": null,
+"name": "Elixir of Brute Force",
+"stats": {
+"Sta": 18,
+"Str": 18
+},
+"type": 11,
+"zoneStats": null
+},
+"13454": {
+"buffs": null,
+"name": "Greater Arcane Elixir",
+"stats": {
+"Spell dmg": 35
+},
+"type": 11,
+"zoneStats": null
+},
+"13455": {
+"buffs": null,
+"name": "Greater Stoneshield Potion",
+"stats": {
+"stat38": 2000
+},
+"type": 1,
+"zoneStats": null
+},
+"13456": {
+"buffs": null,
+"name": "Greater Frost Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13457": {
+"buffs": null,
+"name": "Greater Fire Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13458": {
+"buffs": null,
+"name": "Greater Nature Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13459": {
+"buffs": null,
+"name": "Greater Shadow Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13460": {
+"buffs": null,
+"name": "Greater Holy Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13461": {
+"buffs": null,
+"name": "Greater Arcane Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"13510": {
+"buffs": null,
+"name": "Flask of the Titans",
+"stats": {
+"stat29": 1200
+},
+"type": 2,
+"zoneStats": null
+},
+"13511": {
+"buffs": null,
+"name": "Flask of Distilled Wisdom",
+"stats": {
+"stat30": 2000
+},
+"type": 2,
+"zoneStats": null
+},
+"13512": {
+"buffs": null,
+"name": "Flask of Supreme Power",
+"stats": {
+"Spell dmg": 150
+},
+"type": 2,
+"zoneStats": null
+},
+"13513": {
+"buffs": null,
+"name": "Flask of Chromatic Resistance",
+"stats": {
+"stat32": 25,
+"stat33": 25,
+"stat34": 25,
+"stat35": 25,
+"stat36": 25
+},
+"type": 2,
+"zoneStats": null
+},
+"13602": {
+"buffs": null,
+"name": "Greater Spellstone",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"13603": {
+"buffs": null,
+"name": "Major Spellstone",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"13699": {
+"buffs": null,
+"name": "Firestone",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"13700": {
+"buffs": null,
+"name": "Greater Firestone",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"13701": {
+"buffs": null,
+"name": "Major Firestone",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"13810": {
+"buffs": null,
+"name": "Blessed Sunfruit",
+"stats": {
+"Str": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"13813": {
+"buffs": null,
+"name": "Blessed Sunfruit Juice",
+"stats": {
+"Spi": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"13851": {
+"buffs": null,
+"name": "Hot Wolf Ribs",
+"stats": {
+"Agi": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"13927": {
+"buffs": null,
+"name": "Cooked Glossy Mightfish",
+"stats": {
+"AP": 30,
+"RAP": 30
+},
+"type": 3,
+"zoneStats": null
+},
+"13928": {
+"buffs": null,
+"name": "Grilled Squid",
+"stats": {},
+"type": 3,
+"zoneStats": null
+},
+"13929": {
+"buffs": null,
+"name": "Hot Smoked Bass",
+"stats": {},
+"type": 3,
+"zoneStats": null
+},
+"13931": {
+"buffs": null,
+"name": "Nightfin Soup",
+"stats": {
+"Spell dmg": 22
+},
+"type": 3,
+"zoneStats": null
+},
+"13932": {
+"buffs": null,
+"name": "Poached Sunscale Salmon",
+"stats": {
+"AP": 40,
+"RAP": 40
+},
+"type": 3,
+"zoneStats": null
+},
+"13933": {
+"buffs": null,
+"name": "Lobster Stew",
+"stats": {
+"Spell dmg": 28
+},
+"type": 3,
+"zoneStats": null
+},
+"13934": {
+"buffs": null,
+"name": "Mightfish Steak",
+"stats": {
+"AP": 40,
+"RAP": 40
+},
+"type": 3,
+"zoneStats": null
+},
+"13935": {
+"buffs": null,
+"name": "Baked Salmon",
+"stats": {
+"Spell dmg": 28
+},
+"type": 3,
+"zoneStats": null
+},
+"1399": {
+"buffs": null,
+"name": "Magic Candle",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"1400": {
+"buffs": null,
+"name": "Swiftfeather Token",
+"stats": {},
+"type": 7,
+"zoneStats": null
+},
+"1402": {
+"buffs": null,
+"name": "Brimstone",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"1477": {
+"buffs": null,
+"name": "Scroll of Agility II",
+"stats": {
+"Agi": 9
+},
+"type": 4,
+"zoneStats": null
+},
+"1478": {
+"buffs": null,
+"name": "Scroll of Protection II",
+"stats": {
+"stat38": 120
+},
+"type": 4,
+"zoneStats": null
+},
+"14894": {
+"buffs": null,
+"name": "Lily Root",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"15723": {
+"buffs": null,
+"name": "Tea with Sugar",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"15993": {
+"buffs": null,
+"name": "Thorium Grenade",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"16005": {
+"buffs": null,
+"name": "Dark Iron Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"16766": {
+"buffs": null,
+"name": "Undermine Clam Chowder",
+"stats": {
+"Sta": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"16971": {
+"buffs": null,
+"name": "Clamlette Surprise",
+"stats": {
+"Spi": 12,
+"Sta": 12
+},
+"type": 3,
+"zoneStats": null
+},
+"1703": {
+"buffs": null,
+"name": "Crystal Basilisk Spine",
+"stats": {
+"stat34": 10,
+"stat36": 10
+},
+"type": 12,
+"zoneStats": null
+},
+"17048": {
+"buffs": null,
+"name": "Rumsey Rum",
+"stats": {
+"Sta": 10
+},
+"type": 7,
+"zoneStats": null
+},
+"1710": {
+"buffs": null,
+"name": "Greater Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"1711": {
+"buffs": null,
+"name": "Scroll of Stamina II",
+"stats": {
+"Sta": 8
+},
+"type": 4,
+"zoneStats": null
+},
+"1712": {
+"buffs": null,
+"name": "Scroll of Spirit II",
+"stats": {
+"Spi": 7
+},
+"type": 4,
+"zoneStats": null
+},
+"17197": {
+"buffs": null,
+"name": "Gingerbread Cookie",
+"stats": {
+"Spi": 2,
+"Sta": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"17198": {
+"buffs": null,
+"name": "Egg Nog",
+"stats": {
+"Spi": 2,
+"Sta": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"17222": {
+"buffs": null,
+"name": "Spider Sausage",
+"stats": {
+"Sta": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"17348": {
+"buffs": null,
+"name": "Major Healing Draught",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"17349": {
+"buffs": null,
+"name": "Superior Healing Draught",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"17351": {
+"buffs": null,
+"name": "Major Mana Draught",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"17352": {
+"buffs": null,
+"name": "Superior Mana Draught",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"17708": {
+"buffs": null,
+"name": "Elixir of Frost Power",
+"stats": {
+"Frost": 15
+},
+"type": 11,
+"zoneStats": null
+},
+"17747": {
+"buffs": null,
+"name": "Razorlash Root",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"18045": {
+"buffs": null,
+"name": "Tender Wolf Steak",
+"stats": {
+"Agi": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"18253": {
+"buffs": null,
+"name": "Major Rejuvenation Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"18254": {
+"buffs": null,
+"name": "Runn Tum Tuber Surprise",
+"stats": {
+"Int": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"18262": {
+"buffs": null,
+"name": "Elemental Sharpening Stone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"18269": {
+"buffs": null,
+"name": "Gordok Green Grog",
+"stats": {
+"Sta": 10
+},
+"type": 7,
+"zoneStats": null
+},
+"18284": {
+"buffs": null,
+"name": "Kreeg's Stout Beatdown",
+"stats": {
+"Int": -5,
+"Spi": 25
+},
+"type": 7,
+"zoneStats": null
+},
+"18588": {
+"buffs": null,
+"name": "Ez-Thro Dynamite II",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"18641": {
+"buffs": null,
+"name": "Dense Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"18839": {
+"buffs": null,
+"name": "Combat Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"18841": {
+"buffs": null,
+"name": "Combat Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"19004": {
+"buffs": null,
+"name": "Minor Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19005": {
+"buffs": null,
+"name": "Minor Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19006": {
+"buffs": null,
+"name": "Lesser Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19007": {
+"buffs": null,
+"name": "Lesser Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19008": {
+"buffs": null,
+"name": "Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19009": {
+"buffs": null,
+"name": "Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19010": {
+"buffs": null,
+"name": "Greater Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19011": {
+"buffs": null,
+"name": "Greater Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19012": {
+"buffs": null,
+"name": "Major Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19013": {
+"buffs": null,
+"name": "Major Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"19318": {
+"buffs": null,
+"name": "Bottled Alterac Spring Water",
+"stats": {
+"Spi": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"20004": {
+"buffs": null,
+"name": "Major Troll's Blood Elixir",
+"stats": {
+"HP5": 20
+},
+"type": 11,
+"zoneStats": null
+},
+"20007": {
+"buffs": null,
+"name": "Mageblood Elixir",
+"stats": {
+"MP5": 12
+},
+"type": 11,
+"zoneStats": null
+},
+"20074": {
+"buffs": null,
+"name": "Heavy Crocolisk Stew",
+"stats": {
+"Agi": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"20079": {
+"buffs": null,
+"name": "Spirit of Zanza",
+"stats": {
+"Spi": 50,
+"Sta": 50
+},
+"type": 7,
+"zoneStats": null
+},
+"20452": {
+"buffs": null,
+"name": "Smoked Desert Dumplings",
+"stats": {
+"Str": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"20520": {
+"buffs": null,
+"name": "Dark Rune",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"20709": {
+"buffs": null,
+"name": "Rumsey Rum Light",
+"stats": {
+"Sta": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"20744": {
+"buffs": null,
+"name": "Minor Wizard Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"20745": {
+"buffs": null,
+"name": "Minor Mana Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"20746": {
+"buffs": null,
+"name": "Lesser Wizard Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"20747": {
+"buffs": null,
+"name": "Lesser Mana Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"20748": {
+"buffs": null,
+"name": "Brilliant Mana Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"20749": {
+"buffs": null,
+"name": "Brilliant Wizard Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"20750": {
+"buffs": null,
+"name": "Wizard Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"20844": {
+"buffs": null,
+"name": "Deadly Poison V",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"21023": {
+"buffs": null,
+"name": "Dirge's Kickin' Chimaerok Chops",
+"stats": {
+"Sta": 25
+},
+"type": 3,
+"zoneStats": null
+},
+"21072": {
+"buffs": null,
+"name": "Smoked Sagefish",
+"stats": {
+"Spell dmg": 4
+},
+"type": 3,
+"zoneStats": null
+},
+"21114": {
+"buffs": null,
+"name": "Rumsey Rum Dark",
+"stats": {
+"Sta": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"21151": {
+"buffs": null,
+"name": "Rumsey Rum Black Label",
+"stats": {
+"Sta": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"21217": {
+"buffs": null,
+"name": "Sagefish Delight",
+"stats": {
+"Spell dmg": 7
+},
+"type": 3,
+"zoneStats": null
+},
+"215168": {
+"buffs": null,
+"name": "Ez-Thro Radiation Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"21546": {
+"buffs": null,
+"name": "Elixir of Holy Power",
+"stats": {
+"Holy": 40
+},
+"type": 11,
+"zoneStats": null
+},
+"22151": {
+"buffs": null,
+"name": "Anthion's Holy Water",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"22192": {
+"buffs": null,
+"name": "Bloodkelp Elixir of Dodging",
+"stats": {},
+"type": 7,
+"zoneStats": null
+},
+"22193": {
+"buffs": null,
+"name": "Bloodkelp Elixir of Resistance",
+"stats": {
+"stat32": 15,
+"stat33": 15,
+"stat34": 15,
+"stat35": 15,
+"stat36": 15
+},
+"type": 7,
+"zoneStats": null
+},
+"22236": {
+"buffs": null,
+"name": "Buttermilk Delight",
+"stats": {},
+"type": 7,
+"zoneStats": null
+},
+"22237": {
+"buffs": null,
+"name": "Dark Desire",
+"stats": {},
+"type": 7,
+"zoneStats": null
+},
+"22238": {
+"buffs": null,
+"name": "Very Berry Cream",
+"stats": {
+"Spell dmg": 23
+},
+"type": 7,
+"zoneStats": null
+},
+"22239": {
+"buffs": null,
+"name": "Sweet Surprise",
+"stats": {
+"Healing": 44
+},
+"type": 7,
+"zoneStats": null
+},
+"2289": {
+"buffs": null,
+"name": "Scroll of Strength II",
+"stats": {
+"Str": 9
+},
+"type": 4,
+"zoneStats": null
+},
+"2290": {
+"buffs": null,
+"name": "Scroll of Intellect II",
+"stats": {
+"Int": 8
+},
+"type": 4,
+"zoneStats": null
+},
+"23164": {
+"buffs": null,
+"name": "Bubbly Beverage",
+"stats": {
+"Sta": 20
+},
+"type": 7,
+"zoneStats": null
+},
+"23194": {
+"buffs": null,
+"name": "Lesser Mark of the Dawn",
+"stats": {
+"Sta": 1
+},
+"type": 7,
+"zoneStats": null
+},
+"23195": {
+"buffs": null,
+"name": "Mark of the Dawn",
+"stats": {
+"Sta": 2
+},
+"type": 7,
+"zoneStats": null
+},
+"23196": {
+"buffs": null,
+"name": "Greater Mark of the Dawn",
+"stats": {
+"Sta": 3
+},
+"type": 7,
+"zoneStats": null
+},
+"23211": {
+"buffs": null,
+"name": "Toasted Smorc",
+"stats": {
+"Healing": 44
+},
+"type": 3,
+"zoneStats": null
+},
+"23326": {
+"buffs": null,
+"name": "Midsummer Sausage",
+"stats": {
+"Spell dmg": 23
+},
+"type": 7,
+"zoneStats": null
+},
+"23327": {
+"buffs": null,
+"name": "Fire-toasted Bun",
+"stats": {},
+"type": 7,
+"zoneStats": null
+},
+"23435": {
+"buffs": null,
+"name": "Elderberry Pie",
+"stats": {},
+"type": 7,
+"zoneStats": null
+},
+"2454": {
+"buffs": null,
+"name": "Elixir of Minor Strength",
+"stats": {
+"Str": 4
+},
+"type": 11,
+"zoneStats": null
+},
+"2455": {
+"buffs": null,
+"name": "Minor Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"2456": {
+"buffs": null,
+"name": "Minor Rejuvenation Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"2457": {
+"buffs": null,
+"name": "Elixir of Minor Agility",
+"stats": {
+"Agi": 4
+},
+"type": 11,
+"zoneStats": null
+},
+"2458": {
+"buffs": null,
+"name": "Elixir of Minor Fortitude",
+"stats": {
+"stat29": 27
+},
+"type": 11,
+"zoneStats": null
+},
+"246948": {
+"buffs": null,
+"name": "Distilled Firewater",
+"stats": {
+"AP": 35
+},
+"type": 11,
+"zoneStats": null
+},
+"247754": {
+"buffs": null,
+"name": "Minor Arcane Elixir",
+"stats": {
+"Spell dmg": 5
+},
+"type": 11,
+"zoneStats": null
+},
+"247755": {
+"buffs": null,
+"name": "Elixir of Minor Force",
+"stats": {
+"stat37": 1
+},
+"type": 11,
+"zoneStats": null
+},
+"249865": {
+"buffs": null,
+"name": "Peace Tea",
+"stats": {
+"Healing": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"249866": {
+"buffs": null,
+"name": "Royal Tea",
+"stats": {
+"Healing": 7
+},
+"type": 3,
+"zoneStats": null
+},
+"249867": {
+"buffs": null,
+"name": "Root Tea",
+"stats": {
+"Healing": 11
+},
+"type": 3,
+"zoneStats": null
+},
+"249868": {
+"buffs": null,
+"name": "Triage Tea",
+"stats": {
+"Healing": 22
+},
+"type": 3,
+"zoneStats": null
+},
+"249869": {
+"buffs": null,
+"name": "Sunny Tea",
+"stats": {
+"Healing": 33
+},
+"type": 3,
+"zoneStats": null
+},
+"249870": {
+"buffs": null,
+"name": "Sage's Tea",
+"stats": {
+"Healing": 44
+},
+"type": 3,
+"zoneStats": null
+},
+"249871": {
+"buffs": null,
+"name": "Venomous Smoothie",
+"stats": {
+"Spi": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"249872": {
+"buffs": null,
+"name": "Slimy Smoothie",
+"stats": {
+"Spi": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"249873": {
+"buffs": null,
+"name": "Mrrggl Smrrthle",
+"stats": {
+"Spi": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"249874": {
+"buffs": null,
+"name": "Calcified Smoothie",
+"stats": {
+"Spi": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"249875": {
+"buffs": null,
+"name": "Spicy Smoothie",
+"stats": {
+"Spi": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"249876": {
+"buffs": null,
+"name": "Wicked Smoothie",
+"stats": {
+"Spi": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250065": {
+"buffs": null,
+"name": "Savory Stag Sliders",
+"stats": {
+"Str": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"250066": {
+"buffs": null,
+"name": "Soaring Pamplona",
+"stats": {
+"Int": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250067": {
+"buffs": null,
+"name": "Bat Hachee",
+"stats": {
+"Int": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250068": {
+"buffs": null,
+"name": "Savory Turtle Stew",
+"stats": {
+"Sta": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250069": {
+"buffs": null,
+"name": "Flank au Poivre",
+"stats": {
+"Agi": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250070": {
+"buffs": null,
+"name": "Bear Bruscitti",
+"stats": {
+"Str": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250071": {
+"buffs": null,
+"name": "Steaming Stag Steak",
+"stats": {
+"Str": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250072": {
+"buffs": null,
+"name": "Swiftstrike Steak",
+"stats": {
+"Agi": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250073": {
+"buffs": null,
+"name": "Raging Raptor Ribs",
+"stats": {
+"Int": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"250074": {
+"buffs": null,
+"name": "Bear Brisket",
+"stats": {
+"Str": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"250075": {
+"buffs": null,
+"name": "Prehistoric Pulled Raptor",
+"stats": {
+"Int": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250076": {
+"buffs": null,
+"name": "Raptor Rouladen",
+"stats": {
+"Int": 15
+},
+"type": 3,
+"zoneStats": null
+},
+"250077": {
+"buffs": null,
+"name": "Twice-Spiced Raptor Slice",
+"stats": {
+"Int": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"250078": {
+"buffs": null,
+"name": "Giant Scrambled Eggs",
+"stats": {
+"Sta": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"250079": {
+"buffs": null,
+"name": "Tasty Raptor Bites",
+"stats": {
+"Int": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"250080": {
+"buffs": null,
+"name": "Breakfast Omelette",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"250081": {
+"buffs": null,
+"name": "Clam Linguine",
+"stats": {
+"Sta": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"250328": {
+"buffs": null,
+"name": "Elixir of Cunning",
+"stats": {
+"Agi": 25,
+"Int": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"250329": {
+"buffs": null,
+"name": "Elixir of the Phalanx",
+"stats": {
+"stat29": 400,
+"stat38": 500
+},
+"type": 11,
+"zoneStats": null
+},
+"250330": {
+"buffs": null,
+"name": "Minor Cleric's Elixir",
+"stats": {
+"Healing": 10
+},
+"type": 11,
+"zoneStats": null
+},
+"250331": {
+"buffs": null,
+"name": "Lesser Cleric's Elixir",
+"stats": {
+"Healing": 20
+},
+"type": 11,
+"zoneStats": null
+},
+"250332": {
+"buffs": null,
+"name": "Cleric's Elixir",
+"stats": {
+"Healing": 30
+},
+"type": 11,
+"zoneStats": null
+},
+"250333": {
+"buffs": null,
+"name": "Greater Cleric's Elixir",
+"stats": {
+"Healing": 40
+},
+"type": 11,
+"zoneStats": null
+},
+"250334": {
+"buffs": null,
+"name": "Elixir of Fortitude",
+"stats": {
+"stat29": 200
+},
+"type": 11,
+"zoneStats": null
+},
+"250335": {
+"buffs": null,
+"name": "Elixir of Greater Fortitude",
+"stats": {
+"stat29": 400
+},
+"type": 11,
+"zoneStats": null
+},
+"250336": {
+"buffs": null,
+"name": "Elixir of Wicked Regeneration",
+"stats": {
+"HP5": 9,
+"MP5": 10
+},
+"type": 11,
+"zoneStats": null
+},
+"250337": {
+"buffs": null,
+"name": "Elixir of the Owl",
+"stats": {
+"Int": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"250338": {
+"buffs": null,
+"name": "Elixir of Sages",
+"stats": {
+"Spi": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"250339": {
+"buffs": null,
+"name": "Minor Mageblood Elixir",
+"stats": {
+"MP5": 3
+},
+"type": 11,
+"zoneStats": null
+},
+"250340": {
+"buffs": null,
+"name": "Lesser Mageblood Elixir",
+"stats": {
+"MP5": 6
+},
+"type": 11,
+"zoneStats": null
+},
+"250341": {
+"buffs": null,
+"name": "Greater Mageblood Elixir",
+"stats": {
+"MP5": 20
+},
+"type": 11,
+"zoneStats": null
+},
+"250342": {
+"buffs": null,
+"name": "Lesser Arcane Elixir",
+"stats": {
+"Spell dmg": 15
+},
+"type": 11,
+"zoneStats": null
+},
+"250343": {
+"buffs": null,
+"name": "Elixir of Nature Power",
+"stats": {
+"Nature": 40
+},
+"type": 11,
+"zoneStats": null
+},
+"250344": {
+"buffs": null,
+"name": "Elixir of Minor Spirit",
+"stats": {
+"Spi": 3
+},
+"type": 11,
+"zoneStats": null
+},
+"250345": {
+"buffs": null,
+"name": "Elixir of Lesser Spirit",
+"stats": {
+"Spi": 6
+},
+"type": 11,
+"zoneStats": null
+},
+"250346": {
+"buffs": null,
+"name": "Elixir of Spirit",
+"stats": {
+"Spi": 10
+},
+"type": 11,
+"zoneStats": null
+},
+"250347": {
+"buffs": null,
+"name": "Elixir of Greater Spirit",
+"stats": {
+"Spi": 18
+},
+"type": 11,
+"zoneStats": null
+},
+"250348": {
+"buffs": null,
+"name": "Elixir of the Whale",
+"stats": {
+"Spi": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"250349": {
+"buffs": null,
+"name": "Elixir of Strength",
+"stats": {
+"Str": 10
+},
+"type": 11,
+"zoneStats": null
+},
+"250350": {
+"buffs": null,
+"name": "Elixir of Ferocity",
+"stats": {
+"Agi": 18,
+"Str": 18
+},
+"type": 11,
+"zoneStats": null
+},
+"250351": {
+"buffs": null,
+"name": "Elixir of the Grizzly",
+"stats": {
+"Str": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"250353": {
+"buffs": null,
+"name": "Elixir of Lesser Intellect",
+"stats": {
+"Int": 6
+},
+"type": 11,
+"zoneStats": null
+},
+"250354": {
+"buffs": null,
+"name": "Elixir of Intellect",
+"stats": {
+"Int": 10
+},
+"type": 11,
+"zoneStats": null
+},
+"250932": {
+"buffs": null,
+"name": "Minor Spellblasting Potion",
+"stats": {
+"Spell dmg": 7
+},
+"type": 1,
+"zoneStats": null
+},
+"250933": {
+"buffs": null,
+"name": "Lesser Spellblasting Potion",
+"stats": {
+"Spell dmg": 11
+},
+"type": 1,
+"zoneStats": null
+},
+"250934": {
+"buffs": null,
+"name": "Spellblasting Potion",
+"stats": {
+"Spell dmg": 16
+},
+"type": 1,
+"zoneStats": null
+},
+"250935": {
+"buffs": null,
+"name": "Greater Spellblasting Potion",
+"stats": {
+"Spell dmg": 23
+},
+"type": 1,
+"zoneStats": null
+},
+"250936": {
+"buffs": null,
+"name": "Superior Spellblasting Potion",
+"stats": {
+"Spell dmg": 33
+},
+"type": 1,
+"zoneStats": null
+},
+"250937": {
+"buffs": null,
+"name": "Major Spellblasting Potion",
+"stats": {
+"Spell dmg": 47
+},
+"type": 1,
+"zoneStats": null
+},
+"250938": {
+"buffs": null,
+"name": "Minor Frenzy Potion",
+"stats": {
+"AP": 12,
+"RAP": 12
+},
+"type": 1,
+"zoneStats": null
+},
+"250939": {
+"buffs": null,
+"name": "Lesser Frenzy Potion",
+"stats": {
+"AP": 18,
+"RAP": 18
+},
+"type": 1,
+"zoneStats": null
+},
+"250940": {
+"buffs": null,
+"name": "Frenzy Potion",
+"stats": {
+"AP": 28,
+"RAP": 28
+},
+"type": 1,
+"zoneStats": null
+},
+"250941": {
+"buffs": null,
+"name": "Greater Frenzy Potion",
+"stats": {
+"AP": 40,
+"RAP": 40
+},
+"type": 1,
+"zoneStats": null
+},
+"250942": {
+"buffs": null,
+"name": "Superior Frenzy Potion",
+"stats": {
+"AP": 56,
+"RAP": 56
+},
+"type": 1,
+"zoneStats": null
+},
+"250943": {
+"buffs": null,
+"name": "Major Frenzy Potion",
+"stats": {
+"AP": 80,
+"RAP": 80
+},
+"type": 1,
+"zoneStats": null
+},
+"250944": {
+"buffs": null,
+"name": "Minor Mender's Potion",
+"stats": {
+"Healing": 13
+},
+"type": 1,
+"zoneStats": null
+},
+"250945": {
+"buffs": null,
+"name": "Lesser Mender's Potion",
+"stats": {
+"Healing": 20
+},
+"type": 1,
+"zoneStats": null
+},
+"250946": {
+"buffs": null,
+"name": "Mender's Potion",
+"stats": {
+"Healing": 31
+},
+"type": 1,
+"zoneStats": null
+},
+"250947": {
+"buffs": null,
+"name": "Greater Mender's Potion",
+"stats": {
+"Healing": 44
+},
+"type": 1,
+"zoneStats": null
+},
+"250948": {
+"buffs": null,
+"name": "Superior Mender's Potion",
+"stats": {
+"Healing": 62
+},
+"type": 1,
+"zoneStats": null
+},
+"250949": {
+"buffs": null,
+"name": "Major Mender's Potion",
+"stats": {
+"Healing": 88
+},
+"type": 1,
+"zoneStats": null
+},
+"250951": {
+"buffs": null,
+"name": "Caustic Smog Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"250953": {
+"buffs": null,
+"name": "Dragonfire Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"250954": {
+"buffs": null,
+"name": "Potion of Elemental Purging",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"250955": {
+"buffs": null,
+"name": "Potion of Beast Slaying",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"255663": {
+"buffs": null,
+"name": "Windstone",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"260792": {
+"buffs": null,
+"name": "SAF-T Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260793": {
+"buffs": null,
+"name": "SAF-T Copper Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260795": {
+"buffs": null,
+"name": "EZ-Thro Copper Bomb XL",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260797": {
+"buffs": null,
+"name": "SAF-T Bronze Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260798": {
+"buffs": null,
+"name": "SAF-T Jumbo Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260803": {
+"buffs": null,
+"name": "EZ-Thro Grenade",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260805": {
+"buffs": null,
+"name": "SAF-T Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260809": {
+"buffs": null,
+"name": "Tru-Trigger Frag Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260814": {
+"buffs": null,
+"name": "SAF-T Clever Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260816": {
+"buffs": null,
+"name": "EZ-Thro Thorium Grenade",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"260817": {
+"buffs": null,
+"name": "EZ-Thro Dark Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"263509": {
+"buffs": null,
+"name": "Skywall Souffle",
+"stats": {
+"Sta": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"263512": {
+"buffs": null,
+"name": "Pincer Bites",
+"stats": {
+"Int": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"2680": {
+"buffs": null,
+"name": "Spiced Wolf Meat",
+"stats": {
+"Agi": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"2681": {
+"buffs": null,
+"name": "Roasted Boar Meat",
+"stats": {
+"Str": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"2682": {
+"buffs": null,
+"name": "Cooked Crab Claw",
+"stats": {
+"Int": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"2683": {
+"buffs": null,
+"name": "Crab Cake",
+"stats": {
+"Int": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"2684": {
+"buffs": null,
+"name": "Coyote Steak",
+"stats": {
+"Agi": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"2685": {
+"buffs": null,
+"name": "Succulent Pork Ribs",
+"stats": {
+"Str": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"2687": {
+"buffs": null,
+"name": "Dry Pork Ribs",
+"stats": {
+"Str": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"268881": {
+"buffs": null,
+"name": "Perishable Minor Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"268882": {
+"buffs": null,
+"name": "Perishable Lesser Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"268883": {
+"buffs": null,
+"name": "Perishable Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"268912": {
+"buffs": null,
+"name": "Expiring Crab Cake",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"268913": {
+"buffs": null,
+"name": "Expiring Crocolisk Steak",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"274273": {
+"buffs": null,
+"name": "Flask of Natural Accuracy",
+"stats": {
+"Sta": 30
+},
+"type": 2,
+"zoneStats": [
+{
+"stats": {
+"17": 20
+},
+"zoneIds": [
+616,
+3606
+]
+}
+]
+},
+"274274": {
+"buffs": null,
+"name": "Flask of Natural Aggression",
+"stats": {
+"Sta": 30
+},
+"type": 2,
+"zoneStats": [
+{
+"stats": {
+"18": 28
+},
+"zoneIds": [
+616,
+3606
+]
+}
+]
+},
+"274275": {
+"buffs": null,
+"name": "Flask of Natural Precision",
+"stats": {
+"Sta": 30
+},
+"type": 2,
+"zoneStats": [
+{
+"stats": {
+"21": 20
+},
+"zoneIds": [
+616,
+3606
+]
+}
+]
+},
+"274276": {
+"buffs": null,
+"name": "Flask of Natural Swiftness",
+"stats": {
+"Sta": 30
+},
+"type": 2,
+"zoneStats": [
+{
+"stats": {
+"19": 20
+},
+"zoneIds": [
+616,
+3606
+]
+}
+]
+},
+"274935": {
+"buffs": null,
+"name": "Tessa's Tonic",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"274947": {
+"buffs": null,
+"name": "Scroll of Imbue Lesser Flame",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"274971": {
+"buffs": null,
+"name": "Briny Seafood Stew",
+"stats": {
+"Spell dmg": 14
+},
+"type": 3,
+"zoneStats": null
+},
+"274976": {
+"buffs": null,
+"name": "Plain Ol' Paletusk",
+"stats": {
+"Str": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"276145": {
+"buffs": null,
+"name": "Explosive Runeshard",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"277485": {
+"buffs": null,
+"name": "Scroll of Imbue Frost",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277487": {
+"buffs": null,
+"name": "Scroll of Imbue Baleflame",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277489": {
+"buffs": null,
+"name": "Scroll of Imbue Spark",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277494": {
+"buffs": null,
+"name": "Scroll of Imbue Accuracy",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277496": {
+"buffs": null,
+"name": "Scroll of Imbue Balefrost",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277497": {
+"buffs": null,
+"name": "Scroll of Imbue Flame",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277498": {
+"buffs": null,
+"name": "Scroll of Imbue Manablade",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277499": {
+"buffs": null,
+"name": "Scroll of Greater Cryoblast",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"277500": {
+"buffs": null,
+"name": "Scroll of Imbue Greater Flame",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277501": {
+"buffs": null,
+"name": "Scroll of Imbue Greater Frost",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277502": {
+"buffs": null,
+"name": "Scroll of Imbue Precision",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277503": {
+"buffs": null,
+"name": "Scroll of Imbue Spellbreak",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"282011": {
+"buffs": null,
+"name": "Restored Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"282013": {
+"buffs": null,
+"name": "Restored Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"284868": {
+"buffs": null,
+"name": "Holy Hand Grenade of Alterac",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"286152": {
+"buffs": null,
+"name": "Plated Armorfish",
+"stats": {
+"stat38": 150
+},
+"type": 3,
+"zoneStats": null
+},
+"2862": {
+"buffs": null,
+"name": "Rough Sharpening Stone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"2863": {
+"buffs": null,
+"name": "Coarse Sharpening Stone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"2871": {
+"buffs": null,
+"name": "Heavy Sharpening Stone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"2888": {
+"buffs": null,
+"name": "Beer Basted Boar Ribs",
+"stats": {
+"Str": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"2892": {
+"buffs": null,
+"name": "Deadly Poison",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"2893": {
+"buffs": null,
+"name": "Deadly Poison II",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"3012": {
+"buffs": null,
+"name": "Scroll of Agility",
+"stats": {
+"Agi": 5
+},
+"type": 4,
+"zoneStats": null
+},
+"3013": {
+"buffs": null,
+"name": "Scroll of Protection",
+"stats": {
+"stat38": 60
+},
+"type": 4,
+"zoneStats": null
+},
+"3087": {
+"buffs": null,
+"name": "Mug of Shimmer Stout",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"3220": {
+"buffs": null,
+"name": "Blood Sausage",
+"stats": {
+"Str": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"3239": {
+"buffs": null,
+"name": "Rough Weightstone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"3240": {
+"buffs": null,
+"name": "Coarse Weightstone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"3241": {
+"buffs": null,
+"name": "Heavy Weightstone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"3382": {
+"buffs": null,
+"name": "Minor Troll's Blood Elixir",
+"stats": {
+"HP5": 2
+},
+"type": 11,
+"zoneStats": null
+},
+"3383": {
+"buffs": null,
+"name": "Elixir of Wisdom",
+"stats": {
+"Int": 3
+},
+"type": 11,
+"zoneStats": null
+},
+"3384": {
+"buffs": null,
+"name": "Minor Magic Resistance Potion",
+"stats": {
+"stat32": 25,
+"stat33": 25,
+"stat34": 25,
+"stat35": 25,
+"stat36": 25
+},
+"type": 1,
+"zoneStats": null
+},
+"3385": {
+"buffs": null,
+"name": "Lesser Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"3388": {
+"buffs": null,
+"name": "Lesser Troll's Blood Elixir",
+"stats": {
+"HP5": 6
+},
+"type": 11,
+"zoneStats": null
+},
+"3389": {
+"buffs": null,
+"name": "Elixir of Lesser Defense",
+"stats": {
+"stat38": 150
+},
+"type": 11,
+"zoneStats": null
+},
+"3390": {
+"buffs": null,
+"name": "Elixir of Lesser Agility",
+"stats": {
+"Agi": 8
+},
+"type": 11,
+"zoneStats": null
+},
+"3391": {
+"buffs": null,
+"name": "Elixir of Ogre Strength",
+"stats": {
+"Str": 8
+},
+"type": 11,
+"zoneStats": null
+},
+"3662": {
+"buffs": null,
+"name": "Crocolisk Steak",
+"stats": {
+"Agi": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"3663": {
+"buffs": null,
+"name": "Murloc Fin Soup",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"3664": {
+"buffs": null,
+"name": "Crocolisk Gumbo",
+"stats": {
+"Agi": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"3665": {
+"buffs": null,
+"name": "Curiously Tasty Omelet",
+"stats": {
+"Sta": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"3666": {
+"buffs": null,
+"name": "Gooey Spider Cake",
+"stats": {
+"Sta": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"3726": {
+"buffs": null,
+"name": "Big Bear Steak",
+"stats": {
+"Str": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"3727": {
+"buffs": null,
+"name": "Hot Lion Chops",
+"stats": {
+"Agi": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"3728": {
+"buffs": null,
+"name": "Tasty Lion Steak",
+"stats": {
+"Agi": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"3729": {
+"buffs": null,
+"name": "Soothing Turtle Bisque",
+"stats": {
+"Sta": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"3824": {
+"buffs": null,
+"name": "Shadow Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"3825": {
+"buffs": null,
+"name": "Elixir of Lesser Fortitude",
+"stats": {
+"stat29": 120
+},
+"type": 11,
+"zoneStats": null
+},
+"3826": {
+"buffs": null,
+"name": "Troll's Blood Elixir",
+"stats": {
+"HP5": 12
+},
+"type": 11,
+"zoneStats": null
+},
+"3827": {
+"buffs": null,
+"name": "Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"3829": {
+"buffs": null,
+"name": "Frost Oil",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"3928": {
+"buffs": null,
+"name": "Superior Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"4358": {
+"buffs": null,
+"name": "Rough Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4360": {
+"buffs": null,
+"name": "Rough Copper Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4365": {
+"buffs": null,
+"name": "Coarse Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4370": {
+"buffs": null,
+"name": "Large Copper Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4374": {
+"buffs": null,
+"name": "Small Bronze Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4376": {
+"buffs": null,
+"name": "Flame Deflector",
+"stats": {},
+"type": 10,
+"zoneStats": null
+},
+"4378": {
+"buffs": null,
+"name": "Heavy Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4380": {
+"buffs": null,
+"name": "Big Bronze Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4386": {
+"buffs": null,
+"name": "Ice Deflector",
+"stats": {},
+"type": 10,
+"zoneStats": null
+},
+"4390": {
+"buffs": null,
+"name": "Iron Grenade",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4394": {
+"buffs": null,
+"name": "Big Iron Bomb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4403": {
+"buffs": null,
+"name": "Portable Bronze Mortar",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4419": {
+"buffs": null,
+"name": "Scroll of Intellect III",
+"stats": {
+"Int": 12
+},
+"type": 4,
+"zoneStats": null
+},
+"4421": {
+"buffs": null,
+"name": "Scroll of Protection III",
+"stats": {
+"stat38": 180
+},
+"type": 4,
+"zoneStats": null
+},
+"4422": {
+"buffs": null,
+"name": "Scroll of Stamina III",
+"stats": {
+"Sta": 12
+},
+"type": 4,
+"zoneStats": null
+},
+"4424": {
+"buffs": null,
+"name": "Scroll of Spirit III",
+"stats": {
+"Spi": 11
+},
+"type": 4,
+"zoneStats": null
+},
+"4425": {
+"buffs": null,
+"name": "Scroll of Agility III",
+"stats": {
+"Agi": 13
+},
+"type": 4,
+"zoneStats": null
+},
+"4426": {
+"buffs": null,
+"name": "Scroll of Strength III",
+"stats": {
+"Str": 13
+},
+"type": 4,
+"zoneStats": null
+},
+"4457": {
+"buffs": null,
+"name": "Barbecued Buzzard Wing",
+"stats": {
+"Int": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"4546": {
+"buffs": null,
+"name": "Call of the Raptor",
+"stats": {
+"Agi": 12
+},
+"type": 7,
+"zoneStats": null
+},
+"4592": {
+"buffs": null,
+"name": "Longjaw Mud Snapper",
+"stats": {
+"AP": 10,
+"RAP": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"4598": {
+"buffs": null,
+"name": "Goblin Fishing Pole",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"4623": {
+"buffs": null,
+"name": "Lesser Stoneshield Potion",
+"stats": {
+"stat38": 1000
+},
+"type": 1,
+"zoneStats": null
+},
+"4945": {
+"buffs": null,
+"name": "Faintly Glowing Skull",
+"stats": {},
+"type": 7,
+"zoneStats": null
+},
+"4952": {
+"buffs": null,
+"name": "Stormstout",
+"stats": {
+"Int": -5,
+"Str": 4
+},
+"type": 3,
+"zoneStats": null
+},
+"5013": {
+"buffs": null,
+"name": "Fertile Bulb",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"5095": {
+"buffs": null,
+"name": "Rainbow Fin Albacore",
+"stats": {
+"Spell dmg": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"5206": {
+"buffs": null,
+"name": "Bogling Root",
+"stats": {
+"stat37": 1
+},
+"type": 7,
+"zoneStats": null
+},
+"5342": {
+"buffs": null,
+"name": "Raptor Punch",
+"stats": {
+"Int": 4,
+"Sta": -5
+},
+"type": 3,
+"zoneStats": null
+},
+"5472": {
+"buffs": null,
+"name": "Kaldorei Spider Kabob",
+"stats": {
+"Sta": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"5474": {
+"buffs": null,
+"name": "Roasted Kodo Meat",
+"stats": {
+"Sta": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"5477": {
+"buffs": null,
+"name": "Strider Stew",
+"stats": {
+"Int": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"5479": {
+"buffs": null,
+"name": "Crispy Lizard Tail",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"5480": {
+"buffs": null,
+"name": "Lean Venison",
+"stats": {
+"Str": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"5509": {
+"buffs": null,
+"name": "Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"5510": {
+"buffs": null,
+"name": "Greater Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"5511": {
+"buffs": null,
+"name": "Lesser Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"5512": {
+"buffs": null,
+"name": "Minor Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"5513": {
+"buffs": null,
+"name": "Mana Jade",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"5522": {
+"buffs": null,
+"name": "Spellstone",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"5525": {
+"buffs": null,
+"name": "Boiled Clams",
+"stats": {
+"Sta": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"5526": {
+"buffs": null,
+"name": "Clam Chowder",
+"stats": {
+"Sta": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"5527": {
+"buffs": null,
+"name": "Goblin Deviled Clams",
+"stats": {
+"Sta": 5
+},
+"type": 3,
+"zoneStats": null
+},
+"5631": {
+"buffs": null,
+"name": "Rage Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"5633": {
+"buffs": null,
+"name": "Great Rage Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"5654": {
+"buffs": null,
+"name": "Instant Toxin",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"5997": {
+"buffs": null,
+"name": "Elixir of Minor Defense",
+"stats": {
+"stat38": 50
+},
+"type": 11,
+"zoneStats": null
+},
+"6038": {
+"buffs": null,
+"name": "Giant Clam Scorcho",
+"stats": {
+"Sta": 10
+},
+"type": 3,
+"zoneStats": null
+},
+"6048": {
+"buffs": null,
+"name": "Shadow Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"6049": {
+"buffs": null,
+"name": "Fire Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"6050": {
+"buffs": null,
+"name": "Frost Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"6051": {
+"buffs": null,
+"name": "Holy Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"6052": {
+"buffs": null,
+"name": "Nature Protection Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"6149": {
+"buffs": null,
+"name": "Greater Mana Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"6290": {
+"buffs": null,
+"name": "Brilliant Smallfish",
+"stats": {
+"AP": 2,
+"RAP": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"6373": {
+"buffs": null,
+"name": "Elixir of Fire Power",
+"stats": {
+"Fire": 10
+},
+"type": 11,
+"zoneStats": null
+},
+"6662": {
+"buffs": null,
+"name": "Elixir of Giant Growth",
+"stats": {
+"Str": 8
+},
+"type": 11,
+"zoneStats": null
+},
+"6714": {
+"buffs": null,
+"name": "Ez-Thro Dynamite",
+"stats": {},
+"type": 5,
+"zoneStats": null
+},
+"6887": {
+"buffs": null,
+"name": "Spotted Yellowtail",
+"stats": {
+"Spell dmg": 22
+},
+"type": 3,
+"zoneStats": null
+},
+"6888": {
+"buffs": null,
+"name": "Herb Baked Egg",
+"stats": {
+"Sta": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"6890": {
+"buffs": null,
+"name": "Smoked Bear Meat",
+"stats": {
+"Str": 1
+},
+"type": 3,
+"zoneStats": null
+},
+"6947": {
+"buffs": null,
+"name": "Instant Poison",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"6949": {
+"buffs": null,
+"name": "Instant Poison II",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"6950": {
+"buffs": null,
+"name": "Instant Poison III",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"724": {
+"buffs": null,
+"name": "Goretusk Liver Pie",
+"stats": {
+"Str": 3
+},
+"type": 3,
+"zoneStats": null
+},
+"7676": {
+"buffs": null,
+"name": "Thistle Tea",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"7806": {
+"buffs": null,
+"name": "Lollipop",
+"stats": {
+"Spi": 2,
+"Sta": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"7807": {
+"buffs": null,
+"name": "Candy Bar",
+"stats": {
+"Spi": 2,
+"Sta": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"7808": {
+"buffs": null,
+"name": "Chocolate Square",
+"stats": {
+"Spi": 2,
+"Sta": 2
+},
+"type": 3,
+"zoneStats": null
+},
+"787": {
+"buffs": null,
+"name": "Slitherskin Mackerel",
+"stats": {
+"AP": 6,
+"RAP": 6
+},
+"type": 3,
+"zoneStats": null
+},
+"7964": {
+"buffs": null,
+"name": "Solid Sharpening Stone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"7965": {
+"buffs": null,
+"name": "Solid Weightstone",
+"stats": {},
+"type": 6,
+"zoneStats": null
+},
+"8007": {
+"buffs": null,
+"name": "Mana Citrine",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"8008": {
+"buffs": null,
+"name": "Mana Ruby",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"8364": {
+"buffs": null,
+"name": "Mithril Head Trout",
+"stats": {
+"AP": 20,
+"RAP": 20
+},
+"type": 3,
+"zoneStats": null
+},
+"8410": {
+"buffs": null,
+"name": "R.O.I.D.S.",
+"stats": {
+"Str": 25
+},
+"type": 7,
+"zoneStats": null
+},
+"8411": {
+"buffs": null,
+"name": "Lung Juice Cocktail",
+"stats": {
+"Sta": 25
+},
+"type": 7,
+"zoneStats": null
+},
+"8412": {
+"buffs": null,
+"name": "Ground Scorpok Assay",
+"stats": {
+"Agi": 25
+},
+"type": 7,
+"zoneStats": null
+},
+"8423": {
+"buffs": null,
+"name": "Cerebral Cortex Compound",
+"stats": {
+"Int": 25
+},
+"type": 7,
+"zoneStats": null
+},
+"8424": {
+"buffs": null,
+"name": "Gizzard Gum",
+"stats": {
+"Spi": 25
+},
+"type": 7,
+"zoneStats": null
+},
+"858": {
+"buffs": null,
+"name": "Lesser Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"8926": {
+"buffs": null,
+"name": "Instant Poison IV",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"8927": {
+"buffs": null,
+"name": "Instant Poison V",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"8928": {
+"buffs": null,
+"name": "Instant Poison VI",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"8949": {
+"buffs": null,
+"name": "Elixir of Agility",
+"stats": {
+"Agi": 15
+},
+"type": 11,
+"zoneStats": null
+},
+"8951": {
+"buffs": null,
+"name": "Elixir of Defense",
+"stats": {
+"stat38": 250
+},
+"type": 11,
+"zoneStats": null
+},
+"8984": {
+"buffs": null,
+"name": "Deadly Poison III",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"8985": {
+"buffs": null,
+"name": "Deadly Poison IV",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"9036": {
+"buffs": null,
+"name": "Magic Resistance Potion",
+"stats": {
+"stat32": 50,
+"stat33": 50,
+"stat34": 50,
+"stat35": 50,
+"stat36": 50
+},
+"type": 1,
+"zoneStats": null
+},
+"9088": {
+"buffs": null,
+"name": "Gift of Arthas",
+"stats": {
+"stat36": 10
+},
+"type": 11,
+"zoneStats": null
+},
+"9144": {
+"buffs": null,
+"name": "Wildvine Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"9155": {
+"buffs": null,
+"name": "Arcane Elixir",
+"stats": {
+"Spell dmg": 20
+},
+"type": 11,
+"zoneStats": null
+},
+"9179": {
+"buffs": null,
+"name": "Elixir of Greater Intellect",
+"stats": {
+"Int": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"9187": {
+"buffs": null,
+"name": "Elixir of Greater Agility",
+"stats": {
+"Agi": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"9206": {
+"buffs": null,
+"name": "Elixir of Greater Strength",
+"stats": {
+"Str": 25
+},
+"type": 11,
+"zoneStats": null
+},
+"9224": {
+"buffs": null,
+"name": "Potion of Demon Slaying",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"9264": {
+"buffs": null,
+"name": "Elixir of Shadow Power",
+"stats": {
+"Shadow": 40
+},
+"type": 11,
+"zoneStats": null
+},
+"929": {
+"buffs": null,
+"name": "Healing Potion",
+"stats": {},
+"type": 1,
+"zoneStats": null
+},
+"9421": {
+"buffs": null,
+"name": "Major Healthstone",
+"stats": {},
+"type": 12,
+"zoneStats": null
+},
+"954": {
+"buffs": null,
+"name": "Scroll of Strength",
+"stats": {
+"Str": 5
+},
+"type": 4,
+"zoneStats": null
+},
+"955": {
+"buffs": null,
+"name": "Scroll of Intellect",
+"stats": {
+"Int": 4
+},
+"type": 4,
+"zoneStats": null
+}
+},
+"epics": [
+"11684",
+"12584",
+"12590",
+"12592",
+"1263",
+"12639",
+"12640",
+"12641",
+"13143",
+"13262",
+"13314",
+"13353",
+"13505",
+"13937",
+"14146",
+"14152",
+"14153",
+"14154",
+"1443",
+"14553",
+"14554",
+"14555",
+"14557",
+"14558",
+"15141",
+"16345",
+"16437",
+"16438",
+"16439",
+"16440",
+"16441",
+"16442",
+"16443",
+"16444",
+"16445",
+"16446",
+"16447",
+"16448",
+"16449",
+"16450",
+"16451",
+"16452",
+"16453",
+"16454",
+"16455",
+"16456",
+"16457",
+"16458",
+"16459",
+"16460",
+"16461",
+"16462",
+"16463",
+"16464",
+"16465",
+"16466",
+"16467",
+"16468",
+"16469",
+"16470",
+"16471",
+"16472",
+"16473",
+"16474",
+"16475",
+"16476",
+"16477",
+"16478",
+"16479",
+"16480",
+"16481",
+"16482",
+"16483",
+"16484",
+"16533",
+"16534",
+"16535",
+"16536",
+"16537",
+"16538",
+"16539",
+"16540",
+"16541",
+"16542",
+"16543",
+"16544",
+"16545",
+"16546",
+"16547",
+"16548",
+"16549",
+"16550",
+"16551",
+"16552",
+"16553",
+"16554",
+"16555",
+"16556",
+"16557",
+"16558",
+"16559",
+"16560",
+"16561",
+"16562",
+"16563",
+"16564",
+"16565",
+"16566",
+"16567",
+"16568",
+"16569",
+"16570",
+"16571",
+"16572",
+"16573",
+"16574",
+"16575",
+"16576",
+"16577",
+"16578",
+"16579",
+"16580",
+"16979",
+"16980",
+"16983",
+"16984",
+"16988",
+"17013",
+"17064",
+"17067",
+"17068",
+"17073",
+"17075",
+"17078",
+"17111",
+"17142",
+"17182",
+"17193",
+"17223",
+"1728",
+"17578",
+"17579",
+"17580",
+"17581",
+"17582",
+"17583",
+"17584",
+"17585",
+"17586",
+"17587",
+"17588",
+"17589",
+"17590",
+"17591",
+"17592",
+"17593",
+"17602",
+"17603",
+"17604",
+"17605",
+"17606",
+"17607",
+"17608",
+"17609",
+"17618",
+"17619",
+"17620",
+"17621",
+"17622",
+"17623",
+"17624",
+"17625",
+"18168",
+"18202",
+"18203",
+"18204",
+"18205",
+"18263",
+"18282",
+"18348",
+"18405",
+"18509",
+"18510",
+"18511",
+"18538",
+"18543",
+"18608",
+"18609",
+"18646",
+"18665",
+"18713",
+"18715",
+"18813",
+"18814",
+"18815",
+"18820",
+"18821",
+"18825",
+"18826",
+"18827",
+"18828",
+"18830",
+"18831",
+"18833",
+"18835",
+"18836",
+"18837",
+"18838",
+"18840",
+"18843",
+"18844",
+"18847",
+"18848",
+"18855",
+"18860",
+"18865",
+"18866",
+"18867",
+"18868",
+"18869",
+"18871",
+"18873",
+"18874",
+"18876",
+"18877",
+"18879",
+"19019",
+"191312",
+"19138",
+"19140",
+"19147",
+"19148",
+"19149",
+"19156",
+"19157",
+"19162",
+"19163",
+"19164",
+"19165",
+"19166",
+"19167",
+"19168",
+"19169",
+"19170",
+"19287",
+"19288",
+"19289",
+"19290",
+"19308",
+"19309",
+"19310",
+"19311",
+"19312",
+"19315",
+"19321",
+"19323",
+"19324",
+"19325",
+"19336",
+"19337",
+"19339",
+"19340",
+"19341",
+"19342",
+"19343",
+"19344",
+"19345",
+"19366",
+"19371",
+"19376",
+"19377",
+"19379",
+"19382",
+"19383",
+"19384",
+"19392",
+"19395",
+"19397",
+"19403",
+"19406",
+"19426",
+"19431",
+"19432",
+"19434",
+"19491",
+"19578",
+"19582",
+"19587",
+"19595",
+"19884",
+"19951",
+"19952",
+"19953",
+"19954",
+"19955",
+"19956",
+"19957",
+"19958",
+"19959",
+"20039",
+"20055",
+"20056",
+"20057",
+"20058",
+"20059",
+"20060",
+"20061",
+"20068",
+"20069",
+"20070",
+"20073",
+"20158",
+"20175",
+"20176",
+"20184",
+"20194",
+"20203",
+"20212",
+"20214",
+"20220",
+"20380",
+"20580",
+"20600",
+"20622",
+"20624",
+"20632",
+"20636",
+"20639",
+"20682",
+"20685",
+"21126",
+"21134",
+"21188",
+"21196",
+"21197",
+"21198",
+"21199",
+"21200",
+"21201",
+"21202",
+"21203",
+"21204",
+"21205",
+"21206",
+"21207",
+"21208",
+"21209",
+"21210",
+"21242",
+"21244",
+"21268",
+"21269",
+"21272",
+"21273",
+"21275",
+"21329",
+"21330",
+"21331",
+"21332",
+"21333",
+"21334",
+"21335",
+"21336",
+"21337",
+"21338",
+"21343",
+"21344",
+"21345",
+"21346",
+"21347",
+"21348",
+"21349",
+"21350",
+"21351",
+"21352",
+"21353",
+"21354",
+"21355",
+"21356",
+"21357",
+"21359",
+"21360",
+"21361",
+"21362",
+"21364",
+"21365",
+"21366",
+"21367",
+"21368",
+"21370",
+"21372",
+"21373",
+"21374",
+"21375",
+"21376",
+"21387",
+"21388",
+"21389",
+"21390",
+"21391",
+"21392",
+"21393",
+"21394",
+"21395",
+"21396",
+"21397",
+"21398",
+"21399",
+"21400",
+"21401",
+"21402",
+"21403",
+"21404",
+"21405",
+"21406",
+"21407",
+"21408",
+"21409",
+"21410",
+"21411",
+"21412",
+"21413",
+"21414",
+"21415",
+"21416",
+"21417",
+"21418",
+"21504",
+"21505",
+"21506",
+"21507",
+"21517",
+"21520",
+"21521",
+"21522",
+"21523",
+"21526",
+"21527",
+"21529",
+"21530",
+"21531",
+"21532",
+"21563",
+"21579",
+"21581",
+"21582",
+"21583",
+"21584",
+"21585",
+"21586",
+"21587",
+"21588",
+"21594",
+"21596",
+"21597",
+"21598",
+"21600",
+"21601",
+"21602",
+"21604",
+"21605",
+"21606",
+"21607",
+"21608",
+"21609",
+"21610",
+"21611",
+"21612",
+"21613",
+"21614",
+"21615",
+"21616",
+"21618",
+"21619",
+"21620",
+"21622",
+"21623",
+"21624",
+"21625",
+"21639",
+"21645",
+"21647",
+"21648",
+"21650",
+"21663",
+"21664",
+"21665",
+"21667",
+"21669",
+"21670",
+"21672",
+"21674",
+"21677",
+"21678",
+"21681",
+"21685",
+"21687",
+"21690",
+"21693",
+"21694",
+"21695",
+"21700",
+"21702",
+"21707",
+"21709",
+"21710",
+"21712",
+"21836",
+"21839",
+"21888",
+"21890",
+"21891",
+"22191",
+"22194",
+"22196",
+"22198",
+"22383",
+"22384",
+"22385",
+"22396",
+"22399",
+"22402",
+"22416",
+"22417",
+"22418",
+"22419",
+"22420",
+"22421",
+"22422",
+"22423",
+"22424",
+"22425",
+"22426",
+"22427",
+"22428",
+"22429",
+"2243",
+"22430",
+"22431",
+"22436",
+"22437",
+"22438",
+"22439",
+"22440",
+"22441",
+"22442",
+"22443",
+"22464",
+"22465",
+"22466",
+"22467",
+"22468",
+"22469",
+"22470",
+"22471",
+"22476",
+"22477",
+"22478",
+"22479",
+"22480",
+"22481",
+"22482",
+"22483",
+"22488",
+"22489",
+"22490",
+"22491",
+"22492",
+"22493",
+"22494",
+"22495",
+"22496",
+"22497",
+"22498",
+"22499",
+"22500",
+"22501",
+"22502",
+"22503",
+"22504",
+"22505",
+"22506",
+"22507",
+"22508",
+"22509",
+"22510",
+"22511",
+"22512",
+"22513",
+"22514",
+"22515",
+"22516",
+"22517",
+"22518",
+"22519",
+"22589",
+"22630",
+"22631",
+"22632",
+"22651",
+"22652",
+"22654",
+"22655",
+"22658",
+"22661",
+"22662",
+"22663",
+"22664",
+"22665",
+"22666",
+"22669",
+"22670",
+"22671",
+"22672",
+"22673",
+"22676",
+"22732",
+"22740",
+"22741",
+"22747",
+"22748",
+"22749",
+"22750",
+"22752",
+"22753",
+"228162",
+"228165",
+"228166",
+"22935",
+"22939",
+"22940",
+"22941",
+"22943",
+"22947",
+"22954",
+"22961",
+"22981",
+"23001",
+"23004",
+"23005",
+"23006",
+"23018",
+"23019",
+"23020",
+"23023",
+"23025",
+"23027",
+"23028",
+"23031",
+"23032",
+"23033",
+"23036",
+"23037",
+"23038",
+"23040",
+"23041",
+"23042",
+"23046",
+"23047",
+"23053",
+"23057",
+"23058",
+"23059",
+"23060",
+"23061",
+"23062",
+"23063",
+"23064",
+"23065",
+"23066",
+"23067",
+"23237",
+"23451",
+"23452",
+"23453",
+"23454",
+"23455",
+"23456",
+"23464",
+"23465",
+"23466",
+"23467",
+"23468",
+"23469",
+"234819",
+"235044",
+"23557",
+"23558",
+"23570",
+"250598",
+"250599",
+"250600",
+"250601",
+"252483",
+"252484",
+"252485",
+"252486",
+"252561",
+"252603",
+"252604",
+"252605",
+"252606",
+"268873",
+"271940",
+"271945",
+"271948",
+"271950",
+"271953",
+"271954",
+"271955",
+"271956",
+"271957",
+"271959",
+"272095",
+"272097",
+"272099",
+"272101",
+"272103",
+"272104",
+"272105",
+"272106",
+"272107",
+"272108",
+"272393",
+"272394",
+"272395",
+"272396",
+"272397",
+"272398",
+"272399",
+"272401",
+"272402",
+"272403",
+"272404",
+"272405",
+"272410",
+"272452",
+"272498",
+"272499",
+"272500",
+"272501",
+"272502",
+"272503",
+"272504",
+"272505",
+"272506",
+"272507",
+"272508",
+"272509",
+"272510",
+"272511",
+"272512",
+"272513",
+"272514",
+"272515",
+"272516",
+"272517",
+"272518",
+"272519",
+"272520",
+"272521",
+"272522",
+"272523",
+"272524",
+"272525",
+"272526",
+"272527",
+"272528",
+"272529",
+"272530",
+"272531",
+"272532",
+"272533",
+"272534",
+"272535",
+"272536",
+"272537",
+"272538",
+"272539",
+"272540",
+"272541",
+"272542",
+"272543",
+"272544",
+"272545",
+"272554",
+"272555",
+"272556",
+"272557",
+"272558",
+"272559",
+"272560",
+"272561",
+"272570",
+"272571",
+"272572",
+"272573",
+"272574",
+"272575",
+"272576",
+"272577",
+"272591",
+"272592",
+"272593",
+"272594",
+"272595",
+"272596",
+"272597",
+"272598",
+"272599",
+"272600",
+"272601",
+"272602",
+"272603",
+"272604",
+"272681",
+"272682",
+"272683",
+"272684",
+"272685",
+"272686",
+"272693",
+"272746",
+"272747",
+"272748",
+"272749",
+"272750",
+"272751",
+"272752",
+"272753",
+"272754",
+"272755",
+"272756",
+"272757",
+"272758",
+"272759",
+"272760",
+"272761",
+"272762",
+"272763",
+"272764",
+"272765",
+"272766",
+"272767",
+"272768",
+"272769",
+"272770",
+"272771",
+"272772",
+"272773",
+"272774",
+"272775",
+"272776",
+"272777",
+"272778",
+"272779",
+"272780",
+"272781",
+"272782",
+"272783",
+"272784",
+"272785",
+"272786",
+"272787",
+"272788",
+"272789",
+"272790",
+"272791",
+"272792",
+"272793",
+"272802",
+"272803",
+"272804",
+"272805",
+"272806",
+"272807",
+"272808",
+"272809",
+"272818",
+"272819",
+"272820",
+"272821",
+"272822",
+"272823",
+"272824",
+"272825",
+"272838",
+"272839",
+"272840",
+"272841",
+"272842",
+"272843",
+"272844",
+"272845",
+"272846",
+"272847",
+"272848",
+"272849",
+"272850",
+"272851",
+"272856",
+"272857",
+"272858",
+"272859",
+"272957",
+"272958",
+"273327",
+"273328",
+"273329",
+"273330",
+"273331",
+"273332",
+"273333",
+"273334",
+"273336",
+"273337",
+"273338",
+"273339",
+"273340",
+"273341",
+"273342",
+"273343",
+"273344",
+"273345",
+"273346",
+"273347",
+"273348",
+"273349",
+"273350",
+"273351",
+"273389",
+"273390",
+"273391",
+"273392",
+"273393",
+"273394",
+"273395",
+"273396",
+"273397",
+"273398",
+"273399",
+"273400",
+"273401",
+"273402",
+"273403",
+"273404",
+"273405",
+"273406",
+"273407",
+"273408",
+"273409",
+"273410",
+"273411",
+"273412",
+"273413",
+"273414",
+"273415",
+"273416",
+"273417",
+"273418",
+"273419",
+"273420",
+"273421",
+"273422",
+"273423",
+"273424",
+"273425",
+"273426",
+"273427",
+"273428",
+"273429",
+"273430",
+"273431",
+"273432",
+"273433",
+"273434",
+"273435",
+"273436",
+"273884",
+"273885",
+"273886",
+"273887",
+"273888",
+"273889",
+"273890",
+"273891",
+"273892",
+"273893",
+"273894",
+"273895",
+"273896",
+"273897",
+"273898",
+"273899",
+"273900",
+"273901",
+"273902",
+"273903",
+"273904",
+"273905",
+"273906",
+"273907",
+"273908",
+"273909",
+"273910",
+"273911",
+"273912",
+"273913",
+"273914",
+"273915",
+"273916",
+"273917",
+"273918",
+"273919",
+"273920",
+"273921",
+"273922",
+"273923",
+"273924",
+"273925",
+"273926",
+"273927",
+"273928",
+"273929",
+"273930",
+"273931",
+"273932",
+"273933",
+"273934",
+"273935",
+"273936",
+"273937",
+"273938",
+"273939",
+"273940",
+"273941",
+"273942",
+"273943",
+"273944",
+"273945",
+"273946",
+"273947",
+"273948",
+"273949",
+"273950",
+"273951",
+"274183",
+"274184",
+"274185",
+"274186",
+"274187",
+"274188",
+"274189",
+"274190",
+"274198",
+"274199",
+"274200",
+"274201",
+"274202",
+"274203",
+"274204",
+"274205",
+"274206",
+"274207",
+"274208",
+"274209",
+"274210",
+"274211",
+"274212",
+"274213",
+"274234",
+"274235",
+"274236",
+"274237",
+"274238",
+"274239",
+"274240",
+"274241",
+"274248",
+"274249",
+"274250",
+"274251",
+"274252",
+"274253",
+"274254",
+"274255",
+"275229",
+"275238",
+"275239",
+"275240",
+"275241",
+"275242",
+"275243",
+"275244",
+"275976",
+"275977",
+"275979",
+"275980",
+"275981",
+"275982",
+"275983",
+"275984",
+"276538",
+"276539",
+"276540",
+"276541",
+"278157",
+"278158",
+"278202",
+"278203",
+"278204",
+"278205",
+"278206",
+"278207",
+"278208",
+"278209",
+"278210",
+"278211",
+"278212",
+"278213",
+"278214",
+"278215",
+"278216",
+"278217",
+"278218",
+"278219",
+"278220",
+"278221",
+"278222",
+"278223",
+"278224",
+"278226",
+"278227",
+"278228",
+"278229",
+"278236",
+"278237",
+"278238",
+"278239",
+"278240",
+"278247",
+"278248",
+"278250",
+"278251",
+"278253",
+"278254",
+"278255",
+"278256",
+"278257",
+"278258",
+"278259",
+"278260",
+"278263",
+"278264",
+"278266",
+"278267",
+"278268",
+"278269",
+"278270",
+"278271",
+"278272",
+"278273",
+"278274",
+"278275",
+"278277",
+"278278",
+"278280",
+"278294",
+"278295",
+"278296",
+"278297",
+"278298",
+"278299",
+"278300",
+"278301",
+"278302",
+"278303",
+"278304",
+"278305",
+"278306",
+"278307",
+"278308",
+"278309",
+"278310",
+"278311",
+"278312",
+"278313",
+"278314",
+"278315",
+"278316",
+"278317",
+"278318",
+"278319",
+"278320",
+"278321",
+"278322",
+"278323",
+"278389",
+"278390",
+"278392",
+"278393",
+"278394",
+"278395",
+"278405",
+"278407",
+"278408",
+"278409",
+"278410",
+"278412",
+"278413",
+"278414",
+"278416",
+"278417",
+"278418",
+"278419",
+"278420",
+"278421",
+"278422",
+"278424",
+"278425",
+"278426",
+"278428",
+"278429",
+"278430",
+"278431",
+"278432",
+"278433",
+"278434",
+"278435",
+"278436",
+"278438",
+"278439",
+"278440",
+"278441",
+"278442",
+"278443",
+"278444",
+"278445",
+"278446",
+"278447",
+"278448",
+"278449",
+"278450",
+"278451",
+"278452",
+"278453",
+"278455",
+"278456",
+"278457",
+"278458",
+"278460",
+"278461",
+"278463",
+"278464",
+"278468",
+"278469",
+"278473",
+"278474",
+"278475",
+"278476",
+"278477",
+"278480",
+"278481",
+"278486",
+"278487",
+"278496",
+"278497",
+"278498",
+"278499",
+"278500",
+"278501",
+"278503",
+"278504",
+"278505",
+"278506",
+"278507",
+"278508",
+"278509",
+"278510",
+"278511",
+"278513",
+"278514",
+"278519",
+"278520",
+"278522",
+"278524",
+"278526",
+"278537",
+"278538",
+"278539",
+"278540",
+"278541",
+"278542",
+"278544",
+"278545",
+"278546",
+"278547",
+"278548",
+"278549",
+"278550",
+"278551",
+"278552",
+"278553",
+"278555",
+"278607",
+"278611",
+"278614",
+"278615",
+"278616",
+"278656",
+"278657",
+"278658",
+"278659",
+"278660",
+"278661",
+"278662",
+"278663",
+"278664",
+"278666",
+"278667",
+"278668",
+"278669",
+"278914",
+"278918",
+"278919",
+"278920",
+"278921",
+"278927",
+"278928",
+"278929",
+"278930",
+"278931",
+"278932",
+"278933",
+"278934",
+"278935",
+"278936",
+"278938",
+"278939",
+"278942",
+"278947",
+"278958",
+"278959",
+"278960",
+"278961",
+"278962",
+"278963",
+"278991",
+"278992",
+"279047",
+"279246",
+"279247",
+"279248",
+"279249",
+"279250",
+"279251",
+"279252",
+"279253",
+"279254",
+"279255",
+"279256",
+"279257",
+"279259",
+"279260",
+"279261",
+"279262",
+"279263",
+"279264",
+"279265",
+"279266",
+"279267",
+"279268",
+"279269",
+"279270",
+"279273",
+"279484",
+"279485",
+"279486",
+"279487",
+"279488",
+"279489",
+"279490",
+"279491",
+"279492",
+"279493",
+"279494",
+"279495",
+"279496",
+"279497",
+"279511",
+"279512",
+"279513",
+"279514",
+"279515",
+"279516",
+"279517",
+"279518",
+"279519",
+"2801",
+"280206",
+"280210",
+"280213",
+"280450",
+"280451",
+"280452",
+"280453",
+"280454",
+"280455",
+"280872",
+"280875",
+"280876",
+"280877",
+"280878",
+"280879",
+"280882",
+"280883",
+"280886",
+"280887",
+"280888",
+"280889",
+"280893",
+"280894",
+"280895",
+"280896",
+"280897",
+"280898",
+"280899",
+"280900",
+"280901",
+"280902",
+"280903",
+"280904",
+"280905",
+"280906",
+"280907",
+"280908",
+"280909",
+"280910",
+"280912",
+"280913",
+"280914",
+"280915",
+"280917",
+"280918",
+"280919",
+"280920",
+"280921",
+"280922",
+"280923",
+"280924",
+"280925",
+"280926",
+"280927",
+"280928",
+"280929",
+"280930",
+"280931",
+"280932",
+"280933",
+"280934",
+"280935",
+"280936",
+"280937",
+"280938",
+"280939",
+"280940",
+"280941",
+"280942",
+"280944",
+"280945",
+"280947",
+"280949",
+"280950",
+"280951",
+"280952",
+"280953",
+"280954",
+"280955",
+"280956",
+"280957",
+"280958",
+"280959",
+"280960",
+"280961",
+"280962",
+"280963",
+"280965",
+"280967",
+"280971",
+"280974",
+"280976",
+"280977",
+"280986",
+"280987",
+"280988",
+"280989",
+"280990",
+"280991",
+"280992",
+"280993",
+"280994",
+"280995",
+"280996",
+"280997",
+"280998",
+"280999",
+"281000",
+"281001",
+"281002",
+"281003",
+"284042",
+"284587",
+"284716",
+"291869",
+"3475",
+"944"
+],
+"items": {
+"18202": {
+"dmg": [
+49,
+92
+],
+"effects": [
+{
+"chance": null,
+"dur": 5000,
+"name": "Eskhandar's Rake",
+"onUse": false,
+"ppm": 1,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Eskhandar's Left Claw",
+"q": 4,
+"set": "Spirit of Eskhandar",
+"speed": 1.5,
+"stats": {
+"Agi": 8,
+"Str": 7
+},
+"zones": null
+},
+"18203": {
+"dmg": [
+49,
+92
+],
+"effects": [
+{
+"chance": null,
+"dur": 6000,
+"name": "Eskhandar's Rage",
+"onUse": false,
+"ppm": 1,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Eskhandar's Right Claw",
+"q": 4,
+"set": "Spirit of Eskhandar",
+"speed": 1.5,
+"stats": {},
+"zones": null
+},
+"18204": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Eskhandar's Pelt",
+"q": 4,
+"set": "Spirit of Eskhandar",
+"speed": null,
+"stats": {
+"Armor": 50,
+"Crit": 14,
+"Hit": 10,
+"Sta": 15
+},
+"zones": null
+},
+"278202": {
+"dmg": [
+147,
+222
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Dispel Magic",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Dreampiercer",
+"q": 4,
+"set": null,
+"speed": 3,
+"stats": {
+"Spi": 14,
+"Sta": 18,
+"Str": 21
+},
+"zones": null
+},
+"278203": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Moonwoven Leggings",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 88,
+"Healing": 22,
+"Int": 15,
+"MP5": 12,
+"Spell dmg": 7,
+"Sta": 22
+},
+"zones": null
+},
+"278204": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Wildkeeper's Cord",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 111,
+"Hit": 15,
+"Int": 14,
+"MP5": 5,
+"Sta": 18
+},
+"zones": null
+},
+"278205": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Longwatch Handguards",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 27,
+"Armor": 260,
+"Crit": 14,
+"Int": 13
+},
+"zones": null
+},
+"278206": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Dreamcaller's Visage",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 338,
+"Healing": 40,
+"Int": 13,
+"MP5": 8,
+"Spell dmg": 13,
+"Sta": 27
+},
+"zones": null
+},
+"278207": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Ironoak Breastplate",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 738,
+"Bonus armor": 200,
+"Def": 11,
+"Sta": 32,
+"Str": 10
+},
+"zones": null
+},
+"278208": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": 20000,
+"name": "Seed of Eternity",
+"onUse": true,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Seed of Eternity",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Def": 10,
+"Sta": 10
+},
+"zones": null
+},
+"278209": {
+"dmg": [
+57,
+107
+],
+"effects": [],
+"ilvl": 65,
+"name": "Bandalar's Grasp",
+"q": 4,
+"set": null,
+"speed": 2.6,
+"stats": {
+"Healing": 94,
+"Spell dmg": 94,
+"Spi": 10,
+"Sta": 11
+},
+"zones": null
+},
+"278210": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Moonwake Bands",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 44,
+"Healing": 15,
+"Int": 10,
+"Spell dmg": 15,
+"Spi": 12,
+"Sta": 10
+},
+"zones": null
+},
+"278211": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": -1,
+"name": "Grovewalker",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Grovewalker Treads",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 20,
+"Armor": 136,
+"Str": 15
+},
+"zones": [
+1
+]
+},
+"278212": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Mantle of the Greatstag",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 11,
+"Armor": 148,
+"Def": 7,
+"Spi": 16,
+"Sta": 24
+},
+"zones": null
+},
+"278213": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Stormroot Bindings",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 182,
+"Healing": 21,
+"Spell dmg": 21,
+"Spi": 10,
+"Sta": 10,
+"stat35": 7
+},
+"zones": null
+},
+"278214": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Rootbreaker Boots",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 13,
+"Armor": 507,
+"Sta": 14,
+"Str": 18,
+"stat35": 11
+},
+"zones": null
+},
+"278215": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Drape of the Black Thorn",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 14,
+"Armor": 50,
+"Crit": 14,
+"RAP": 14,
+"Sta": 18
+},
+"zones": null
+},
+"278217": {
+"dmg": [
+167,
+251
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Rotcleaver",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Wyr'raendor, the Rotcleaver",
+"q": 4,
+"set": null,
+"speed": 3.4,
+"stats": {
+"Sta": 23,
+"Str": 27
+},
+"zones": null
+},
+"278218": {
+"dmg": [
+82,
+154
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Rumination",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Rumination",
+"q": 4,
+"set": null,
+"speed": 2.5,
+"stats": {
+"AP": 20,
+"RAP": 20
+},
+"zones": null
+},
+"278219": {
+"dmg": [
+74,
+139
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Storm Shot",
+"onUse": false,
+"ppm": 2,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Featherstorm Longbow",
+"q": 4,
+"set": null,
+"speed": 2.9,
+"stats": {},
+"zones": null
+},
+"278220": {
+"dmg": [
+69,
+129
+],
+"effects": [],
+"ilvl": 65,
+"name": "Stormwraith's Talon",
+"q": 4,
+"set": null,
+"speed": 2.1,
+"stats": {
+"Agi": 6,
+"Crit": 7,
+"Sta": 15
+},
+"zones": null
+},
+"278221": {
+"dmg": [
+48,
+90
+],
+"effects": [],
+"ilvl": 65,
+"name": "Eventide Blade",
+"q": 4,
+"set": null,
+"speed": 2.2,
+"stats": {
+"Crit": 14,
+"Healing": 94,
+"Spell dmg": 94,
+"Sta": 10
+},
+"zones": null
+},
+"278224": {
+"dmg": [
+86,
+160
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Yjn'raathma, Sword of the Still Wind",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Yjn'raathma, Sword of the Still Wind",
+"q": 4,
+"set": null,
+"speed": 2.6,
+"stats": {
+"Agi": 10,
+"Sta": 8
+},
+"zones": null
+},
+"278226": {
+"dmg": [
+107,
+199
+],
+"effects": [],
+"ilvl": 65,
+"name": "Wand of Forgotten Wails",
+"q": 4,
+"set": null,
+"speed": 2,
+"stats": {
+"Healing": 13,
+"Int": 7,
+"Spell dmg": 13,
+"Sta": 5
+},
+"zones": null
+},
+"278227": {
+"dmg": [
+89,
+166
+],
+"effects": [],
+"ilvl": 65,
+"name": "Dreadmire Hatchet",
+"q": 4,
+"set": null,
+"speed": 2.7,
+"stats": {
+"Sta": 13,
+"Str": 11
+},
+"zones": null
+},
+"278228": {
+"dmg": [
+118,
+177
+],
+"effects": [],
+"ilvl": 65,
+"name": "Halberd of Regret",
+"q": 4,
+"set": null,
+"speed": 2.4,
+"stats": {
+"Agi": 10,
+"Def": 10,
+"Sta": 30,
+"Str": 16,
+"stat36": 12
+},
+"zones": null
+},
+"278229": {
+"dmg": [
+113,
+170
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Soulrip",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Soulrip Staff",
+"q": 4,
+"set": null,
+"speed": 3.1,
+"stats": {
+"Healing": 94,
+"Int": 15,
+"Spell dmg": 94,
+"Spi": 31,
+"Sta": 21
+},
+"zones": null
+},
+"278236": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Resist Snare/Root 15",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Robe of Withered Boughs",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 100,
+"Healing": 30,
+"Int": 17,
+"Spell dmg": 30,
+"Sta": 20
+},
+"zones": null
+},
+"278237": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Reduce Dispel Type Duration - Disease 15",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Mask of Festering Madness",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 27,
+"Armor": 160,
+"Hit": 12,
+"Sta": 22,
+"stat36": 5
+},
+"zones": null
+},
+"278238": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Efficiency - Mana 01",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Thornrot Treads",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 286,
+"Bonus armor": 80,
+"Healing": 18,
+"Spell dmg": 6,
+"Sta": 18
+},
+"zones": null
+},
+"278239": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Grips of Fading Life",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 461,
+"Crit": 21,
+"HP5": 9,
+"Str": 26
+},
+"zones": null
+},
+"278240": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Rootbound Girdle",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 415,
+"Def": 6,
+"Healing": 21,
+"Hit": 10,
+"Spell dmg": 21,
+"Sta": 21
+},
+"zones": null
+},
+"278247": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Hood of Twisted Renewal",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 81,
+"Crit": 28,
+"Int": 21,
+"Spi": 21
+},
+"zones": null
+},
+"278248": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Leggings of Forgotten Duty",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Anti-dodge": 5,
+"Armor": 173,
+"Def": 14,
+"Sta": 37
+},
+"zones": null
+},
+"278250": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": -1,
+"name": "Sporebloom",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Sporebloom Bracers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 86,
+"Healing": 26,
+"Spell dmg": 9,
+"Sta": 13,
+"stat35": 10
+},
+"zones": [
+5
+]
+},
+"278251": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Blightbark Hauberk",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 416,
+"Healing": 27,
+"Spell dmg": 27,
+"Spi": 21,
+"Sta": 24
+},
+"zones": null
+},
+"278253": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Fallen Grove Sabatons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 507,
+"Healing": 29,
+"Spell dmg": 10,
+"Spi": 13,
+"Sta": 21
+},
+"zones": [
+6
+]
+},
+"278254": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Footwraps of the Fallen Watch",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 69,
+"Healing": 19,
+"Spell dmg": 19,
+"Spi": 14,
+"Sta": 20
+},
+"zones": null
+},
+"278255": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Echoesworn Brigandine",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 197,
+"Healing": 37,
+"Int": 20,
+"Spell dmg": 12,
+"Spi": 18,
+"Sta": 26
+},
+"zones": null
+},
+"278256": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Belt of Endless Marches",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 26,
+"Armor": 234,
+"Int": 8,
+"Spi": 8,
+"Sta": 15
+},
+"zones": null
+},
+"278257": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Spiritbound Wristguards",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 182,
+"Healing": 29,
+"Spell dmg": 10,
+"Spi": 18,
+"Sta": 10
+},
+"zones": null
+},
+"278258": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Greathelm of the Colossus",
+"onUse": false,
+"ppm": null,
+"stats": {}
+},
+{
+"chance": null,
+"dur": null,
+"name": "Greathelm of the Colossus",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Greathelm of the Colossus",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 599,
+"Bonus armor": 230,
+"Hit": 10,
+"Str": 32
+},
+"zones": null
+},
+"278259": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Resist Fear 05",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Phantom Commander Cloak",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 10,
+"Agi": 22,
+"Armor": 50,
+"RAP": 10
+},
+"zones": null
+},
+"278260": {
+"dmg": [
+53,
+100
+],
+"effects": [],
+"ilvl": 65,
+"name": "Wraithfang Knives",
+"q": 4,
+"set": null,
+"speed": 1.8,
+"stats": {
+"AP": 10,
+"Hit": 10,
+"RAP": 10,
+"Sta": 7
+},
+"zones": null
+},
+"278263": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Spritewing Mantle",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 75,
+"Crit": 14,
+"Healing": 24,
+"Int": 14,
+"Spell dmg": 8,
+"Sta": 25
+},
+"zones": null
+},
+"278264": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Increased Off Hand Hit 02",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Vaelorian's Clutches",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 17,
+"Armor": 123,
+"Sta": 16,
+"stat33": 10
+},
+"zones": null
+},
+"278266": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Legionstriders",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 32,
+"Armor": 286,
+"Int": 10,
+"RAP": 32,
+"Sta": 24
+},
+"zones": null
+},
+"278267": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Legguards of the Last Stand",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 646,
+"Block": 5,
+"Def": 10,
+"Healing": 14,
+"Int": 21,
+"Spell dmg": 14,
+"Sta": 31
+},
+"zones": null
+},
+"278268": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Girdle of Living Granite",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 415,
+"Haste": 20,
+"Healing": 37,
+"Int": 15,
+"Spell dmg": 12
+},
+"zones": [
+2
+]
+},
+"278269": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Basaltus' Seal",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Block value": 21,
+"Def": 6,
+"Sta": 18
+},
+"zones": null
+},
+"278270": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Decayer's Drape",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 50,
+"Hit": 10,
+"Spell pen": 7,
+"Sta": 8
+},
+"zones": null
+},
+"278271": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Seed of Unreason",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 36,
+"Crit": 14,
+"RAP": 36,
+"Spi": 9
+},
+"zones": null
+},
+"278272": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Belt of Restorative Gales",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 56,
+"Healing": 57,
+"Int": 14,
+"Spell dmg": 19,
+"Spi": 14
+},
+"zones": null
+},
+"278273": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Roostkeeper's Visage",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Anti-dodge": 9,
+"Armor": 160,
+"Def": 10,
+"Sta": 31,
+"Str": 21,
+"stat35": 10
+},
+"zones": null
+},
+"278274": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Summitrider Footpads",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 136,
+"Hit": 18,
+"Int": 14,
+"Spi": 10,
+"Sta": 22
+},
+"zones": null
+},
+"278275": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Cuirass of the Broken Oath",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 26,
+"Armor": 416,
+"Crit": 14,
+"Int": 16,
+"Sta": 24
+},
+"zones": null
+},
+"278277": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Huntmaster's Gauntlets",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 10,
+"Armor": 461,
+"Healing": 12,
+"Int": 11,
+"Spell dmg": 12,
+"Sta": 15,
+"Str": 22
+},
+"zones": null
+},
+"278278": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Libram of the Wild Sky",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Libram of the Wild Sky",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {},
+"zones": null
+},
+"278280": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Tempestwing Circlet",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 81,
+"Crit": 21,
+"Healing": 9,
+"Int": 27,
+"Spell dmg": 9,
+"Sta": 20
+},
+"zones": null
+},
+"278294": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Dusksong Dungarees",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 26,
+"Armor": 173,
+"Crit": 14,
+"Sta": 20,
+"stat36": 17
+},
+"zones": null
+},
+"278295": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Girdle of Soothing Winds",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 234,
+"Crit": 14,
+"Healing": 15,
+"Int": 24,
+"Spell dmg": 5,
+"Sta": 15
+},
+"zones": null
+},
+"278296": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Aerieguard Breastplate",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 738,
+"Healing": 22,
+"Int": 31,
+"Spell dmg": 7,
+"Spi": 17,
+"Sta": 22
+},
+"zones": null
+},
+"278297": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Thundercrest Pauldrons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 10,
+"Armor": 553,
+"Def": 7,
+"Hit": 10,
+"Sta": 16,
+"Str": 24
+},
+"zones": null
+},
+"278299": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Decrease Threat All 04",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Robe of Veiled Stars",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 100,
+"Healing": 37,
+"Int": 13,
+"Spell dmg": 12,
+"Sta": 21
+},
+"zones": null
+},
+"278300": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Astral Bindings",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 20,
+"Anti-dodge": 9,
+"Armor": 86,
+"Def": 6,
+"RAP": 20,
+"Sta": 18
+},
+"zones": null
+},
+"278301": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Phasewalkers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 286,
+"Healing": 28,
+"Int": 17,
+"Spell dmg": 28,
+"Spell pen": 5
+},
+"zones": null
+},
+"278302": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Crown of the Crescent Hunt",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 32,
+"Armor": 338,
+"Int": 14,
+"Spi": 13,
+"Sta": 20
+},
+"zones": null
+},
+"278303": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Shattering Star Girdle",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 415,
+"Crit": 14,
+"Hit": 5,
+"Sta": 24,
+"Str": 16
+},
+"zones": null
+},
+"278304": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Prism of Duality",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Prism of Duality",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Hit": 12
+},
+"zones": null
+},
+"278305": {
+"dmg": [
+91,
+170
+],
+"effects": [],
+"ilvl": 65,
+"name": "Wand of Pale Light",
+"q": 4,
+"set": null,
+"speed": 1.7,
+"stats": {
+"Healing": 22,
+"Spell dmg": 7,
+"Sta": 10
+},
+"zones": null
+},
+"278306": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Moonstep Slippers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 69,
+"Healing": 31,
+"MP5": 7,
+"Spell dmg": 10,
+"Sta": 24
+},
+"zones": null
+},
+"278307": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Starshaper Vestments",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 197,
+"Crit": 14,
+"Healing": 18,
+"Int": 31,
+"Spell dmg": 18,
+"Sta": 21
+},
+"zones": null
+},
+"278308": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Moonsplitter Cord",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 24,
+"Armor": 111,
+"Crit": 14,
+"Spell pen": 6
+},
+"zones": null
+},
+"278309": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Starfall Leggings",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 364,
+"Healing": 40,
+"Spell dmg": 13,
+"Spi": 22,
+"Sta": 21,
+"stat32": 18
+},
+"zones": null
+},
+"278310": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gauntlets of Lunar Resolve",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 461,
+"Healing": 35,
+"Int": 11,
+"Spell dmg": 12,
+"Spi": 15,
+"Sta": 16
+},
+"zones": null
+},
+"278311": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Ring of Last Light",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Crit": 14,
+"Sta": 10,
+"Str": 15
+},
+"zones": null
+},
+"278312": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Frozen Shoulderpads",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 75,
+"Frost": 26,
+"Int": 12,
+"Sta": 17,
+"stat34": 15
+},
+"zones": null
+},
+"278314": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Chain of the Dark Elder",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 19,
+"Armor": 416,
+"Healing": 19,
+"Int": 17,
+"Spell dmg": 19,
+"Str": 27
+},
+"zones": null
+},
+"278315": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Helm of the Unbreakable",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Anti-dodge": 15,
+"Armor": 599,
+"Def": 8,
+"Sta": 28,
+"Str": 18,
+"stat34": 10
+},
+"zones": null
+},
+"278316": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": -1,
+"name": "Froststrider",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Froststride Sabatons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 507,
+"Healing": 29,
+"Int": 15,
+"Spell dmg": 10,
+"Sta": 21
+},
+"zones": [
+3
+]
+},
+"278317": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Shroud of Vitality",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 50,
+"Healing": 35,
+"Int": 7,
+"Spell dmg": 12,
+"Spi": 14,
+"Sta": 8
+},
+"zones": null
+},
+"278318": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Headdress of Enduring Faith",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 81,
+"Healing": 31,
+"Int": 15,
+"Spell dmg": 10,
+"Spi": 29,
+"Sta": 22
+},
+"zones": null
+},
+"278319": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Leggings of the White Summit",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 173,
+"Crit": 14,
+"Sta": 27,
+"Str": 22,
+"stat34": 17
+},
+"zones": null
+},
+"278320": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Waistband of Ala'ro",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 234,
+"Healing": 20,
+"Hit": 10,
+"Int": 14,
+"Spell dmg": 20,
+"Sta": 18
+},
+"zones": null
+},
+"278389": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Wildweave Pants",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 88,
+"Healing": 26,
+"Hit": 10,
+"Int": 23,
+"Spell dmg": 26,
+"Sta": 18,
+"stat33": 10
+},
+"zones": null
+},
+"278390": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Godhunter Grips",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 14,
+"Armor": 123,
+"Int": 8,
+"Sta": 18,
+"Str": 17
+},
+"zones": null
+},
+"278394": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Drake Root Pauldrons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 15,
+"Armor": 553,
+"Parry": 12,
+"Sta": 15,
+"Str": 18
+},
+"zones": null
+},
+"278395": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Band of the Bound Wyrm",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Healing": 14,
+"Hit": 12,
+"Spell dmg": 14,
+"Sta": 15
+},
+"zones": null
+},
+"278405": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Despair's End",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Healing": 33,
+"Int": 13,
+"Spell dmg": 11,
+"Sta": 14
+},
+"zones": null
+},
+"278412": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Cloak of the Unerring",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 7,
+"Armor": 50,
+"Hit": 10,
+"Sta": 12,
+"Str": 15
+},
+"zones": null
+},
+"278413": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Mirewoven Mitts",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 63,
+"Int": 12,
+"Shadow": 26,
+"Spi": 12,
+"Sta": 18
+},
+"zones": null
+},
+"278414": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Miststalker Leggings",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 173,
+"Crit": 14,
+"Healing": 36,
+"Int": 26,
+"Spell dmg": 36
+},
+"zones": null
+},
+"278416": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Belt of Faded Steps",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 234,
+"Crit": 14,
+"Int": 14,
+"Sta": 18,
+"Str": 14
+},
+"zones": null
+},
+"278417": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Helm of the Murkwatch",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 338,
+"Healing": 23,
+"Hit": 10,
+"Int": 17,
+"Spell dmg": 23,
+"Spi": 12,
+"Sta": 23
+},
+"zones": null
+},
+"278418": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Suffocating Gauntlets",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 461,
+"Block": 10,
+"Def": 7,
+"Sta": 24,
+"Str": 16
+},
+"zones": null
+},
+"278419": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": 10000,
+"name": "Old Gloomlurker Eye",
+"onUse": true,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Old Gloomlurker Eye",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"stat35": 15
+},
+"zones": null
+},
+"278420": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Robe of Unseen Whispers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 100,
+"Healing": 40,
+"Int": 18,
+"Spell dmg": 13,
+"Spi": 19,
+"Sta": 23
+},
+"zones": null
+},
+"278421": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Spaulders of Lost Paths",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 18,
+"Armor": 148,
+"Dodge": 12,
+"Hit": 10,
+"Sta": 16,
+"stat35": 8
+},
+"zones": null
+},
+"278422": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gloomhide Chestguard",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 416,
+"Crit": 14,
+"Healing": 46,
+"Int": 15,
+"Spell dmg": 15,
+"Spi": 31
+},
+"zones": null
+},
+"278424": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Girdle of the Drowned",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 415,
+"Healing": 14,
+"Hit": 10,
+"Int": 13,
+"Spell dmg": 14,
+"Sta": 14,
+"Str": 16
+},
+"zones": null
+},
+"278425": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Patient Terror Pauldrons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 553,
+"Healing": 24,
+"Int": 14,
+"Spell dmg": 8,
+"Spi": 16,
+"Sta": 19
+},
+"zones": null
+},
+"278426": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gloomrunner's Ring",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 13,
+"Hit": 15,
+"Sta": 13
+},
+"zones": null
+},
+"278428": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Cincture of Possession",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 56,
+"Healing": 7,
+"Int": 13,
+"Spell dmg": 7,
+"Spell pen": 5,
+"Sta": 16
+},
+"zones": null
+},
+"278429": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Dreambound Husk",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 197,
+"Def": 11,
+"Sta": 25,
+"Str": 31
+},
+"zones": null
+},
+"278430": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Rothide Handguards",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 123,
+"Healing": 37,
+"Int": 14,
+"Spell dmg": 12,
+"Sta": 18,
+"stat36": 10
+},
+"zones": null
+},
+"278431": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Pauldrons of the Hollow God",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 312,
+"Healing": 12,
+"Hit": 15,
+"Int": 21,
+"Spell dmg": 12,
+"Sta": 15
+},
+"zones": null
+},
+"278432": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Helm of the Empty Vessel",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 12,
+"Armor": 599,
+"Healing": 14,
+"Int": 18,
+"Spell dmg": 14,
+"Sta": 22,
+"Str": 20
+},
+"zones": null
+},
+"278433": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Loop of Lingering Echoes",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 36,
+"Crit": 14,
+"Int": 8,
+"RAP": 36
+},
+"zones": [
+7
+]
+},
+"278434": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Specterskin Bracers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 44,
+"Healing": 26,
+"Spell dmg": 9,
+"Spi": 13,
+"Sta": 10,
+"stat36": 10
+},
+"zones": null
+},
+"278435": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Bands of the Abyss",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 16,
+"Agi": 16,
+"Armor": 86,
+"RAP": 16,
+"Sta": 13
+},
+"zones": null
+},
+"278436": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Resist Charm 05",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Leggings of Borrowed Flesh",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 31,
+"Armor": 364,
+"Crit": 14,
+"Int": 21,
+"Spi": 10
+},
+"zones": null
+},
+"278438": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Soulwake Gauntlets",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 260,
+"Crit": 14,
+"Healing": 24,
+"Spell dmg": 8,
+"Spi": 18,
+"Sta": 18
+},
+"zones": null
+},
+"278439": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Monolith Sabatons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 507,
+"Def": 10,
+"Sta": 15,
+"Str": 21,
+"stat36": 10
+},
+"zones": null
+},
+"278440": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Totem of The Undergrove",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Totem of The Undergrove",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {},
+"zones": null
+},
+"278441": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Dreamless Sky Epaulets",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 75,
+"Healing": 20,
+"Hit": 10,
+"Int": 18,
+"Spell dmg": 20,
+"Sta": 13
+},
+"zones": null
+},
+"278442": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Sunken Spaulders",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 148,
+"Crit": 14,
+"Healing": 24,
+"Spell dmg": 8,
+"Spi": 21,
+"Sta": 15
+},
+"zones": null
+},
+"278449": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Tunic of the Restless",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 30,
+"Armor": 197,
+"Hit": 10,
+"Sta": 22,
+"stat36": 12
+},
+"zones": null
+},
+"278450": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Phantomspeaker Mask",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 338,
+"Healing": 31,
+"Int": 23,
+"Spell dmg": 10,
+"Spi": 21,
+"Sta": 18
+},
+"zones": [
+7
+]
+},
+"278451": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Crown of Vigilance",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 599,
+"Healing": 35,
+"Int": 27,
+"Spell dmg": 12,
+"Spi": 17,
+"Sta": 19
+},
+"zones": null
+},
+"278453": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Whisperchain Amulet",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Crit": 14,
+"Healing": 20,
+"Spell dmg": 7,
+"Sta": 10,
+"stat36": 13
+},
+"zones": null
+},
+"278455": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Footwraps of Serenity",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 69,
+"Crit": 14,
+"Healing": 20,
+"Spell dmg": 7,
+"Spi": 17,
+"Sta": 21
+},
+"zones": null
+},
+"278461": {
+"dmg": [
+53,
+98
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Skyshatter",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Secare'alas, Edge of Shattering Skies",
+"q": 4,
+"set": null,
+"speed": 1.6,
+"stats": {
+"Hit": 10,
+"Sta": 8
+},
+"zones": null
+},
+"278463": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Shriekstep Slippers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 69,
+"Hit": 12,
+"Shadow": 34,
+"Spi": 18
+},
+"zones": null
+},
+"278464": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gloves of Bitter Service",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 123,
+"Def": 9,
+"Hit": 10,
+"Spi": 8,
+"Sta": 14,
+"Str": 18
+},
+"zones": null
+},
+"278473": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Sky-Shorn Bracers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 14,
+"Armor": 182,
+"Int": 12,
+"Sta": 13
+},
+"zones": null
+},
+"278474": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Legplates of Mourning",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 646,
+"Healing": 31,
+"Int": 25,
+"MP5": 8,
+"Spell dmg": 10,
+"Sta": 19
+},
+"zones": null
+},
+"278475": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gorget of Remorse",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Anti-dodge": 5,
+"Hit": 5,
+"Spi": 5,
+"Sta": 13,
+"Str": 16
+},
+"zones": null
+},
+"278480": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": -1,
+"name": "Foreststalker",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Foreststalker Treads",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 18,
+"Armor": 136,
+"Crit": 14,
+"Sta": 20
+},
+"zones": [
+1
+]
+},
+"278496": {
+"dmg": null,
+"effects": [],
+"ilvl": 75,
+"name": "Starbreaker Gauntlets",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 298,
+"Crit": 14,
+"Nature": 19,
+"Sta": 19,
+"Str": 23
+},
+"zones": null
+},
+"278497": {
+"dmg": null,
+"effects": [],
+"ilvl": 75,
+"name": "Cord of Ancient Burden",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 15,
+"Armor": 125,
+"Def": 12,
+"Sta": 26,
+"Str": 7
+},
+"zones": null
+},
+"278500": {
+"dmg": null,
+"effects": [],
+"ilvl": 75,
+"name": "Convergence Plate",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 12,
+"Armor": 846,
+"Holy": 24,
+"Int": 16,
+"Sta": 23,
+"Str": 26
+},
+"zones": null
+},
+"278503": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Stealth 10",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 75,
+"name": "Boots of Hidden Tracks",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 20,
+"Armor": 153,
+"Sta": 26
+},
+"zones": null
+},
+"278504": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Resist Charm 10",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 75,
+"name": "Gharalis' Nightmare",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {},
+"zones": null
+},
+"278508": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Last Seer's Handwraps",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 63,
+"Healing": 33,
+"Int": 21,
+"Spell dmg": 11,
+"Spi": 10,
+"Sta": 15
+},
+"zones": null
+},
+"278509": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Vest of the Lightless Sky",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 18,
+"Armor": 197,
+"Crit": 14,
+"Sta": 23,
+"Str": 23
+},
+"zones": null
+},
+"278510": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Thunderwake Handguards",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 260,
+"Healing": 20,
+"Hit": 10,
+"Int": 14,
+"Spell dmg": 20,
+"Sta": 18
+},
+"zones": null
+},
+"278511": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Kaldorei Resistance Leggings",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 12,
+"Armor": 364,
+"Int": 16,
+"Sta": 24,
+"Str": 23
+},
+"zones": null
+},
+"278513": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Belt of Fallen Kingdoms",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 415,
+"Def": 7,
+"Parry": 15,
+"Sta": 21,
+"Str": 14
+},
+"zones": null
+},
+"278514": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Shroud of Bygone Thrones",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 11,
+"Armor": 50,
+"Int": 11,
+"Sta": 12,
+"Str": 11
+},
+"zones": null
+},
+"278519": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Votive Ring",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Healing": 33,
+"Int": 10,
+"Spell dmg": 11,
+"Spi": 11,
+"Sta": 10
+},
+"zones": null
+},
+"278524": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Moon Guard Warhelm",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 58,
+"Armor": 338,
+"Crit": 21,
+"RAP": 58,
+"Sta": 20
+},
+"zones": null
+},
+"278526": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Pauldrons of Zin-Azshari",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 553,
+"Healing": 18,
+"Int": 13,
+"Spell dmg": 18,
+"Sta": 13,
+"Str": 21
+},
+"zones": null
+},
+"278542": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Dreamsap Wristguards",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 86,
+"Healing": 12,
+"Hit": 10,
+"Int": 10,
+"Spell dmg": 12,
+"Spi": 11,
+"Sta": 7
+},
+"zones": null
+},
+"278546": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Shockseed Amulet",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Crit": 14,
+"Int": 10,
+"Spell pen": 3,
+"Sta": 13
+},
+"zones": null
+},
+"278555": {
+"dmg": [
+89,
+166
+],
+"effects": [],
+"ilvl": 65,
+"name": "Deepscar Knucklebreaker",
+"q": 4,
+"set": null,
+"speed": 2.7,
+"stats": {
+"AP": 18,
+"Crit": 7,
+"RAP": 18,
+"Sta": 13
+},
+"zones": null
+},
+"278607": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Auroral Epaulets",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 148,
+"Healing": 26,
+"Hit": 10,
+"Int": 21,
+"Spell dmg": 26
+},
+"zones": null
+},
+"278611": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Legguards of Bitter Cold",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 364,
+"Int": 17,
+"Sta": 18,
+"Str": 26
+},
+"zones": [
+3
+]
+},
+"278614": {
+"dmg": [
+177,
+266
+],
+"effects": [],
+"ilvl": 65,
+"name": "Strataspike",
+"q": 4,
+"set": null,
+"speed": 3.6,
+"stats": {
+"Agi": 24,
+"Crit": 14,
+"Int": 23,
+"Sta": 16
+},
+"zones": null
+},
+"278615": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Crown of the Hollow Queen",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 81,
+"Healing": 29,
+"Int": 18,
+"Spell dmg": 29,
+"Spell pen": 3,
+"Sta": 23
+},
+"zones": null
+},
+"278616": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Winterhide Cinch",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 13,
+"Anti-dodge": 9,
+"Armor": 111,
+"Int": 13,
+"Sta": 14,
+"Str": 14
+},
+"zones": null
+},
+"278656": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Snowrunners",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 286,
+"Healing": 21,
+"Int": 13,
+"Spell dmg": 21,
+"Sta": 16
+},
+"zones": [
+3
+]
+},
+"278657": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Deepwell Armguards",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 323,
+"Healing": 26,
+"Int": 10,
+"MP5": 4,
+"Spell dmg": 9,
+"Sta": 13
+},
+"zones": null
+},
+"278658": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Crystalline Rampart",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 2468,
+"Block value": 44,
+"Healing": 18,
+"Hit": 5,
+"Int": 11,
+"Spell dmg": 18,
+"Sta": 14
+},
+"zones": null
+},
+"278659": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Webwoven Sash",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 56,
+"Healing": 13,
+"Hit": 10,
+"Spell dmg": 13,
+"Spi": 24,
+"Sta": 16
+},
+"zones": null
+},
+"278660": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Twin Fang Mantle",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 14,
+"Armor": 148,
+"Hit": 5,
+"Int": 11,
+"Sta": 18,
+"Str": 16
+},
+"zones": null
+},
+"278661": {
+"dmg": [
+157,
+236
+],
+"effects": [
+{
+"chance": null,
+"dur": 10000,
+"name": "Hexcalibur",
+"onUse": false,
+"ppm": null,
+"stats": {
+"Healing": 50,
+"Spell dmg": 50
+}
+}
+],
+"ilvl": 65,
+"name": "Hexcalibur",
+"q": 4,
+"set": null,
+"speed": 3.2,
+"stats": {
+"Int": 19,
+"Sta": 19,
+"Str": 27
+},
+"zones": null
+},
+"278662": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Garb of Endless Gleam",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 100,
+"Crit": 14,
+"Healing": 29,
+"Spell dmg": 10,
+"Spi": 18,
+"Sta": 26,
+"stat32": 12
+},
+"zones": null
+},
+"278664": {
+"dmg": [
+120,
+181
+],
+"effects": [],
+"ilvl": 65,
+"name": "Gallowsbough",
+"q": 4,
+"set": null,
+"speed": 3.3,
+"stats": {
+"Healing": 176,
+"Int": 31,
+"Spell dmg": 58,
+"Spi": 21,
+"Sta": 22
+},
+"zones": null
+},
+"278666": {
+"dmg": [
+69,
+130
+],
+"effects": [],
+"ilvl": 65,
+"name": "Crystalstring Hornbow",
+"q": 4,
+"set": null,
+"speed": 2.7,
+"stats": {
+"AP": 14,
+"Hit": 10,
+"RAP": 14,
+"Sta": 6
+},
+"zones": null
+},
+"278668": {
+"dmg": [
+53,
+98
+],
+"effects": [],
+"ilvl": 65,
+"name": "The Tangleclaw",
+"q": 4,
+"set": null,
+"speed": 2.4,
+"stats": {
+"Healing": 94,
+"Int": 8,
+"Spell dmg": 94,
+"Spell pen": 3,
+"Sta": 10
+},
+"zones": null
+},
+"278669": {
+"dmg": [
+157,
+236
+],
+"effects": [],
+"ilvl": 65,
+"name": "Blackmaw Chopper",
+"q": 4,
+"set": null,
+"speed": 3.2,
+"stats": {
+"Agi": 31,
+"Hit": 14,
+"Int": 14,
+"Sta": 22
+},
+"zones": null
+},
+"278914": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Crystalheart Skullcap",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 338,
+"Healing": 55,
+"Int": 24,
+"Spell dmg": 18,
+"Spi": 23
+},
+"zones": null
+},
+"278918": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gemcutter's Grips",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 260,
+"Crit": 14,
+"Sta": 14,
+"Str": 21,
+"stat32": 10
+},
+"zones": null
+},
+"278919": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Pulsewalker Boots",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 24,
+"Armor": 286,
+"Crit": 14,
+"Sta": 16
+},
+"zones": null
+},
+"278920": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Talusguard Legplates",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 646,
+"Block": 5,
+"Bonus armor": 80,
+"Def": 9,
+"Sta": 27,
+"Str": 25
+},
+"zones": [
+2
+]
+},
+"278921": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Ring of Violet Diamonds",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Anti-dodge": 10,
+"Healing": 19,
+"Spell dmg": 19,
+"Str": 16
+},
+"zones": null
+},
+"278928": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Manaflow Bracers",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 44,
+"Frost": 17,
+"Int": 9,
+"MP5": 5,
+"Sta": 11
+},
+"zones": null
+},
+"278929": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Decrease Threat All 02",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Moonmist Mask",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 160,
+"Healing": 29,
+"Int": 19,
+"Spell dmg": 10,
+"Spi": 27,
+"Sta": 14
+},
+"zones": null
+},
+"278930": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Stillwater Striders",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 24,
+"Armor": 136,
+"Crit": 14,
+"Sta": 16
+},
+"zones": null
+},
+"278931": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Breastplate of the Drowned Moon",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 416,
+"Crit": 7,
+"Healing": 27,
+"Int": 23,
+"Spell dmg": 27,
+"Sta": 23
+},
+"zones": null
+},
+"278932": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Undertow Legplates",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 646,
+"Crit": 21,
+"Holy": 26,
+"Int": 12,
+"Str": 27
+},
+"zones": null
+},
+"278933": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Riptide Pendant",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Crit": 14,
+"Sta": 10,
+"Str": 13,
+"stat34": 10
+},
+"zones": null
+},
+"278934": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Dreadspun Legwraps",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 88,
+"Crit": 14,
+"Healing": 21,
+"Spell dmg": 21,
+"Spi": 20,
+"Sta": 20,
+"stat36": 12
+},
+"zones": null
+},
+"278935": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Scarletfang Vest",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 33,
+"Armor": 197,
+"Hit": 20,
+"Spell pen": 6
+},
+"zones": null
+},
+"278936": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Reduce Dispel Type Duration - Poison 10",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Mask of the Dreadmother",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 14,
+"Armor": 160,
+"Def": 10,
+"Sta": 27,
+"Str": 19
+},
+"zones": null
+},
+"278938": {
+"dmg": null,
+"effects": [
+{
+"chance": 0.07,
+"dur": null,
+"name": "Venomclasp Cleansing",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Venomclasp Gauntlets",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 461,
+"Crit": 14,
+"Healing": 31,
+"Spell dmg": 10,
+"Sta": 18
+},
+"zones": null
+},
+"278939": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": 10000,
+"name": "Hanging Thread",
+"onUse": true,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "The Hanging Thread",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"AP": 30,
+"RAP": 30,
+"stat36": 20
+},
+"zones": null
+},
+"278942": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gravesilk Mantle",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 312,
+"Healing": 33,
+"Int": 15,
+"MP5": 4,
+"Spell dmg": 11,
+"Sta": 20
+},
+"zones": null
+},
+"278947": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Hands of the Ancestors",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 123,
+"Healing": 53,
+"Int": 16,
+"Spell dmg": 18,
+"Spi": 16
+},
+"zones": null
+},
+"278958": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Greatbear Legguards",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 14,
+"Anti-dodge": 10,
+"Armor": 173,
+"Def": 10,
+"Sta": 27,
+"Str": 19
+},
+"zones": null
+},
+"278959": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Skyhowl Spaulder",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 312,
+"Healing": 28,
+"Int": 16,
+"Spell dmg": 28,
+"Spell pen": 5
+},
+"zones": null
+},
+"278960": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Crown of the Blackmaw",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 599,
+"Crit": 14,
+"Parry": 15,
+"Sta": 23,
+"Str": 21
+},
+"zones": null
+},
+"278961": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Earthshaker Sabatons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Anti-dodge": 10,
+"Armor": 507,
+"Sta": 19,
+"Str": 18,
+"stat33": 8,
+"stat35": 9
+},
+"zones": null
+},
+"278962": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Omenfur Pelt",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 18,
+"Armor": 50,
+"Hit": 5,
+"Sta": 16
+},
+"zones": null
+},
+"278963": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Totem of Elders",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Totem of Elders",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {},
+"zones": null
+},
+"278992": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Barrow Bastion",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 2468,
+"Block value": 44,
+"Def": 6,
+"Dodge": 12,
+"Sta": 15,
+"stat35": 10
+},
+"zones": null
+},
+"279484": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Shawl of the Seventh Vision",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 81,
+"Hit": 10,
+"Shadow": 37,
+"Spi": 15,
+"Sta": 26
+},
+"zones": null
+},
+"279485": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Gloves of Unbound Thought",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 123,
+"Crit": 7,
+"Healing": 12,
+"Int": 26,
+"Spell dmg": 12,
+"Sta": 14
+},
+"zones": null
+},
+"279486": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Dynastic Breastplate",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 738,
+"Crit": 21,
+"Sta": 27,
+"Str": 24
+},
+"zones": null
+},
+"279489": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Starcaller Cord",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 234,
+"Healing": 18,
+"Int": 20,
+"Spell dmg": 18,
+"Spell pen": 3,
+"Sta": 17
+},
+"zones": null
+},
+"279491": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Stagspeaker Sash",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 56,
+"Healing": 29,
+"Int": 12,
+"Spell dmg": 10,
+"Spi": 21,
+"Sta": 15
+},
+"zones": null
+},
+"279493": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Increase Threat All 02",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 75,
+"name": "Chillhowl's Dominion",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 529,
+"Def": 6,
+"Sta": 12,
+"Str": 24
+},
+"zones": null
+},
+"279494": {
+"dmg": null,
+"effects": [],
+"ilvl": 75,
+"name": "Vambraces of Echoing Stone",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 208,
+"Crit": 14,
+"Healing": 16,
+"Int": 12,
+"Spell dmg": 16,
+"Sta": 11
+},
+"zones": null
+},
+"279496": {
+"dmg": null,
+"effects": [],
+"ilvl": 75,
+"name": "Broodweaver's Sabatons",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 581,
+"Healing": 66,
+"Int": 14,
+"Spell dmg": 22,
+"Sta": 15
+},
+"zones": null
+},
+"279497": {
+"dmg": null,
+"effects": [],
+"ilvl": 75,
+"name": "Warbelt of the Wildlord",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Agi": 12,
+"Armor": 268,
+"Healing": 9,
+"Int": 8,
+"Spell dmg": 9,
+"Sta": 18,
+"Str": 26
+},
+"zones": null
+},
+"279511": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Rootsilk Cuffs",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Armor": 44,
+"Bonus armor": 110,
+"Healing": 22,
+"Int": 12,
+"Spell dmg": 7,
+"Sta": 13
+},
+"zones": null
+},
+"279512": {
+"dmg": null,
+"effects": [],
+"ilvl": 65,
+"name": "Ring of Feral Hunger",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Healing": 13,
+"Int": 10,
+"Spell dmg": 13,
+"Sta": 12,
+"Str": 13
+},
+"zones": null
+},
+"280206": {
+"dmg": [
+177,
+266
+],
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Light in the Dark",
+"onUse": false,
+"ppm": 1.7,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Abysswalker Greathammer",
+"q": 4,
+"set": null,
+"speed": 3.6,
+"stats": {
+"Sta": 24,
+"Str": 26
+},
+"zones": null
+},
+"280213": {
+"dmg": null,
+"effects": [
+{
+"chance": null,
+"dur": null,
+"name": "Resist Fear 05",
+"onUse": false,
+"ppm": null,
+"stats": {}
+}
+],
+"ilvl": 65,
+"name": "Darkened Apotheosis Signet",
+"q": 4,
+"set": null,
+"speed": null,
+"stats": {
+"Healing": 37,
+"Int": 8,
+"Spell dmg": 12,
+"Sta": 9
+},
+"zones": null
+}
+},
+"presets": [
+"ui/specs/druid/feralbear/gear_sets/bear.gear.siml",
+"ui/specs/druid/feralbear/gear_sets/hybrid.gear.siml",
+"ui/specs/druid/feralcat/gear_sets/cat.gear.siml",
+"ui/specs/druid/feralcat/gear_sets/hybrid.gear.siml",
+"ui/specs/hunter/dps/gear_sets/prebis_melee.gear.siml",
+"ui/specs/hunter/dps/gear_sets/prebis_melee_cheap.gear.siml",
+"ui/specs/hunter/dps/gear_sets/prebis_turret.gear.siml",
+"ui/specs/hunter/dps/gear_sets/prebis_turret_cheap.gear.siml",
+"ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml",
+"ui/specs/hunter/dps/gear_sets/prebis_weave_cheap.gear.siml",
+"ui/specs/mage/dps/gear_sets/preraid.gear.json",
+"ui/specs/mage/dps/gear_sets/preraidFire.gear.json",
+"ui/specs/mage/dps/gear_sets/preraidFrost.gear.json",
+"ui/specs/paladin/holy/gear_sets/default.gear.json",
+"ui/specs/paladin/protection/gear_sets/balanced_bis.gear.siml",
+"ui/specs/paladin/protection/gear_sets/default.gear.siml",
+"ui/specs/paladin/protection/gear_sets/offensive_bis.gear.siml",
+"ui/specs/paladin/retribution/gear_sets/default.gear.siml",
+"ui/specs/paladin/retribution/gear_sets/holy_shock.gear.siml",
+"ui/specs/paladin/retribution/gear_sets/holy_shock_item_swap.gear.siml",
+"ui/specs/priest/healer/gear_sets/preraid.gear.json",
+"ui/specs/rogue/dps/gear_sets/backstab.gear.json",
+"ui/specs/rogue/dps/gear_sets/hemo.gear.json",
+"ui/specs/rogue/dps/gear_sets/muti.gear.json",
+"ui/specs/rogue/dps/gear_sets/sinister.gear.json",
+"ui/specs/shaman/elemental/gear_sets/budget.gear.siml",
+"ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json",
+"ui/specs/warlock/dps/gear_sets/demo_fire_brand.gear.json",
+"ui/specs/warlock/dps/gear_sets/demo_shadow_brand.gear.json",
+"ui/specs/warlock/dps/gear_sets/destro.gear.json",
+"ui/specs/warlock/dps/gear_sets/sm_ruin.gear.json",
+"ui/specs/warrior/dps/gear_sets/p1_arms.gear.json",
+"ui/specs/warrior/dps/gear_sets/p1_fury.gear.json",
+"ui/specs/warrior/dps/gear_sets/prebis_arms.gear.json",
+"ui/specs/warrior/dps/gear_sets/prebis_fury.gear.json",
+"ui/specs/warrior/dps/gear_sets/prebis_fury_2h.gear.json",
+"ui/specs/warrior/protection/gear_sets/p1_bis.gear.json",
+"ui/specs/warrior/protection/gear_sets/prebis_balanced.gear.json",
+"ui/specs/warrior/protection/gear_sets/prebis_offensive.gear.json",
+"ui/specs/warrior/protection/gear_sets/preraid.gear.json"
+]
+}

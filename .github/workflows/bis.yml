@@ -6,12 +6,14 @@
 # (what changed, per spec), and a page that stops reading opens a "Data robot can't read" issue. A new phase on
 # wowtbc.gg (the raid lists) opens its own issue. (Update 9) WoWSims first: github.com/wowsims/forever, the class
 # Discords' sims, into Extra/Spare11.lua: the score switches only after Jay looks at it (Dec 9).
+# (Dec 12, Jay: "it just can't need either of our approval, it just needs to keep sending info") every 4 hours, and
+# the intel robot (tools/intel/scan.py) writes what changed in Forever's raid gear, consumables, WoWSims presets and
+# Wowhead's Forever news into tools/intel/INTEL.md, committed on its own (tools/ never starts a release).
 name: BiS lists
 
 on:
   schedule:
-    - cron: "17 11 * * *"
-    - cron: "17 23 * * *"
+    - cron: "17 */4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -56,6 +58,12 @@ jobs:
           pip install --quiet lupa
           python3 tools/fit/build.py | tee /tmp/fit.txt
 
+      - name: Scan for Forever intel
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/intel/scan.py | tee /tmp/intel.txt
+
       - name: Commit and release when they changed
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,7 +88,7 @@ jobs:
           - WoWSims (first for points): ${ws:-nothing}
           - wowtbc.gg lists: ${bis:-no spec lists changed (items or enchants only)}
           - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
-          - Fit engine: ${fit:-no spec's stat profile moved}
+          - Fit engine: ${fit:-no stat profile moved}
           Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)"
             # a new phase (the raid lists): the score stays on pre-raid until Jay and Claude look at it together
             if echo "$bis" | grep -q "phases now"; then
@@ -93,6 +101,18 @@ jobs:
               gh issue create --title "$title" --body "Every time wowtbc.gg or MythicSim change, the data robot adds a comment here (it checks twice a day).
 
           $body"; fi
+          fi
+
+      - name: Save the intel
+        if: always()
+        run: |
+          git config user.name "GHCLabs BiS robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/intel/ 2>/dev/null || true
+          if git diff --cached --quiet; then echo "no new intel"; else
+            what=$(grep '^changed:' /tmp/intel.txt 2>/dev/null | sed 's/^changed: //')
+            git commit -m "Intel: ${what:-checked} ($(date -u '+%Y-%m-%d %H:%M'))"
+            git pull --rebase -q && git push
           fi
 
       - name: WoWSims didn't read cleanly

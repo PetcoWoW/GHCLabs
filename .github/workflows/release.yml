@@ -23,6 +23,7 @@ on:
       - "tools/bis/**"
       - "tools/wowsims/**"
       - "tools/fit/**"
+      - "tools/intel/**"
       - ".github/workflows/bis.yml"
   workflow_dispatch:
 
