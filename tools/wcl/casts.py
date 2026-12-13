@@ -95,11 +95,13 @@ def read(code, fid, name, with_events):
         ev, start = [], f["startTime"]
         while start is not None and len(ev) < 3000:
             r = gql("""query($c:String,$f:[Int],$s:Int,$st:Float,$en:Float){ reportData { report(code:$c) {
-                events(dataType:Casts, fightIDs:$f, sourceID:$s, startTime:$st, endTime:$en, limit:10000) {
+                events(dataType:Casts, fightIDs:$f, sourceID:$s, startTime:$st, endTime:$en, limit:10000, includeResources:true) {
                     data nextPageTimestamp } } } }""", {**v, "st": start, "en": f["endTime"]})["reportData"]["report"]["events"]
             for e in r["data"]:
                 ev.append({"t": e["timestamp"] - f["startTime"], "type": e.get("type"),
-                           "ability": rep["abilities"].get(e.get("abilityGameID"), e.get("abilityGameID"))})
+                           "ability": rep["abilities"].get(e.get("abilityGameID"), e.get("abilityGameID")),
+                           "mana": next(([c.get("amount"), c.get("max")] for c in e.get("classResources") or []
+                                         if c.get("type") == 0), None)})
             start = r.get("nextPageTimestamp")
         one["events"] = ev
     return one
