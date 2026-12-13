@@ -2221,6 +2221,251 @@ step("u17: effect pieces stay in", function()
   end, { wait = { Cc = 6 } })
   FT.FitData.effects = e0
 end)
+-- (Update 18) the master-loot roll, the PvP roll and Call the raid (Extra/Logic21.lua, UI11.lua, UI12.lua)
+RANDOM_ROLL_RESULT = "%s rolls %d (%d-%d)"
+mock.mlGiven, mock.randomRolls, mock.sounds = {}, 0, 0
+function GiveMasterLoot(slot, i) mock.mlGiven[#mock.mlGiven + 1] = { slot = slot, i = i } end
+function GetMasterLootCandidate(slot, i) return mock.mlCands and mock.mlCands[i] or nil end
+function RandomRoll(a, b) mock.randomRolls = mock.randomRolls + 1 end
+local sound0 = PlaySound
+PlaySound = function(...) mock.sounds = mock.sounds + 1 return true end
+local function Said(pat)
+  for i = #mock.chat, math.max(1, #mock.chat - 8), -1 do if mock.chat[i].msg:find(pat) then return mock.chat[i].msg end end
+end
+local function SentKind(kind)
+  for i = #mock.sent, math.max(1, #mock.sent - 30), -1 do if mock.sent[i].text:match("^([^\t]+)") == kind then return mock.sent[i] end end
+end
+local ML, RC = FT.ML, FT.RaidCall
+local u18rank, u18tools, u18inRaid = mock.rank, FT.state.tools, mock.inRaid
+local function InRaid(on)
+  for _, n in ipairs({ "Aa", "Bb", "Cc", "Dd", "Pugz" }) do
+    for i = #mock.raid, 1, -1 do if mock.raid[i] == n then table.remove(mock.raid, i) end end
+    if on then table.insert(mock.raid, n) end
+  end
+  mock.inRaid = on and true or false
+  if FT.Team.Dirty then FT.Team.Dirty() end
+end
+step("u18: the shortlist", function()
+  role("officer")
+  Recipe({ 30, 20, 5, -5 }, function()
+    local sl = ML.Shortlist(55501)
+    local names = {}
+    for _, c in ipairs(sl.list) do names[#names + 1] = c.who end
+    table.sort(names)
+    if table.concat(names, ",") ~= "Aa,Bb" then mock.err("u18", "the shortlist should be Aa and Bb (at least half of +30%), got " .. table.concat(names, ",")) end
+    local others = {}
+    for _, c in ipairs(sl.others) do others[c.who] = true end
+    if not others.Cc then mock.err("u18", "Cc (+5%) isn't offered to add") end
+    for _, c in ipairs(sl.list) do if c.who == "Bb" and ML.Bonus(c) ~= 15 then mock.err("u18", "3 nights waited should be +15, got " .. ML.Bonus(c)) end end
+    if sl.pvp then mock.err("u18", "a strength piece was called a PvP piece") end
+  end, { wait = { Bb = 3 } })
+end)
+step("u18: a recent winner sits out", function()
+  role("officer")
+  Recipe({ 30, 20, 5, -5 }, function()
+    mock.quality[60099] = 4
+    local d = { key = "u18:1", itemID = 60099, link = "item:60099", winner = "Aa", kind = "raid", time = time() - 3600 }
+    table.insert(FT.db.drops, d)
+    FT.Loot.dirty = true
+    local sl = ML.Shortlist(55501)
+    if #sl.list ~= 1 or sl.list[1].who ~= "Bb" then mock.err("u18", "Aa won tonight and should sit out") end
+    if not (sl.sitting[1] and sl.sitting[1].c.who == "Aa") then mock.err("u18", "Aa isn't shown sitting out") end
+    for i = #FT.db.drops, 1, -1 do if FT.db.drops[i] == d then table.remove(FT.db.drops, i) end end
+    FT.Loot.dirty = true
+    mock.quality[60099] = nil
+  end)
+end)
+step("u18: a PvP piece", function()
+  local stats0 = GetItemStats
+  GetItemStats = function() return { ITEM_MOD_STAMINA_SHORT = 18, ITEM_MOD_ATTACK_POWER_SHORT = 14, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = 14, ITEM_MOD_CRIT_RATING_SHORT = 1 } end
+  if not ML.StaminaHeavy(55501) then mock.err("u18", "Drape of the Black Thorn's stats should read as a PvP piece") end
+  if not ML.LooksPvP(55501, nil, { { who = "Aa", up = 2 }, { who = "Bb", up = 1 } }) then mock.err("u18", "nobody's upgrade: it should be flagged PvP") end
+  if ML.LooksPvP(55501, nil, { { who = "Aa", up = 12 } }) then mock.err("u18", "a real upgrade for someone: not a PvP piece") end
+  GetItemStats = function() return { ITEM_MOD_STAMINA_SHORT = 25, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 8, ITEM_MOD_STRENGTH_SHORT = 6 } end
+  if ML.StaminaHeavy(55501) then mock.err("u18", "tank gear (defense) was called a PvP piece") end
+  GetItemStats = stats0
+end)
+step("u18: the roll, read and handed over", function()
+  role("officer")
+  InRaid(true)
+  Recipe({ 30, 20, 5, -5 }, function()
+    local sl = ML.Shortlist(55501)
+    local list = {}
+    for _, c in ipairs(sl.list) do list[#list + 1] = { who = c.who, bonus = ML.Bonus(c) } end
+    list[#list + 1] = { who = "Pugz", bonus = 0, pug = true }
+    mock.chat = {}
+    ML.Start(55501, nil, list, false)
+    mock.run(1.5)
+    if not Said("roll now") then mock.err("u18", "Start roll didn't post the roll call in raid chat") end
+    if not SentKind("MR") then mock.err("u18", "the Roll bar message didn't go to the raid") end
+    mock.fire("CHAT_MSG_SYSTEM", "Aa rolls 40 (1-100)")
+    mock.fire("CHAT_MSG_SYSTEM", "Zz rolls 99 (1-100)")
+    mock.fire("CHAT_MSG_SYSTEM", "Aa rolls 95 (1-100)")
+    mock.fire("CHAT_MSG_SYSTEM", "Bb rolls 30 (1-50)")
+    mock.fire("CHAT_MSG_SYSTEM", "Bb rolls 30 (1-100)")
+    local s = ML.session
+    if s.rolls.Zz then mock.err("u18", "someone not on the list was counted") end
+    if s.rolls.Aa ~= 40 then mock.err("u18", "only the first roll counts: Aa should be 40, got " .. tostring(s.rolls.Aa)) end
+    if s.closed then mock.err("u18", "closed before the pug rolled") end
+    mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MP\t" .. s.sid, "RAID", "Pugz-Doomhowl")
+    if not s.closed then mock.err("u18", "everyone rolled or passed: the roll should close") end
+    local r = ML.Results(s)
+    if r[1].who ~= "Bb" or r[1].total ~= 45 then mock.err("u18", "Bb 30 + 15 waiting = 45 should lead, got " .. tostring(r[1].who) .. " " .. tostring(r[1].total)) end
+    mock.loot = { { id = 55501 } }
+    mock.mlCands = { "Kragg", "Bb", "Aa" }
+    mock.mlGiven = {}
+    ML.Give("Bb")
+    mock.run(1.5)
+    if not (mock.mlGiven[1] and mock.mlGiven[1].slot == 1 and mock.mlGiven[1].i == 2) then mock.err("u18", "Give didn't hand it to Bb through master loot") end
+    if not Said("Bb takes .*30 %+ 15 waiting = 45") then mock.err("u18", "the result line is wrong: " .. tostring(mock.chat[#mock.chat] and mock.chat[#mock.chat].msg)) end
+    if ML.session then mock.err("u18", "the roll didn't end after Give") end
+    mock.loot, mock.mlCands = {}, nil
+  end, { wait = { Bb = 3 } })
+  InRaid(false)
+end)
+step("u18: a tie rolls off", function()
+  role("officer")
+  InRaid(true)
+  local s = ML.Start(55501, nil, { { who = "Aa", bonus = 5 }, { who = "Bb", bonus = 0 } }, false)
+  mock.fire("CHAT_MSG_SYSTEM", "Aa rolls 50 (1-100)")
+  mock.fire("CHAT_MSG_SYSTEM", "Bb rolls 55 (1-100)")
+  local tie = ML.Tie(s)
+  if not (tie and #tie == 2) then mock.err("u18", "55 and 55 should tie") end
+  ML.Cancel()
+  InRaid(false)
+end)
+step("u18: officer card", function()
+  role("officer")
+  InRaid(true)
+  Recipe({ 30, 20, 5, -5 }, function()
+    ML.queue = {}
+    ML.Queue(55501)
+    if not (ML.Frame() and ML.Frame():IsShown()) then mock.err("u18", "the officer's card didn't open") end
+  end, { wait = { Bb = 3 } })
+end)
+check("u18 officer card", ML.Frame())
+step("u18: officer card, PvP", function()
+  local looks = ML.LooksPvP
+  ML.LooksPvP = function() return true end
+  Recipe({ 2, 1, -5, -5 }, function()
+    ML.queue = {}
+    ML.Queue(55502)
+  end)
+  ML.LooksPvP = looks
+end)
+check("u18 officer card pvp", ML.Frame())
+step("u18: officer card, PvP on", function()
+  local w = ML.Frame()
+  if w and w.pvp and w.pvp:IsShown() then w.pvp:GetScript("OnClick")(w.pvp) else mock.err("u18", "no PvP switch on a PvP piece") end
+end)
+check("u18 officer card pvp on", ML.Frame())
+step("u18: officer card, rolling", function()
+  local w = ML.Frame()
+  w.btn1.onClick()
+  if not ML.session then mock.err("u18", "Start roll didn't start the roll") return end
+  ML.session.rolls[ML.session.order[1]] = 77
+  ML.Draw()
+end)
+check("u18 officer card rolling", ML.Frame())
+step("u18: officer card, roll in", function()
+  if ML.session then ML.Close() end
+  ML.GiveMenu()
+end)
+check("u18 officer card roll in", ML.Frame())
+step("u18: officer card done", function()
+  ML.Cancel()
+  for _, e in ipairs(ML.queue) do e.done = true end
+  ML.Draw()
+  InRaid(false)
+  if ML.Frame():IsShown() then mock.err("u18", "the card should close when nothing's left") end
+end)
+step("u18: raider's roll bar", function()
+  role("raider")
+  mock.inRaid = true
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t991\t55501\t0\t20\tJay:15,Kragg:0", "RAID", "Kragg-Doomhowl")
+  if not (ML.Bar() and ML.Bar():IsShown()) then mock.err("u18", "the Roll bar didn't show for a listed raider") end
+end)
+check("u18 roll bar", ML.Bar())
+step("u18: raider rolls", function()
+  local n = mock.randomRolls
+  ML.RollNow()
+  if mock.randomRolls ~= n + 1 then mock.err("u18", "Roll didn't /roll") end
+  if ML.Bar():IsShown() then mock.err("u18", "the bar stayed after rolling") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t992\t55501\t1\t20\tJay:0,Kragg:0", "RAID", "Kragg-Doomhowl")
+  ML.DrawBar()
+end)
+check("u18 roll bar pvp", ML.Bar())
+step("u18: raider passes, and a raider not on it", function()
+  ML.PassNow()
+  mock.run(0.5)
+  if not SentKind("MP") then mock.err("u18", "Pass didn't tell the officer") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t993\t55501\t0\t20\tKragg:0", "RAID", "Kragg-Doomhowl")
+  if ML.Bar() and ML.Bar():IsShown() then mock.err("u18", "the bar showed for someone not on the list") end
+  -- a raider can't start a roll
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t994\t55501\t0\t20\tJay:0", "RAID", "Shivv-Doomhowl")
+  if ML.asked and ML.asked.sid == "994" then mock.err("u18", "a raider's roll message was obeyed") end
+  mock.inRaid = false
+end)
+step("u18: call the raid", function()
+  role("officer")
+  RC.lastSent = nil
+  mock.sent = {}
+  if not RC.Send("Hyjal in 15, invites going out") then mock.err("u18", "the call didn't go") end
+  mock.run(1.5)
+  local m = SentKind("RC")
+  if not (m and m.channel == "GUILD") then mock.err("u18", "the call didn't go to the guild") end
+  if RC.Send("again") then mock.err("u18", "a second call inside 5 minutes went out") end
+  local c = RC.Latest()
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "RA\t" .. c.id .. "\tcoming", "GUILD", "Kragg-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "RA\t" .. c.id .. "\tlate", "GUILD", "Shivv-Doomhowl")
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "RA\t" .. c.id .. "\tno", "GUILD", "Brakk-Doomhowl")
+  local t = RC.Tally(c)
+  if #t.coming ~= 1 or #t.late ~= 1 or #t.no ~= 1 then mock.err("u18", "the answers weren't counted") end
+  RC.Open()
+end)
+check("u18 call panel", RC.Panel())
+step("u18: a raider gets the call", function()
+  if RC.Panel() then RC.Panel():Hide() end
+  role("raider")
+  local s0 = mock.sounds
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "RC\t5551\tHyjal in 15, invites going out", "GUILD", "Kragg-Doomhowl")
+  if not (RC.Banner() and RC.Banner():IsShown()) then mock.err("u18", "no banner for the raider") end
+  if mock.sounds ~= s0 + 1 then mock.err("u18", "no ready-check sound") end
+end)
+check("u18 call banner", RC.Banner())
+step("u18: answering, settings, combat, raiders can't call", function()
+  mock.sent = {}
+  RC.Answer("coming")
+  mock.run(1.5)
+  if RC.Banner():IsShown() then mock.err("u18", "the banner stayed after answering") end
+  if not SentKind("RA") then mock.err("u18", "the answer didn't go back") end
+  -- banner and sound off
+  FT.S.callBanner, FT.S.callSound = false, false
+  local s0 = mock.sounds
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "RC\t5552\tPulling in 5", "GUILD", "Kragg-Doomhowl")
+  if RC.Banner():IsShown() or mock.sounds ~= s0 then mock.err("u18", "banner or sound came with both turned off") end
+  FT.S.callBanner, FT.S.callSound = nil, nil
+  -- in combat: it waits
+  local icl = InCombatLockdown
+  InCombatLockdown = function() return true end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "RC\t5553\tSummons up", "GUILD", "Kragg-Doomhowl")
+  if RC.Banner():IsShown() then mock.err("u18", "the banner showed in combat") end
+  InCombatLockdown = icl
+  mock.fire("PLAYER_REGEN_ENABLED")
+  if not RC.Banner():IsShown() then mock.err("u18", "the banner didn't show after combat") end
+  RC.HideBanner()
+  -- a raider's call isn't obeyed
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "RC\t5554\tfake", "GUILD", "Shivv-Doomhowl")
+  if RC.Banner():IsShown() then mock.err("u18", "a raider's call was shown") end
+  if RC.Send("me too") then mock.err("u18", "a raider sent a call") end
+  PlaySound = sound0
+  -- back as it was for the tests after these
+  RC.heard, RC.lastSent = nil, nil
+  ML.queue, ML.session, ML.asked = {}, nil, nil
+  mock.rank, mock.inRaid = u18rank, u18inRaid
+  mock.fire("GUILD_ROSTER_UPDATE")
+  FT.SetView(u18tools and "officer" or "raider")
+end)
 step("v14: waiting beats a slightly bigger upgrade", function()
   -- Aa +20% waited 0, Bb +12% waited 8: 24 vs 14.4 on upgrade, 0 vs 20 on waiting
   Recipe({ 20, 12, -5, -5 }, function()

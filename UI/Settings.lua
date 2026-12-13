@@ -83,6 +83,13 @@ function P.Build(p)
     P.lootFull = UI.Check(p, L["Full window on every roll too"], function(on) FT.S.lootFull = on or nil end)
     P.lootFull:SetPoint("TOPLEFT", P.lootWin, "BOTTOMLEFT", 0, -6)
     P.lootFull:SetTip(L["Full window on every roll too"], L["Off: the answer sits on the game's roll frame, and the full window opens when you click it (officers get it when the call is theirs to make)."])
+    -- (Update 18) an officer's Call the raid (Extra/UI12.lua): its banner and its sound, on the same line
+    P.callBanner = UI.Check(p, L["Raid call banner"], function(on) FT.S.callBanner = on and true or false end)
+    P.callBanner:SetPoint("LEFT", P.lootFull, "RIGHT", 24, 0)
+    P.callBanner:SetTip(L["Raid call banner"], L["When an officer calls the raid: a banner at the top with Coming, Late or Can't tonight. Off: a line in chat."])
+    P.callSound = UI.Check(p, L["Its sound"], function(on) FT.S.callSound = on and true or false end)
+    P.callSound:SetPoint("LEFT", P.callBanner, "RIGHT", 24, 0)
+    P.callSound:SetTip(L["Its sound"], L["The ready-check sound when an officer calls the raid."])
 
     y = y - step
     P.tryLabel, P.tryHint = Row(p, y, L["Try it out"], L["Test mode: a made-up raid on every screen, and buttons that play loot drops and more. Nothing reaches anyone."])
@@ -204,6 +211,8 @@ function P.Show()
     if P.keysNote and FT.Keys then P.keysNote:SetText(FT.Keys.Text()) end
     if P.lootFull and P.lootFull.SetChecked then P.lootFull:SetChecked(FT.S.lootFull and true or false) end
     if P.lootWin.SetChecked then P.lootWin:SetChecked(FT.S.lootWin ~= false) end
+    if P.callBanner and P.callBanner.SetChecked then P.callBanner:SetChecked(FT.S.callBanner ~= false) end
+    if P.callSound and P.callSound.SetChecked then P.callSound:SetChecked(FT.S.callSound ~= false) end
     if P.adv.SetChecked then P.adv:SetChecked(FT.Advisor.On()) end
     if P.call.SetChecked then P.call:SetChecked(FT.S.raidChat and true or false) end
     -- the status

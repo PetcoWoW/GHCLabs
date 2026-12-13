@@ -1,0 +1,476 @@
+-- GHCLabs (Update 18): the master-loot roll. Jay, Dec 12: "the loot is going to be on master loot, so no one will get
+-- a chance to actually roll on it... the add-on says these 3 people can roll on it, and then we approve... then it
+-- should prompt a roll option for just those specific people, and then let the raid know".
+--   The shortlist: the advisor's ranking (Extra/Logic8.lua), everyone at least half as good as the biggest upgrade,
+--   plus anyone it finishes BiS for. Someone who won a purple tonight or last raid night sits out (officers can add
+--   them back). Pugs are never listed or scored: officers tap them in, and they roll with no bonus.
+--   Start roll: one raid chat line naming who rolls, and a Roll / Pass bar for the listed raiders who have GHCLabs.
+--   The rolls are read from the game's "X rolls N (1-100)": listed names only, their first roll, inside the window.
+--   Each roll gets +ROLL_BONUS per night waited (Score.WAIT_CAP nights at most). Give hands the item over through
+--   master loot and says who took it in raid chat. Raid chat lines only ever go out on an officer's click.
+--   The PvP roll: an item that's mostly stamina, has no tank stats and is nobody's real raid upgrade is flagged; an
+--   officer flips it to a PvP roll, open to every spec that uses its stats, no bonus. A PvP win counts like any win.
+local ADDON, FT = ...
+local L, Comm = FT.L, FT.Comm
+
+local ML = {}
+FT.ML = ML
+
+-- the numbers (Jay, Dec 12; tools/sim: --set ...,SIM_SHORT=0.5,SIM_FRESH=2,SIM_BONUS=5)
+ML.ROLL_BONUS = 5      -- added to the roll per night waited
+ML.SHORT = 0.5         -- on the shortlist at half the biggest upgrade (or BiS)
+ML.SIT_OUT = 2         -- raid nights a winner sits out (tonight counts as one)
+ML.SECS = 20           -- how long the roll stays open
+ML.PVP_UP = 5          -- a PvP piece: nobody's upgrade reaches this many percent
+
+local function Now() return GetTime and GetTime() or 0 end
+local function Short(n) return FT.Roster and FT.Roster.Short and FT.Roster.Short(n) or n end
+
+---------------------------------------------------------------------------
+-- raid chat: only on an officer's click; never during a boss fight (the game locks chat then: it waits)
+---------------------------------------------------------------------------
+local said = {}
+local function Flush()
+    while #said > 0 and not Comm.Held() do
+        local m = table.remove(said, 1)
+        if IsInRaid and IsInRaid() and SendChatMessage then pcall(SendChatMessage, m, "RAID") end
+    end
+end
+C_Timer.NewTicker(1, function() if #said > 0 then Flush() end end)
+function ML.Say(text)
+    if not text then return end
+    if FT.Practice and FT.Practice.on then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. text) return end
+    said[#said + 1] = text
+    Flush()
+end
+
+---------------------------------------------------------------------------
+-- who sits out: a purple won tonight or last raid night
+---------------------------------------------------------------------------
+function ML.RecentWin(who)
+    local today = date("%Y-%m-%d", FT.Time())
+    local nights = FT.Factors and FT.Factors.Nights and FT.Factors.Nights() or {}
+    local days = { [today] = true }
+    local k = 1
+    for i = #nights, 1, -1 do
+        if k >= ML.SIT_OUT then break end
+        if nights[i].day ~= today then days[nights[i].day] = true; k = k + 1 end
+    end
+    local found
+    for _, d in ipairs(FT.Loot.Drops()) do
+        if d.winner == who and d.time and days[date("%Y-%m-%d", d.time)] and FT.InLine(d.itemID, d.link)
+            and not (FT.Bank and FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then
+            if not found or d.time > found.time then found = d end
+        end
+    end
+    return found
+end
+
+---------------------------------------------------------------------------
+-- pugs: in the raid, not in the guild
+---------------------------------------------------------------------------
+function ML.Pugs()
+    local out = {}
+    if not (IsInRaid and IsInRaid()) then return out end
+    for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
+        local ok, name, _, _, _, _, class = pcall(GetRaidRosterInfo, i)
+        if ok and name and not (issecretvalue and issecretvalue(name)) then
+            local s = Short(name)
+            if s ~= FT.Me() and FT.Officers.InGuild and not FT.Officers.InGuild(s) then out[#out + 1] = { who = s, class = class } end
+        end
+    end
+    table.sort(out, function(a, b) return a.who < b.who end)
+    return out
+end
+function ML.ClassOf(who)
+    for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do
+        local ok, name, _, _, _, _, class = pcall(GetRaidRosterInfo, i)
+        if ok and name and Short(name) == who then return class end
+    end
+    local p = FT.Data.players[who]
+    local r = FT.db and FT.db.roster and FT.db.roster[who]
+    return (p and p.class) or (r and r.class)
+end
+
+---------------------------------------------------------------------------
+-- a PvP piece: mostly stamina, no tank stats, nobody's real raid upgrade
+---------------------------------------------------------------------------
+-- rough worth of each of the game's stats, to see how much of an item is stamina
+local WORTH = {
+    ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_STRENGTH_SHORT = 1, ITEM_MOD_AGILITY_SHORT = 1, ITEM_MOD_INTELLECT_SHORT = 1,
+    ITEM_MOD_SPIRIT_SHORT = 1, ITEM_MOD_ATTACK_POWER_SHORT = 0.5, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = 0.4,
+    ITEM_MOD_SPELL_POWER_SHORT = 0.86, ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 0.86, ITEM_MOD_SPELL_HEALING_DONE_SHORT = 0.45,
+    ITEM_MOD_HIT_RATING_SHORT = 10, ITEM_MOD_CRIT_RATING_SHORT = 10, ITEM_MOD_HIT_SPELL_RATING_SHORT = 10,
+    ITEM_MOD_CRIT_SPELL_RATING_SHORT = 10, ITEM_MOD_MANA_REGENERATION_SHORT = 2.5, ITEM_MOD_POWER_REGEN0_SHORT = 2.5,
+}
+local TANK = { ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = true, ITEM_MOD_DODGE_RATING_SHORT = true, ITEM_MOD_PARRY_RATING_SHORT = true,
+    ITEM_MOD_BLOCK_RATING_SHORT = true, ITEM_MOD_BLOCK_VALUE_SHORT = true }
+function ML.StatsOf(id, link)
+    local gs = (C_Item and C_Item.GetItemStats) or GetItemStats
+    local ok, st = pcall(gs or function() end, link or ("item:" .. tostring(id)))
+    if ok and type(st) == "table" and next(st) then return st end
+    local log = FT.db and FT.db.itemBook and FT.db.itemBook.items and FT.db.itemBook.items[id]
+    return log and log.stats or nil
+end
+-- true, stamina, its share: when the item reads as a PvP piece
+function ML.StaminaHeavy(id, link)
+    local st = ML.StatsOf(id, link)
+    if not st then return false end
+    local sta = st.ITEM_MOD_STAMINA_SHORT or 0
+    if sta <= 0 then return false end
+    local total, biggest = 0, 0
+    for k, v in pairs(st) do
+        if TANK[k] and (v or 0) > 0 then return false end
+        local w = WORTH[k]
+        if w and type(v) == "number" then
+            total = total + w * v
+            if k ~= "ITEM_MOD_STAMINA_SHORT" and w * v > biggest then biggest = w * v end
+        end
+    end
+    return total > 0 and sta >= biggest and sta / total >= 0.4, sta, total > 0 and sta / total or 0
+end
+function ML.LooksPvP(id, link, rank)
+    if not ML.StaminaHeavy(id, link) then return false end
+    for _, c in ipairs(rank or {}) do
+        if not c.excluded and (c.up or 0) >= ML.PVP_UP then return false end
+    end
+    return true
+end
+
+---------------------------------------------------------------------------
+-- the shortlist
+---------------------------------------------------------------------------
+-- out for reasons nothing changes (not here, can't wear it, not in the guild, owes a trade, said no)
+local function HardOut(c)
+    local o = c.excluded
+    return o == L["not in this raid"] or o == L["can't use it"] or o == L["not in the guild"] or o == L["owes a trade"]
+        or o == L["said not for me"] or o == L["gets the other one"]
+end
+-- one line on why someone's on it
+function ML.Why(c)
+    local bits = {}
+    if c.effect and (c.up or 0) <= 0 then bits[#bits + 1] = L["in for its effect"]
+    elseif c.up then bits[#bits + 1] = string.format(L["+%d%% upgrade"], c.up) end
+    if (c.bis or 0) >= 0.99 then bits[#bits + 1] = L["BiS"] end
+    if (c.wait or 0) > 0 then bits[#bits + 1] = c.wait == 1 and L["waited 1 night"] or string.format(L["waited %d nights"], c.wait) end
+    if c.attended and c.nights and c.nights > 0 then bits[#bits + 1] = string.format(L["%d of %d nights"], c.attended, c.nights) end
+    if c.noAddon then bits[#bits + 1] = FT.C("orange", L["no addon"]) end
+    return table.concat(bits, " · ")
+end
+function ML.Bonus(c, pvp)
+    if pvp or not c or c.pug then return 0 end
+    local cap = FT.Score and FT.Score.WAIT_CAP or 10
+    return ML.ROLL_BONUS * math.max(0, math.min(cap, c.wait or 0))
+end
+-- { list = { c... }, sitting = { { c, drop } }, others = { c... }, pugs = { { who, class } }, pvp = bool, rank }
+function ML.Shortlist(id, link)
+    local rank = FT.Advisor.Rank(id)
+    local top = 0
+    for _, c in ipairs(rank) do if not c.excluded and (c.up or 0) > top then top = c.up end end
+    local list, others, sitting, pvpList = {}, {}, {}, {}
+    for _, c in ipairs(rank) do
+        if not c.excluded then
+            if (c.up or 0) >= ML.SHORT * top or (c.bis or 0) >= 0.99 then list[#list + 1] = c else others[#others + 1] = c end
+        elseif not HardOut(c) and c.excluded == L["not an upgrade"] then others[#others + 1] = c end
+        -- the PvP roll's list: every spec that uses most of the item's stats
+        if not HardOut(c) and (c.waste == nil or c.waste < 50) and c.excluded ~= L["tanks first on this item"] then pvpList[#pvpList + 1] = c end
+    end
+    -- a winner from tonight or last raid night sits out, while someone else on the list hasn't won
+    local keep = {}
+    for _, c in ipairs(list) do
+        local d = ML.RecentWin(c.who)
+        if d then sitting[#sitting + 1] = { c = c, drop = d } else keep[#keep + 1] = c end
+    end
+    if #keep == 0 then keep, sitting = list, {} end
+    for _, s in ipairs(sitting) do table.insert(others, 1, s.c) end
+    table.sort(others, function(a, b) return (a.up or -99) > (b.up or -99) end)
+    local pvp = ML.LooksPvP(id, link, rank)
+    return { list = keep, sitting = sitting, others = others, pugs = ML.Pugs(), pvp = pvp, pvpList = pvpList, rank = rank, top = top }
+end
+
+---------------------------------------------------------------------------
+-- the roll
+---------------------------------------------------------------------------
+-- the session the officer runs: { id, sid, link, pvp, names = { who = { bonus, pug } }, order, rolls = { who = n },
+--   passed = { who = true }, ends, closed }
+ML.session = nil
+-- what a raider was asked: { sid, id, link, bonus, pvp, ends, by }
+ML.asked = nil
+
+local rollPat
+local function RollPattern()
+    if rollPat then return rollPat end
+    local s = type(RANDOM_ROLL_RESULT) == "string" and RANDOM_ROLL_RESULT or "%s rolls %d (%d-%d)"
+    local order, i = {}, 0
+    -- "%1$s"-style placeholders keep their order; plain ones go in turn
+    local pat = s:gsub("([%(%)%.%[%]%*%+%-%?%^%$])", "%%%1")
+    pat = pat:gsub("%%(%d)%%%$([sd])", function(n, k) order[#order + 1] = tonumber(n); return k == "s" and "\001" or "\002" end)
+    pat = pat:gsub("%%([sd])", function(k) i = i + 1; order[#order + 1] = i; return k == "s" and "\001" or "\002" end)
+    pat = "^" .. pat:gsub("\001", "(.+)"):gsub("\002", "(%%d+)") .. "$"
+    if #order == 0 then for n = 1, 4 do order[n] = n end end
+    rollPat = { pat = pat, order = order }
+    return rollPat
+end
+-- "Love rolls 88 (1-100)" -> "Love", 88, 1, 100
+function ML.ParseRoll(msg)
+    if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return nil end
+    local p = RollPattern()
+    local caps = { msg:match(p.pat) }
+    if #caps < 4 then return nil end
+    local a = {}
+    for k, n in ipairs(p.order) do a[n] = caps[k] end
+    return Short(a[1]), tonumber(a[2]), tonumber(a[3]), tonumber(a[4])
+end
+
+local function Fire() FT.Fire("FT_ML") end
+-- the rolls so far, best first: { who, roll, bonus, total, pug, passed }
+function ML.Results(s)
+    s = s or ML.session
+    local out = {}
+    if not s then return out end
+    for _, who in ipairs(s.order) do
+        local n = s.names[who]
+        local r = s.rolls[who]
+        out[#out + 1] = { who = who, roll = r, bonus = n.bonus, total = r and (r + n.bonus) or nil, pug = n.pug, passed = s.passed[who] }
+    end
+    table.sort(out, function(a, b)
+        if (a.total or -1) ~= (b.total or -1) then return (a.total or -1) > (b.total or -1) end
+        if (a.roll or -1) ~= (b.roll or -1) then return (a.roll or -1) > (b.roll or -1) end
+        return a.who < b.who
+    end)
+    return out
+end
+-- everyone has rolled or passed
+local function AllIn(s)
+    for _, who in ipairs(s.order) do if not (s.rolls[who] or s.passed[who]) then return false end end
+    return true
+end
+-- tied at the top: their names (2 or more), else nil
+function ML.Tie(s)
+    local r = ML.Results(s)
+    if not (r[1] and r[1].total and r[2] and r[2].total and r[1].total == r[2].total) then return nil end
+    local out = {}
+    for _, x in ipairs(r) do if x.total == r[1].total then out[#out + 1] = x.who end end
+    return out
+end
+function ML.Close()
+    local s = ML.session
+    if not s or s.closed then return end
+    s.closed = true
+    Fire()
+end
+
+-- entries: { { who, bonus, pug, nights } }; pvp: the PvP roll
+function ML.Start(id, link, entries, pvp, rolloff)
+    if not (FT.Officers.IsMe() or (FT.Test and FT.Test.on)) then return end
+    local sid = tostring(math.floor(FT.Time())) .. tostring(math.random(10, 99))
+    local s = { id = id, link = link, pvp = pvp and true or nil, sid = sid, names = {}, order = {}, rolls = {}, passed = {},
+        ends = Now() + ML.SECS, started = Now(), rolloff = rolloff }
+    local parts, words = {}, {}
+    for _, e in ipairs(entries) do
+        s.names[e.who] = { bonus = e.bonus or 0, pug = e.pug, nights = e.nights }
+        s.order[#s.order + 1] = e.who
+        parts[#parts + 1] = e.who .. ":" .. tostring(e.bonus or 0)
+        words[#words + 1] = e.who
+    end
+    ML.session = s
+    local what = link or FT.ItemText(id)
+    local names = table.concat(words, ", ")
+    if rolloff then
+        ML.Say(string.format(L["GHC: tie on %s: %s roll again now (%ds)."], what, names, ML.SECS))
+    elseif pvp then
+        ML.Say(string.format(L["GHC: %s is a PvP roll: %s roll now (%ds). No bonuses."], what, names, ML.SECS))
+    else
+        ML.Say(string.format(L["GHC: %s: %s roll now (%ds)."], what, names, ML.SECS))
+    end
+    -- the Roll / Pass bar, for the listed raiders who have GHCLabs
+    if not (FT.Practice and FT.Practice.on) then
+        Comm.Send(table.concat({ "MR", sid, tostring(id), pvp and "1" or "0", tostring(ML.SECS), table.concat(parts, ",") }, "\t"), "RAID")
+    end
+    C_Timer.After(ML.SECS + 2, function() if ML.session == s then ML.Close() end end)
+    Fire()
+    return s
+end
+
+-- a roll the game reported
+function ML.OnSystem(msg)
+    local s = ML.session
+    if not s or s.closed then return end
+    local who, n, lo, hi = ML.ParseRoll(msg)
+    if not (who and n) or lo ~= 1 or hi ~= 100 then return end
+    if not s.names[who] or s.rolls[who] or s.passed[who] then return end
+    if Now() > s.ends + 2 then return end
+    s.rolls[who] = n
+    if AllIn(s) then s.closed = true end
+    Fire()
+end
+FT.On("CHAT_MSG_SYSTEM", function(msg) ML.OnSystem(msg) end)
+
+-- a listed raider passed (their bar's Pass)
+Comm.On("MP", function(f, sender)
+    local s = ML.session
+    if not (s and f[2] == s.sid) or s.closed then return end
+    local who = Short(sender)
+    if s.names[who] and not s.rolls[who] then
+        s.passed[who] = true
+        if AllIn(s) then s.closed = true end
+        Fire()
+    end
+end)
+
+-- the officer gives it: through master loot when the loot window has it, and the line in raid chat
+local function SlotOf(id, link)
+    for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do
+        local ok, l = pcall(GetLootSlotLink, slot)
+        if ok and l and (l == link or tonumber(tostring(l):match("item:(%d+)")) == id) then return slot end
+    end
+end
+function ML.CanHand(id, link)
+    if not (GetMasterLootCandidate and GiveMasterLoot) then return false end
+    local slot = SlotOf(id, link)
+    if not slot then return false end
+    local ok, c = pcall(GetMasterLootCandidate, slot, 1)
+    return ok and c ~= nil, slot
+end
+local function Hand(id, link, who)
+    local can, slot = ML.CanHand(id, link)
+    if not can then return false end
+    for i = 1, 40 do
+        local ok, c = pcall(GetMasterLootCandidate, slot, i)
+        if not ok or not c then break end
+        if Short(c) == who then pcall(GiveMasterLoot, slot, i) return true end
+    end
+    return false
+end
+function ML.Give(who, id, link, why)
+    local s = ML.session
+    id = id or (s and s.id)
+    link = link or (s and s.link)
+    if not (who and id) then return end
+    local what = link or FT.ItemText(id)
+    local line
+    local r
+    if s and s.id == id then for _, x in ipairs(ML.Results(s)) do if x.who == who then r = x end end end
+    if why then
+        line = string.format(L["GHC: %s takes %s (%s). Grats!"], who, what, why)
+    elseif r and r.roll and s.pvp then
+        line = string.format(L["GHC: %s takes %s (PvP roll, %d). Grats!"], who, what, r.roll)
+    elseif r and r.roll and (r.bonus or 0) > 0 then
+        line = string.format(L["GHC: %s takes %s (%d + %d waiting = %d). Grats!"], who, what, r.roll, r.bonus, r.total)
+    elseif r and r.roll then
+        line = string.format(L["GHC: %s takes %s (%d). Grats!"], who, what, r.roll)
+    else
+        line = string.format(L["GHC: %s takes %s. Grats!"], who, what)
+    end
+    ML.Say(line)
+    local handed = not (FT.Practice and FT.Practice.on) and Hand(id, link, who)
+    if not handed and not (FT.Practice and FT.Practice.on) then
+        FT.Print(string.format(L["Hand %s to %s from the loot window (it wasn't open)."], what, FT.Name(who)))
+    end
+    if s and s.id == id then ML.session = nil end
+    FT.Fire("FT_ML_GIVEN", id, who)
+    Fire()
+    return handed
+end
+function ML.Cancel()
+    ML.session = nil
+    Fire()
+end
+
+---------------------------------------------------------------------------
+-- a raider asked to roll
+---------------------------------------------------------------------------
+Comm.On("MR", function(f, sender)
+    local by = Short(sender)
+    if not FT.Officers.Is(by) then return end
+    local sid, id, pvp, secs, list = f[2], tonumber(f[3]), f[4] == "1", tonumber(f[5]) or ML.SECS, f[6] or ""
+    local me, names = FT.Me(), {}
+    local mine
+    for part in list:gmatch("[^,]+") do
+        local who, b = part:match("^(.-):(%-?%d+)$")
+        if who then names[#names + 1] = who; if who == me then mine = tonumber(b) or 0 end end
+    end
+    if mine then
+        ML.asked = { sid = sid, id = id, pvp = pvp, bonus = mine, ends = Now() + secs, by = by, names = names }
+        FT.Fire("FT_ML_ASKED")
+    elseif id and FT.S.lootWin ~= false then
+        FT.Print(string.format(L["%s is being rolled by %s."], FT.ItemText(id), table.concat(names, ", ")))
+    end
+end)
+function ML.RollNow()
+    local a = ML.asked
+    if not a then return end
+    if RandomRoll then pcall(RandomRoll, 1, 100) end
+    a.rolled = true
+    ML.asked = nil
+    FT.Fire("FT_ML_ASKED")
+end
+function ML.PassNow()
+    local a = ML.asked
+    if not a then return end
+    Comm.Send(table.concat({ "MP", a.sid }, "\t"), "RAID")
+    ML.asked = nil
+    FT.Fire("FT_ML_ASKED")
+end
+
+---------------------------------------------------------------------------
+-- the master looter opens a corpse: the purples in it, one card each
+---------------------------------------------------------------------------
+ML.queue = {}
+local function Quality(link, id)
+    local q = tonumber(tostring(link or ""):match("|cnIQ(%d):") or "")
+    if q then return q end
+    if C_Item and C_Item.GetItemQualityByID then local ok, x = pcall(C_Item.GetItemQualityByID, link or id); if ok and x then return x end end
+    local _, q2 = FT.Item(id)
+    return q2
+end
+function ML.Queue(id, link)
+    for _, e in ipairs(ML.queue) do if e.id == id and (e.link == link or not link) and not e.done then return e end end
+    local e = { id = id, link = link, t = FT.Time() }
+    ML.queue[#ML.queue + 1] = e
+    Fire()
+    return e
+end
+function ML.Current()
+    for _, e in ipairs(ML.queue) do if not e.done then return e end end
+end
+function ML.Done(e)
+    if e then e.done = true end
+    Fire()
+end
+FT.On("LOOT_OPENED", function()
+    if not (FT.Loot.MasterLoot and FT.Loot.MasterLoot()) then return end
+    if not FT.Officers.IsMe() then return end
+    for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do
+        local ok, link = pcall(GetLootSlotLink, slot)
+        local id = ok and link and tonumber(tostring(link):match("item:(%d+)"))
+        if id then
+            local mine = GetMasterLootCandidate and select(2, pcall(GetMasterLootCandidate, slot, 1))
+            if mine and (Quality(link, id) or 0) >= 4 and FT.InLine(id, link) then ML.Queue(id, link) end
+        end
+    end
+end)
+FT.On("FT_ML_GIVEN", function(id)
+    for _, e in ipairs(ML.queue) do if e.id == id and not e.done then e.done = true break end end
+end)
+
+-- /ghc roll [item]: the card for any item, for an officer who isn't the master looter (they hand it over by trade)
+local slash = SlashCmdList and SlashCmdList["GHCLABS"]
+if slash then
+    SlashCmdList["GHCLABS"] = function(msg)
+        local raw = msg or ""
+        local cmd = raw:lower():match("^%s*(%S+)")
+        if cmd == "roll" then
+            local id = tonumber(raw:match("item:(%d+)") or raw:match("roll%s+(%d+)") or "")
+            local link = raw:match("(|c.-|h|r)")
+            if not FT.Officers.IsMe() then FT.Print(L["Only officers start a roll."]) return end
+            if not id then FT.Print(L["Type /ghc roll and shift-click the item."]) return end
+            ML.Queue(id, link)
+            return
+        elseif cmd == "call" then
+            if FT.RaidCall and FT.RaidCall.Open then FT.RaidCall.Open() end
+            return
+        end
+        return slash(msg)
+    end
+end

@@ -301,6 +301,29 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 18 (Dec 12): the master-loot roll, the PvP roll, and Call the raid
+
+Jay, Dec 12: the advisor isn't the decider any more, it's "a very smart tool" that says at a glance who could use a
+drop and why. Loot is on master loot, so nobody gets a Need/Greed window: the advisor suggests who rolls, officers
+approve or edit, only those people roll, and the raid hears the result. Plan: docs/UPDATE18.md.
+
+- **The officer's card** (master looter, on opening a corpse with an epic; any officer: `/ghc roll` + the item):
+  the advisor's shortlist (everyone at least half as good as the biggest upgrade, or BiS), each with their waiting
+  bonus and why, an X to take them off; who sits out (won a purple tonight or last raid night); everyone else who
+  can use it and the pugs, a tap to add. Pugs are never listed or scored and roll with no bonus.
+- **Start roll** posts one raid chat line naming who rolls (20 seconds). The listed raiders with GHCLabs get a
+  Roll / Pass bar. Rolls are read from the game's "/roll" lines: listed names only, first roll only.
+  **+5 per night waited** goes on each roll (the fairness simulator: about as fair as before, fewer loot-chasers
+  fed up than a plain roll). A tie rolls off.
+- **Give to the winner** hands it over through master loot and posts "Love takes X (88 + 10 waiting = 98).
+  Grats!". Give to… is the officers' override. Raid chat lines only ever go out on an officer's click.
+- **The PvP roll:** an item that's mostly stamina, has no tank stats and is nobody's real upgrade is flagged; an
+  officer flips it to a PvP roll, open to every spec that uses its stats, no bonus. A PvP win counts like any win.
+- **Call the raid** (Officer › Roster): a line to everyone online with GHCLabs, as a banner at the top with the
+  ready-check sound and Coming / Late / Can't tonight; the answers come back to the officers. Officers only, once
+  every 5 minutes, never in combat, gone after a minute. Settings: Raid call banner, Its sound.
+- The roll's and the call's messages ride the urgent lane, so a 20-second roll never waits behind roster updates.
+
 ## Update 17 (Dec 12): pieces worth it for their effect, and the mug
 
 Forever's raid gear is mostly small stat steps (Jay, Dec 11: "the gearing is really bad"); a third of the raid drops

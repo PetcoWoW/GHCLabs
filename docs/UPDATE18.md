@@ -1,6 +1,6 @@
 # Update 18: what Jay locked in (Dec 12, 2026)
 
-A first Update 17 (effect pieces stay in, the mug logo) shipped Dec 12. Everything else Jay locked in that night is
+A first Update 17 (effect pieces stay in, the mug logo) shipped Dec 12. **Update 18 built Dec 12** (Extra/Logic21.lua, UI11.lua, UI12.lua). Everything else Jay locked in that night is
 **Update 18** (Jay: "Just push whatever the next update is"), with the version at 18.
 
 The source of truth for building Update 18. Mock-up: https://claude.ai/artifact/V7DMhRPabedWNxCGwJQbUM
