@@ -268,6 +268,16 @@ local function Drop(group, kind, power, wonTonight)
             local x = R() * sum
             for i, n in ipairs(r.roll) do x = x - ws[i]; if x <= 0 then who = n break end end
         end
+        -- S.SIM_BONUS (Dec 12, what ships): everyone on the list does /roll 1-100 and adds that much per night waited
+        if S.SIM_BONUS then
+            local best = -1
+            for _, n in ipairs(r.roll) do
+                local wt = 0
+                for _, c in ipairs(cands) do if c.who == n then wt = c.wait or 0 end end
+                local t = R(1, 100) + S.SIM_BONUS * wt
+                if t > best then best, who = t, n end
+            end
+        end
         stats.rollers = (stats.rollers or 0) + #r.roll
     end
     local w

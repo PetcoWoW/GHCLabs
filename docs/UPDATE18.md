@@ -1,10 +1,9 @@
-# Update 17: what Jay locked in (Dec 12, 2026)
+# Update 18: what Jay locked in (Dec 12, 2026)
 
-**Everything here is Update 17** (Jay, Dec 12: "Everything needs to go into 17. CurseForge takes way too long").
-A first build of 17 with parts 1 and 6 went out Dec 12 by mistake (release v17-202612130550, also uploaded to
-CurseForge). The full build still ships as 17, with the version left at 17.
+A first Update 17 (effect pieces stay in, the mug logo) shipped Dec 12. Everything else Jay locked in that night is
+**Update 18** (Jay: "Just push whatever the next update is"), with the version at 18.
 
-The source of truth for building Update 17. Mock-up: https://claude.ai/artifact/V7DMhRPabedWNxCGwJQbUM
+The source of truth for building Update 18. Mock-up: https://claude.ai/artifact/V7DMhRPabedWNxCGwJQbUM
 (boards: Officer approve the roll, The roll is in, What a raider sees, Raid chat, PvP roll, Call the raid).
 
 ## The idea behind it
@@ -12,7 +11,7 @@ The advisor is no longer the decider. It is a very smart tool that says, at a gl
 why. It shortlists who should roll, officers approve or edit, and the raid rolls. Everything that keeps people
 accountable stays: consumes, attendance, prep, waiting.
 
-## 1. Effect pieces stay in (built, commit bddc2a1)
+## 1. Effect pieces stay in (shipped in Update 17)
 An epic worth it for its proc, on-use, zone bonus or creature-type bonus is never "not an upgrade". The robot
 writes the list (FT.FitData.effects); the advisor says "in for its effect".
 
@@ -33,7 +32,10 @@ Loot is on master loot, so nobody gets a Need/Greed window.
   with GiveMasterLoot (master looter only) and posts the result line, e.g. "Love takes X (88 + 10 waiting = 98).
   Grats!". "Give to…" is the officer override. Raid chat lines only ever go out on a click.
 
-## 3. Numbers (sim this exact version before building)
+## 3. Numbers (simulated Dec 12, horizontal-gear world, 300 seasons)
+Today: gap 1.69x, dry spell 3, unfair 2.4%, loot-chasers might quit 5%. Shortlist + plain roll: 1.77x / 4 / 3.8% / 3%.
+**This (+5): 1.71x / 4 / 3.3% / 3%.** +15: 1.68x / 3 / 2.6% / 3%, but waiting then outweighs the roll. Kept +5, as
+one constant (S.ROLL_BONUS) so it's easy to change. Sim: --set ...,SIM_SHORT=0.5,SIM_FRESH=2,SIM_BONUS=5.
 - +5 to the roll per night waited.
 - Winners sit out 2 nights.
 - The shortlist is half the biggest upgrade, or the item is BiS for you.
@@ -59,7 +61,7 @@ Loot is on master loot, so nobody gets a Need/Greed window.
 - Officers see the answers: Coming / Late / Can't tonight / No answer / offline.
 - **Only an officer's Send ever brings it up.** The "no pop-ups, no sounds" rule is Wolf's, not GHCLabs'.
 
-## 6. New icon (built)
+## 6. New icon (shipped in Update 17)
 Jay picked the game's own mug, INV_Drink_03 (Wowhead icon 132790): beer, friends hanging out, an inviting guild.
 It's done the way Wolf does its wolf: brightened, with its dark border trimmed, and shipped as `media/logo.tga`.
 It shows on the minimap button, in the window header and in the addon list. `tools/curseforge/banner.py` makes
