@@ -102,18 +102,25 @@ def main():
             if ("barrow" in n or "hyjal" in n) and "complete" not in n:
                 for en in z["encounters"]:
                     if not BOSSES or en["name"].lower() in BOSSES:
-                        encs.setdefault(en["name"], (en["id"], z["name"]))
+                        encs.setdefault(en["name"], []).append((en["id"], z["name"]))
     out = {"class": CLASS, "top": [], "errors": []}
-    for boss, (eid, zone) in encs.items():
+    for boss, copies in encs.items():
         budget()
-        try:
-            cr = gql("""query($e:Int){ worldData { encounter(id:$e) {
-                characterRankings(className:"%s", metric:dps) } } }""" % CLASS.replace('"', ''), {"e": eid})["worldData"]["encounter"]["characterRankings"]
-            if not isinstance(cr, dict) or "rankings" not in cr:
-                raise RuntimeError(str(cr)[:300])
-            rk = cr["rankings"][:TOP_N]
-        except Exception as ex:  # noqa: BLE001
-            out["errors"].append(f"rankings {boss}: {ex}")
+        # each raid is listed more than once on Warcraft Logs; only one copy holds the rankings
+        rk, zone, why = None, None, []
+        for eid, zname in copies:
+            try:
+                cr = gql("""query($e:Int){ worldData { encounter(id:$e) {
+                    characterRankings(className:"%s", metric:dps) } } }""" % CLASS.replace('"', ''), {"e": eid})["worldData"]["encounter"]["characterRankings"]
+            except Exception as ex:  # noqa: BLE001
+                why.append(str(ex)[:120])
+                continue
+            if isinstance(cr, dict) and cr.get("rankings"):
+                rk, zone = cr["rankings"][:TOP_N], zname
+                break
+            why.append(str(cr)[:120])
+        if rk is None:
+            out["errors"].append(f"rankings {boss}: {why}")
             continue
         for i, r in enumerate(rk, 1):
             base = {"boss": boss, "zone": zone, "pos": i, "name": r.get("name"), "spec": r.get("spec"), "dps": r.get("amount"),
