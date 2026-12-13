@@ -6,7 +6,7 @@
 ## X-Website: https://github.com/PetcoWoW/GHCLabs
 ## X-License: Apache-2.0
 ## SavedVariables: GHCLabsDB
-## IconTexture: Interface\Icons\INV_Box_01
+## IconTexture: Interface\AddOns\GHCLabs\media\logo
 
 Core.lua
 Version.lua

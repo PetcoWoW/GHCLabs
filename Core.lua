@@ -13,8 +13,8 @@ FT.VERSION = (GetMeta and GetMeta(ADDON, "Version")) or "dev"
 -- apart (the daily data robot releases keep the number), so "up to date" still knows
 FT.BUILD = tonumber(GetMeta and GetMeta(ADDON, "X-Build") or "") or 0
 FT.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
--- the logo for now: the game's own treasure chest icon (nothing to ship)
-FT.LOGO = "Interface\\Icons\\INV_Box_01"
+-- the logo (Update 17): the game's own mug (INV_Drink_03), brightened and its dark border trimmed, as Wolf does its wolf
+FT.LOGO = FT.MEDIA .. "logo"
 
 -- (v1.10) now, by the game server's clock: a player whose computer clock is off by an hour would otherwise disagree
 -- with everyone about "tonight", catch-ups, the launch reset and the bank's ledger

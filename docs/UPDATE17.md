@@ -55,9 +55,11 @@ Loot is on master loot, so nobody gets a Need/Greed window.
 - Officers see the answers: Coming / Late / Can't tonight / No answer / offline.
 - **Only an officer's Send ever brings it up.** The "no pop-ups, no sounds" rule is Wolf's, not GHCLabs'.
 
-## 6. New icon
-A minimap icon that stands out (it is INV_Box_01 today), and a CurseForge project image. Jay picks from the
-mock-up; then build it as .tga in media/ and a PNG for CurseForge.
+## 6. New icon (built)
+Jay picked the game's own mug, INV_Drink_03 (Wowhead icon 132790): beer, friends hanging out, an inviting guild.
+It's done the way Wolf does its wolf: brightened, with its dark border trimmed, and shipped as `media/logo.tga`.
+It shows on the minimap button, in the window header and in the addon list. `tools/curseforge/banner.py` makes
+the CurseForge banner (1200x300) and a square logo (400x400). Jay uploads both to CurseForge himself.
 
 ## Shipping
 Show Jay the real screens before anything ships. Push to main only on his OK (a push to main releases).
