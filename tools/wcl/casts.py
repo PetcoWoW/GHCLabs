@@ -87,7 +87,15 @@ def read(code, fid, name, with_events):
         casts: table(dataType:Casts, fightIDs:$f, sourceID:$s)
         buffs: table(dataType:Buffs, fightIDs:$f, sourceID:$s)
         debuffs: table(dataType:Debuffs, fightIDs:$f, sourceID:$s, hostilityType:Enemies)
-        damage: table(dataType:DamageDone, fightIDs:$f, sourceID:$s, viewBy:Ability) } } }""", v)["reportData"]["report"]
+        damage: table(dataType:DamageDone, fightIDs:$f, sourceID:$s, viewBy:Ability)
+        pd: playerDetails(fightIDs:$f, includeCombatantInfo:true) } } }""", v)["reportData"]["report"]
+    pdd = t["pd"].get("data", t["pd"]) if isinstance(t["pd"], dict) else {}
+    pdd = pdd.get("playerDetails", pdd)
+    me = next((p for lst in pdd.values() if isinstance(lst, list) for p in lst if p.get("id") == sid), None)
+    if me:
+        ci = me.get("combatantInfo") or {}
+        one["kit"] = {"specs": me.get("specs"), "stats": ci.get("stats"), "talentTree": ci.get("talentTree"),
+                      "talents": ci.get("talents"), "gear": ci.get("gear")}
     for k in ("casts", "buffs", "debuffs", "damage"):
         tt = t[k].get("data", t[k]) if isinstance(t[k], dict) else t[k]
         one[k] = tt
