@@ -11,6 +11,10 @@ on:
         description: "Hunters per boss"
         required: false
         default: "100"
+      mine:
+        description: "Our report codes to compare (comma separated)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ jobs:
           WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
           WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
           PER_BOSS: ${{ inputs.per_boss }}
+          MINE: ${{ inputs.mine }}
         run: python3 -u tools/wcl/hunters.py "$RUNNER_TEMP/hunters.json" "$PER_BOSS"
       - uses: actions/upload-artifact@v4
         if: always()

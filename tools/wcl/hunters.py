@@ -155,6 +155,31 @@ def main():
         out["fights"][f"{code}#{fid}"] = {"totalTime": t.get("totalTime"), "hunters": hunters}
         if n % 10 == 0:
             save()
+    # our own night(s), read the same way, to compare against (report codes in MINE, comma separated)
+    out["mine"] = []
+    for code in [c.strip() for c in os.environ.get("MINE", "").split(",") if c.strip()]:
+        try:
+            fs = gql("""query($c:String){ reportData { report(code:$c) { fights(killType:Kills) { id name } } } }""",
+                     {"c": code})["reportData"]["report"]["fights"]
+        except Exception as ex:  # noqa: BLE001
+            out["errors"].append(f"mine {code}: {ex}")
+            continue
+        for f in fs:
+            try:
+                t = gql("""query($c:String,$f:[Int],$x:String){ reportData { report(code:$c) {
+                    table(dataType:DamageDone, fightIDs:$f, filterExpression:$x) } } }""",
+                        {"c": code, "f": [f["id"]], "x": NOPETS})["reportData"]["report"]["table"]
+            except Exception as ex:  # noqa: BLE001
+                out["errors"].append(f"mine {code}#{f['id']}: {ex}")
+                continue
+            t = t.get("data", t)
+            for e in t.get("entries", []):
+                if e.get("type") == "Hunter":
+                    out["mine"].append({"code": code, "fightID": f["id"], "encounter": f["name"], "name": e.get("name"),
+                                        "icon": e.get("icon"), "total": e.get("total"), "totalTime": t.get("totalTime"),
+                                        "activeTime": e.get("activeTime"), "itemLevel": e.get("itemLevel"),
+                                        "abilities": [{"name": a.get("name"), "total": a.get("total")} for a in e.get("abilities", [])]})
+        print(f"Our report {code}: {len(fs)} kills read", flush=True)
     out["rate"] = gql("{ rateLimitData { limitPerHour pointsSpentThisHour } }")["rateLimitData"]
     save()
     print(f"Done: {len(out['hunters'])} parses, {len(out['fights'])} fights read, {len(out['errors'])} errors", flush=True)
