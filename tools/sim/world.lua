@@ -231,10 +231,43 @@ local function Drop(group, kind, power, wonTonight)
     local r = S.Decide(cands, S.Launch and S.Launch(weights, week) or weights)
     stats.decisions = stats.decisions + 1
     if r.nobody then stats.nobody = stats.nobody + 1 return end
+    -- (Dec 12, Jay's idea: the addon says who should roll, the raid rolls) S.SIM_SHORT: the shortlist is everyone in
+    -- play whose upgrade (as the addon sees it) is at least that share of the biggest one, or whose BiS it is; they
+    -- roll. One name: they get it. Nobody with a stat upgrade (an effect piece): everyone in play rolls.
+    if S.SIM_SHORT then
+        local top = 0
+        for _, c in ipairs(cands) do if not c.out and (c.up or 0) > top then top = c.up end end
+        local list = {}
+        for _, c in ipairs(cands) do
+            if not c.out and ((c.up or 0) >= S.SIM_SHORT * top or (c.bis or 0) >= 0.99) then list[#list + 1] = c.who end
+        end
+        -- S.SIM_FRESH: someone on the list who won in the last that-many nights sits the roll out while others haven't
+        if S.SIM_FRESH and #list >= 2 then
+            local keep = {}
+            for _, n in ipairs(list) do
+                local q
+                for _, c in ipairs(cands) do if c.who == n then q = c.p end end
+                if not (q and q.lastWin and night - q.lastWin < S.SIM_FRESH) then keep[#keep + 1] = n end
+            end
+            if #keep >= 1 then list = keep end
+        end
+        if #list >= 2 then r.roll = list elseif #list == 1 then r.roll, r.pick = nil, list[1] end
+    end
     local who = r.pick
     if r.roll then
         stats.rolls = stats.rolls + 1
         who = r.roll[R(1, #r.roll)]
+        -- S.SIM_WAITW: each night of waiting adds that much to your chance (a weighted roll)
+        if S.SIM_WAITW then
+            local ws, sum = {}, 0
+            for i, n in ipairs(r.roll) do
+                local wt = 1
+                for _, c in ipairs(cands) do if c.who == n then wt = 1 + S.SIM_WAITW * (c.wait or 0) end end
+                ws[i] = wt; sum = sum + wt
+            end
+            local x = R() * sum
+            for i, n in ipairs(r.roll) do x = x - ws[i]; if x <= 0 then who = n break end end
+        end
         stats.rollers = (stats.rollers or 0) + #r.roll
     end
     local w
@@ -259,6 +292,7 @@ local function Drop(group, kind, power, wonTonight)
     p.gear[w.slot] = math.max(p.gear[w.slot], w.new)
     p.wait = S.WaitAfterWin(p.wait, w.realUp)
     p.loot = p.loot + 1
+    p.lastWin = night
     if week <= 2 then p.early = p.early + 1 end
     p.gotTonight = true
     if maxUp > 0 then stats.eff = stats.eff + w.realUp / maxUp; stats.effN = stats.effN + 1 end
