@@ -125,6 +125,18 @@ jobs:
             what=$(grep '^changed:' /tmp/intel.txt 2>/dev/null | sed 's/^changed: //')
             git commit -m "Intel: ${what:-checked} ($(date -u '+%Y-%m-%d %H:%M'))"
             git pull --rebase -q && git push
+            # (Dec 12, Jay: no approvals, ever) news goes straight to Jay: a comment on the "Forever intel" issue, which
+            # GitHub sends to his phone and email. Only when the robot found something.
+            if [ -n "$what" ]; then
+              set +e
+              awk 'BEGIN{n=0} /^## /{n++} n==1' tools/intel/INTEL.md > /tmp/intel_block.md
+              it="Forever intel"
+              n=$(gh issue list --state open --search "$it in:title" --json number --jq '.[0].number // empty')
+              if [ -n "$n" ]; then gh issue comment "$n" --body-file /tmp/intel_block.md; else
+                gh issue create --title "$it" --body "The intel robot adds a comment here whenever WoW Forever's raid gear, consumables, WoWSims BiS lists or Wowhead's Forever news change (it checks every 4 hours). Full log: tools/intel/INTEL.md.
+
+          $(cat /tmp/intel_block.md)"; fi
+            fi
           fi
 
       - name: WoWSims didn't read cleanly
