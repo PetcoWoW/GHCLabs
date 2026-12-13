@@ -1,0 +1,48 @@
+# Button by button (Jay, Dec 12): one hunter's casts on each boss kill of a report next to the top hunters of a spec
+# on the same bosses (tools/wcl/casts.py). Public logs only; the result is this run's private download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (button by button)
+
+on:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "Report code (after /reports/ in the link)"
+        required: true
+      player:
+        description: "Character name as the log shows it"
+        required: true
+      top:
+        description: "Top hunters per boss to compare"
+        required: false
+        default: "15"
+      spec:
+        description: "Spec to compare against"
+        required: false
+        default: "Marksmanship"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          REPORT: ${{ inputs.report }}
+          PLAYER: ${{ inputs.player }}
+          TOP: ${{ inputs.top }}
+          SPEC: ${{ inputs.spec }}
+        run: python3 -u tools/wcl/casts.py "$RUNNER_TEMP/casts.json" "$REPORT" "$PLAYER" "$TOP" "$SPEC"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: casts
+          path: ${{ runner.temp }}/casts.json
+          retention-days: 7
+          if-no-files-found: ignore
