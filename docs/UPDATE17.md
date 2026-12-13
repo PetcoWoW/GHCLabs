@@ -1,9 +1,10 @@
-# Updates 17 and 18: what Jay locked in (Dec 12, 2026)
+# Update 17: what Jay locked in (Dec 12, 2026)
 
-Update 17 shipped Dec 12 with parts 1 and 6 (effect pieces stay in, the mug logo). Parts 2-5 (the master-loot
-roll, the numbers, the PvP roll, Call the raid) are **Update 18**.
+**Everything here is Update 17** (Jay, Dec 12: "Everything needs to go into 17. CurseForge takes way too long").
+A first build of 17 with parts 1 and 6 went out Dec 12 by mistake (release v17-202612130550, also uploaded to
+CurseForge). The full build still ships as 17, with the version left at 17.
 
-The source of truth for building Update 18. Mock-up: https://claude.ai/artifact/V7DMhRPabedWNxCGwJQbUM
+The source of truth for building Update 17. Mock-up: https://claude.ai/artifact/V7DMhRPabedWNxCGwJQbUM
 (boards: Officer approve the roll, The roll is in, What a raider sees, Raid chat, PvP roll, Call the raid).
 
 ## The idea behind it
@@ -64,5 +65,5 @@ It's done the way Wolf does its wolf: brightened, with its dark border trimmed, 
 It shows on the minimap button, in the window header and in the addon list. `tools/curseforge/banner.py` makes
 the CurseForge banner (1200x300) and a square logo (400x400). Jay uploads both to CurseForge himself.
 
-## Shipping (Update 18)
+## Shipping
 Show Jay the real screens before anything ships. Push to main only on his OK (a push to main releases).
