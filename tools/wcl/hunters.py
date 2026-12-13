@@ -11,6 +11,7 @@ import base64, json, os, sys, time, urllib.error, urllib.request
 OUT = sys.argv[1] if len(sys.argv) > 1 else "hunters.json"
 PER_BOSS = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].strip() else 100
 HOST = "forever"
+NOPETS = 'source.type != "Pet"'
 CID, SECRET = os.environ.get("WCL_CLIENT_ID", ""), os.environ.get("WCL_CLIENT_SECRET", "")
 
 
@@ -118,13 +119,29 @@ def main():
         if n % 20 == 1:
             r = budget()
             print(f"  {n}/{len(todo)}  points spent this hour: {r['pointsSpentThisHour']:.0f}/{r['limitPerHour']}", flush=True)
+        # pets' damage is merged into their hunter's (their auto attack is also called "Melee"), so pets are
+        # filtered out: what's left is the hunter's own damage
+        q = """query($c:String,$f:[Int],$x:String){ reportData { report(code:$c) {
+                table(dataType:DamageDone, fightIDs:$f, filterExpression:$x) } } }"""
         try:
-            t = gql("""query($c:String,$f:[Int]){ reportData { report(code:$c) {
-                table(dataType:DamageDone, fightIDs:$f) } } }""", {"c": code, "f": [fid]})["reportData"]["report"]["table"]
+            t = gql(q, {"c": code, "f": [fid], "x": NOPETS})["reportData"]["report"]["table"]
         except Exception as ex:  # noqa: BLE001
             out["errors"].append(f"table {code}#{fid}: {ex}")
             continue
         t = t.get("data", t)
+        if n <= 4:  # check: the same fight with pets left in, melee side by side
+            try:
+                u = gql(q, {"c": code, "f": [fid], "x": ""})["reportData"]["report"]["table"]
+                u = u.get("data", u)
+                def melee(tt):
+                    return {e["name"]: sum(a.get("total") or 0 for a in e.get("abilities", []) if a.get("guid") == 1)
+                            for e in tt.get("entries", []) if e.get("type") == "Hunter"}
+                def claw(tt):
+                    return {e["name"]: [a.get("name") for a in e.get("abilities", []) if a.get("name") in ("Claw", "Bite")]
+                            for e in tt.get("entries", []) if e.get("type") == "Hunter"}
+                print(f"  check {code}#{fid}: melee no pets {melee(t)} | with pets {melee(u)} | pet moves left {claw(t)}", flush=True)
+            except Exception as ex:  # noqa: BLE001
+                print("  check failed:", ex, flush=True)
         hunters = []
         for e in t.get("entries", []):
             if e.get("type") == "Hunter":
