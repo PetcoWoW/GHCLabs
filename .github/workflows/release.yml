@@ -11,6 +11,7 @@ on:
       - "tools/wcl/**"
       - ".github/workflows/wcl.yml"
       - ".github/workflows/wcl-forever.yml"
+      - ".github/workflows/wcl-hunters.yml"
       # the raw-pages robot and what it reads: not part of the addon either
       - "tools/meta/**"
       - ".github/workflows/meta-raw.yml"

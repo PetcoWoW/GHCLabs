@@ -1,0 +1,36 @@
+# Top hunters study (Jay, Dec 12): the top hunter parses on every Barrow Deeps and Hyjal boss and each one's damage
+# by ability, to see who weaves melee and who stays at range (tools/wcl/hunters.py). Public logs only; the result
+# is kept as this run's private download (artifact, 7 days). Run by hand: Actions -> Warcraft Logs (top hunters).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (top hunters)
+
+on:
+  workflow_dispatch:
+    inputs:
+      per_boss:
+        description: "Hunters per boss"
+        required: false
+        default: "100"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          PER_BOSS: ${{ inputs.per_boss }}
+        run: python3 -u tools/wcl/hunters.py "$RUNNER_TEMP/hunters.json" "$PER_BOSS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: top-hunters
+          path: ${{ runner.temp }}/hunters.json
+          retention-days: 7
+          if-no-files-found: ignore
