@@ -4,7 +4,7 @@
 -- build), weights (EP in the game's stat keys). Extra/Spare12.lua puts them ahead of MythicSim's.
 local ADDON, FT = ...
 FT.WowSimsData = {
-  updated = "2026-12-12",
+  updated = "2026-12-13",
   commit = "fbf9bda9bc6c5f487b6dcd3ea24664e384c703d9",
   specs = {
     ["affliction-warlock"] = { consumes = { conjured = { 12662 }, elixir = { 9264, 6373 }, explosive = { 18588 }, flask = { 13512 }, food = { 13935 }, imbue = { 20750, 13701 }, potion = { 250937 } }, enchants = { chest = { 8492, "Mystic Rugged Armor Kit" }, feet = { 8492, "Mystic Rugged Armor Kit" }, hands = { 8492, "Mystic Rugged Armor Kit" }, head = { 2544, "Arcanum of Focus" }, legs = { 2544, "Arcanum of Focus" }, neck = { 8218, "Enchant Necklace - Spell Power" }, weapon = { 7662, "Enchant 2H Weapon - Spellblasting" }, wrist = { 7665, "Enchant Bracer - Greater Spellpower" } }, gear = { back = 272411, chest = 14153, feet = 11822, ["finger 1"] = 22433, ["finger 2"] = 12545, hands = 18407, head = 22267, legs = 22342, neck = 18691, ranged = 13396, shoulder = 18681, ["trinket 1"] = 18467, ["trinket 2"] = 272438, waist = 18405, weapon = 13937, wrist = 18497 }, link = "https://www.wowsims.com/forever/warlock/dps/", preset = "aff_wrack", talents = "25500020135201351-0050203001-05" },

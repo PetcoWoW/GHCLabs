@@ -135,6 +135,8 @@
     "neck": 22403,
     "ranged": 272430,
     "shoulder": 19050,
+    "trinket1": 22268,
+    "trinket2": 12930,
     "waist": 18405,
     "wrist": 19595
    },
@@ -225,7 +227,7 @@
     "ranged": 13938,
     "shoulder": 19050,
     "trinket1": 18467,
-    "trinket2": 18371,
+    "trinket2": 219345,
     "waist": 18405,
     "wrist": 19595
    },
@@ -428,8 +430,8 @@
     "neck": 22403,
     "ranged": 22408,
     "shoulder": 19050,
-    "trinket1": 219345,
-    "trinket2": 13213,
+    "trinket1": 13213,
+    "trinket2": 12930,
     "waist": 18405,
     "wrist": 19595
    },
@@ -489,7 +491,7 @@
     "ranged": 22408,
     "shoulder": 19050,
     "trinket1": 18371,
-    "trinket2": 12930,
+    "trinket2": 11819,
     "waist": 18405,
     "wrist": 19595
    },
@@ -629,7 +631,7 @@
     "ranged": 12651,
     "shoulder": 271956,
     "trinket1": 22321,
-    "trinket2": 280065,
+    "trinket2": 18371,
     "waist": 272397,
     "wrist": 16681
    },
@@ -860,8 +862,8 @@
     "neck": 22403,
     "ranged": 13396,
     "shoulder": 19050,
-    "trinket1": 12930,
-    "trinket2": 270276,
+    "trinket1": 219345,
+    "trinket2": 12930,
     "waist": 18405,
     "wrist": 19595
    },
@@ -1029,8 +1031,8 @@
    "talents": "30303213102-050530035120100231-2"
   }
  },
- "engine": "MythicSim engine 9fd228d1de5c, updated 9 Dec 2026",
- "fetched": "2026-12-12",
+ "engine": "MythicSim engine 4e76b8eb92c7, updated 9 Dec 2026",
+ "fetched": "2026-12-13",
  "note": "Read by tools/sims/fetch.py (the daily data robot) from MythicSim's stat-priority and BiS pages.",
  "source": "https://mythicsim.com/wow-forever",
  "weights": {
