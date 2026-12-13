@@ -10,6 +10,7 @@ EVENTS_N = 3
 HOST = "forever"
 CID, SECRET = os.environ.get("WCL_CLIENT_ID", ""), os.environ.get("WCL_CLIENT_SECRET", "")
 TOK = None
+SID = [None]
 
 
 def post(url, data, headers):
@@ -59,6 +60,7 @@ def read(code, fid, name, with_events=False):
         sid = next((a["id"] for a in r if a["name"].lower().startswith(first)), None)
     if sid is None:
         raise RuntimeError("player not in report")
+    SID[0] = sid
     v = {"c": code, "f": [fid], "s": sid}
     t = gql("""query($c:String,$f:[Int],$s:Int){ reportData { report(code:$c) {
         damage: table(dataType:DamageDone, fightIDs:$f, sourceID:$s, viewBy:Ability)
@@ -124,9 +126,12 @@ def main():
             continue
         for i, r in enumerate(rk, 1):
             base = {"boss": boss, "zone": zone, "pos": i, "name": r.get("name"), "spec": r.get("spec"), "dps": r.get("amount"),
-                    "duration": r.get("duration"), "guild": (r.get("guild") or {}).get("name")}
+                    "duration": r.get("duration"), "guild": (r.get("guild") or {}).get("name"),
+                    "code": (r.get("report") or {}).get("code"), "fightID": (r.get("report") or {}).get("fightID"),
+                    "server": (r.get("server") or {}).get("name"), "region": (r.get("server") or {}).get("region")}
             try:
                 base.update(read(r["report"]["code"], r["report"]["fightID"], r["name"], i <= EVENTS_N))
+                base["sourceID"] = SID[0]
             except Exception as ex:  # noqa: BLE001
                 out["errors"].append(f"{boss} #{i} {r.get('name')}: {ex}")
             out["top"].append(base)
