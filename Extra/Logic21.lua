@@ -58,7 +58,9 @@ function ML.RecentWin(who)
     end
     local found
     for _, d in ipairs(FT.Loot.Drops()) do
-        if d.winner == who and d.time and days[date("%Y-%m-%d", d.time)] and FT.InLine(d.itemID, d.link)
+        -- tonight is the last 6 hours (as the advisor's WonTonight), so a raid past midnight stays one night
+        local recent = d.time and (FT.Time() - d.time < 6 * 3600 or days[date("%Y-%m-%d", d.time)])
+        if d.winner == who and recent and FT.InLine(d.itemID, d.link)
             and not (FT.Bank and FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then
             if not found or d.time > found.time then found = d end
         end
