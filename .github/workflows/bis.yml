@@ -108,8 +108,10 @@ jobs:
         run: |
           git config user.name "GHCLabs BiS robot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/intel/ 2>/dev/null || true
+          # (Dec 12) only when the log or what the robot remembers changed; latest.json alone is just a timestamp
+          git add tools/intel/INTEL.md tools/intel/snapshot.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "no new intel"; else
+            git add tools/intel/latest.json
             what=$(grep '^changed:' /tmp/intel.txt 2>/dev/null | sed 's/^changed: //')
             git commit -m "Intel: ${what:-checked} ($(date -u '+%Y-%m-%d %H:%M'))"
             git pull --rebase -q && git push

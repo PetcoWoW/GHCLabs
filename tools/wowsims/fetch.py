@@ -410,7 +410,6 @@ def main():
     changed = sorted(s for s in set(specs) | set(old.get("specs", {})) if specs.get(s) != old.get("specs", {}).get(s))
     out = {"source": "https://github.com/wowsims/forever", "commit": head or old.get("commit", ""),
            "fetched": datetime.date.today().isoformat(), "specs": specs}
-    json.dump(out, open(OUT_JSON, "w"), indent=1, sort_keys=True)
     L = ["-- GHCLabs: WoWSims Forever (the class Discords' sims, github.com/wowsims/forever), written by",
          "-- tools/wowsims/fetch.py, into this spare file (no game restart needed). Don't edit by hand. For each spec: gear (the item per slot of the set its sim loads),",
          "-- enchants (the enchant effect per slot), consumes (flask, food, elixir, extra, potion item ids), talents (the",
@@ -427,7 +426,14 @@ def main():
         sp, it = repo.enchTips[name]
         L.append("    [%s] = { %d, %d }," % (lua(name), sp, it))
     L += ["  },", "}", ""]
-    open(OUT_LUA, "w").write("\n".join(L))
+    # (Dec 12) only write when something a raider would see changed: a new WoWSims commit or date alone isn't a
+    # change, and writing it started a release every 4 hours
+    text = "\n".join(L)
+    strip = lambda s: re.sub(r'(?m)^  (updated|commit) = "[^"]*",$', "", s)
+    oldtext = open(OUT_LUA).read() if os.path.exists(OUT_LUA) else ""
+    if strip(oldtext) != strip(text):
+        json.dump(out, open(OUT_JSON, "w"), indent=1, sort_keys=True)
+        open(OUT_LUA, "w").write(text)
     print(f"read {len(specs)}/{len(SPECS)} specs")
     if missing:
         print("not found:", ", ".join(missing))
