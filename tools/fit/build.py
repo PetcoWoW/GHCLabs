@@ -149,14 +149,39 @@ def main():
         p["stats"] = {k: v for k, v in p["stats"].items() if v >= 0.0005}
         p["kinds"] = {kd: {k: v for k, v in t.items() if v >= 0.0005} for kd, t in (p.get("kinds") or {}).items()}
         out.append('    ["%s"] = %s,' % (s, lua_val(p)))
-    out += ["  },", "}", ""]
+    out += ["  },"]
+    # (Update 17) epics whose worth is an effect the stat math can't see, added up: 1 a proc or on-use, 2 a bonus only
+    # inside the raid's zone, 4 a bonus against one kind of creature (undead, demons...). Forever's gear (Jay, Dec 11) puts much of its value there; the advisor doesn't call
+    # these "not an upgrade" on stats alone.
+    effects = {}
+    for iid, x in items.items():
+        if (x.get("quality") or 0) < 4 or ((x.get("scalingOptions") or {}).get("0") or {}).get("ilvl", 0) < 55:
+            continue
+        v = (1 if any(e.get("proc") or e.get("onUse") or e.get("buffName") for e in (x.get("itemEffects") or [])) else 0) \
+            + (2 if x.get("areaTypes") else 0) + (4 if x.get("mobTypes") else 0)
+        if v:
+            effects[iid] = v
+    out.append("  -- epics with an effect (Update 17), added up: 1 a proc or on-use, 2 a bonus only in the raid's zone, 4 against a creature type")
+    out.append("  effects = { " + ", ".join("[%d] = %d" % (k, effects[k]) for k in sorted(effects)) + " },")
+    out += ["}", ""]
+    old_eff = {}
+    if os.path.exists(OUT):
+        import re as _re
+        m = _re.search(r"effects = \{([^}]*)\}", open(OUT, encoding="utf-8").read())
+        if m:
+            old_eff = {int(a): int(b) for a, b in _re.findall(r"\[(\d+)\] = (\d+)", m.group(1))}
+    if old_eff != effects and old:
+        changed = changed + ["effect items (%d now)" % len(effects)]
     open(OUT, "w", encoding="utf-8").write("\n".join(out))
+    print("effect epics: %d" % len(effects))
     print("profiles for %d specs (%s items of gear learned from)" % (len(prof), sum(counts.values())))
     for s in sorted(prof):
         top = sorted(prof[s]["stats"].items(), key=lambda kv: -kv[1])[:5]
         print("  %-24s %s" % (s, ", ".join("%s %d%%" % (k, round(100 * v)) for k, v in top)))
-    if changed and old:
-        print("changed: stat profiles of " + ", ".join(changed))
+    prof_changed = [c for c in changed if not c.startswith("effect items")]
+    parts = (["stat profiles of " + ", ".join(prof_changed)] if prof_changed else []) + [c for c in changed if c.startswith("effect items")]
+    if parts and old:
+        print("changed: " + "; ".join(parts))
 
 
 if __name__ == "__main__":

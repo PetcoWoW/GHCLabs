@@ -2032,7 +2032,12 @@ function Advisor.Rank(id, skip)
             c.noAddon = D.live and not (who == D.me or (FT.db.roster[who] and FT.db.roster[who].how == "addon")) or nil
             if not roles then c.unreadable = true end
             -- (practice mode: everyday drops are rarely upgrades, so everyone who can use it stays in play)
-            if c.up and c.up <= 0 and not c.unreadable and not (FT.Practice and FT.Practice.on) then c.out = L["not an upgrade"] end
+            if c.up and c.up <= 0 and not c.unreadable and not (FT.Practice and FT.Practice.on) then
+                -- (Update 17) an epic whose worth is a proc, an on-use or a bonus only in the raid's zone: its stats
+                -- alone can't say (Forever's gear, Jay Dec 11). It stays in: Waiting and the rest decide; the
+                -- upgrade part gives it nothing. (Fairness simulator: more epics used, loot more even.)
+                if Advisor.HasEffect(id) then c.effect = true else c.out = L["not an upgrade"] end
+            end
             c.wonTonight = tonight[who] or nil
         end
         cands[#cands + 1] = c
@@ -2096,6 +2101,14 @@ end
 -- the fit engine on this raid's candidates: who's not a main user goes out, with how much of the item their spec
 -- would use. nil when the item can't be read yet or there are no profiles (then the old lines decide, as before).
 -- Returns { none = true when nobody here it's for, forWhom = "Holy Paladin" (its best users anywhere) }
+-- (Update 17) an epic whose worth is an effect (a proc, an on-use, a bonus only in the raid's zone or against one kind
+-- of creature): the data robot
+-- lists them from WoWSims' item data (tools/fit/build.py -> FT.FitData.effects)
+function Advisor.HasEffect(id)
+    local e = FT.FitData and FT.FitData.effects
+    return (e and id and e[id]) and true or false
+end
+
 function Advisor.FitGate(id, cands)
     local Fit = FT.Fit
     if not (Fit and FT.FitData and FT.FitData.profiles) then return nil end
@@ -2176,6 +2189,10 @@ function Advisor.Explain(id, rank)
     end
     if rank.chase then summary = FT.C("orange", L["Chase item: waiting and attendance count for more."]) .. " " .. summary end
     -- the pick wears worse than their best: scored against the best already, but worth a look
+    -- (Update 17) the item's worth is its effect
+    if top and not top.excluded and top.effect then
+        summary = summary .. " " .. FT.C("gold", L["Its worth is its effect (a proc or a bonus in the raid), so it counts even where its stats aren't an upgrade."])
+    end
     if top and not top.excluded and top.worse then
         summary = summary .. " " .. FT.C("gold", string.format(L["%s wears worse than their best in this slot (%d%% under); scored against their best."], top.who, top.worse))
     end
@@ -2198,6 +2215,7 @@ function Advisor.Explain(id, rank)
             end
         end
         if r.worse then table.insert(d, 1, FT.C("gold", string.format(L["wearing %d%% under their best"], r.worse))) end
+        if r.effect and (r.up or 0) <= 0 then table.insert(d, 1, FT.C("gold", L["in for its effect"])) end
         if r.noAddon then table.insert(d, 1, FT.C("orange", L["no addon"])) end
         if FT.RaidRoster.Trial(r.who) then table.insert(d, 1, FT.C("accent", L["Trial"])) end
         rows[#rows + 1] = { who = r.who, total = r.total, points = r.points, status = status, color = color, worse = r.worse,

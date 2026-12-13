@@ -2200,6 +2200,27 @@ step("v14: not an upgrade is out", function()
     if not (Row(rank, "Aa").excluded and Row(rank, "Cc").excluded) then mock.err("score", "a downgrade was in play") end
   end)
 end)
+-- (Update 17) an epic whose worth is an effect: stats saying "not an upgrade" don't put anyone out; Waiting decides
+step("u17: effect pieces stay in", function()
+  FT.FitData = FT.FitData or {}
+  local e0 = FT.FitData.effects
+  FT.FitData.effects = { [55501] = 1 }
+  if not FT.Advisor.HasEffect(55501) or FT.Advisor.HasEffect(55502) then mock.err("u17", "HasEffect reads the list wrong") end
+  Recipe({ -5, 3, -1, 50 }, function()
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if Row(rank, "Aa").excluded or Row(rank, "Cc").excluded then mock.err("u17", "an effect piece's stat downgrade still put someone out") end
+    if not Row(rank, "Aa").effect then mock.err("u17", "Aa isn't marked in for the effect") end
+    if who ~= "Dd" then mock.err("u17", "Dd (+50%) should still win, got " .. tostring(who)) end
+  end)
+  -- nobody's stats say upgrade: the one who waited longest gets it, not the disenchant
+  Recipe({ -5, -3, -1, -8 }, function()
+    local who, _, rank = FT.Advisor.Pick(55501)
+    if who ~= "Cc" then mock.err("u17", "with no stat upgrade, the longest wait (Cc) should get the effect piece, got " .. tostring(who)) end
+    local why = FT.Advisor.Explain(55501, rank)
+    if not (why and why.summary or ""):find("effect") then mock.err("u17", "Why doesn't say it went for its effect") end
+  end, { wait = { Cc = 6 } })
+  FT.FitData.effects = e0
+end)
 step("v14: waiting beats a slightly bigger upgrade", function()
   -- Aa +20% waited 0, Bb +12% waited 8: 24 vs 14.4 on upgrade, 0 vs 20 on waiting
   Recipe({ 20, 12, -5, -5 }, function()

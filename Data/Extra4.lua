@@ -134,6 +134,12 @@ function S.Decide(cands, w)
     if not a then r.nobody = true return r end
     r.pick = a.who
     if b and a.total - b.total <= S.CLOSE then r.roll = { a.who, b.who } end
+    -- (Dec 12, testing Jay's idea in the simulator) S.ROLL_BAND: everyone within S.CLOSE of the top rolls, not just two
+    if S.ROLL_BAND and r.roll then
+        for i = 3, #inPlay do
+            if a.total - inPlay[i].total <= S.CLOSE then r.roll[#r.roll + 1] = inPlay[i].who end
+        end
+    end
     return r
 end
 

@@ -373,6 +373,7 @@ function Rules.Discord()
         L["- One epic a night each, unless nobody else needs the next one."],
         L["- Chase items (officers mark them): waiting 30 and attendance 30 count for more."],
         L["- Parses don't count: logs can't judge healers or see who was told to kick or CC."],
+        L["- Pieces worth it for an effect (a proc, a bonus in the raid or against undead or demons) count even when the stats alone aren't an upgrade. Waiting decides who."],
         L["- My picks: use a piece that isn't on your BiS list? Mark it on the BiS tab. Within 8% of the #1 it counts by itself; otherwise an officer OKs it."],
         L["- Tier: a set piece that gives you your 2-piece bonus counts as at least a 2.5% upgrade."],
         L["- Nobody here it's for: disenchanted for the guild bank (tier-crafting essence). Anyone who wants it can still roll."],

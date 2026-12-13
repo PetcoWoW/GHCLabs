@@ -301,6 +301,21 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
+## Update 17 (Dec 12): pieces worth it for their effect
+
+Forever's raid gear is mostly small stat steps (Jay, Dec 11: "the gearing is really bad"); a third of the raid drops
+earn their keep with a proc, an on-use, a bonus only inside the raid, or a bonus against one kind of creature. The
+advisor judged on stats alone, so it called those "not an upgrade" and sent them to disenchant. The fairness
+simulator's horizontal-gear world: letting them stay in was the only change that helped (gap between full
+attenders 1.89x -> 1.71x, epics used per night 0.49 -> 0.53).
+
+- **The robot lists them** (tools/fit/build.py, in the data run): every epic with an effect in WoWSims' item data,
+  as FT.FitData.effects in Extra/Spare15.lua (1 a proc or on-use, 2 a bonus in the raid's zone, 4 against a creature
+  type). 284 epics; 66 of the 208 Barrow Deeps and Hyjal drops. New ones are picked up by themselves.
+- **The advisor keeps them in** (Advisor.HasEffect): a raider the item fits stays in line even when its stats aren't
+  an upgrade for them; the upgrade part gives it nothing, so Waiting and the rest decide. Why says "in for its
+  effect", and the summary says when the pick got it for its effect.
+
 ## Update 16 (Dec 11): parses out of the score, Warcraft Logs for officers, no leaderboard
 
 Warcraft Logs opened WoW Forever (forever.warcraftlogs.com) and the guild's first logs went up. Reading them, Jay

@@ -234,7 +234,8 @@ local function Drop(group, kind, power, wonTonight)
     local who = r.pick
     if r.roll then
         stats.rolls = stats.rolls + 1
-        who = r.roll[R(1, 2)]
+        who = r.roll[R(1, #r.roll)]
+        stats.rollers = (stats.rollers or 0) + #r.roll
     end
     local w
     for _, c in ipairs(cands) do if c.who == who then w = c end end
@@ -248,6 +249,8 @@ local function Drop(group, kind, power, wonTonight)
     -- (v1.11, audit fix) runner-up credit, as the addon does it (Logic6 Calls.RunnerUp, Logic3): second place on a
     -- clear call, or the roll-off's loser, gets one more night of waiting. The simulator didn't have it before v1.11.
     local runner
+    local inRoll = {}
+    for _, n in ipairs(r.roll or {}) do inRoll[n] = true end
     if r.roll then runner = (r.roll[1] == who) and r.roll[2] or r.roll[1]
     else for _, c in ipairs(r.ranked) do if not c.out and c.who ~= who then runner = c.who break end end end
     if runner then for _, c in ipairs(cands) do if c.who == runner then c.p.bonus = (c.p.bonus or 0) + 1 end end end
@@ -282,7 +285,7 @@ local function Drop(group, kind, power, wonTonight)
                 else stats.answered = (stats.answered or 0) + ((c.out and c.out ~= "") and 1 or 0) end
             end
             if q.persona == "parse-focused" and (p.lastParse or 50) + 25 < (q.lastParse or 50) then hurt = hurt + 1 end
-            if r.roll and (c.who == r.roll[1] or c.who == r.roll[2]) then hurt = hurt * 0.5 end
+            if inRoll[c.who] then hurt = hurt * 0.5 end
             q.frust = q.frust + hurt * q.sens
             stats.losses = (stats.losses or 0) + 1
         end

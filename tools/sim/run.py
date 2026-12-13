@@ -33,7 +33,7 @@ for kv in filter(None, a.weights.split(",")):
 wt = L.table_from(weights)
 
 full_min, full_med, full_max, ratios, droughts, worst = [], [], [], [], [], []
-rolls = decisions = nobody = doubles = 0
+rolls = decisions = nobody = doubles = rollers = 0
 eff = effn = 0.0
 band = {"90%+": [0, 0], "70-90%": [0, 0], "under 70%": [0, 0]}
 skillq = {"top quarter": [0, 0], "bottom quarter": [0, 0]}
@@ -48,7 +48,7 @@ joinpeer = {"joined in greens": [0, 0], "same role, already raiding": [0, 0]}
 for seed in range(1, a.runs + 1):
     o = world(S, seed, a.weeks, wt)
     st = o["stats"]
-    rolls += st["rolls"]; decisions += st["decisions"]; nobody += st["nobody"]; doubles += st["doubles"]
+    rolls += st["rolls"]; decisions += st["decisions"]; nobody += st["nobody"]; doubles += st["doubles"]; rollers += st["rollers"] or 0
     eff += st["eff"]; effn += st["effN"]
     allrs = [dict(o["raiders"][i]) for i in range(1, len(o["raiders"]) + 1)]
     # (v1.10) the two who join in week 6 in greens: compared on their own over the four weeks after they join
@@ -169,7 +169,7 @@ if not a.quiet:
     print("weights: " + ", ".join("%s %g" % (k, weights[k]) for k in ["upgrade", "bis", "wait", "parse", "att", "prep", "geared"]))
     f = res["full_attender_purples"]
     print("purples a season, raiders who come 90%%+: fewest %.1f, middle %.1f, most %.1f" % (f["fewest"], f["middle"], f["most"]))
-    print("roll-offs %.0f%% of calls, nobody could use it %.0f%%" % (100 * res["rolloff_share"], 100 * res["nobody_share"]))
+    print("roll-offs %.0f%% of calls, nobody could use it %.0f%%, %.1f rolling on average" % (100 * res["rolloff_share"], 100 * res["nobody_share"], rollers / max(1, rolls)))
     print("purples per night attended: " + ", ".join("%s %.2f" % kv for kv in res["per_night_by_attendance"].items()))
     print("joined mid-season in greens, first 4 weeks, per night: " + ", ".join("%s %.2f" % kv for kv in res["joined_per_night"].items()))
     print("launch weeks per night: " + ", ".join("%s %.2f" % kv for kv in res["launch_weeks_per_night"].items()) + "; after: " + ", ".join("%s %.2f" % kv for kv in res["after_launch_per_night"].items()))
