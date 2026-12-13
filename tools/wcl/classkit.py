@@ -107,8 +107,11 @@ def main():
     for boss, (eid, zone) in encs.items():
         budget()
         try:
-            rk = gql("""query($e:Int,$c:String){ worldData { encounter(id:$e) {
-                characterRankings(className:$c, metric:dps) } } }""", {"e": eid, "c": CLASS})["worldData"]["encounter"]["characterRankings"]["rankings"][:TOP_N]
+            cr = gql("""query($e:Int){ worldData { encounter(id:$e) {
+                characterRankings(className:"%s", metric:dps) } } }""" % CLASS.replace('"', ''), {"e": eid})["worldData"]["encounter"]["characterRankings"]
+            if not isinstance(cr, dict) or "rankings" not in cr:
+                raise RuntimeError(str(cr)[:300])
+            rk = cr["rankings"][:TOP_N]
         except Exception as ex:  # noqa: BLE001
             out["errors"].append(f"rankings {boss}: {ex}")
             continue
