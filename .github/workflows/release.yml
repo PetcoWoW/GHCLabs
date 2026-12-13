@@ -13,6 +13,7 @@ on:
       - ".github/workflows/wcl-forever.yml"
       - ".github/workflows/wcl-hunters.yml"
       - ".github/workflows/wcl-casts.yml"
+      - ".github/workflows/wcl-classkit.yml"
       # the raw-pages robot and what it reads: not part of the addon either
       - "tools/meta/**"
       - ".github/workflows/meta-raw.yml"

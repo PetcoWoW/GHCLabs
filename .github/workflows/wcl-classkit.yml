@@ -1,0 +1,44 @@
+# Class study (Jay, Dec 12): the top parses of one class on a sample of Barrow Deeps and Hyjal bosses - spec, gear,
+# enchants, stats, talents, damage mix, buffs (tools/wcl/classkit.py). Public logs only; private run download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (class study)
+
+on:
+  workflow_dispatch:
+    inputs:
+      class:
+        description: "Class (e.g. Rogue)"
+        required: true
+      top:
+        description: "Top parses per boss"
+        required: false
+        default: "10"
+      bosses:
+        description: "Bosses (separated by |; empty = all)"
+        required: false
+        default: "Chillhowl|Amethrax|Elder Tangleclaw|Bandalar, Summit Guardian|Gharalis the Abyssal|The Wild King"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          CLASS: ${{ inputs.class }}
+          TOP: ${{ inputs.top }}
+          BOSSES: ${{ inputs.bosses }}
+        run: python3 -u tools/wcl/classkit.py "$RUNNER_TEMP/classkit.json" "$CLASS" "$TOP" "$BOSSES"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: classkit
+          path: ${{ runner.temp }}/classkit.json
+          retention-days: 7
+          if-no-files-found: ignore

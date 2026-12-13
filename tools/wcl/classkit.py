@@ -1,0 +1,130 @@
+"""Class study (Jay, Dec 12): the top N parses of one class on a sample of bosses, and for each one the spec, gear,
+enchants, stats, talents, damage by ability and buffs (consumables). Public logs only; private run download.
+Usage: python3 tools/wcl/classkit.py OUT.json CLASS [TOP_N] [BOSSES (names separated by |)]"""
+import base64, json, os, sys, time, urllib.error, urllib.request
+
+OUT, CLASS = sys.argv[1], sys.argv[2].strip()
+TOP_N = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].strip() else 10
+BOSSES = [b.strip().lower() for b in (sys.argv[4] if len(sys.argv) > 4 else "").split("|") if b.strip()]
+EVENTS_N = 3
+HOST = "forever"
+CID, SECRET = os.environ.get("WCL_CLIENT_ID", ""), os.environ.get("WCL_CLIENT_SECRET", "")
+TOK = None
+
+
+def post(url, data, headers):
+    req = urllib.request.Request(url, data=data, headers={**headers, "User-Agent": "GHCLabs-wcl-robot"})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        return json.loads(r.read().decode())
+
+
+def gql(query, variables=None, tries=4):
+    body = json.dumps({"query": query, "variables": variables or {}}).encode()
+    for i in range(tries):
+        try:
+            res = post(f"https://{HOST}.warcraftlogs.com/api/v2/client", body,
+                       {"Authorization": "Bearer " + TOK, "Content-Type": "application/json"})
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                print("  rate limited: waiting 5 minutes", flush=True)
+                time.sleep(300)
+                continue
+            if i == tries - 1:
+                raise
+            time.sleep(5 * (i + 1))
+            continue
+        if res.get("errors"):
+            raise RuntimeError("; ".join(x.get("message", "?") for x in res["errors"])[:300])
+        return res["data"]
+    raise RuntimeError("gave up after retries")
+
+
+def budget():
+    r = gql("{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }")["rateLimitData"]
+    print(f"  points this hour: {r['pointsSpentThisHour']:.0f}/{r['limitPerHour']}", flush=True)
+    if r["limitPerHour"] - r["pointsSpentThisHour"] < 40:
+        print(f"  budget low: waiting {r['pointsResetIn']}s", flush=True)
+        time.sleep(int(r["pointsResetIn"]) + 10)
+
+
+def read(code, fid, name, with_events=False):
+    rr = gql("""query($c:String){ reportData { report(code:$c) { fights { id startTime endTime }
+        masterData { actors(type:"Player") { id name } abilities { gameID name } } } } }""", {"c": code})["reportData"]["report"]
+    r = rr["masterData"]["actors"]
+    abil = {a["gameID"]: a["name"] for a in rr["masterData"]["abilities"]}
+    fight = next((f for f in rr["fights"] if f["id"] == fid), None)
+    sid = next((a["id"] for a in r if a["name"] == name), None)
+    if sid is None:
+        first = name.split()[0].lower()
+        sid = next((a["id"] for a in r if a["name"].lower().startswith(first)), None)
+    if sid is None:
+        raise RuntimeError("player not in report")
+    v = {"c": code, "f": [fid], "s": sid}
+    t = gql("""query($c:String,$f:[Int],$s:Int){ reportData { report(code:$c) {
+        damage: table(dataType:DamageDone, fightIDs:$f, sourceID:$s, viewBy:Ability)
+        buffs: table(dataType:Buffs, fightIDs:$f, sourceID:$s)
+        casts: table(dataType:Casts, fightIDs:$f, sourceID:$s)
+        pd: playerDetails(fightIDs:$f, includeCombatantInfo:true) } } }""", v)["reportData"]["report"]
+    one = {}
+    for k in ("damage", "buffs", "casts"):
+        tt = t[k].get("data", t[k])
+        if k == "buffs":
+            one[k] = {"totalTime": tt.get("totalTime"),
+                      "auras": [{"name": a["name"], "uptime": a.get("totalUptime"), "uses": a.get("totalUses")} for a in tt.get("auras", [])]}
+        else:
+            one[k] = [{"name": e["name"], "total": e.get("total")} for e in tt.get("entries", [])]
+    pdd = t["pd"].get("data", t["pd"])
+    pdd = pdd.get("playerDetails", pdd)
+    me = next((p for lst in pdd.values() if isinstance(lst, list) for p in lst if p.get("id") == sid), None)
+    if me:
+        ci = me.get("combatantInfo") or {}
+        one["kit"] = {"stats": ci.get("stats"), "talentTree": ci.get("talentTree"), "gear": ci.get("gear")}
+    if with_events and fight:
+        # the rotation: every button pressed, in order (first ~3 minutes is plenty)
+        ev = gql("""query($c:String,$f:[Int],$s:Int,$st:Float,$en:Float){ reportData { report(code:$c) {
+            events(dataType:Casts, fightIDs:$f, sourceID:$s, startTime:$st, endTime:$en, limit:10000) { data } } } }""",
+                 {**v, "st": fight["startTime"], "en": min(fight["endTime"], fight["startTime"] + 180000)})["reportData"]["report"]["events"]["data"]
+        one["events"] = [{"t": e["timestamp"] - fight["startTime"], "type": e.get("type"),
+                          "ability": abil.get(e.get("abilityGameID"), e.get("abilityGameID"))} for e in ev]
+    return one
+
+
+def main():
+    global TOK
+    auth = base64.b64encode(f"{CID}:{SECRET}".encode()).decode()
+    TOK = post(f"https://{HOST}.warcraftlogs.com/oauth/token", b"grant_type=client_credentials",
+               {"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"})["access_token"]
+    d = gql("{ worldData { expansions { zones { id name encounters { id name } } } } }")
+    encs = {}
+    for e in d["worldData"]["expansions"]:
+        for z in e["zones"]:
+            n = z["name"].lower()
+            if ("barrow" in n or "hyjal" in n) and "complete" not in n:
+                for en in z["encounters"]:
+                    if not BOSSES or en["name"].lower() in BOSSES:
+                        encs.setdefault(en["name"], (en["id"], z["name"]))
+    out = {"class": CLASS, "top": [], "errors": []}
+    for boss, (eid, zone) in encs.items():
+        budget()
+        try:
+            rk = gql("""query($e:Int,$c:String){ worldData { encounter(id:$e) {
+                characterRankings(className:$c, metric:dps) } } }""", {"e": eid, "c": CLASS})["worldData"]["encounter"]["characterRankings"]["rankings"][:TOP_N]
+        except Exception as ex:  # noqa: BLE001
+            out["errors"].append(f"rankings {boss}: {ex}")
+            continue
+        for i, r in enumerate(rk, 1):
+            base = {"boss": boss, "zone": zone, "pos": i, "name": r.get("name"), "spec": r.get("spec"), "dps": r.get("amount"),
+                    "duration": r.get("duration"), "guild": (r.get("guild") or {}).get("name")}
+            try:
+                base.update(read(r["report"]["code"], r["report"]["fightID"], r["name"], i <= EVENTS_N))
+            except Exception as ex:  # noqa: BLE001
+                out["errors"].append(f"{boss} #{i} {r.get('name')}: {ex}")
+            out["top"].append(base)
+        print(f"{zone} / {boss}: {len(rk)} {CLASS}s", flush=True)
+        json.dump(out, open(OUT, "w"))
+    json.dump(out, open(OUT, "w"))
+    print("Done.", len(out["top"]), "parses,", len(out["errors"]), "errors", out["errors"][:8], flush=True)
+
+
+if __name__ == "__main__":
+    main()
