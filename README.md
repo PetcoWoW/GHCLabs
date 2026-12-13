@@ -301,7 +301,7 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
 
-## Update 17 (Dec 12): pieces worth it for their effect
+## Update 17 (Dec 12): pieces worth it for their effect, and the mug
 
 Forever's raid gear is mostly small stat steps (Jay, Dec 11: "the gearing is really bad"); a third of the raid drops
 earn their keep with a proc, an on-use, a bonus only inside the raid, or a bonus against one kind of creature. The
@@ -315,6 +315,9 @@ attenders 1.89x -> 1.71x, epics used per night 0.49 -> 0.53).
 - **The advisor keeps them in** (Advisor.HasEffect): a raider the item fits stays in line even when its stats aren't
   an upgrade for them; the upgrade part gives it nothing, so Waiting and the rest decide. Why says "in for its
   effect", and the summary says when the pick got it for its effect.
+- **A new logo: the mug.** The game's own INV_Drink_03, brightened and its dark border trimmed (as Wolf does its
+  wolf), in media/logo. It shows on the minimap button, in the window's header and in the addon list, replacing the
+  plain brown box. tools/curseforge/banner.py makes the CurseForge banner and square logo.
 
 ## Update 16 (Dec 11): parses out of the score, Warcraft Logs for officers, no leaderboard
 
