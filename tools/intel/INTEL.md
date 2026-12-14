@@ -2,6 +2,16 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-14 06:04 UTC
+
+**New epic items**
+- **Bracers of the Unmade King** (item 280208, item level 65): Sta 14, Int 11, Healing 13, Spell dmg 13, Spell pen 3, Armor 44
+
+**New WoWSims gear presets (BiS lists)**
+- mage dps: new gear preset **raidArcane**
+- mage dps: new gear preset **raidFire**
+- mage dps: new gear preset **raidFrost**
+
 ## 2026-12-12 08:36 UTC
 
 **Raid gear changed**
