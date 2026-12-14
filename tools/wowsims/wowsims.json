@@ -1,6 +1,6 @@
 {
- "commit": "9c85adb40121dd3c65b81ba3be16a01513298747",
- "fetched": "2026-12-13",
+ "commit": "d739cb8e3429afdbf10bb7274eca918ec5fa8b6d",
+ "fetched": "2026-12-14",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -255,7 +255,7 @@
    },
    "link": "https://www.wowsims.com/forever/warrior/dps/",
    "preset": "prebis_arms",
-   "talents": "30303213132215201-55050000002-2",
+   "talents": "30303213132215201-05050005012-1",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.76,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.46,
