@@ -5,7 +5,7 @@
    "zones": 76,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 1
+    "pointsSpentThisHour": 34.08
    }
   },
   "classic": {
@@ -13,7 +13,7 @@
    "zones": 91,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 2
+    "pointsSpentThisHour": 35.08
    }
   },
   "fresh": {
@@ -21,7 +21,7 @@
    "zones": 41,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 3
+    "pointsSpentThisHour": 36.08
    }
   },
   "vanilla": {
@@ -29,7 +29,7 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 4
+    "pointsSpentThisHour": 37.08
    }
   },
   "sod": {
@@ -37,12 +37,16 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 5
+    "pointsSpentThisHour": 38.08
    }
   },
   "forever": {
-   "ok": false,
-   "why": "HTTP 404"
+   "ok": true,
+   "zones": 11,
+   "limit": {
+    "limitPerHour": 1000,
+    "pointsSpentThisHour": 39.08
+   }
   }
  },
  "forever": [
@@ -81,6 +85,72 @@
    "id": 1011,
    "name": "BT / Hyjal",
    "expansion": "The Burning Crusade"
+  },
+  {
+   "site": "forever",
+   "id": 3503,
+   "name": "Barrow Deeps (Complete Raid)",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3502,
+   "name": "Hyjal Summit (Complete Raid)",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3501,
+   "name": "Barrow Deeps Complete Raid",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3500,
+   "name": "Hyjal Summit Complete Raid",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3006,
+   "name": "Barrow Deeps",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3005,
+   "name": "Hyjal Summit",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3004,
+   "name": "Onyxia",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3003,
+   "name": "Barrow Deeps",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3002,
+   "name": "Hyjal Summit",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3001,
+   "name": "Onyxia",
+   "expansion": "Forever"
+  },
+  {
+   "site": "forever",
+   "id": 3000,
+   "name": "Dungeons",
+   "expansion": "Forever"
   }
  ],
  "night": {
@@ -783,17 +853,17 @@
    "body": "key returned"
   },
   "api_own_key": {
-   "status": 404,
-   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n        <title>Not Found</title>\n\n        <styl"
+   "status": 200,
+   "body": "{\"data\":{\"worldData\":{\"expansions\":[{\"name\":\"Forever\",\"zones\":[{\"id\":3503,\"name\":\"Barrow Deeps (Complete Raid)\"},{\"id\":3502,\"name\":\"Hyjal Summit (Complete Raid)\"},{\"id\":3501,\"name\":\"Barrow Deeps Complete Raid\"},{\"id\":3500,\"name\":\"Hyjal Summit Complete Raid\"},{\"id\":3006,\"name\":\"Barrow Deeps\"},{\"id\":3"
   },
   "api_main_key": {
-   "status": 404,
-   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n        <title>Not Found</title>\n\n        <styl"
+   "status": 200,
+   "body": "{\"data\":{\"worldData\":{\"expansions\":[{\"name\":\"Forever\",\"zones\":[{\"id\":3503,\"name\":\"Barrow Deeps (Complete Raid)\"},{\"id\":3502,\"name\":\"Hyjal Summit (Complete Raid)\"},{\"id\":3501,\"name\":\"Barrow Deeps Complete Raid\"},{\"id\":3500,\"name\":\"Hyjal Summit Complete Raid\"},{\"id\":3006,\"name\":\"Barrow Deeps\"},{\"id\":3"
   },
   "api_v1": {
    "status": 404,
    "body": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n        <title>Not Found</title>\n\n        <styl"
   }
  },
- "foreverReady": false
+ "foreverReady": true
 }
