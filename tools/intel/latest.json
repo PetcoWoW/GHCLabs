@@ -1,17 +1,14 @@
 {
- "when": "2026-12-14 06:04 UTC",
- "found": 4,
+ "when": "2026-12-14 10:30 UTC",
+ "found": 2,
  "notes": {
   "raid": [],
-  "new": [
-   "**Bracers of the Unmade King** (item 280208, item level 65): Sta 14, Int 11, Healing 13, Spell dmg 13, Spell pen 3, Armor 44"
+  "new": [],
+  "cons": [
+   "**Buttermilk Delight**: Def 0 -> 13",
+   "**Elderberry Pie**: Def 0 -> 13"
   ],
-  "cons": [],
-  "presets": [
-   "mage dps: new gear preset **raidArcane**",
-   "mage dps: new gear preset **raidFire**",
-   "mage dps: new gear preset **raidFrost**"
-  ],
+  "presets": [],
   "news": []
  },
  "problems": []

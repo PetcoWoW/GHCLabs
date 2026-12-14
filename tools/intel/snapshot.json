@@ -1198,7 +1198,9 @@
 "22236": {
 "buffs": null,
 "name": "Buttermilk Delight",
-"stats": {},
+"stats": {
+"Def": 13
+},
 "type": 7,
 "zoneStats": null
 },
@@ -1309,7 +1311,9 @@
 "23435": {
 "buffs": null,
 "name": "Elderberry Pie",
-"stats": {},
+"stats": {
+"Def": 13
+},
 "type": 7,
 "zoneStats": null
 },

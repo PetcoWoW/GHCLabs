@@ -2,6 +2,12 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-14 10:30 UTC
+
+**Consumables**
+- **Buttermilk Delight**: Def 0 -> 13
+- **Elderberry Pie**: Def 0 -> 13
+
 ## 2026-12-14 06:04 UTC
 
 **New epic items**
