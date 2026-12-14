@@ -2,6 +2,15 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-14 21:23 UTC
+
+**Raid gear changed**
+- **Hexcalibur** (Barrow Deeps, Well of Sorrow): Hexcalibur procs per minute 1.95 -> 2
+
+**Wowhead WoW Forever news**
+- [Over 350 Items Buffed from Onyxia, Barrow Deeps, Hyjal Summit Raids in WoW: Forever](https://www.wowhead.com/news=384226/over-350-items-buffed-from-onyxia-barrow-deeps-hyjal-summit-in-wow-forever)
+- [[FIXED] Players Unable to Log into WoW: Forever After Patch Update](https://www.wowhead.com/news=384223/players-unable-to-log-into-wow-forever-after-patch-update)
+
 ## 2026-12-14 10:30 UTC
 
 **Consumables**
