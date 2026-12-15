@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-15 05:58 UTC
+
+**Wowhead WoW Forever news**
+- [Blizzard Buffing PvP Gear Soon in WoW: Forever](https://www.wowhead.com/news=384232/blizzard-buffing-pvp-gear-soon-in-wow-forever)
+
 ## 2026-12-15 01:55 UTC
 
 **Raid gear changed**
