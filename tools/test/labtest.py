@@ -3231,8 +3231,16 @@ step("v14: bis, sim pick", function()
   P.SelectSlot("neck")
   local items = P.list.items or {}
   local sim
-  for _, r in ipairs(items) do if r.id == 22340 and r.sim then sim = r end end
-  if not sim then mock.err("bis", "MythicSim's neck pick isn't on the list") end
+  -- MythicSim's pick, whatever it is today (the robot refreshes it: a fixed item id broke when MythicSim changed it)
+  -- (the page's rule: MythicSim's own list, else its old list only where WoWSims has no pick; hunters got WoWSims
+  -- lists on Dec 14, so the old list no longer shows for them)
+  local S, spec = FT.SimData, "marksmanship-hunter"
+  local ws = FT.WowSims and FT.WowSims.Spec(spec)
+  local wsId = ws and ws.gear and ws.gear.neck
+  local list = (S.mythic and S.mythic.bis and S.mythic.bis[spec]) or (not wsId and S.bis and S.bis[spec])
+  local want = list and list.neck
+  for _, r in ipairs(items) do if r.id == want and r.sim then sim = r end end
+  if want and not sim then mock.err("bis", "MythicSim's neck pick (" .. tostring(want) .. ") isn't on the list") end
   if not (P.lead:GetText() or ""):find("MythicSim") then mock.err("bis", "the page doesn't say where the lists come from") end
 end)
 check("bis sim pick", GHCLabsFrame)
