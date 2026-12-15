@@ -245,6 +245,10 @@ end''')
         self.lua.execute('mock.fire("ADDON_LOADED", "GHCLabs"); mock.fire("PLAYER_LOGIN"); mock.fire("PLAYER_ENTERING_WORLD", true, false)')
         # (Update 7) raid chat is off unless an officer turns it on; these copies test what it says, so it's on
         self.lua.eval('function(FT) FT.S.raidChat = true end')(self.ns)
+        # (Update 19) these copies test the group-loot call flow (the loot window, Not for me, the calls), which the
+        # mug turns off: it stays in the code behind FT.FEATURES.mug, so it's tested with the mug off. The mug's own
+        # messages between copies have their scene ("The mug") at the end.
+        self.lua.eval('function(FT) FT.FEATURES.mug = false end')(self.ns)
 
     def ev(self, code):
         """run Lua with FT as `FT` and return its result"""
@@ -575,6 +579,30 @@ def main():
       return "GHCLabsDB = { [\\"rec\\"] = " .. S(FT.db.rec) .. " }"''')
     open(out, 'w').write(src)
     d.check(os.path.getsize(out) > 1000, 'the recording saved like the game saves it (%s)' % out)
+
+    # (Update 19) the mug: an officer starts a master-loot roll; every copy learns who's rolling, the listed one's mug
+    # glows; the roll's end clears them
+    d.scene('The mug')
+    for c in d.copies:
+        c.ev('FT.FEATURES.mug = true; FT.Calls.list = {}; FT.LootWin.Clear(); mock.inRaid = true')
+    jay, vexx, shivv = d['Jay'], d['Vexx'], d['Shivv']
+    jay.ev('FT.ML.Start(40002, nil, { { who = "Vexx", bonus = 10 } }, false)')
+    d.tick(2)
+    d.check(vexx.ev('local w = FT.ML.watch return w and w.mine and w.myBonus == 10') is True, "Vexx's copy knows he's on the roll, +10")
+    d.check(shivv.ev('local w = FT.ML.watch return w and not w.mine and w.names[1] == "Vexx"') is True, "Shivv's copy knows Vexx is rolling")
+    d.check(vexx.ev('local m = FT.Mug.Frame() return m and m:IsShown() and m.glow:IsShown()') is True, "Vexx's mug is up and glowing")
+    d.check(shivv.ev('local m = FT.Mug.Frame() return m and m:IsShown() and not m.glow:IsShown()') is True, "Shivv's mug is up, not glowing")
+    rw = [m for ch, m in jay.chat() if m.startswith('ROLL ')]
+    d.check(len(rw) == 1, 'one roll call went out (%d)' % len(rw))
+    for c in d.copies:
+        c.fire('CHAT_MSG_SYSTEM', 'Vexx rolls 64 (1-100)')
+    d.check(vexx.ev('return FT.ML.watch and FT.ML.watch.rolls.Vexx') == 64, "Vexx's card counted his roll")
+    jay.ev('FT.ML.Give("Vexx")')
+    d.tick(2)
+    d.check(vexx.ev('return FT.ML.watch == nil') is True and shivv.ev('return FT.ML.watch == nil') is True, 'Give cleared the roll on every copy')
+    d.check(vexx.ev('local m = FT.Mug.Frame() return not (m and m:IsShown())') is True, "Vexx's mug went away")
+    for c in d.copies:
+        c.ev('FT.FEATURES.mug = false; mock.inRaid = false')
 
     d.scene('Errors')
     for c in d.copies:

@@ -63,13 +63,17 @@ function P.Build(p)
 
     -- the small loot window when items drop (Extra/UI5.lua)
     y = y - step
-    Row(p, y, L["Loot rolls"], L["On the game's roll frame. Quiet in pugs."])
+    Row(p, y, L["Loot rolls"], FT.Feature("mug") and L["The mug in the corner. Quiet in pugs."] or L["On the game's roll frame. Quiet in pugs."])
     P.lootWin = UI.Check(p, L["Show it"], function(on)
         FT.S.lootWin = on and true or false
         if not on then FT.LootWin.Clear() end
     end)
     P.lootWin:SetPoint("TOPLEFT", 360, y)
-    local lwReset = UI.Button(p, L["Put it back"], nil, 22, "default", function() if FT.ResetLootWindow then FT.ResetLootWindow() else FT.db.lootPos = nil end end)
+    local lwReset = UI.Button(p, L["Put it back"], nil, 22, "default", function()
+        if FT.ResetLootWindow then FT.ResetLootWindow() else FT.db.lootPos = nil end
+        -- (Update 19) the mug too
+        if FT.Mug and FT.Mug.Reset then FT.Mug.Reset() end
+    end)
     lwReset:FitText(26)
     -- (Update 14, Jay: controls floated off on their own) each row's controls follow one another from the same column
     lwReset:SetPoint("LEFT", P.lootWin, "RIGHT", 24, 0)

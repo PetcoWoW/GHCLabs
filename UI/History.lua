@@ -280,9 +280,7 @@ local function SampleLog()
     local t = FT.Time() - 2 * 86400
     sampleLog = {
         { t = t, kind = "call", id = 12590, who = "Shivv", how = "advisor", by = "Brakk", pick = "Shivv", next = "Shivv 84, Kragg 71, Bladewyn 66" },
-        { t = t + 600, kind = "move", who = "Shivv", role = "phys" },
         { t = t + 1500, kind = "call", id = 19019, who = "Kragg", how = "officer", by = "Mendi", pick = "Bladewyn", next = "Bladewyn 79, Kragg 77", note = "Kragg's been waiting longest" },
-        { t = t + 1600, kind = "move", who = "Kragg", role = "phys" },
         { t = t + 2400, kind = "disenchant", id = 13340, who = "Hexxa" },
         { t = t + 3000, kind = "trade", id = 22403, from = "Umbra", who = "Moonfyre" },
     }
@@ -303,11 +301,12 @@ function P.Show()
         local test = FT.Test and FT.Test.on
         for i = #list, 1, -1 do
             local e = list[i]
-            if test or not e.practice then rows[#rows + 1] = e end
+            -- (Update 19) old "went to the bottom" lines: hidden while the role lines are off
+            if (test or not e.practice) and (e.kind ~= "move" or FT.Feature("lines")) then rows[#rows + 1] = e end
         end
         if #rows == 0 and not Live() then rows = {} for i = #SampleLog(), 1, -1 do rows[#rows + 1] = SampleLog()[i] end end
         P.sample:SetShown(#FT.LootLog.List() == 0 and not Live())
-        P.lead:SetText(L["Every gold decision, trade, list move and disenchant, newest first."])
+        P.lead:SetText((FT.Feature("lines") and L["Every gold decision, trade, list move and disenchant, newest first."] or L["Every epic decision, trade and disenchant, newest first."]))
         P.note:SetText(Lab.Officer() and L["Officers also see who decided and who the advisor had."] or L["Each call says whether it was the advisor's or the officers'."])
         P.log:SetEmptyText(L["Nothing yet: the first raid night fills it."])
         P.log:SetItems(rows, true)

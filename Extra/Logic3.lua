@@ -173,6 +173,8 @@ local called = {}
 local function Call(id, link, key, ends)
     if not id or called[key] then return end
     called[key] = FT.Time()
+    -- (Update 19, the mug) group loot is advice only: nothing called, nothing in chat, the game's Need / Greed decides
+    if FT.Feature("mug") then return end
     -- (Update 3) officers paused it for tonight: plain rolls, nothing called (drops are still recorded)
     if FT.Pause and FT.Pause.On() then return end
     -- no officer with the addon in the raid (v1.7): one copy says so once a night, and epics are main spec rolls
@@ -205,6 +207,8 @@ end)
 -- master loot: the master looter opens the boss
 FT.On("LOOT_READY", function()
     if not (Loot.MasterLoot() and Loot.Recording() and FT.Officers.IsMe() and GetNumLootItems) then return end
+    -- (Update 19, the mug) the roll's raid warning is the only line
+    if FT.Feature("mug") then return end
     Team.Sync()
     for slot = 1, GetNumLootItems() do
         local ok, link = pcall(GetLootSlotLink, slot)
@@ -308,11 +312,18 @@ local function Settle(d)
     local call = FT.Calls and FT.Calls.Find(d.itemID)
     for _, r in ipairs(call and call.rank or {}) do if r.who == d.winner and r.up then d.winUp = r.up end end
     local role = Team.RoleOf(d.winner) or (D.players[d.winner] and D.players[d.winner].role)
+    -- (Update 19) the old role lines are off (the score decides): a win restarts your Waiting (a small one, under 10%,
+    -- halves it), nobody drops down a list. These lines said "drops to the bottom" all along (Jay, Dec 15).
+    local lines = FT.Feature("lines")
     if practice then
-        if role then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(L["%s takes it and drops to the bottom of %s."], d.winner, D.roleName[role] or role)) end
+        if lines and role then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(L["%s takes it and drops to the bottom of %s."], d.winner, D.roleName[role] or role))
+        elseif not lines then
+            local small = d.winUp and d.winUp > 0 and d.winUp < FT.Score.SMALL
+            FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. string.format(small and L["%s takes it: a small upgrade, so their Waiting halves."] or L["%s takes it: their Waiting starts again."], d.winner))
+        end
         return
     end
-    if role and Team.RoleOf(d.winner) and (Team.IsLead("raid") or (not IsInRaid() and Team.IsLead("guild"))) then
+    if lines and role and Team.RoleOf(d.winner) and (Team.IsLead("raid") or (not IsInRaid() and Team.IsLead("guild"))) then
         if (Team.Bottom or Team.Place)(d.winner, role, 999) then d.moved = true end
     end
 end
@@ -321,6 +332,9 @@ Auto.Settle = Settle
 FT.On("FT_LOOT_CHANGED", function(d)
     if not (d and d.itemID) then return end
     Team.Sync()
+    -- (Update 19, the mug) the roll decides (master loot) or the game's Need / Greed (group loot): nobody "should" have
+    -- got it, so nobody is asked to trade it on
+    if FT.Feature("mug") and d.expect == nil then d.noExpect = true end
     -- the first time we see it: who it should go to, before anyone moves
     if d.expect == nil and not d.noExpect and Lab.StarOf(d.itemID) == "GOLD" then d.expect = Auto.Expect(d.itemID) or false end
     if d.expect == false then d.expect = nil; d.noExpect = true end

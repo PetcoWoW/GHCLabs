@@ -71,7 +71,13 @@ local function Add(entry)
     entry.t = GetTime and math.floor(GetTime() * 1000 + 0.5) / 1000 or 0
     entry.w = FT.Time()
     r.list[#r.list + 1] = entry
-    if #r.list > MAX then table.remove(r.list, 1) end
+    -- (Update 19, the performance pass) full: the oldest 500 go at once (one at a time shifted all 6000 on every
+    -- event once it was full)
+    if #r.list > MAX then
+        local keep, n = {}, #r.list
+        for i = 501, n do keep[#keep + 1] = r.list[i] end
+        r.list = keep
+    end
 end
 
 -- what the game says, right when it matters
@@ -335,13 +341,28 @@ function Rec.Locked(wipe)
     local r = DB()
     return Rec.On() and r and r.auto and true or false
 end
+-- (Update 19, the performance pass) only inside a dungeon or raid, in a group: a raid group standing in town after
+-- the raid kept it recording until the group broke up
 function Rec.Wanted()
     if FT.Time() >= Rec.AUTO_UNTIL then return false end
-    if IsInRaid and IsInRaid() then return true end
-    if not (IsInGroup and IsInGroup()) then return false end
+    if not ((IsInRaid and IsInRaid()) or (IsInGroup and IsInGroup())) then return false end
     local _, kind = GetInstanceInfo()
     return kind == "party" or kind == "raid"
 end
+-- (Update 19) the guild test is over: three days after it, an automatic recording is cleared from the saved file
+-- (it was most of it, read and written at every login, /reload and logout). One made by hand stays until it's sent.
+Rec.CLEAR_AFTER = Rec.AUTO_UNTIL + 3 * 86400   -- 2026-12-20 00:00 UTC
+function Rec.ClearOld()
+    local r = DB()
+    if not r or FT.Time() < Rec.CLEAR_AFTER then return end
+    if r.on and r.auto then r.on, r.auto = false, nil end
+    if r.on or r.toSend then return end
+    local manual = false
+    for _, e in ipairs(r.list) do if e.e == "START" and not (e.x and e.x.auto) then manual = true break end end
+    if manual and #r.list > 0 then return end
+    if #r.list > 0 or r.start then r.list, r.start = {}, nil end
+end
+FT.On("PLAYER_LOGIN", function() pcall(Rec.ClearOld) end)
 local function AutoCheck()
     local r = DB()
     if not r or r.autoNever then return end

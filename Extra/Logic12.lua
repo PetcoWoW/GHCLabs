@@ -434,7 +434,7 @@ function Share.NextRaid()
     local t, raid, size = nextRaid()
     local e = EventDB()
     local info = e and e.key and FT.Sample.raidInfo[e.key]
-    if e and e.start and info and e.start > FT.Time() - 3 * 3600 and (not t or e.start <= t) then
+    if e and e.start and info and e.start > FT.Time() - (Share.RaidHours() + 1) * 3600 and (not t or e.start <= t) then
         return e.start, info.name, info.size
     end
     return t, raid, size

@@ -11,7 +11,7 @@ FT.Pages.home = P
 local PAD, GAP = 14, 12
 local DAYS = { L["Sunday"], L["Monday"], L["Tuesday"], L["Wednesday"], L["Thursday"], L["Friday"], L["Saturday"] }
 local SHORT_DAYS = { L["Sun"], L["Mon"], L["Tue"], L["Wed"], L["Thu"], L["Fri"], L["Sat"] }
-local RAIDS = { { "Barrow Deeps", 10 }, { "Hyjal Summit", 20 } }
+local RAIDS = { { "Barrow Deeps", 10, L["Barrow"] }, { "Hyjal Summit", 20, L["Hyjal"] } }
 
 local function Clock(h, m)
     local ampm = h < 12 and "am" or "pm"
@@ -74,7 +74,7 @@ local editor
 local function OpenEditor()
     if not editor then
         local e = CreateFrame("Frame", "GHCLabsTimes", UIParent, UI.EdgeTemplate())
-        e:SetSize(470, 286)
+        e:SetSize(470, 326)
         e:SetPoint("CENTER", 0, 80)
         e:SetFrameStrata("DIALOG")
         e:EnableMouse(true)
@@ -94,18 +94,26 @@ local function OpenEditor()
         e.dayLabel:SetPoint("TOPLEFT", e.hint, "BOTTOMLEFT", 0, -16)
         e.dayLabel:SetText(L["Days"])
         e.days = {}
-        local prev
+        -- (Update 19) each day its own raid (Jay: Barrow Deeps one day, Hyjal the other): a short pick under the day
+        local ropts = {}
+        for i, r in ipairs(RAIDS) do ropts[i] = { i, r[3] } end
+        e.dayRaid = {}
         for i = 1, 7 do
             local d = (i % 7) + 1 -- Monday first
-            local c = UI.Check(e, SHORT_DAYS[d])
+            local c = UI.Check(e, SHORT_DAYS[d], function() e.Shown() end)
             c.wday = d
-            if prev then c:SetPoint("LEFT", prev, "RIGHT", 10, 0) else c:SetPoint("TOPLEFT", e.dayLabel, "BOTTOMLEFT", 0, -8) end
-            prev = c
+            c:SetPoint("TOPLEFT", e.dayLabel, "BOTTOMLEFT", (i - 1) * 62, -8)
             e.days[#e.days + 1] = c
+            local dd = UI.Dropdown(e, 58, ropts)
+            dd:SetPoint("TOPLEFT", c, "BOTTOMLEFT", 0, -6)
+            dd:SetValue(1)
+            e.dayRaid[d] = dd
         end
+        -- only the days that raid show their raid
+        function e.Shown() for _, c in ipairs(e.days) do e.dayRaid[c.wday]:SetShown(c.checked and true or false) end end
 
         e.timeLabel = UI.Text(e, 12, "text")
-        e.timeLabel:SetPoint("TOPLEFT", e.days[1], "BOTTOMLEFT", 0, -16)
+        e.timeLabel:SetPoint("TOPLEFT", e.days[1], "BOTTOMLEFT", 0, -46)
         e.timeLabel:SetText(L["Start"])
         local hours, mins = {}, {}
         for h = 1, 12 do hours[#hours + 1] = { h, tostring(h) } end
@@ -117,20 +125,27 @@ local function OpenEditor()
         e.ampm = UI.Segmented(e, { { "am", "am" }, { "pm", "pm" } }, nil, 24)
         e.ampm:SetPoint("LEFT", e.min, "RIGHT", 8, 0)
 
+        -- (Update 19) how long a raid night runs: the bag list asks for enough to last it (Jay: 4-hour runs)
         e.raidLabel = UI.Text(e, 12, "text")
         e.raidLabel:SetPoint("LEFT", e.timeLabel, "LEFT", 250, 0)
-        e.raidLabel:SetText(L["Raid"])
-        local ropts = {}
-        for i, r in ipairs(RAIDS) do ropts[i] = { i, r[1] .. " (" .. r[2] .. ")" } end
-        e.raid = UI.Dropdown(e, 190, ropts)
-        e.raid:SetPoint("TOPLEFT", e.raidLabel, "BOTTOMLEFT", 0, -8)
+        e.raidLabel:SetText(L["Raid length"])
+        local lopts = {}
+        for hh = 2, 6 do lopts[#lopts + 1] = { hh, string.format(L["%d hours"], hh) } end
+        e.len = UI.Dropdown(e, 110, lopts)
+        e.len:SetPoint("TOPLEFT", e.raidLabel, "BOTTOMLEFT", 0, -8)
 
         e.save = UI.Button(e, L["Save and share"], nil, 26, "primary", function()
-            local days = {}
-            for _, c in ipairs(e.days) do if c.checked then days[#days + 1] = c.wday end end
+            local days, dayRaids = {}, {}
+            for _, c in ipairs(e.days) do
+                if c.checked then
+                    days[#days + 1] = c.wday
+                    dayRaids[c.wday] = RAIDS[e.dayRaid[c.wday].value or 1][1]
+                end
+            end
             local h = (e.hour.value or 7) % 12 + ((e.ampm.value == "pm") and 12 or 0)
-            local r = RAIDS[e.raid.value or 1]
-            if FT.Share.SetSchedule(days, h, e.min.value or 0, r[1], r[2]) then
+            -- the first raid day's raid stays the schedule's "raid" (older copies read only that)
+            local r = RAIDS[(days[1] and e.dayRaid[days[1]].value) or 1]
+            if FT.Share.SetSchedule(days, h, e.min.value or 0, r[1], r[2], dayRaids, e.len.value or 4) then
                 FT.Print(#days > 0 and L["raid times saved and sent to the guild."] or L["raid times cleared."])
             end
             e:Hide()
@@ -144,20 +159,25 @@ local function OpenEditor()
     end
     -- what's set now
     local sc = FT.Share.Schedule()
-    local on, h, m = {}, 19, 0
+    local on, h, m, raidOf = {}, 19, 0, {}
     for _, slot in ipairs(sc and sc.slots or {}) do
         local wd, hh, mm = FT.Share.ToLocal(slot)
         on[wd] = true
         h, m = hh, mm
+        raidOf[wd] = (sc.raids and sc.raids[slot]) or sc.raid
     end
-    for _, c in ipairs(editor.days) do c:SetChecked(on[c.wday] or false) end
+    for _, c in ipairs(editor.days) do
+        c:SetChecked(on[c.wday] or false)
+        local ri = 1
+        for i, r in ipairs(RAIDS) do if raidOf[c.wday] == r[1] then ri = i end end
+        editor.dayRaid[c.wday]:SetValue(ri)
+    end
+    editor.Shown()
+    editor.len:SetValue(FT.Share.RaidHours())
     local h12 = h % 12
     editor.hour:SetValue(h12 == 0 and 12 or h12)
     editor.min:SetValue(m - m % 15)
     editor.ampm:SetValue(h < 12 and "am" or "pm")
-    local ri = 1
-    for i, r in ipairs(RAIDS) do if sc and sc.raid == r[1] then ri = i end end
-    editor.raid:SetValue(ri)
     editor:Show()
 end
 P.OpenEditor = OpenEditor

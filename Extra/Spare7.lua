@@ -309,7 +309,8 @@ function Wing.Attach(rollID)
     local found = false
     for _, f in ipairs(FramesFor(rollID, true)) do
         local w = f.ghcWing
-        if e and not (FT.Quiet.On()) then
+        -- (Update 19) the mug: the game's roll frame stays vanilla
+        if e and not (FT.Quiet.On()) and not FT.Feature("mug") then
             w = w or Build(f)
             Side(w, f)
             w.rollID = rollID
@@ -337,7 +338,7 @@ function Wing.Refresh()
         local w = f and f.ghcWing
         if w and w:IsShown() then
             local e = f.rollID and EntryFor(f.rollID)
-            if e and not FT.Quiet.On() then pcall(Wing.Fill, w, e) else w:Hide() end
+            if e and not FT.Quiet.On() and not FT.Feature("mug") then pcall(Wing.Fill, w, e) else w:Hide() end
         end
     end
 end
@@ -385,6 +386,8 @@ end
 function Wing.WindowWanted(e)
     if not e then return false end
     if e.opened then return true end
+    -- (Update 19) the mug: our window only when someone opens it from the mug's card
+    if FT.Feature("mug") then return false end
     -- Settings: the full window on every roll too
     if FT.S and FT.S.lootFull then return true end
     if Lab.Officer() and FT.Calls and FT.Calls.Find then
@@ -622,6 +625,13 @@ function Wing.ShowTest(e)
         f.name:SetText((e.link and FT.LinkText(e.link)) or FT.ItemText(e.id) or name or "")
     end
     f:Show()
+    -- (Update 19) the mug: the stand-in stays as plain as the game's own frame; the answer is on the mug
+    if FT.Feature("mug") then
+        if f.ghcWing then f.ghcWing:Hide() end
+        e.wing, e.wingTried = true, true
+        FT.Fire("FT_MUG")
+        return f
+    end
     local w = f.ghcWing or Build(f)
     Side(w, f)
     Wing.Fill(w, e)
@@ -636,7 +646,7 @@ function Wing.RefreshTest()
         if f:IsShown() then
             local e = f.e
             if not (e and InList(e)) or (e.rolled and e.rolled ~= true) then f:Hide()
-            elseif f.ghcWing then pcall(Wing.Fill, f.ghcWing, e) end
+            elseif f.ghcWing and not FT.Feature("mug") then pcall(Wing.Fill, f.ghcWing, e) end
         end
     end
 end

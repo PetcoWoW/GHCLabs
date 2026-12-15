@@ -117,11 +117,11 @@ local function IsPug(who) for _, p in ipairs(st.sl.pugs) do if p.who == who then
 local function Build()
     win = Frame("GHCLabsRoll", "mlPos", 120)
     win:SetSize(W, 300)
+    -- (Update 19, the mug) X only closes the card: the drop waits on the mug (Give to… has Skip it)
     win.x = UI.CloseButton(win, function()
-        if ML.session then ML.Cancel() end
-        local e = ML.Current()
-        if e then ML.Done(e) end
+        ML.cardOpen = false
         win:Hide()
+        FT.Fire("FT_MUG")
     end, 24)
     win.x:SetPoint("TOPRIGHT", -4, -4)
     win.brand = UI.Text(win, 11, "accent")
@@ -367,17 +367,49 @@ local function DrawRoll(y)
     return y
 end
 
+-- (Update 19, the mug) one tab per drop waiting, across the top of the card
+local function Tabs(pending, e)
+    win.tabs = win.tabs or {}
+    if #pending < 2 then for _, b in ipairs(win.tabs) do b:Hide() end return 0 end
+    local n = math.min(#pending, 4)
+    local gap = 4
+    local bw = math.floor((W - 2 * PAD - (n - 1) * gap) / n)
+    for i = 1, n do
+        local x = pending[i]
+        local b = win.tabs[i]
+        if not b then b = UI.Button(win, "", bw, 24, "default"); win.tabs[i] = b end
+        b:SetWidth(bw)
+        b:SetLabel(FT.ItemText(x.id))
+        b.label:SetWidth(bw - 8)
+        if b.label.SetWordWrap then b.label:SetWordWrap(false) end
+        b:SetActive(x == e)
+        b.onClick = function() ML.pick = x; if win.side then win.side:Hide() end; ML.Draw() end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", win, "TOPLEFT", PAD + (i - 1) * (bw + gap), -30)
+        b:Show()
+    end
+    for i = n + 1, #win.tabs do win.tabs[i]:Hide() end
+    return 24 + 8
+end
+
 function ML.Draw()
     local e = ML.Current()
-    if not (e and FT.Officers.IsMe()) then if win then win:Hide() end return end
+    if not (e and FT.Officers.IsMe()) then ML.cardOpen = false; if win then win:Hide() end; FT.Fire("FT_MUG") return end
+    -- (Update 19, the mug) only when an officer opens it from the mug (the old card opened by itself)
+    if FT.Feature("mug") and not ML.cardOpen then if win then win:Hide() end; FT.Fire("FT_MUG") return end
     if not win then Build() end
     if not (st and st.e == e) then if e.st then st = e.st else Fresh(e) end end
+    local pending = ML.Pending()
+    local tabH = FT.Feature("mug") and Tabs(pending, e) or 0
+    win.icon:ClearAllPoints()
+    win.icon:SetPoint("TOPLEFT", PAD, -32 - tabH)
     win.icon:SetItem(e.id)
     UI.FitName(win.name, e.id)
-    local left = 0
-    for _, x in ipairs(ML.queue) do if not x.done and x ~= e then left = left + 1 end end
-    win.more:SetText(left > 0 and string.format(L["+%d more"], left) or "")
-    local y = -32 - 32 - 10
+    local left = #pending - 1
+    win.more:SetText((tabH == 0 and left > 0) and string.format(L["+%d more"], left) or "")
+    local y = -32 - tabH - 32 - 10
+    -- (Update 19 fix) back from a roll to picking (another drop's tab, a cancelled roll): the roll's column heads go
+    if win.colsR and not (ML.session and ML.session.id == e.id) then for _, t in pairs(win.colsR) do t:Hide() end end
     if ML.session and ML.session.id == e.id then
         y = DrawRoll(y)
     else
@@ -391,6 +423,12 @@ function ML.Draw()
     y = y - win.btn1:GetHeight() - PAD
     win:SetHeight(-y)
     win:Show()
+    FT.Fire("FT_MUG")
+end
+-- (Update 19) the mug's click: the card for the drop waiting, or closed again
+function ML.Toggle()
+    ML.cardOpen = not (ML.cardOpen and win and win:IsShown())
+    ML.Draw()
 end
 ML.Frame = function() return win end
 
@@ -423,6 +461,25 @@ function ML.GiveMenu()
         b:SetPoint("TOPLEFT", win.side, "TOPLEFT", PAD + c * (bw + 4), -34 - r * (bh + 4))
         b:Show()
     end
+    -- (Update 19) Skip it: nobody rolls, the mug lets it go (a BoE for the bank, a drop already handed out)
+    local skipI = #names + 1
+    local sb = win.side.btns[skipI]
+    if not sb then sb = UI.Button(win.side, "", bw, 22, "default"); win.side.btns[skipI] = sb end
+    sb:SetLabel(L["Skip it"])
+    sb.onClick = function()
+        win.side:Hide()
+        local e = ML.Current()
+        if ML.session and e and ML.session.id == e.id then ML.Cancel() end
+        if e then ML.Done(e) end
+        if ML.pick == e then ML.pick = nil end
+    end
+    do
+        local c, r = (skipI - 1) % cols, math.floor((skipI - 1) / cols)
+        sb:ClearAllPoints()
+        sb:SetPoint("TOPLEFT", win.side, "TOPLEFT", PAD + c * (bw + 4), -34 - r * (bh + 4))
+        sb:Show()
+    end
+    names[#names + 1] = "-"
     for i = #names + 1, #win.side.btns do win.side.btns[i]:Hide() end
     local rowsN = math.max(1, math.ceil(#names / cols))
     win.side:SetSize(2 * PAD + cols * bw + (cols - 1) * 4, 34 + rowsN * (bh + 4) + PAD)

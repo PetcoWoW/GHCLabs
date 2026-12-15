@@ -205,6 +205,7 @@ function P.Build(p)
             c.seen:SetText((it.seen or 0) > 0 and string.format(L["%d times"], it.seen) or FT.C("dim", L["not yet"]))
             local from = it.from == "import" and FT.C("blue", L["Shared by"] .. " " .. D.importedFrom)
                 or it.from == "old" and FT.C("muted", it.oldRaid or L["old raid"])
+                or it.from == "table" and FT.C("muted", L["Loot table"])
                 or L["Our raids"]
             UI.FitBits(c.from, from .. "  ·  " .. WantText(r.id))
             SetWant(c.want, r.id)
@@ -313,6 +314,10 @@ function P.Show()
         P.note:SetText(string.format(L["Stand-in loot until our first kill here: %s's, boss by boss. Star it and mark wants to try everything; our own drops replace it."], info.standIn))
     elseif D.live and #info.bosses == 0 then
         P.note:SetText(L["Nothing's dropped here yet: the table fills in boss by boss from our own kills."])
+    elseif D.live and info.full then
+        -- (Update 19) the full table: everything each boss drops, ours marked by how often we've seen it
+        P.note:SetText(Lab.Officer() and L["Every boss and every drop. \"Not yet\": it hasn't dropped for us. Click an item for its star."]
+            or L["Every boss and every drop. \"Not yet\": it hasn't dropped for us. Mark the ones you want."])
     elseif D.live then
         P.note:SetText(Lab.Officer() and L["Officers: click an item for its star, its list and the classes it's for. Everyone gets it."]
             or L["What we've seen drop here. Mark the ones you want; the officers star them."])

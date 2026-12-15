@@ -27,15 +27,15 @@ SPECS = {
     "feral-tank-druid": dict(dir="druid/feralbear", gear="gear_sets/bear.gear.siml", talents="BearTalents", consumes="DefaultConsumables", ep="DefaultEpWeights"),
     "feral-dps-druid": dict(dir="druid/feralcat", gear="gear_sets/cat.gear.siml", talents="CatTalents", consumes="DefaultConsumables", ep="DefaultEpWeights"),
     "restoration-druid": dict(dir="druid/restoration", consumes="DefaultConsumables"),
-    "beast-mastery-hunter": dict(dir="hunter/dps", gear="builds/bm.siml", talents="builds/bm.siml", consumes="builds/bm.siml", ep="TurretEpWeights"),
-    "marksmanship-hunter": dict(dir="hunter/dps", gear="builds/mm.siml", talents="builds/mm.siml", consumes="builds/mm.siml", ep="TurretEpWeights"),
-    "survival-hunter": dict(dir="hunter/dps", gear="builds/sv_weave.siml", talents="builds/sv_weave.siml", consumes="builds/sv_weave.siml", ep="WeaveEpWeights"),
-    "arcane-mage": dict(dir="mage/dps", gear="gear_sets/preraid.gear.json", talents="ArcaneTalents", consumes="DefaultConsumables"),
-    "fire-mage": dict(dir="mage/dps", gear="gear_sets/preraidFire.gear.json", talents="FireTalents", consumes="DefaultConsumables"),
-    "frost-mage": dict(dir="mage/dps", gear="gear_sets/preraidFrost.gear.json", talents="FrostMedTalents", consumes="DefaultConsumables"),
+    "beast-mastery-hunter": dict(dir="hunter/dps", raid="gear_sets/bis_turret.gear.siml", gear="builds/bm.siml", talents="builds/bm.siml", consumes="builds/bm.siml", ep="TurretEpWeights"),
+    "marksmanship-hunter": dict(dir="hunter/dps", raid="gear_sets/bis_turret.gear.siml", gear="builds/mm.siml", talents="builds/mm.siml", consumes="builds/mm.siml", ep="TurretEpWeights"),
+    "survival-hunter": dict(dir="hunter/dps", raid="gear_sets/bis_weave.gear.siml", gear="builds/sv_weave.siml", talents="builds/sv_weave.siml", consumes="builds/sv_weave.siml", ep="WeaveEpWeights"),
+    "arcane-mage": dict(dir="mage/dps", raid="gear_sets/raidArcane.gear.json", gear="gear_sets/preraid.gear.json", talents="ArcaneTalents", consumes="DefaultConsumables"),
+    "fire-mage": dict(dir="mage/dps", raid="gear_sets/raidFire.gear.json", gear="gear_sets/preraidFire.gear.json", talents="FireTalents", consumes="DefaultConsumables"),
+    "frost-mage": dict(dir="mage/dps", raid="gear_sets/raidFrost.gear.json", gear="gear_sets/preraidFrost.gear.json", talents="FrostMedTalents", consumes="DefaultConsumables"),
     "holy-paladin": dict(dir="paladin/holy", gear="gear_sets/default.gear.json", consumes="DefaultConsumables"),
     "protection-paladin": dict(dir="paladin/protection", gear="gear_sets/balanced_bis.gear.siml", talents="defaults", consumes="defaults"),
-    "retribution-paladin": dict(dir="paladin/retribution", gear="builds/unsealed_wrath.siml", talents="builds/unsealed_wrath.siml", consumes="builds/unsealed_wrath.siml", ep="UnsealedWrathEpWeights"),
+    "retribution-paladin": dict(dir="paladin/retribution", raid="gear_sets/p1_unsealed_wrath.gear.siml", gear="builds/unsealed_wrath.siml", talents="builds/unsealed_wrath.siml", consumes="builds/unsealed_wrath.siml", ep="UnsealedWrathEpWeights"),
     "shockadin-paladin": dict(dir="paladin/retribution", gear="builds/holy_shock.siml", talents="builds/holy_shock.siml", consumes="builds/holy_shock.siml", ep="HolyShockEpWeights"),
     "discipline-priest": dict(dir="priest/healer", gear="gear_sets/preraid.gear.json", talents="DiscTalents", consumes="DefaultConsumables", ep="DiscRaidHealingEpWeights"),
     "holy-priest": dict(dir="priest/healer", gear="gear_sets/preraid.gear.json", talents="HolyTalents", consumes="DefaultConsumables", ep="HolyRaidHealingEpWeights"),
@@ -53,6 +53,62 @@ SPECS = {
     "fury-warrior": dict(dir="warrior/dps", gear="gear_sets/prebis_fury.gear.json", talents="FuryTalents", consumes="DefaultConsumables", ep="PreBiSFuryEpWeights"),
     "protection-warrior": dict(dir="warrior/protection", gear="gear_sets/prebis_balanced.gear.json", talents="BalancedTalents", consumes="DefaultConsumables", ep="PreBiSBalancedEpWeights"),
 }
+
+# (Update 19) raid sets: "raid" names the spec's raid (T1) gear set where WoWSims has one (Dec 15: hunters, mages,
+# Ret). Specs without one are looked for each run (RaidSets): a gear set in the spec's folder that's mostly Hyjal and
+# Barrow Deeps drops (Data/BiS.lua's items) and, in a folder several specs share, has the spec's word in its name.
+# Its name alone isn't trusted: WoWSims' warrior "p1_" sets are pre-raid gear.
+HINTS = {
+    "arcane-mage": ["arcane"], "fire-mage": ["fire"], "frost-mage": ["frost"],
+    "affliction-warlock": ["aff"], "demonology-warlock": ["demo"], "destruction-warlock": ["destro", "ruin"],
+    "assassination-rogue": ["muti", "assa"], "combat-rogue": ["sinister", "combat"], "subtlety-rogue": ["hemo", "sub"],
+    "arms-warrior": ["arms"], "fury-warrior": ["fury"], "discipline-priest": ["disc"], "holy-priest": ["holy"],
+    "beast-mastery-hunter": ["turret", "bm"], "marksmanship-hunter": ["turret", "mm"], "survival-hunter": ["weave", "sv"],
+    "retribution-paladin": ["unsealed", "ret"], "shockadin-paladin": ["holy_shock", "shock"],
+    "feral-tank-druid": ["bear"], "feral-dps-druid": ["cat"], "protection-warrior": ["bis", "p1", "raid"],
+}
+RAID_MIN = 6   # raid drops a set needs to count as a raid set
+
+
+def raid_items():
+    """The item ids of Hyjal Summit and Barrow Deeps drops (Data/BiS.lua's items, from wowtbc.gg)"""
+    p = os.path.join(ROOT, "Data", "BiS.lua")
+    if not os.path.exists(p):
+        return set()
+    txt = open(p, encoding="utf-8").read()
+    return {int(i) for i, z in re.findall(r'\[(\d+)\] = \{ "(?:[^"\\]|\\.)*", \d+, "(?:[^"\\]|\\.)*", "((?:Hyjal Summit|Barrow Deeps))"', txt)}
+
+
+def raid_sets(repo, raid):
+    """{our spec: gear set file} for specs with no raid set named in SPECS, found by what the sets hold"""
+    found = {}
+    dirs = {}
+    for slug, s in SPECS.items():
+        dirs.setdefault(s["dir"], []).append(slug)
+    for slug, s in SPECS.items():
+        if s.get("raid"):
+            continue
+        folder = os.path.join(repo.path, "ui/specs", s["dir"], "gear_sets")
+        if not os.path.isdir(folder):
+            continue
+        shared = len(dirs[s["dir"]]) > 1
+        best = None
+        for f in sorted(os.listdir(folder)):
+            low = f.lower()
+            if "pre" in low or not (low.endswith(".gear.json") or low.endswith(".gear.siml")):
+                continue
+            if shared and not any(h in low for h in HINTS.get(slug, [])):
+                continue
+            rel = "gear_sets/" + f
+            base = os.path.join("ui/specs", s["dir"])
+            g = json_gear(repo, base, rel) if f.endswith(".json") else siml_gear(repo, base, rel)
+            n = sum(1 for v in (g or {}).values() if v[0] in raid)
+            if n >= RAID_MIN and (not best or n > best[1]):
+                best = (rel, n)
+        if best:
+            found[slug] = best[0]
+    return found
+
 
 SLOTS = ["head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet", "finger1", "finger2",
          "trinket1", "trinket2", "main_hand", "off_hand", "ranged"]
@@ -336,6 +392,13 @@ def spec_entry(repo, slug, s):
             ench = {OURS.get(k, k): [v[1], repo.enchName.get(v[1]) or ""] for k, v in gear.items() if v[1]}
             if ench:
                 e["enchants"] = ench
+    # (Update 19) the raid (T1) set, where WoWSims has one: the loot score's BiS
+    r = s.get("raid")
+    if r:
+        raidg = json_gear(repo, base, r) if r.endswith(".json") else siml_gear(repo, base, r)
+        if raidg:
+            e["raid"] = {OURS.get(k, k): v[0] for k, v in raidg.items()}
+            e["raidPreset"] = r.replace("gear_sets/", "").replace(".gear", "").replace(".siml", "").replace(".json", "")
     t = s.get("talents")
     if t:
         if t == "defaults":
@@ -395,6 +458,11 @@ def main():
     path, head = (a.repo, "") if a.repo else clone()
     repo = Repo(path)
     specs, missing = {}, []
+    # (Update 19) raid sets WoWSims added since: picked up by what they hold
+    auto = raid_sets(repo, raid_items())
+    for slug, rel in auto.items():
+        SPECS[slug] = dict(SPECS[slug], raid=rel)
+        print(f"raid set found: {slug} uses {rel}")
     for slug, s in SPECS.items():
         e = spec_entry(repo, slug, s)
         for part in ("gear", "talents", "consumes", "weights"):

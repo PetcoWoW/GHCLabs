@@ -171,6 +171,10 @@ GetItemInfoInstant = Inst
 local function Purple(id, on) mock.quality[id] = on and 4 or nil; FT.Share.ClearQualityCache(); FT.Team.Dirty() end
 local setStar = FT.Share.SetStar
 FT.Share.SetStar = function(id, star, ...) Purple(id, star == "GOLD"); return setStar(id, star, ...) end
+-- (Update 19) the mug replaces the loot window on its own, the roll-frame wing and the Roll / Pass bar. Their code
+-- stays (FT.FEATURES.mug = false brings them back), so the tests below keep testing them with the mug off; the mug
+-- has its own steps ("u19: the mug").
+FT.FEATURES.mug = false
 -- a parked feature on for one block of tests (its code stays, so it stays tested)
 local function parked(keys, fn)
   for _, k in ipairs(keys) do FT.FEATURES[k] = true end
@@ -234,7 +238,8 @@ step("u9: wowsims first", function()
   if S.weights["enhancement-shaman"].from ~= "WoWSims" then mock.err("wowsims", "Enhancement's weights aren't WoWSims'") end
   F.ClearLists()
   local gl = F.GearLists("enhancement-shaman")
-  if not (gl and gl.head and gl.head.bar == e.gear.head) then mock.err("wowsims", "the head's bar isn't WoWSims' pick") end
+  -- (Update 19) WoWSims' pre-raid pick is the pre-raid #1 (the raid #1 is the bar when there's a raid list)
+  if not (gl and gl.head and (gl.head.pre or gl.head.bar) == e.gear.head) then mock.err("wowsims", "the head's pre-raid #1 isn't WoWSims' pick") end
   if not F.SimPick("enhancement-shaman", "head", e.gear.head) then mock.err("wowsims", "WoWSims' pick doesn't count as BiS") end
   local en = F.Enchants("enhancement-shaman")
   if not (en and en.neck and en.neck[1] == e.enchants.neck[1]) then mock.err("wowsims", "WoWSims' neck enchant isn't recommended") end
@@ -244,7 +249,10 @@ step("u9: wowsims first", function()
   local fl
   for _, c in ipairs(list) do if c.kind == "elixir" then el[#el + 1] = c.id end; if c.kind == "flask" then fl = c.id end end
   if fl ~= e.consumes.flask[1] then mock.err("wowsims", "Enhancement's flask isn't WoWSims' pick") end
-  if #el ~= 1 or el[1] ~= e.consumes.elixir[1] then mock.err("wowsims", "the prep list's elixir isn't WoWSims' first") end
+  -- (Update 19) a spec's own pick (Jay, Dec 15: Mongoose for Enhancement) comes before WoWSims' first
+  local pk = FT.PREP.picks["enhancement-shaman"]
+  local wantEl = pk and pk.elixir or e.consumes.elixir[1]
+  if #el ~= 1 or el[1] ~= wantEl then mock.err("wowsims", "the prep list's elixir isn't the pick: " .. tostring(el[1])) end
   -- a WoWSims elixir counts for its spec even off its role's stats (Shadow Power for Enhancement)
   local useful = FT.Memory.UsefulStats("enhancement-shaman", "SHAMAN")
   if FT.Memory.CountElixirs({ { id = 9264, stats = FT.PREP.elixirs[9264] } }, useful) ~= 1 then mock.err("wowsims", "WoWSims' Shadow Power doesn't count for Enhancement") end
@@ -267,7 +275,8 @@ end)
 step("u14: consumables", function()
   local P = FT.PREP
   if P.BlastedFor("combat-rogue") ~= 8412 then mock.err("u14", "Combat's Blasted Lands buff isn't Scorpok: " .. tostring(P.BlastedFor("combat-rogue"))) end
-  if P.BlastedFor("holy-priest") ~= 8423 then mock.err("u14", "a healer's Blasted Lands buff isn't Cerebral Cortex") end
+  -- (Update 19) healers: Gizzard Gum (Spirit), not Cerebral Cortex
+  if P.BlastedFor("holy-priest") ~= 8424 then mock.err("u14", "a healer's Blasted Lands buff isn't Gizzard Gum") end
   local imb = P.ImbueFor("combat-rogue")
   if not imb or P.poisons[imb] then mock.err("u14", "Combat's stone is a poison or missing: " .. tostring(imb)) end
   if P.ImbueFor("feral-tank-druid") ~= nil then mock.err("u14", "a feral tank is asked for a weapon stone") end
@@ -451,12 +460,61 @@ step("u12: real data only", function()
   FT.CleanTestData(db)
   if next(db.explain) or #db.drops ~= 1 or db.drops[1].itemID ~= 1 then mock.err("u12", "testing's calls and practice drops weren't cleared") end
 end)
+-- (Update 19) the score's BiS is the raid's: WoWSims' raid set, else wowtbc.gg's T1, else pre-raid
+step("u19: raid BiS", function()
+  local F = FT.Factors
+  local ws = FT.WowSims.Spec("marksmanship-hunter")
+  if not (ws and ws.raid and ws.raid.head) then mock.err("u19bis", "no WoWSims raid set for MM hunter") return end
+  if F.BisId("marksmanship-hunter", "head") ~= ws.raid.head then mock.err("u19bis", "MM hunter's BiS isn't WoWSims' raid set") end
+  local t1 = FT.BiSData.lists["holy-priest"] and FT.BiSData.lists["holy-priest"].t1
+  local want = t1 and t1.head and t1.head[1] and t1.head[1][1]
+  if not want then mock.err("u19bis", "no T1 list for holy priest") return end
+  if F.BisId("holy-priest", "head") ~= want then mock.err("u19bis", "holy priest's BiS isn't wowtbc.gg's T1") end
+end)
+-- (Update 19, Jay) coming to raid in trash doesn't win more: Upgrade and BiS count from the pre-raid #1
+step("u19: trash gear floor", function()
+  local F, A, D = FT.Factors, FT.Advisor, FT.Data
+  local slug = "arms-warrior"
+  F.ClearLists(); F.ClearCredit()
+  local gl = F.GearLists(slug)
+  local sl, o
+  for _, x in ipairs({ "head", "chest", "legs", "hands", "shoulder", "feet", "waist", "wrist", "back", "neck" }) do
+    if gl and gl[x] and gl[x].pre then sl, o = x, gl[x]; break end
+  end
+  if not o then mock.err("u19floor", "no slot with a pre-raid #1 under a raid #1 for Arms") return end
+  -- made-up stats: raid #1 120, pre-raid #1 100, a near pre-raid piece 98, trash 50
+  local ss0 = A.StatScore
+  local NEAR, TRASH = 990001, 990002
+  local val = { [o.bar] = 120, [o.pre] = 100, [NEAR] = 98, [TRASH] = 50 }
+  A.StatScore = function(id) return val[id] end
+  F.ClearCredit()
+  local fl = F.Floor(slug, sl)
+  if fl ~= 100 then mock.err("u19floor", "the floor isn't the pre-raid #1's stats (" .. sl .. "): " .. tostring(fl)) end
+  -- Gear and enchants: raid #1 full, pre-raid #1 half, as good by its stats half, trash nothing
+  local c1, c2, c3, c4 = F.SlotCredit(slug, sl, o.bar), F.SlotCredit(slug, sl, o.pre), F.SlotCredit(slug, sl, NEAR), F.SlotCredit(slug, sl, TRASH)
+  if c1 ~= 1 or c2 ~= 0.5 or c3 ~= 0.5 or c4 ~= 0 then mock.err("u19floor", string.format("credits %s %s %s %s, not 1 0.5 0.5 0", c1, c2, c3, c4)) end
+  A.StatScore = ss0
+  F.ClearCredit()
+  -- the grade: a trash wearer's big upgrade counts like the one over pre-raid BiS
+  local S = FT.Score
+  local gTrash = S.Grades({ up = 80, upScore = 2 })
+  local gGood = S.Grades({ up = 2 })
+  if gTrash.upgrade ~= gGood.upgrade then mock.err("u19floor", "the floored upgrade isn't what's graded") end
+  -- the shortlist: someone in trash doesn't push the others off it
+  local Rank0 = A.Rank
+  A.Rank = function() return { { who = "Tr", up = 90, upScore = 8 }, { who = "Ok", up = 7 }, { who = "Ok2", up = 6 } } end
+  local ok, sl = pcall(FT.ML.Shortlist, 1)
+  A.Rank = Rank0
+  if not ok then mock.err("u19floor", "the roll list broke: " .. tostring(sl))
+  elseif #sl.list + #(sl.sitting or {}) < 3 then mock.err("u19floor", "trash gear pushed others off the roll list: " .. #sl.list .. " on it") end
+end)
 -- (Update 11) a 2nd or 3rd BiS costs nothing; a listed piece in your bags counts like one you wear
 step("u11: top 3 in full, bags count", function()
   local F, slug = FT.Factors, "combat-rogue"
   F.ClearLists(); F.ClearCredit()
   local lists = FT.BiSData.lists[slug]
-  local g = lists and (lists["pre-raid-realistic"] or lists["pre-raid"])
+  -- (Update 19) the raid list is the bar now
+  local g = lists and (lists.t1 or lists["pre-raid-realistic"] or lists["pre-raid"])
   local chest = g and g.chest
   if not (chest and chest[3]) then mock.err("u11", "no chest list to test with") return end
   local gl = F.GearLists(slug)
@@ -965,7 +1023,20 @@ end
 -- (v1.11) the guild test: no made-up loot for raiders; Barrow Deeps and Hyjal fill in from kills. (Update 15) the
 -- guild's 10- and 20-player raids only
 if D.raidInfo.ony or #D.raidOrder ~= 2 then mock.err("stand-in", "a raid besides Barrow Deeps and Hyjal is listed") end
-if D.raidInfo.hyjal.standIn or #D.raidInfo.hyjal.bosses > 0 and not (FT.Test and FT.Test.on) then mock.err("stand-in", "Hyjal shows made-up loot") end
+if D.raidInfo.hyjal.standIn then mock.err("stand-in", "Hyjal shows made-up loot") end
+-- (Update 19) the full table: every boss in order, everything it drops, marked "not yet" until it drops for us
+do
+  local hy = D.raidInfo.hyjal
+  if not (hy.full and #hy.bosses >= 13 and hy.bosses[1][1] == "Bandalar") then mock.err("loot table", "Hyjal's full table isn't there: " .. #hy.bosses .. " bosses") end
+  local n = 0
+  for _, b in ipairs(hy.bosses) do n = n + #b[2] end
+  if n < 200 then mock.err("loot table", "Hyjal has only " .. n .. " items") end
+  local it = D.items[278453]
+  if not (it and it.from == "table" and it.seen == 0) then mock.err("loot table", "Whisperchain Amulet isn't in the table as not seen yet") end
+  if #D.raidInfo.bd.bosses < 5 then mock.err("loot table", "Barrow Deeps' bosses are missing") end
+end
+step("live loot hyjal", function() FT.Show("loot"); pick(FT.Pages.loot.seg, "hyjal") end)
+check("live loot hyjal", GHCLabsFrame)
 if D.raidInfo.bd.standIn then mock.err("stand-in", "Barrow Deeps has real drops but still shows the stand-in") end
 step("team: star a stand-in item", function()
   role("officer"); FT.Show("table"); pick(FT.Pages.table.seg, "bd")
@@ -1569,19 +1640,34 @@ step("v18: launch weeks, Came geared", function()
   -- the measure itself: the pre-raid picks they have (worn or seen), out of the spec's list
   if D.live then
     local A, gear0 = FT.Advisor, FT.Advisor.Gear
-    -- the realistic list is the bar: its pick counts in full, so does the best pick; far down either list counts half
+    -- (Update 19) the raid list is the bar: its top 3 count in full; pre-raid BiS counts half; trash nothing
     local slug = "arms-warrior"
     local L2 = FT.BiSData.lists[slug]
-    local real, max = L2["pre-raid-realistic"], L2["pre-raid"]
-    local far = real.legs[#real.legs][1]
+    local real, t1 = L2["pre-raid-realistic"], L2.t1
+    FT.Factors.ClearLists(); FT.Factors.ClearCredit()
+    local gl = FT.Factors.GearLists(slug)
     D.players.Gz = { class = "WARRIOR", slug = slug, role = "phys" }
-    A.Gear = function(who) if who == "Gz" then return { slots = { [1] = real.head[1][1], [11] = max["finger 1"][1][1], [16] = real.weapon[1][1], [7] = far, [5] = 1 } } end return gear0(who) end
-    FT.db.gearSeen = { Gz = { [12] = { list = { { id = real["finger 2"][1][1], t = time() } } } } }
-    local share, have, n = FT.Factors.Geared("Gz")
-    -- (v1.11) by how close: within 3% full, within 8% three quarters, else half (stats can only raise it)
-    local lp = real.legs[#real.legs][2] or 0
-    local want = 4 + (lp >= -3 and 1 or lp >= -8 and 0.75 or 0.5)
-    if share * n < want - 0.01 or share * n > 5.01 then mock.err("launch", "Gear and enchants counted " .. tostring(share * n) .. " of " .. tostring(n) .. ", not " .. want) end
+    local function Count(slots, seen)
+      A.Gear = function(who) if who == "Gz" then return { slots = slots } end return gear0(who) end
+      FT.db.gearSeen = seen
+      local share, _, n = FT.Factors.Geared("Gz")
+      return share * n
+    end
+    -- the raid head and weapon (2), a pre-raid #1 ring worn and the other seen (1/2 each, unless the raid list has
+    -- them too), and a trash chest (0)
+    local r1, r2 = real["finger 1"][1][1], real["finger 2"][1][1]
+    local got = Count({ [1] = t1.head[1][1], [16] = t1.weapon[1][1], [11] = r1, [5] = 1 }, { Gz = { [12] = { list = { { id = r2, t = time() } } } } })
+    local want = 2 + math.max(gl["finger 1"].credit[r1] or 0, 0.5) + math.max(gl["finger 2"].credit[r2] or 0, 0.5)
+    if math.abs(got - want) > 0.26 then mock.err("launch", "Gear and enchants counted " .. tostring(got) .. ", not about " .. want) end
+    -- a full pre-raid set beats trash: about half of every slot
+    local pre, trash = {}, {}
+    for sl, inv in pairs(FT.Factors.GEAR_SLOTS) do
+      local x = real[sl] and real[sl][1] and real[sl][1][1]
+      if x and not pre[inv[1]] then pre[inv[1]] = x elseif x then pre[inv[2] or inv[1]] = x end
+      trash[inv[1]] = 1
+    end
+    local gp, gt = Count(pre, nil), Count(trash, nil)
+    if not (gp > gt + 3) then mock.err("launch", "a pre-raid set (" .. tostring(gp) .. ") should count well over trash (" .. tostring(gt) .. ")") end
     A.Gear = gear0
     D.players.Gz = nil
     FT.db.gearSeen = nil
@@ -1910,7 +1996,10 @@ step("u2: bis edit", function()
   B.toolBtns[1].onClick(B.toolBtns[1])
   local after = E.Current(slug, phase, "chest")
   if after[1] ~= before[2] then mock.err("bisedit", "Make BiS didn't move it to the top") end
-  if phase == FT.BiSData.phases[1] and FT.Factors.BisId(slug, "chest") ~= before[2] then mock.err("bisedit", "the score doesn't use the officers' list") end
+  -- (Update 19) the score uses the raid (T1) list, unless WoWSims has a raid set for the spec
+  local wsr = FT.WowSims and FT.WowSims.Spec(slug)
+  local scored = (FT.BiSData.lists[slug] or {})[FT.Factors.BIS_PHASE] and FT.Factors.BIS_PHASE or FT.BiSData.phases[1]
+  if phase == scored and not (wsr and wsr.raid and wsr.raid.chest) and FT.Factors.BisId(slug, "chest") ~= before[2] then mock.err("bisedit", "the score doesn't use the officers' list") end
   -- add an item by ID
   B.toolBtns[5].onClick(B.toolBtns[5])
   GHCLabsConfirm.input:SetText("item:777001")
@@ -2296,8 +2385,8 @@ step("u18: the roll, read and handed over", function()
     mock.chat = {}
     ML.Start(55501, nil, list, false)
     mock.run(1.5)
-    if not Said("roll now") then mock.err("u18", "Start roll didn't post the roll call in raid chat") end
-    if not SentKind("MR") then mock.err("u18", "the Roll bar message didn't go to the raid") end
+    if not Said("^ROLL .*/roll") then mock.err("u18", "Start roll didn't post the roll call") end
+    if not SentKind("MR") then mock.err("u18", "who's rolling didn't go to the raid's mugs") end
     mock.fire("CHAT_MSG_SYSTEM", "Aa rolls 40 (1-100)")
     mock.fire("CHAT_MSG_SYSTEM", "Zz rolls 99 (1-100)")
     mock.fire("CHAT_MSG_SYSTEM", "Aa rolls 95 (1-100)")
@@ -2379,31 +2468,26 @@ step("u18: officer card done", function()
   InRaid(false)
   if ML.Frame():IsShown() then mock.err("u18", "the card should close when nothing's left") end
 end)
-step("u18: raider's roll bar", function()
+-- (Update 19) no Roll / Pass bar: a raider's copy keeps who's rolling for the mug, and counts the rolls
+step("u18: raider's mug watch", function()
   role("raider")
   mock.inRaid = true
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t991\t55501\t0\t20\tJay:15,Kragg:0", "RAID", "Kragg-Doomhowl")
-  if not (ML.Bar() and ML.Bar():IsShown()) then mock.err("u18", "the Roll bar didn't show for a listed raider") end
-end)
-check("u18 roll bar", ML.Bar())
-step("u18: raider rolls", function()
-  local n = mock.randomRolls
-  ML.RollNow()
-  if mock.randomRolls ~= n + 1 then mock.err("u18", "Roll didn't /roll") end
-  if ML.Bar():IsShown() then mock.err("u18", "the bar stayed after rolling") end
-  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t992\t55501\t1\t20\tJay:0,Kragg:0", "RAID", "Kragg-Doomhowl")
-  ML.DrawBar()
-end)
-check("u18 roll bar pvp", ML.Bar())
-step("u18: raider passes, and a raider not on it", function()
-  ML.PassNow()
-  mock.run(0.5)
-  if not SentKind("MP") then mock.err("u18", "Pass didn't tell the officer") end
+  local w = ML.watch
+  if not (w and w.mine and w.myBonus == 15) then mock.err("u18", "a listed raider's copy doesn't know they're on the roll") end
+  if ML.asked then mock.err("u18", "the old Roll bar was asked for") end
+  mock.fire("CHAT_MSG_SYSTEM", "Jay rolls 61 (1-100)")
+  mock.fire("CHAT_MSG_SYSTEM", "Shivv rolls 99 (1-100)")
+  if not (w.rolls.Jay == 61 and not w.rolls.Shivv) then mock.err("u18", "the raider's card counted the wrong rolls") end
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MD\t991\tJay", "RAID", "Kragg-Doomhowl")
+  if ML.watch then mock.err("u18", "the roll's end didn't clear the raider's mug") end
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t993\t55501\t0\t20\tKragg:0", "RAID", "Kragg-Doomhowl")
-  if ML.Bar() and ML.Bar():IsShown() then mock.err("u18", "the bar showed for someone not on the list") end
+  if not ML.watch or ML.watch.mine then mock.err("u18", "someone not on the list should watch, not roll") end
+  ML.watch = nil
   -- a raider can't start a roll
   mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t994\t55501\t0\t20\tJay:0", "RAID", "Shivv-Doomhowl")
-  if ML.asked and ML.asked.sid == "994" then mock.err("u18", "a raider's roll message was obeyed") end
+  if ML.watch and ML.watch.sid == "994" then mock.err("u18", "a raider's roll message was obeyed") end
+  ML.watch = nil
   mock.inRaid = false
 end)
 step("u18: call the raid", function()
@@ -2947,11 +3031,14 @@ step("u6: prep and enchant rules", function()
   local kinds = {}
   for _, c in ipairs(P.ForSpec("combat-rogue")) do
     kinds[c.kind] = (kinds[c.kind] or 0) + 1
-    if c.need ~= (c.kind == "food" and 10 or 1) then mock.err("prep", "Combat needs " .. c.need .. " of a " .. c.kind) end
+    -- (Update 19) a 4-hour raid: flasks 2, elixirs 4, stones 8 (by how long they last), food 10, Blasted Lands 1
+    local want = ({ flask = 2, elixir = 4, imbue = 8, food = 10, blasted = 1 })[c.kind]
+    if want and c.need ~= want then mock.err("prep", "Combat needs " .. c.need .. " of a " .. c.kind .. ", not " .. want) end
   end
   for _, k in ipairs({ "flask", "elixir", "food", "blasted", "imbue" }) do if kinds[k] ~= 1 then mock.err("prep", "Combat's list has " .. tostring(kinds[k]) .. " " .. k) end end
-  -- ranged hunters aren't asked for a stone or oil; Survival (melee weave) is
-  if P.ImbueFor("marksmanship-hunter") or P.ImbueFor("beast-mastery-hunter") then mock.err("prep", "a ranged hunter is asked for a stone or oil") end
+  -- (Update 19, Jay) every hunter is asked for Lesser Mana Oil; Survival (melee weave) too
+  if P.ImbueFor("marksmanship-hunter") ~= 20747 or P.ImbueFor("beast-mastery-hunter") ~= 20747 then mock.err("prep", "a ranged hunter isn't asked for Lesser Mana Oil: " .. tostring(P.ImbueFor("marksmanship-hunter"))) end
+  if P.Need("flask", 2) ~= 1 or P.Need("elixir", 6) ~= 6 or P.Need("imbue", 4) ~= 8 then mock.err("prep", "the counts don't follow the raid's length") end
   if not P.ImbueFor("survival-hunter") then mock.err("prep", "Survival isn't asked for a stone") end
   -- Flask of Petrification never counts as the flask; any other does
   local ua0 = C_UnitAuras
@@ -3663,8 +3750,11 @@ step("v110: auto record", function()
   for i = printed + 1, #mock.prints do if mock.prints[i]:find("RECORDING") then mock.err("auto record", "the automatic start shouted") end end
   Where(false, false, "none")
   if R.On() then mock.err("auto record", "it didn't pause after the dungeon") end
+  -- (Update 19) a raid group in town isn't recorded; in the raid it is
   Where(true, true, "none")
-  if not R.On() then mock.err("auto record", "a raid group wasn't recorded") end
+  if R.On() then mock.err("auto record", "a raid group out in town was recorded") end
+  Where(true, true, "raid")
+  if not R.On() then mock.err("auto record", "a raid group in the raid wasn't recorded") end
   -- stopped by hand: not again until the group is over
   SlashCmdList["GHCLABS"]("record")
   mock.fire("GROUP_ROSTER_UPDATE")
@@ -3685,6 +3775,25 @@ step("v110: auto record", function()
   Where(false, false, "none")
   Where(true, true, "raid")
   if R.On() then mock.err("auto record", "it recorded by itself after the launch weeks") end
+  -- (Update 19) back to now, with the timers booked during the jump (a stranded send-queue tick stopped all sending)
+  local jump = mock.now - now
+  for _, t in ipairs(mock.timers) do if t.at > now + jump / 2 then t.at = t.at - jump end end
+  -- (Update 19) three days after the test: an automatic recording is cleared at login; a hand-made one stays
+  mock.now = R.CLEAR_AFTER + 10
+  FT.db.rec.list = { { e = "START", x = { auto = true } }, { e = "X" } }
+  FT.db.rec.on, FT.db.rec.toSend = false, nil
+  R.ClearOld()
+  if #FT.db.rec.list ~= 0 then mock.err("auto record", "an old automatic recording wasn't cleared") end
+  FT.db.rec.list = { { e = "START", x = {} }, { e = "X" } }
+  R.ClearOld()
+  if #FT.db.rec.list ~= 2 then mock.err("auto record", "a hand-made recording was cleared") end
+  -- full: the oldest 500 go at once
+  FT.db.rec.on = true
+  FT.db.rec.list = {}
+  for i = 1, 6000 do FT.db.rec.list[i] = { e = "X", i = i } end
+  R.Note("TEST")
+  if #FT.db.rec.list ~= 5501 or FT.db.rec.list[1].i ~= 501 then mock.err("auto record", "a full recording didn't trim its oldest 500: " .. #FT.db.rec.list) end
+  FT.db.rec.on, FT.db.rec.list = false, {}
   mock.now = now
   if R.On() then R.Stop(true) end
   FT.db.rec.autoNever = true
@@ -4633,6 +4742,113 @@ for _, v in ipairs({ "raider", "officer" }) do
     check("guild bank " .. v .. " " .. sub, GHCLabsFrame)
   end
 end
+-- (Update 19, Jay Dec 15) the mug: the game's loot frames stay vanilla; a mug in the corner opens the card
+local MUG = FT.Mug
+step("u19: the mug, officer", function()
+  FT.FEATURES.mug = true
+  role("officer")
+  InRaid(true)
+  if FT.LootWindow and FT.LootWindow.Frame() then FT.LootWindow.Frame():Hide() end
+  Recipe({ 30, 20, 5, -5 }, function()
+    ML.queue, ML.pick, ML.cardOpen = {}, nil, false
+    if ML.Frame() then ML.Frame():Hide() end
+    ML.Queue(55501)
+    ML.Queue(55502)
+    MUG.Draw()
+    local m = MUG.Frame()
+    if not (m and m:IsShown()) then mock.err("u19", "two drops in master loot: no mug") return end
+    if m.badge.n:GetText() ~= "2" then mock.err("u19", "the mug's badge should say 2, says " .. tostring(m.badge.n:GetText())) end
+    if ML.Frame() and ML.Frame():IsShown() then mock.err("u19", "the card opened by itself") end
+    m:GetScript("OnClick")(m)
+    local w = ML.Frame()
+    if not (w and w:IsShown()) then mock.err("u19", "clicking the mug didn't open the card") return end
+    if not (w.tabs and w.tabs[2] and w.tabs[2]:IsShown()) then mock.err("u19", "two drops: no tab for each") return end
+    w.tabs[2].onClick(w.tabs[2])
+    if ML.Current().id ~= 55502 then mock.err("u19", "the second tab didn't pick the second drop") end
+    w.tabs[1].onClick(w.tabs[1])
+  end, { wait = { Bb = 3 } })
+end)
+check("u19 officer card tabs", ML.Frame())
+step("u19: the mug, start roll and skip", function()
+  local w = ML.Frame()
+  local lead0 = UnitIsGroupLeader
+  UnitIsGroupLeader = function() return true end
+  mock.chat = {}
+  w.btn1.onClick()
+  mock.run(1.5)
+  local rw
+  for _, c in ipairs(mock.chat) do if c.msg:find("^ROLL ") then rw = c end end
+  if not rw then mock.err("u19", "Start roll sent no roll call") elseif rw.channel ~= "RAID_WARNING" then mock.err("u19", "the roll call should be a raid warning, went to " .. tostring(rw.channel)) end
+  if #mock.chat ~= 1 then mock.err("u19", "one roll, one line: " .. #mock.chat .. " went out") end
+  UnitIsGroupLeader = lead0
+  -- X closes the card; the drops wait on the mug
+  w.x:GetScript("OnClick")(w.x)
+  if w:IsShown() then mock.err("u19", "X didn't close the card") end
+  if #ML.Pending() ~= 2 then mock.err("u19", "closing the card dropped a drop") end
+  -- Give to… Skip it: that one's gone
+  ML.Cancel()
+  ML.cardOpen = true
+  ML.Draw()
+  ML.GiveMenu()
+  local skip
+  for _, b in ipairs(w.side.btns) do if b:IsShown() and b.label:GetText() == "Skip it" then skip = b end end
+  if not skip then mock.err("u19", "Give to… has no Skip it") else skip.onClick(skip) end
+  if #ML.Pending() ~= 1 then mock.err("u19", "Skip it didn't let the drop go") end
+  -- handed out some other way: the mug lets it go once the game says who got it
+  local e = ML.Pending()[1]
+  if e then
+    FT.db.drops = FT.db.drops or {}
+    table.insert(FT.db.drops, { itemID = e.id, winner = "Aa", time = FT.Time(), kind = "raid" })
+    FT.Fire("FT_LOOT_CHANGED")
+    if #ML.Pending() ~= 0 then mock.err("u19", "a drop handed out by the game's menu stayed on the mug") end
+    table.remove(FT.db.drops)
+  end
+  MUG.Draw()
+  if MUG.Frame():IsShown() then mock.err("u19", "nothing left: the mug should go away") end
+  InRaid(false)
+end)
+step("u19: the mug, raider on the roll", function()
+  role("raider")
+  mock.inRaid = true
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t995\t55501\t0\t20\tJay:10,Kragg:5,Shivv:0", "RAID", "Kragg-Doomhowl")
+  local m = MUG.Frame()
+  if not (m and m:IsShown()) then mock.err("u19", "a roll started: no mug for the raider") return end
+  if not m.glow:IsShown() then mock.err("u19", "on the roll: the mug should glow") end
+  mock.fire("CHAT_MSG_SYSTEM", "Kragg rolls 73 (1-100)")
+  m:GetScript("OnClick")(m)
+  if not (MUG.Card() and MUG.Card():IsShown()) then mock.err("u19", "the raider's card didn't open") end
+end)
+check("u19 raider card", MUG.Card())
+step("u19: the mug, raider watching", function()
+  MUG.Card():Hide()
+  ML.watch = nil
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MR\t996\t55501\t0\t20\tKragg:5,Shivv:0", "RAID", "Kragg-Doomhowl")
+  local m = MUG.Frame()
+  if m.glow:IsShown() then mock.err("u19", "not on the roll: no glow") end
+  m:GetScript("OnClick")(m)
+end)
+check("u19 raider watching", MUG.Card())
+step("u19: the mug, group loot advice", function()
+  MUG.Card():Hide()
+  ML.watch = nil
+  mock.fire("CHAT_MSG_ADDON", "GHCLabs", "MD\t996\t", "RAID", "Kragg-Doomhowl")
+  FT.LootWin.Clear()
+  local e = FT.LootWin.Add(55501, nil, { rollID = 4242, ends = FT.Time() + 60 })
+  if not e then mock.err("u19", "a group-loot epic didn't reach the mug") return end
+  if FT.LootWindow.Frame() and FT.LootWindow.Frame():IsShown() then mock.err("u19", "the old loot window opened by itself") end
+  local m = MUG.Frame()
+  if not (m and m:IsShown()) then mock.err("u19", "group loot: no mug") return end
+  m:GetScript("OnClick")(m)
+end)
+check("u19 group loot advice", MUG.Card())
+step("u19: the mug, done", function()
+  FT.LootWin.Clear()
+  if MUG.Card() then MUG.Card():Hide() end
+  MUG.Draw()
+  if MUG.Frame():IsShown() then mock.err("u19", "the mug stayed with nothing on it") end
+  mock.inRaid = false
+  FT.FEATURES.mug = false
+end)
 step("reset", function() SlashCmdList["GHCLABS"]("reset") end)
 step("toggle", function() SlashCmdList["GHCLABS"]("") end)
 step("logout", function() mock.fire("PLAYER_LOGOUT") end)

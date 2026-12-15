@@ -1579,9 +1579,14 @@ function F.Parse(who)
 end
 
 -- their spec's BiS piece for a slot (wowtbc.gg, the first phase)
+-- (Update 19, Jay Dec 15) the score's BiS is the raid's now: WoWSims' raid set where it has one, else wowtbc.gg's
+-- T1 list, else (a spec with no raid list yet) the pre-raid one. MythicSim's pick counts as BiS too (F.SimPick).
+F.BIS_PHASE = "t1"
 local function BisId(slug, slotName)
+    local ws = FT.WowSims and FT.WowSims.Spec(slug)
+    if ws and ws.raid and slotName and ws.raid[slotName] then return ws.raid[slotName] end
     local lists = FT.BiSData and FT.BiSData.lists[slug or ""]
-    local ph = lists and lists[FT.BiSData.phases[1]]
+    local ph = lists and (lists[F.BIS_PHASE] or lists[FT.BiSData.phases[1]])
     local g = ph and ph[slotName or ""]
     return g and g[1] and g[1][1]
 end
@@ -1601,15 +1606,15 @@ local function SHash2(s)
     return h
 end
 
--- (v1.11) Gear and enchants (v1.8's Came geared, now all season): how much of a sensible pre-raid set they have, worn
--- or seen on them, and their raid enchants. The bar per slot is the spec's #1 on the realistic pre-raid list
--- (wowtbc.gg's "pre-raid-realistic"), and credit goes by how close your piece really is to it, not by its place on a
--- list (the raiders' worry: a 2nd or 3rd BiS that's nearly as good shouldn't cost much):
---   full: the #1 of either list, anything within 3% of it on either list, or anything whose stats score within 3%
---         (raid gear that beats it included);
---   3/4:  anything within 8% (on a list, or by its stats);
---   1/2:  anything further down either list;
---   (Update 11, Jay: a 2nd or 3rd BiS costs nothing) the top 3 of a list count in full, however far behind the #1;
+-- (v1.11) Gear and enchants (v1.8's Came geared, now all season): how close their gear is to their spec's BiS, worn
+-- or seen on them, and their raid enchants. (Update 19, Jay Dec 15) The bar per slot is the RAID BiS now (WoWSims'
+-- raid set, else wowtbc.gg's T1 #1), and good pre-raid gear still counts half, so a raider in a sensible pre-raid set
+-- still outscores one in trash while nobody has raid gear yet. Credit by how close the piece really is:
+--   full: the raid #1, the top 3 of the raid list, anything within 3% of the #1 (on the list or by its stats);
+--   3/4:  anything within 8% of the raid #1;
+--   1/2:  a pre-raid BiS piece: the top 3 of a pre-raid list, or within 3% of the pre-raid #1 by its stats
+--         (3/8 within 8%; further down a pre-raid list 1/4);
+--   a spec nobody has a raid list for yet: the pre-raid list is its bar, in full (as before Update 19);
 --   a listed piece in your bags counts like one you wear (swap to a niche piece for its effect: no points lost);
 --   your pick (My picks, Logic19) counts in full once an officer OKs it.
 -- Each slot wowtbc.gg recommends an enchant for counts as a slot of its own: any enchant on it counts in full, a
@@ -1628,71 +1633,110 @@ function F.StepOf(pct)
     if pct >= F.NEAR_PCT then return F.STEP_NEAR end
     return F.STEP_LISTED
 end
--- per slot: credit = { id = step }, bar = the realistic pick
+-- (Update 19) what a pre-raid piece is worth when the bar is the raid's
+F.PRE_SHARE = 0.5
+-- per slot: credit = { id = step }, bar = the raid #1 (or pre-raid #1 when there's no raid list), pre = the pre-raid
+-- #1 (the floor for Upgrade and BiS, F.Floor), rank/ranks = places on the lists
 local gearLists = {}
 -- (Update 2) officers edited a list (Extra/Spare2.lua): read them again
 function F.ClearLists() gearLists = {} end
+local PRE_PHASES = { "pre-raid-realistic", "pre-raid" }
 local function GearLists(slug)
     slug = slug or ""
     if gearLists[slug] ~= nil then return gearLists[slug] end
-    local out
-    local lists = FT.BiSData and FT.BiSData.lists and FT.BiSData.lists[slug]
-    if lists then
-        out = {}
-        local real = lists["pre-raid-realistic"] or lists["pre-raid"] or {}
-        for slotName, g in pairs(real) do
-            if GEAR_SLOTS[slotName] and g[1] then out[slotName] = { credit = {}, bar = g[1][1] } end
+    local out = {}
+    local lists = FT.BiSData and FT.BiSData.lists and FT.BiSData.lists[slug] or {}
+    local ws = FT.WowSims and FT.WowSims.Spec(slug)
+    local sim = FT.SimData and FT.SimData.bis and FT.SimData.bis[slug]
+    local raidList = lists[F.BIS_PHASE]
+    local raidWs = ws and ws.raid
+    local hasRaid = (raidList and next(raidList)) or raidWs
+    local share = hasRaid and F.PRE_SHARE or 1
+    local function Slot(slotName)
+        if not GEAR_SLOTS[slotName] then return nil end
+        out[slotName] = out[slotName] or { credit = {}, rank = {}, ranks = {} }
+        return out[slotName]
+    end
+    local function Give(o, id, c) if c > (o.credit[id] or 0) then o.credit[id] = c end end
+    -- the pre-raid #1 per slot: WoWSims' pre-raid pick, else wowtbc.gg's realistic #1, else MythicSim's
+    for _, phase in ipairs(PRE_PHASES) do
+        for slotName, g in pairs(lists[phase] or {}) do
+            local o = Slot(slotName)
+            if o and not o.pre and g[1] then o.pre = g[1][1] end
         end
-        for _, phase in ipairs({ "pre-raid-realistic", "pre-raid" }) do
-            for slotName, g in pairs(lists[phase] or {}) do
-                local o = out[slotName]
-                if o then
-                    o.rank = o.rank or {}
-                    -- (Update 14) its place on each list (Pre-raid and Pre-raid realistic): the better one counts
-                    o.ranks = o.ranks or {}
-                    for i, e in ipairs(g) do
-                        local st = F.StepOf(e[2])
-                        if st > (o.credit[e[1]] or 0) then o.credit[e[1]] = st end
-                        if not o.rank[e[1]] or i < o.rank[e[1]] then o.rank[e[1]] = i end
-                        o.ranks[e[1]] = o.ranks[e[1]] or {}
-                        if not o.ranks[e[1]][phase] then o.ranks[e[1]][phase] = i end
-                    end
+    end
+    if not next(out) and sim then
+        for slotName, id in pairs(sim) do local o = Slot(slotName); if o then o.pre = id end end
+    end
+    if ws and ws.gear then
+        for slotName, id in pairs(ws.gear) do local o = Slot(slotName); if o then o.pre, o.preFrom = id, "WoWSims" end end
+    end
+    -- pre-raid lists: their step, times the pre-raid share (top 3: the share in full)
+    for _, phase in ipairs(PRE_PHASES) do
+        for slotName, g in pairs(lists[phase] or {}) do
+            local o = out[slotName]
+            if o then
+                for i, e in ipairs(g) do
+                    local st = (i <= F.TOP_FULL) and 1 or (F.StepOf(e[2]) >= 1 and 1 or 0.5)
+                    Give(o, e[1], st * share)
+                    o.ranks[e[1]] = o.ranks[e[1]] or {}
+                    if not o.ranks[e[1]][phase] then o.ranks[e[1]][phase] = i end
+                    if not hasRaid and (not o.rank[e[1]] or i < o.rank[e[1]]) then o.rank[e[1]] = i end
                 end
             end
         end
+    end
+    for _, o in pairs(out) do if o.pre then Give(o, o.pre, share) end end
+    if hasRaid then
+        -- the raid list: its steps in full; its top 3 in full
+        for slotName, g in pairs(raidList or {}) do
+            local o = Slot(slotName)
+            if o then
+                if g[1] then o.bar = g[1][1] end
+                for i, e in ipairs(g) do
+                    Give(o, e[1], i <= F.TOP_FULL and 1 or F.StepOf(e[2]))
+                    if not o.rank[e[1]] or i < o.rank[e[1]] then o.rank[e[1]] = i end
+                    o.ranks[e[1]] = o.ranks[e[1]] or {}
+                    if not o.ranks[e[1]][F.BIS_PHASE] then o.ranks[e[1]][F.BIS_PHASE] = i end
+                end
+            end
+        end
+        -- WoWSims' raid pick is the #1 every slot is measured against
+        for slotName, id in pairs(raidWs or {}) do
+            local o = Slot(slotName)
+            if o then o.bar, o.from = id, "WoWSims"; Give(o, id, 1) end
+        end
     else
-        local picks = FT.SimData and FT.SimData.bis and FT.SimData.bis[slug or ""]
-        if picks then
-            out = {}
-            for slotName, id in pairs(picks) do
-                if GEAR_SLOTS[slotName] then out[slotName] = { credit = { [id] = 1 }, bar = id } end
-            end
-        end
+        for _, o in pairs(out) do o.bar, o.from = o.pre, o.preFrom end
     end
-    -- (Update 9) WoWSims' pick is the #1 every slot is measured against; wowtbc.gg's list still gives its steps
-    local ws = FT.WowSims and FT.WowSims.Spec(slug)
-    if ws and ws.gear then
-        out = out or {}
-        for slotName, id in pairs(ws.gear) do
-            if GEAR_SLOTS[slotName] then
-                local o = out[slotName] or { credit = {} }
-                o.bar = id
-                o.credit[id] = 1
-                o.from = "WoWSims"
-                -- (Update 14) WoWSims' pick counts in full; it no longer moves wowtbc.gg's #2 and #3 down a place (Jay: a
-                -- #3 on one list and a #2 on the other is a full slot)
-                out[slotName] = o
-            end
-        end
+    -- a slot with no raid #1 (a raid list missing it): its pre-raid #1 is the bar, in full
+    for _, o in pairs(out) do
+        if not o.bar then o.bar = o.pre; if o.pre then Give(o, o.pre, 1) end end
+        if o.bar == o.pre then o.pre = nil end
+        o.raid = hasRaid and true or nil
     end
-    -- (Update 11) the top 3 count in full; (Update 14) on either list
-    for _, o in pairs(out or {}) do
-        for x, r in pairs(o.rank or {}) do if r <= F.TOP_FULL then o.credit[x] = F.STEP_FULL end end
-    end
+    for k, o in pairs(out) do if not o.bar then out[k] = nil end end
+    if not next(out) then out = nil end
     gearLists[slug] = out or false
     return out
 end
 F.GearLists = GearLists
+-- (Update 19, Jay Dec 15) the floor: for the Upgrade and BiS parts nobody counts as wearing worse than their spec's
+-- pre-raid #1 in that slot (for rings and trinkets: the weaker of the two). Coming to raid in trash doesn't make every
+-- drop a big upgrade; whether it's an upgrade at all (who's in) still goes by what they really have.
+local PAIR_OF = { ["finger 1"] = "finger 2", ["finger 2"] = "finger 1", ["trinket 1"] = "trinket 2", ["trinket 2"] = "trinket 1" }
+function F.Floor(slug, slotName)
+    local lists = GearLists(slug)
+    if not (lists and slotName) then return nil end
+    local lo
+    for _, sl in ipairs({ slotName, PAIR_OF[slotName] }) do
+        local o = lists[sl]
+        local id = o and (o.pre or (not o.raid and o.bar))
+        local sc = id and Advisor.StatScore(id, slug)
+        if sc and sc > 0 and (not lo or sc < lo) then lo = sc end
+    end
+    return lo
+end
 -- what one item is worth in a slot for this spec: its list credit, or its stats against the bar's
 -- (remembered per spec, slot and item: Who's next asks for every raider's every slot; cleared when the weights or
 -- item stats are reset; a piece whose stats aren't readable yet is asked again next time)
@@ -1712,6 +1756,14 @@ function F.SlotCredit(slug, slotName, id, lists)
         if sc then
             local pct = 100 * (sc - bar) / bar
             local st = pct >= F.CLOSE_PCT and F.STEP_FULL or pct >= F.NEAR_PCT and F.STEP_NEAR or 0
+            -- (Update 19) short of the raid's: as good as the pre-raid #1 counts half
+            if st == 0 and o.pre then
+                local pb = Advisor.StatScore(o.pre, slug)
+                if pb and pb > 0 then
+                    local pp = 100 * (sc - pb) / pb
+                    st = F.PRE_SHARE * (pp >= F.CLOSE_PCT and F.STEP_FULL or pp >= F.NEAR_PCT and F.STEP_NEAR or 0)
+                end
+            end
             if st > best then best = st end
         else known = false end
     end
@@ -1763,7 +1815,7 @@ function F.Geared(who, real)
         end
         cand[slotName] = t
     end
-    for _, want in ipairs({ 1, 0.75, 0.5 }) do
+    for _, want in ipairs({ 1, 0.75, 0.5, 0.375, 0.25 }) do
         for _, slotName in ipairs(names) do
             if not got[slotName] then
                 for _, xc in ipairs(cand[slotName]) do
@@ -1886,10 +1938,21 @@ function F.For(who, id)
             c.wears = bestId
         end
     end
+    -- (Update 19) the floor: scored as if they wore at least a pre-raid #1 (c.up stays their real upgrade)
+    local floor = F.Floor(p.slug, slotName)
+    if floor and c.up ~= nil then
+        local new = Advisor.StatScore(id, p.slug)
+        local cur = c.wears and Advisor.StatScore(c.wears, p.slug) or 0
+        if new and cur < floor then
+            c.upScore = math.floor(100 * (new - floor) / floor + 0.5)
+            c.floored = math.floor(100 * (floor - cur) / floor + 0.5)
+        end
+    end
     local bisId = BisId(p.slug, slotName)
     if bisId and c.up ~= nil then
         local new, bis = Advisor.StatScore(id, p.slug), Advisor.StatScore(bisId, p.slug)
         local cur = c.wears and Advisor.StatScore(c.wears, p.slug) or 0
+        if floor and cur < floor then cur = floor end
         if new and bis then
             if bisId == id or new >= bis then c.bis = 1
             elseif bis > cur then c.bis = math.max(0, math.min(1, (new - cur) / (bis - cur))) end
@@ -1900,8 +1963,13 @@ function F.For(who, id)
     c.wait = F.Wait(who)
     c.attended, c.nights = F.Attendance(who)
     c.prep = F.Prep(who)
-    c.parse, c.kills, c.parseFrom = F.Parse(who)
+    -- (Update 19, the performance pass) parses are out of the score (Update 16): working one out read every logged
+    -- kill for every candidate, half of a ranking's time. Only when a weight gives them points again.
+    if F.ParsesCount() then c.parse, c.kills, c.parseFrom = F.Parse(who) end
     return c
+end
+function F.ParsesCount()
+    return (Score.WEIGHTS.parse or 0) > 0 or (Score.CHASE.parse or 0) > 0
 end
 
 -- your standing: the four grades that are about you, not the item (waiting, parses, attendance, prep)
@@ -1919,7 +1987,7 @@ function F.Mine(who)
         c.wait = F.Wait(who)
         c.attended, c.nights = F.Attendance(who)
         c.prep = F.Prep(who)
-        c.parse, c.kills, c.parseFrom = F.Parse(who)
+        if F.ParsesCount() then c.parse, c.kills, c.parseFrom = F.Parse(who) end
     end
     c.geared, c.gearedHave, c.gearedOf, c.gearedDetail = F.Geared(who)
     local g = Score.Grades(c)
@@ -1999,9 +2067,81 @@ function Advisor.ChaseWeights()
     return out
 end
 
+-- (Update 19, the performance pass) one drop was ranked about a dozen times in a row on an officer's copy (the loot
+-- window, the call, the Why, the roll list, the pages: each asked again), ~7 ms each on a real night's data, so a
+-- drop froze the game 100-200 ms. Inside one game event a ranking (and each raider's Gear and enchants) is worked out
+-- once and shared. Nothing is kept between events, and it starts over whenever anything changes on the way: the
+-- view rebuilt (Team.Dirty) or any of our FT_ events.
+local memo = { on = 0, rank = {}, geared = {} }
+local function Memo()
+    if memo.on <= 0 then return nil end
+    return memo
+end
+local function Fresh() memo.rank, memo.geared = {}, {} end
+F.Forget = Fresh
+-- what's changed since: goes up with every change the addon announces (our FT_ events, the view rebuilt), so a page
+-- can keep a ranking until then (the loot window on a copy that isn't running the call)
+local gen = 0
+function F.Gen() return gen end
+local dirty0 = Team.Dirty
+function Team.Dirty() Fresh(); gen = gen + 1; return dirty0() end
+-- a Not for me changes who's in line but only asks for a redraw: it counts as a change
+local decline0 = F.Decline
+if decline0 then function F.Decline(...) Fresh(); gen = gen + 1; return decline0(...) end end
+local fire0 = FT.Fire
+-- our events that only ask for a redraw: nothing a ranking reads has changed
+local REDRAW = { FT_LOOTWIN = true }
+function FT.Fire(ev, ...)
+    local ours = type(ev) == "string" and ev:sub(1, 3) == "FT_"
+    if ours and REDRAW[ev] then return fire0(ev, ...) end
+    if ours then gen = gen + 1 end
+    if ours or memo.on <= 0 then Fresh() end
+    if ours then return fire0(ev, ...) end
+    memo.on = memo.on + 1
+    local ok, err = pcall(fire0, ev, ...)
+    memo.on = memo.on - 1
+    if memo.on <= 0 then memo.on = 0; Fresh() end
+    if not ok then error(err, 0) end
+end
+-- a raider's Gear and enchants is kept until something it reads changes: their gear record (a new one comes with
+-- every update, yours or theirs), anything the addon announces (gen), the BiS lists, the weights, an item's stats
+-- (the caches below), or their spec. Each ranking asked it again for every candidate: half a ranking's time.
+local gearedKeep = {}
+local geared0 = F.Geared
+local function Bump() gearedKeep = {}; Fresh(); gen = gen + 1 end
+for _, k in ipairs({ "ClearLists", "ClearCredit", "ClearEnchants" }) do
+    local f = F[k]
+    if f then F[k] = function(...) Bump(); return f(...) end end
+end
+local seen0 = Advisor.NoteSeen
+if seen0 then function Advisor.NoteSeen(...) Bump(); return seen0(...) end end
+local reset0 = Advisor.ResetWeightsCache
+if reset0 then function Advisor.ResetWeightsCache(...) Bump(); return reset0(...) end end
+function F.Geared(who, real)
+    if real or not D.live then return geared0(who, real) end
+    local g = Advisor.Gear(who)
+    local slug = (D.players[who or ""] or {}).slug
+    local k = gearedKeep[who or ""]
+    if k and k.g == g and k.gen == gen and k.slug == slug and k.week == F.LaunchWeek() then return k[1], k[2], k[3], k[4] end
+    local a, b, c, d = geared0(who, real)
+    gearedKeep[who or ""] = { a, b, c, d, g = g, gen = gen, slug = slug, week = F.LaunchWeek() }
+    return a, b, c, d
+end
+
 -- every candidate, the pick first: { who, total, grades, points, up, wears, hit, cap, excluded = words or nil }
 -- the list also says .roll = { a, b }, .readable, .nobody, .tankRule
+local Rank0
 function Advisor.Rank(id, skip)
+    local m = Memo()
+    if skip or not id or not m then return Rank0(id, skip) end
+    local r = m.rank[id]
+    if r then return r end
+    r = Rank0(id, skip)
+    -- (ranking can fire our events, which start over: this one is still the newest)
+    m.rank[id] = r
+    return r
+end
+function Rank0(id, skip)
     Team.Sync()
     F.current = id
     local roles = Advisor.RolesFor(id)
@@ -2215,6 +2355,7 @@ function Advisor.Explain(id, rank)
             end
         end
         if r.worse then table.insert(d, 1, FT.C("gold", string.format(L["wearing %d%% under their best"], r.worse))) end
+        if r.floored then table.insert(d, 1, FT.C("gold", string.format(L["gear %d%% under pre-raid BiS: scored from pre-raid BiS"], r.floored))) end
         if r.effect and (r.up or 0) <= 0 then table.insert(d, 1, FT.C("gold", L["in for its effect"])) end
         if r.noAddon then table.insert(d, 1, FT.C("orange", L["no addon"])) end
         if FT.RaidRoster.Trial(r.who) then table.insert(d, 1, FT.C("accent", L["Trial"])) end

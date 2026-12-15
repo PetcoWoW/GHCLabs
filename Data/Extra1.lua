@@ -85,8 +85,10 @@ P.elixirClassStats = {
 }
 -- (Update 14) the Blasted Lands buffs: a category of their own in Forever (Wowhead's stacking guide), so they sit
 -- beside the elixirs, one at a time. One is required (Jay, Dec 9): the spec's WoWSims pick, else by role
-P.blasted = { [8412] = "agi", [8410] = "str", [8423] = "int", [8411] = "sta" }
-P.blastedByRole = { caster = 8423, healer = 8423, tank = 8411, phys = 8410 }
+P.blasted = { [8412] = "agi", [8410] = "str", [8423] = "int", [8411] = "sta", [8424] = "spi" }
+-- (Update 19) healers: Gizzard Gum (Wowhead's Resto Shaman and Resto Druid guides: the better one; Cerebral Cortex
+-- Compound is the cheaper backup)
+P.blastedByRole = { caster = 8423, healer = 8424, tank = 8411, phys = 8410 }
 -- (Update 14) a weapon stone or oil is required too (cheap, Jay): the spec's WoWSims pick (poisons aside), else by
 -- role; a spec WoWSims gives none and its role has none (feral tanks) isn't asked
 P.imbueByRole = { caster = 20750, healer = 20747 }
@@ -97,6 +99,18 @@ P.imbues = { 12404, 12643, 3241, 20749, 20750, 20748, 20747, 20745, 20746, 3824,
 -- Flask of the Titans), a Blasted Lands buff, an elixir, food and a weapon stone or oil. One is the minimum; more
 -- never adds points. How many of each make the list (change a number here to ask for more):
 P.need = { flask = 1, elixir = 1, food = 10, blasted = 1, imbue = 1 }
+-- (Update 19, Jay Dec 15: "4 hour runs", one raid a night) how many the bag list asks for scales with the raid's
+-- length (Officer's raid times, 4 hours by default): enough of each to last the whole night, by how long one lasts
+-- (Wowhead's Forever tooltips): a flask 2 hours, an elixir 1 hour (30-minute elixirs went to 1 hour), a stone or
+-- oil 30 minutes. Food stays 10. A Blasted Lands buff is one per raid (it means a trip back to the Blasted Lands).
+-- P.need above is what has to be on you at a pull (one of each); this is what to bring.
+P.lasts = { flask = 120, elixir = 60, imbue = 30 }
+function P.Need(kind, hours)
+    hours = hours or (FT.Share and FT.Share.RaidHours and FT.Share.RaidHours()) or 4
+    local mins = P.lasts[kind]
+    if mins then return math.max(P.need[kind] or 1, math.ceil(hours * 60 / mins)) end
+    return P.need[kind] or 1
+end
 -- every role needs a flask at the pull now
 P.flaskRoles = { tank = true, healer = true, caster = true, phys = true }
 -- a spec whose WoWSims settings have no flask: its role's (phys: Forever's Natural Aggression, crit in Hyjal)
@@ -109,8 +123,33 @@ P.offMarket = {
     [20748] = 20747,    -- Brilliant Mana Oil -> Lesser Mana Oil
 }
 function P.Buyable(id) return id and P.offMarket[id] or id end
--- ranged hunters put nothing on their melee weapon that helps (Jay): no stone or oil asked
-P.noImbue = { ["beast-mastery-hunter"] = true, ["marksmanship-hunter"] = true }
+-- (Update 19, Jay Dec 15) ranged hunters bring Lesser Mana Oil too (WoWSims' pick and Wowhead's: mana, on any weapon)
+P.noImbue = {}
+
+-- (Update 19) the checked picks (Jay, Dec 15). WoWSims lists every elixir its sim stacks, in no order, so its first
+-- isn't the best one to ask for; these were checked spec by spec against WoWSims and Wowhead's Forever guides
+-- (tools/prep/check.py reports any spec where they disagree later). A spec not here keeps WoWSims' first pick.
+P.picks = {
+    ["holy-priest"] = { elixir = 250333 },          -- Greater Cleric's Elixir (was Elixir of the Grizzly: Strength)
+    ["discipline-priest"] = { elixir = 250333 },    -- Greater Cleric's Elixir
+    ["enhancement-shaman"] = { elixir = 13452 },    -- Elixir of the Mongoose (was Greater Mageblood Elixir)
+    ["feral-tank-druid"] = { elixir = 13452 },      -- Elixir of the Mongoose (was Gift of Arthas)
+    ["restoration-druid"] = { food = 249870 },      -- Sage's Tea (was Bat Hachee)
+    ["holy-paladin"] = { food = 249870 },           -- Sage's Tea
+    ["protection-warrior"] = { blasted = 8411 },    -- Lung Juice Cocktail (was R.O.I.D.S.), like the other tanks
+}
+
+-- (Update 19) a stone goes by the weapon (Wowhead: sharpening stones for blades, weightstones for maces and staves).
+-- The list shows the spec's pick; your own list shows the one for the weapon in your main hand.
+P.stones = { [12643] = true, [12404] = true }
+local BLUNT = { [4] = true, [5] = true, [10] = true }                         -- one- and two-handed maces, staves
+local BLADE = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [15] = true }  -- axes, polearms, swords, daggers
+function P.StoneFor(id, weaponSubclass)
+    if not P.stones[id] or not weaponSubclass then return id end
+    if BLUNT[weaponSubclass] then return 12643 end
+    if BLADE[weaponSubclass] then return 12404 end
+    return id
+end
 
 -- how many of each kind make one spec's list (the old table list, used where WoWSims has nothing)
 P.perKind = { flask = 1, elixir = 1, potion = 2, food = 1 }
@@ -179,13 +218,18 @@ end
 function P.FlaskFor(slug)
     local s = P.specs[slug or ""]
     local role = s and s[2] or "phys"
-    if role == "tank" then return P.flaskByRole.tank end
+    if role == "tank" then return P.flaskByRole.tank end   -- Titans for every tank (Jay, Dec 15: "for now")
     local ws = FT.WowSims and FT.WowSims.Consumes(slug)
     return ws and ws.flask[1] or P.flaskByRole[role]
 end
 
 -- (Update 14) the spec's Blasted Lands buff and weapon stone or oil
 function P.BlastedFor(slug)
+    local pick = P.picks[slug or ""]
+    if pick and pick.blasted then return pick.blasted end
+    local s0 = P.specs[slug or ""]
+    -- healers: Gizzard Gum over WoWSims' extras (it doesn't sim Spirit's worth)
+    if s0 and s0[2] == "healer" then return P.blastedByRole.healer end
     local c = FT.WowSims and FT.WowSims.Spec(slug) and FT.WowSims.Spec(slug).consumes
     for _, id in ipairs(c and c.extra or {}) do if P.blasted[id] then return id end end
     local s = P.specs[slug or ""]
@@ -202,21 +246,25 @@ function P.ImbueFor(slug)
 end
 
 function P.ForSpec(slug)
-    if cache[slug] then return cache[slug] end
+    -- (Update 19) the list depends on the raid's length too
+    local hours = (FT.Share and FT.Share.RaidHours and FT.Share.RaidHours()) or 4
+    local ck = (slug or "") .. "@" .. hours
+    if cache[ck] then return cache[ck] end
     local s = P.specs[slug]
     local ws = FT.WowSims and FT.WowSims.Consumes(slug)
     local out = {}
-    local function Add(id, kind, from) if id then out[#out + 1] = { id = P.Buyable(id), need = P.need[kind], kind = kind, from = from } end end
+    local function Add(id, kind, from) if id then out[#out + 1] = { id = P.Buyable(id), need = P.Need(kind, hours), kind = kind, from = from } end end
     Add(P.FlaskFor(slug), "flask")
     -- the first elixir on the spec's WoWSims list the addon knows (its best: WoWSims lists them best first)
-    local el
-    for _, id in ipairs(ws and ws.elixir or {}) do if P.elixirs[id] then el = id break end end
-    Add(el or Legacy("elixir", s), "elixir", el and "WoWSims" or nil)
-    local food = ws and ws.food[1]
-    Add(food or Legacy("food", s), "food", food and "WoWSims" or nil)
+    local pick = P.picks[slug] or {}
+    local el = pick.elixir
+    if not el then for _, id in ipairs(ws and ws.elixir or {}) do if P.elixirs[id] then el = id break end end end
+    Add(el or Legacy("elixir", s), "elixir", pick.elixir and "checked" or el and "WoWSims" or nil)
+    local food = pick.food or (ws and ws.food[1])
+    Add(food or Legacy("food", s), "food", pick.food and "checked" or food and "WoWSims" or nil)
     Add(P.BlastedFor(slug), "blasted")
     Add(P.ImbueFor(slug), "imbue")
-    cache[slug] = out
+    cache[ck] = out
     return out
 end
 

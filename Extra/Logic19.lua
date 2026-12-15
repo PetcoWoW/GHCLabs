@@ -362,12 +362,12 @@ function Rules.Discord()
         L["Step 2: everyone it's for gets a score out of 100. Highest score gets it. Two scores within 3 points roll Need. Everything that isn't epic: main spec roll."],
         "",
         "**" .. L["The score"] .. "**" .. (launch and ("  (" .. string.format(L["raid week %d: Gear and enchants is bigger this week"], wk) .. ")") or ""),
-        string.format(L["- **Upgrade, up to %s**: how much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more = full points, 2.5%% = half. Not an upgrade: you're not in line."], P("upgrade")),
-        string.format(L["- **BiS, up to %s**: it's your spec's best-in-slot = full points; otherwise the share of the gap to your BiS it closes (closes half = half)."], P("bis")),
+        string.format(L["- **Upgrade, up to %s**: how much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more = full points, 2.5%% = half. Not an upgrade: you're not in line. Wearing worse than your spec's pre-raid BiS in that slot? Upgrade and BiS count from pre-raid BiS, so coming in bad gear doesn't win you more."], P("upgrade")),
+        string.format(L["- **BiS, up to %s**: it's your spec's raid best-in-slot (WoWSims, else wowtbc.gg's raid list; MythicSim's pick counts too) = full points; otherwise the share of the gap to it that it closes (closes half = half)."], P("bis")),
         string.format(L["- **Waiting, up to %s**: raid nights you came since your last epic, 10 nights = full. A win resets it; a small win (under 10%%) halves it. In line on a call and someone else got it: one extra night (at most one a night)."], P("wait")),
         string.format(L["- **Attendance, up to %s**: raid nights you came, of the last 8 (bench counts). 75%% or more makes you a regular: regulars come first."], P("att")),
         string.format(L["- **Prep, up to %s**: boss pulls you came with one of each: a flask, an elixir, food, a Blasted Lands buff and a stone or oil. More never adds points."], P("prep")),
-        string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant. Your spec's #1, #2 or #3 = full slot (no #1 needed), so is anything within 3%% of the #1; within 8%% = 3/4, further down the list = 1/2. Listed pieces in your bags count too. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),
+        string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant, measured against your spec's raid BiS. The raid list's #1, #2 or #3 = full slot, so is anything within 3%% of the #1; within 8%% = 3/4. Pre-raid BiS (or as good) = 1/2, further down a pre-raid list = 1/4. Listed pieces in your bags count too. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),
         "",
         "**" .. L["Around the score"] .. "**",
         L["- One epic a night each, unless nobody else needs the next one."],
@@ -434,31 +434,38 @@ function F.SlotWhy(slug, slotName, id)
     local lists = F.GearLists(slug)
     local o = lists and lists[slotName]
     if not (o and id) then return 0, L["nothing counted"] end
-    if o.bar == id then return 1, L["the #1"] end
-    local listed = o.credit[id]
-    local pct
-    local bar = Advisor.StatScore(o.bar, slug)
-    local sc = bar and bar > 0 and Advisor.StatScore(id, slug)
-    if sc then pct = 100 * (sc - bar) / bar end
-    local stat = pct and (pct >= F.CLOSE_PCT and 1 or pct >= F.NEAR_PCT and 0.75 or 0) or 0
+    local raid = o.raid
+    if o.bar == id then return 1, raid and L["the raid #1"] or L["the #1"] end
+    local credit = F.SlotCredit(slug, slotName, id, lists)
     local function P(x) return string.format("%+.0f%%", x) end
-    local rank = o.rank and o.rank[id]
-    -- (Update 14) where it sits on each list: "#3 Pre-raid, #2 Realistic"
+    local function Pct(bid)
+        local b = bid and Advisor.StatScore(bid, slug)
+        local sc = b and b > 0 and Advisor.StatScore(id, slug)
+        return sc and 100 * (sc - b) / b or nil
+    end
+    -- (Update 14, 19) where it sits on each list: "#2 Raid", "#3 Pre-raid, #2 Realistic"
     local rs = o.ranks and o.ranks[id]
-    local where
+    local t = {}
     if rs then
-        local t = {}
+        if rs[F.BIS_PHASE] then t[#t + 1] = string.format(L["#%d Raid"], rs[F.BIS_PHASE]) end
         if rs["pre-raid"] then t[#t + 1] = string.format(L["#%d Pre-raid"], rs["pre-raid"]) end
         if rs["pre-raid-realistic"] then t[#t + 1] = string.format(L["#%d Realistic"], rs["pre-raid-realistic"]) end
-        if #t > 0 then where = table.concat(t, ", ") end
     end
-    if listed and rank and rank <= (F.TOP_FULL or 3) then return listed, (where or string.format(L["#%d on the list"], rank)) .. ": " .. L["counts in full"] end
-    if (listed or 0) >= stat and listed then
-        local why = listed >= 1 and L["within 3% of the #1"] or listed >= 0.75 and L["within 8% of the #1"] or L["further down the list"]
-        return listed, where and (where .. ": " .. why) or why
-    end
-    if stat > 0 then return stat, string.format(L["by its stats: %s vs the #1"], P(pct)) end
-    return 0, pct and string.format(L["by its stats: %s vs the #1"], P(pct)) or L["stats not known yet"]
+    local where = #t > 0 and table.concat(t, ", ") or nil
+    local pct = Pct(o.bar)
+    local vs = raid and L["by its stats: %s vs the raid #1"] or L["by its stats: %s vs the #1"]
+    local why
+    if credit >= 1 then
+        why = (rs and rs[F.BIS_PHASE] and rs[F.BIS_PHASE] <= F.TOP_FULL) and L["counts in full"] or L["within 3% of the #1"]
+    elseif credit >= 0.75 then why = L["within 8% of the #1"]
+    elseif raid and credit >= F.PRE_SHARE then why = L["pre-raid BiS: counts half"]
+    elseif raid and credit > 0 then why = L["pre-raid gear: counts a little"]
+    elseif credit > 0 then why = L["further down the list"]
+    elseif not pct then return 0, L["stats not known yet"]
+    else return 0, string.format(vs, P(pct)) end
+    if where then return credit, where .. ": " .. why end
+    if pct and credit < 1 then return credit, string.format(vs, P(pct)) .. ": " .. why end
+    return credit, why
 end
 -- every row: { kind = "gear"/"ench", slot, id, credit, how, points }, plus the totals
 function F.GearPoints(who)

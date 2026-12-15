@@ -285,7 +285,20 @@ function LW.OfficerView(e)
     local v = { kind = kind, role = role, classes = Classes.Of(e.id) }
     if kind ~= "GOLD" then return v end
     local call = Calls.Find(e.id)
-    local who, why, rank = Advisor.Pick(e.id)
+    -- (Update 19, the performance pass) a call keeps its own ranking: the window redraws every second while it counts
+    -- down, and ranking the drop again each time froze officers' games (83 of every 96 rankings on a raid night)
+    local who, why, rank
+    if call and call.rank and call.why then who, why, rank = call.pick, call.why, call.rank
+    else
+        -- (a copy that isn't running the call has no ranking with it: its last one, until anything changes)
+        local k = e.pickMemo
+        local g = FT.Factors.Gen and FT.Factors.Gen()
+        if k and g and k.gen == g then who, why, rank = k[1], k[2], k[3]
+        else
+            who, why, rank = Advisor.Pick(e.id)
+            if g then e.pickMemo = { who, why, rank, gen = g } end
+        end
+    end
     v.pick, v.why, v.rank = who, why, rank
     if call then
         v.pick = call.pick or who

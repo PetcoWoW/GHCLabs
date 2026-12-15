@@ -1,0 +1,11 @@
+{
+ "note": "Drops wowtbc.gg doesn't list yet, from the guild's own raids: added to the end of their boss. Remove an entry once wowtbc.gg has it (the robot skips duplicates anyway).",
+ "bd": {
+  "Chillhowl": [277172],
+  "Khalith the Dreadspinner": [277174],
+  "Elder Tangleclaw": [277175],
+  "Well of Sorrow": [277178],
+  "Amethrax": [277179]
+ },
+ "hyjal": {}
+}

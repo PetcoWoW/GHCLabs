@@ -430,7 +430,7 @@ function SCENES.split()
     Drop(Fresh(Items("GOLD", true)) or Fresh(Items("GOLD")), { group = 1 })
     After(8, function()
         local g2, l2 = Set(2)
-        Say(string.format(L["Group 2 (with %s) gets one too: its own officer decides, from its own raiders. Gold won in either group sends you to the bottom of the shared list."], table.concat(l2, ", ")))
+        Say(string.format((FT.Feature("lines") and L["Group 2 (with %s) gets one too: its own officer decides, from its own raiders. Gold won in either group sends you to the bottom of the shared list."] or L["Group 2 (with %s) gets one too: its own officer decides, from its own raiders. A win in either group restarts your Waiting."]), table.concat(l2, ", ")))
         FT.Here.test = g2
         Drop(Fresh(Items("GOLD")), { group = 2 })
         After(10, function() FT.Here.test = nil end)

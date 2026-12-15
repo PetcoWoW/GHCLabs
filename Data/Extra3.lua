@@ -12,6 +12,8 @@ FT.FEATURES = {
     fairness = false,    -- the advisor asking officers about a house rule that keeps costing one group
     learnHint = false,   -- the advisor's "you keep changing my calls" line in Settings
     rolloff = true,      -- close calls: the two closest roll Need, everyone else passes
+    mug = true,          -- (Update 19, Jay Dec 15) the mug in the corner: the game's loot frames stay vanilla (no wing, no
+                         -- loot window by itself, no Roll / Pass bar); officers open the card from it, one raid warning
     tankFirst = false,   -- (Update 2: off) a spell item went to the tanks first; now tanks like Sarge join the casters' pool
     lines = false,       -- the old role lines (a spot in line, front first). Off: the score decides; Me shows your points
     -- raid nights

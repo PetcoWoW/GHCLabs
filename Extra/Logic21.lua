@@ -33,15 +33,20 @@ local said = {}
 local function Flush()
     while #said > 0 and not Comm.Held() do
         local m = table.remove(said, 1)
-        if IsInRaid and IsInRaid() and SendChatMessage then pcall(SendChatMessage, m, "RAID") end
+        if IsInRaid and IsInRaid() and SendChatMessage then pcall(SendChatMessage, m.text, m.chan) end
     end
 end
 C_Timer.NewTicker(1, function() if #said > 0 then Flush() end end)
-function ML.Say(text)
+function ML.Say(text, chan)
     if not text then return end
     if FT.Practice and FT.Practice.on then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. text) return end
-    said[#said + 1] = text
+    said[#said + 1] = { text = text, chan = chan or "RAID" }
     Flush()
+end
+-- (Update 19, Jay: Gargul's way) a raid warning: the leader's or an assist's; anyone else's goes to raid chat
+function ML.Warn(text)
+    local lead = (UnitIsGroupLeader and UnitIsGroupLeader("player")) or (UnitIsGroupAssistant and UnitIsGroupAssistant("player"))
+    ML.Say(text, lead and "RAID_WARNING" or "RAID")
 end
 
 ---------------------------------------------------------------------------
@@ -168,11 +173,13 @@ end
 function ML.Shortlist(id, link)
     local rank = FT.Advisor.Rank(id)
     local top = 0
-    for _, c in ipairs(rank) do if not c.excluded and (c.up or 0) > top then top = c.up end end
+    -- (Update 19) the upgrade from the pre-raid floor: someone in trash gear doesn't shrink everyone else's share
+    local function Up(c) return c.upScore or c.up or 0 end
+    for _, c in ipairs(rank) do if not c.excluded and Up(c) > top then top = Up(c) end end
     local list, others, sitting, pvpList = {}, {}, {}, {}
     for _, c in ipairs(rank) do
         if not c.excluded then
-            if (c.up or 0) >= ML.SHORT * top or (c.bis or 0) >= 0.99 then list[#list + 1] = c else others[#others + 1] = c end
+            if (top > 0 and Up(c) >= ML.SHORT * top) or (top <= 0 and (c.up or 0) > 0) or (c.bis or 0) >= 0.99 then list[#list + 1] = c else others[#others + 1] = c end
         elseif not HardOut(c) and c.excluded == L["not an upgrade"] then others[#others + 1] = c end
         -- the PvP roll's list: every spec that uses most of the item's stats
         if not HardOut(c) and (c.waste == nil or c.waste < 50) and c.excluded ~= L["tanks first on this item"] then pvpList[#pvpList + 1] = c end
@@ -278,14 +285,15 @@ function ML.Start(id, link, entries, pvp, rolloff)
     ML.session = s
     local what = link or FT.ItemText(id)
     local names = table.concat(words, ", ")
+    -- (Update 19, the mug) one raid warning names who rolls; they type /roll. No Roll / Pass bar, no other line.
     if rolloff then
-        ML.Say(string.format(L["GHC: tie on %s: %s roll again now (%ds)."], what, names, ML.SECS))
+        ML.Warn(string.format(L["TIE %s: %s roll again. /roll"], what, names))
     elseif pvp then
-        ML.Say(string.format(L["GHC: %s is a PvP roll: %s roll now (%ds). No bonuses."], what, names, ML.SECS))
+        ML.Warn(string.format(L["PvP ROLL %s: %s. /roll (no bonuses)"], what, names))
     else
-        ML.Say(string.format(L["GHC: %s: %s roll now (%ds)."], what, names, ML.SECS))
+        ML.Warn(string.format(L["ROLL %s: %s. /roll"], what, names))
     end
-    -- the Roll / Pass bar, for the listed raiders who have GHCLabs
+    -- who's rolling, for every copy's mug (the listed raider's glows)
     if not (FT.Practice and FT.Practice.on) then
         Comm.Send(table.concat({ "MR", sid, tostring(id), pvp and "1" or "0", tostring(ML.SECS), table.concat(parts, ",") }, "\t"), "RAID")
     end
@@ -296,6 +304,15 @@ end
 
 -- a roll the game reported
 function ML.OnSystem(msg)
+    -- (Update 19) a raider's mug card counts the rolls too
+    local wt = ML.watch
+    if wt and not wt.done then
+        local who, n, lo, hi = ML.ParseRoll(msg)
+        if who and n and lo == 1 and hi == 100 and wt.bonus[who] and not wt.rolls[who] and Now() <= wt.ends + 2 then
+            wt.rolls[who] = n
+            FT.Fire("FT_ML_WATCH")
+        end
+    end
     local s = ML.session
     if not s or s.closed then return end
     local who, n, lo, hi = ML.ParseRoll(msg)
@@ -369,15 +386,28 @@ function ML.Give(who, id, link, why)
     if not handed and not (FT.Practice and FT.Practice.on) then
         FT.Print(string.format(L["Hand %s to %s from the loot window (it wasn't open)."], what, FT.Name(who)))
     end
-    if s and s.id == id then ML.session = nil end
+    if s and s.id == id then
+        if not (FT.Practice and FT.Practice.on) then Comm.Send(table.concat({ "MD", s.sid, who }, "\t"), "RAID") end
+        ML.session = nil
+    end
     FT.Fire("FT_ML_GIVEN", id, who)
     Fire()
     return handed
 end
 function ML.Cancel()
+    local s = ML.session
+    if s and not (FT.Practice and FT.Practice.on) then Comm.Send(table.concat({ "MD", s.sid, "" }, "\t"), "RAID") end
     ML.session = nil
     Fire()
 end
+-- (Update 19) the roll's over: raiders' mugs let it go
+Comm.On("MD", function(f, sender)
+    local wt = ML.watch
+    if not (wt and f[2] == wt.sid and FT.Officers.Is(Short(sender))) then return end
+    wt.done, wt.winner = true, (f[3] or "") ~= "" and f[3] or nil
+    ML.watch = nil
+    FT.Fire("FT_ML_WATCH")
+end)
 
 ---------------------------------------------------------------------------
 -- a raider asked to roll
@@ -386,18 +416,19 @@ Comm.On("MR", function(f, sender)
     local by = Short(sender)
     if not FT.Officers.Is(by) then return end
     local sid, id, pvp, secs, list = f[2], tonumber(f[3]), f[4] == "1", tonumber(f[5]) or ML.SECS, f[6] or ""
-    local me, names = FT.Me(), {}
+    local me, names, bonus = FT.Me(), {}, {}
     local mine
     for part in list:gmatch("[^,]+") do
         local who, b = part:match("^(.-):(%-?%d+)$")
-        if who then names[#names + 1] = who; if who == me then mine = tonumber(b) or 0 end end
+        if who then names[#names + 1] = who; bonus[who] = tonumber(b) or 0; if who == me then mine = tonumber(b) or 0 end end
     end
-    if mine then
-        ML.asked = { sid = sid, id = id, pvp = pvp, bonus = mine, ends = Now() + secs, by = by, names = names }
-        FT.Fire("FT_ML_ASKED")
-    elseif id and FT.S.lootWin ~= false then
-        FT.Print(string.format(L["%s is being rolled by %s."], FT.ItemText(id), table.concat(names, ", ")))
-    end
+    -- (Update 19, the mug) no Roll / Pass bar and no chat line: the mug shows up (glowing for the listed raiders),
+    -- and its card shows who's rolling and the rolls as they come in
+    ML.watch = { sid = sid, id = id, pvp = pvp, mine = mine ~= nil, myBonus = mine, ends = Now() + secs, by = by,
+        names = names, bonus = bonus, rolls = {} }
+    local w = ML.watch
+    C_Timer.After(secs + 120, function() if ML.watch == w then ML.watch = nil; FT.Fire("FT_ML_WATCH") end end)
+    FT.Fire("FT_ML_WATCH")
 end)
 function ML.RollNow()
     local a = ML.asked
@@ -434,8 +465,33 @@ function ML.Queue(id, link)
     return e
 end
 function ML.Current()
+    -- (Update 19) the drop the officer picked on the card's tabs, else the first waiting
+    local p = ML.pick
+    if p and not p.done then return p end
     for _, e in ipairs(ML.queue) do if not e.done then return e end end
 end
+-- the drops still waiting
+function ML.Pending()
+    local out = {}
+    for _, e in ipairs(ML.queue) do if not e.done then out[#out + 1] = e end end
+    return out
+end
+-- (Update 19) handed out some other way (the game's own master-loot menu, a trade): the mug lets it go once the
+-- game says someone got it
+FT.On("FT_LOOT_CHANGED", function()
+    local changed = false
+    for _, e in ipairs(ML.queue) do
+        if not e.done and not (ML.session and ML.session.id == e.id) then
+            for _, d in ipairs(FT.db and FT.db.drops or {}) do
+                if d.itemID == e.id and d.winner and (d.time or 0) >= (e.t or 0) - 5 and not d.mugSeen then
+                    d.mugSeen, e.done, changed = true, true, true
+                    break
+                end
+            end
+        end
+    end
+    if changed then Fire() end
+end)
 function ML.Done(e)
     if e then e.done = true end
     Fire()

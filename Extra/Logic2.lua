@@ -67,6 +67,15 @@ function Prep.NextKey()
     return Team.RaidKey(raid) or (t and "bd") or nil, t, raid
 end
 
+-- (Update 19) the raid night itself: "bd@2026-12-16" (the raid and its UTC start day). Your bag check is kept per
+-- night, so being stocked for Tuesday's raid doesn't count for Thursday's (Jay, Dec 15: "it just locks it in for both
+-- raids... someone can just cheese the system"). The officers' board only shows a check made for the coming night.
+function Prep.NightKey()
+    local key, t = Prep.NextKey()
+    if not (key and t) then return key end
+    return key .. "@" .. date("!%Y-%m-%d", t)
+end
+
 local function Count(id)
     local f = (C_Item and C_Item.GetItemCount) or GetItemCount
     if not f then return 0 end
@@ -85,8 +94,15 @@ Prep.Resist = Resist
 function Prep.Mine(key)
     key = key or Prep.NextKey()
     local out = { key = key, items = {} }
+    -- (Update 19) your stone: the one for the weapon in your main hand
+    local sub
+    if GetInventoryItemID and GetItemInfoInstant then
+        local okw, wid = pcall(GetInventoryItemID, "player", 16)
+        if okw and wid then sub = select(7, GetItemInfoInstant(wid)) end
+    end
     for _, c in ipairs(P.ForSpec(Team.MySpec() or "")) do
-        out.items[#out.items + 1] = { id = c.id, need = c.need, have = Count(c.id), kind = c.kind }
+        local id = c.kind == "imbue" and P.StoneFor and P.StoneFor(c.id, sub) or c.id
+        out.items[#out.items + 1] = { id = id, need = c.need, have = Count(id), kind = c.kind }
     end
     local st = Prep.Settings(key)
     if st.school and P.protection[st.school] then
@@ -114,7 +130,7 @@ local function Status()
     local m = Prep.Mine(key)
     local missing = {}
     for _, it in ipairs(m.items) do if it.have < it.need then missing[#missing + 1] = it.id .. ":" .. (it.need - it.have) end end
-    return table.concat({ key, m.done, m.total, m.resist and m.resist.have or "", table.concat(missing, ",") }, "\t")
+    return table.concat({ Prep.NightKey() or key, m.done, m.total, m.resist and m.resist.have or "", table.concat(missing, ",") }, "\t")
 end
 
 local function SendStatus(force)
@@ -158,18 +174,23 @@ local function Soon()
     C_Timer.After(8, function() soon = false; SendStatus() end)
 end
 FT.On("PLAYER_LOGIN", function() C_Timer.After(20, function() SendStatus(true) end) end)
-for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "UNIT_RESISTANCES", "PLAYER_EQUIPMENT_CHANGED" }) do FT.On(ev, Soon) end
+-- (Update 19) the coming night changes after a raid ends: each loading screen sends the new night's check (only when
+-- it differs; a timer here clogged the guild channel)
+for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "UNIT_RESISTANCES", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_ENTERING_WORLD" }) do FT.On(ev, Soon) end
 FT.On("FT_SHARED_CHANGED", function(kind) if kind == "prep" or kind == "schedule" then Soon() end end)
 
 -- the raid's prep for officers: everyone on a list (or with GHCLabs), how ready they are, what's missing
 function Prep.Board()
     local out, seen = {}, {}
     local key = Prep.NextKey()
+    local night = Prep.NightKey()
     local function Add(name)
         if seen[name] then return end
         seen[name] = true
         local r = FT.db.ready[name]
-        if r and (FT.Time() - r.ts > 7 * 86400 or (key and r.key ~= key)) then r = nil end
+        -- (Update 19) only a check for this coming night counts (an older copy sends just the raid: it shows once
+        -- they update)
+        if r and (FT.Time() - r.ts > 7 * 86400 or (night and r.key ~= night)) then r = nil end
         out[#out + 1] = { name = name, r = r }
     end
     for _, role in ipairs(Team.ROLES) do for _, n in ipairs(D.live and Team.LiveList(role) or {}) do Add(n) end end

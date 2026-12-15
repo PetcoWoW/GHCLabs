@@ -48,6 +48,15 @@ end
 
 function Share.Schedule() local s = DB() return s and s.schedule end
 
+-- (Update 19) each raid day carries its own raid (Jay, Dec 15: "Tuesday is Barrow, the other day Hyjal"), and the
+-- raid's length in hours (4 by default): the prep list asks for enough for the whole night, and a raid stays
+-- "tonight" until it's over.
+Share.SIZES = { ["Barrow Deeps"] = 10, ["Hyjal Summit"] = 20 }
+function Share.RaidHours()
+    local sc = Share.Schedule()
+    return (sc and tonumber(sc.hours)) or 4
+end
+
 -- the next raid: its start time (epoch), the raid's name and size; nil when no times are set
 function Share.NextRaid()
     local sc = Share.Schedule()
@@ -55,32 +64,43 @@ function Share.NextRaid()
     local now = FT.Time()
     local t = date("!*t", now)
     local nowM = ((t.wday - 1) * 1440 + t.hour * 60 + t.min)
-    local best
+    -- a raid that started within its length (plus an hour) is still "tonight"
+    local window = Share.RaidHours() * 60 + 60
+    local best, slot
     for _, m in ipairs(sc.slots) do
         local ahead = (m - nowM) % WEEK
-        -- a raid that started under three hours ago is still "tonight"
-        if (nowM - m) % WEEK < 180 then ahead = -((nowM - m) % WEEK) end
-        if not best or ahead < best then best = ahead end
+        if (nowM - m) % WEEK < window then ahead = -((nowM - m) % WEEK) end
+        if not best or ahead < best then best, slot = ahead, m end
     end
-    return now + best * 60 - t.sec, sc.raid, sc.size
+    local raid = (sc.raids and sc.raids[slot]) or sc.raid
+    return now + best * 60 - t.sec, raid, Share.SIZES[raid or ""] or sc.size
 end
 
 local function SendSchedule(channel, target)
     local sc = Share.Schedule()
     if not sc then return end
-    local slots = {}
-    for i, m in ipairs(sc.slots or {}) do slots[i] = tostring(m) end
-    Comm.Send(table.concat({ "S", tostring(sc.ts), table.concat(slots, ","), sc.raid or "", tostring(sc.size or "") }, "\t"), channel, target)
+    local slots, raids = {}, {}
+    for i, m in ipairs(sc.slots or {}) do
+        slots[i] = tostring(m)
+        if sc.raids and sc.raids[m] then raids[#raids + 1] = m .. "=" .. sc.raids[m] end
+    end
+    Comm.Send(table.concat({ "S", tostring(sc.ts), table.concat(slots, ","), sc.raid or "", tostring(sc.size or ""),
+        table.concat(raids, ";"), tostring(sc.hours or "") }, "\t"), channel, target)
 end
 
--- an officer sets the times (local weekdays, one local time, the raid)
-function Share.SetSchedule(wdays, hour, minute, raid, size)
+-- an officer sets the times (local weekdays, one local time, the raid). (Update 19) dayRaids: { [wday] = raid name }
+-- for days with their own raid; hours: the raid's length
+function Share.SetSchedule(wdays, hour, minute, raid, size, dayRaids, hours)
     if not FT.Officers.IsMe() then return false end
-    local slots = {}
-    for _, d in ipairs(wdays) do slots[#slots + 1] = Share.ToUTC(d, hour, minute) end
+    local slots, raids = {}, {}
+    for _, d in ipairs(wdays) do
+        local m = Share.ToUTC(d, hour, minute)
+        slots[#slots + 1] = m
+        if dayRaids and dayRaids[d] then raids[m] = dayRaids[d] end
+    end
     table.sort(slots)
     local ts = FT.Time()
-    DB().schedule = { ts = ts, by = FT.Me(), slots = slots, raid = raid, size = size }
+    DB().schedule = { ts = ts, by = FT.Me(), slots = slots, raid = raid, size = size, raids = next(raids) and raids or nil, hours = tonumber(hours) }
     Bump(ts)
     SendSchedule("GUILD")
     FT.Fire("FT_SHARED_CHANGED", "schedule")
@@ -93,9 +113,11 @@ Comm.On("S", function(f, sender)
     if not ts then return end
     local cur = Share.Schedule()
     if cur and cur.ts >= ts then return end
-    local slots = {}
+    local slots, raids = {}, {}
     for m in (f[3] or ""):gmatch("%d+") do slots[#slots + 1] = tonumber(m) end
-    DB().schedule = { ts = ts, by = FT.Roster.Short(sender), slots = slots, raid = f[4] ~= "" and f[4] or nil, size = tonumber(f[5]) }
+    for m, name in (f[6] or ""):gmatch("(%d+)=([^;]+)") do raids[tonumber(m)] = name end
+    DB().schedule = { ts = ts, by = FT.Roster.Short(sender), slots = slots, raid = f[4] ~= "" and f[4] or nil, size = tonumber(f[5]),
+        raids = next(raids) and raids or nil, hours = tonumber(f[7]) }
     Bump(ts)
     FT.Fire("FT_SHARED_CHANGED", "schedule")
 end)

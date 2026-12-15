@@ -25,7 +25,9 @@ local SLOT_NAME = {
 local INV = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest = { 5 }, wrist = { 9 }, hands = { 10 }, waist = { 6 },
     legs = { 7 }, feet = { 8 }, ["finger 1"] = { 11, 12 }, ["finger 2"] = { 11, 12 }, ["trinket 1"] = { 13, 14 }, ["trinket 2"] = { 13, 14 },
     weapon = { 16 }, ["off hand"] = { 17 }, ranged = { 18 } }
-local PHASE_NAME = { ["pre-raid"] = L["Pre-raid"], ["pre-raid-realistic"] = L["Pre-raid, realistic"] }
+-- (Update 19, Jay) three tabs: Raid first, then the two pre-raid lists
+local PHASE_NAME = { ["pre-raid"] = L["Pre-BiS"], ["pre-raid-realistic"] = L["Pre-BiS realistic"], ["t1"] = L["Raid"] }
+local PHASE_ORDER = { t1 = 1, ["pre-raid"] = 2, ["pre-raid-realistic"] = 3 }
 
 local spec, phase, slot
 -- (v1.11) the enchants view: every slot's recommended enchant on one screen
@@ -51,7 +53,9 @@ local function Rows(sl)
     if picked then out[1] = { id = picked, picked = true, by = by } end
     -- (Update 12) WoWSims' pick is the BiS: first (after an officer's pick), then wowtbc.gg's list
     local ws = FT.WowSims and FT.WowSims.Spec(spec)
-    local wsId = ws and ws.gear and ws.gear[sl]
+    -- (Update 19) on a raid phase, WoWSims' raid set (where it has one); before raids, its pre-raid set
+    local wsGear = ws and ((phase or ""):match("^t%d") and ws.raid or (not (phase or ""):match("^t%d") and ws.gear))
+    local wsId = wsGear and wsGear[sl]
     -- (officers' Edit mode works on wowtbc.gg's list as it is: WoWSims' pick isn't put on top there)
     if editMode then wsId = nil end
     if wsId and wsId ~= picked then out[#out + 1] = { id = wsId, ws = true, tbc = list[1] and list[1][1] == wsId } end
@@ -643,7 +647,8 @@ function P.Build(p)
         for _, sp in ipairs(d.specs) do if not spec and sp[2] == class then spec = sp[1] end end
     end
     if not (spec and d.lists[spec]) then spec = d.specs[1] and d.specs[1][1] end
-    phase = d.phases[1]
+    -- (Update 19) the raid list first when there is one: it's what the score measures against now
+    phase = d.lists[spec or ""] and d.lists[spec or ""][FT.Factors.BIS_PHASE or "t1"] and (FT.Factors.BIS_PHASE or "t1") or d.phases[1]
     slot = "head"
     -- (Update 9) your own spec opens on your gear and what each slot is worth now (click a slot for its list)
     gearView = (spec ~= nil and spec == FT.Team.MySpec()) and true or false
@@ -658,6 +663,7 @@ function P.Build(p)
     -- second row: the phase, only-missing, and the character's buttons
     local popts = {}
     for _, ph in ipairs(d.phases) do popts[#popts + 1] = { ph, PhaseName(ph) } end
+    table.sort(popts, function(a, b) return (PHASE_ORDER[a[1]] or 9) < (PHASE_ORDER[b[1]] or 9) end)
     P.phase = UI.Segmented(p, popts, function(v) phase = v; P.Show() end, 24)
     P.phase:SetPoint("TOPLEFT", PAD + 2, -PAD - 48)
     P.missing = UI.Check(p, L["Only what I'm missing"], function(on) P.onlyMissing = on; P.Show() end)
@@ -940,7 +946,7 @@ function P.Show()
         b.ring:SetVertexColor(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, on and 1 or 0)
         b:SetAlpha(on and 1 or 0.55)
     end
-    if not (d.lists[spec][phase]) then phase = d.phases[1] end
+    if not (d.lists[spec][phase]) then phase = d.lists[spec][FT.Factors.BIS_PHASE or "t1"] and (FT.Factors.BIS_PHASE or "t1") or d.phases[1] end
     P.phase:SetValue(phase)
     P.ReadPoints()
     P.bisCheck:SetShown(MineHere() and P.gp ~= nil)

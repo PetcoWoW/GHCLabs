@@ -41,6 +41,7 @@ local function Round1(x) return math.floor(x * 10 + 0.5) / 10 end
 
 -- the six grades for one candidate, from what was measured; every missing number has a fixed fallback
 --   c.up        upgrade in % (nil: their gear isn't known)      c.unreadable  the game won't describe the item
+--   c.upScore   (Update 19) the upgrade over a pre-raid #1 when they wear worse than one (graded instead of c.up)
 --   c.bis       share of the gap to their BiS piece closed, 0..1 (1 = as good or better; nil: no BiS piece)
 --   c.wait      raid nights attended since their last purple
 --   c.parse     0..100, against the same role in similar gear: damage for damage dealers, tanks against tanks,
@@ -53,7 +54,8 @@ function S.Grades(c)
     local g = {}
     if c.unreadable then g.upgrade = 5
     elseif c.up == nil then g.upgrade = 2
-    else g.upgrade = Clamp(c.up * 10 / S.UP_FULL, 0, 10) end
+    -- (Update 19) c.upScore: the upgrade over the spec's pre-raid #1 when they wear worse (the floor, Logic8)
+    else g.upgrade = Clamp((c.upScore or c.up) * 10 / S.UP_FULL, 0, 10) end
     g.geared = c.geared == nil and 5 or Clamp(c.geared * 10, 0, 10)
     g.bis = c.bis == nil and 5 or Clamp(c.bis * 10, 0, 10)
     g.wait = Clamp(c.wait or 0, 0, S.WAIT_CAP) * 10 / S.WAIT_CAP

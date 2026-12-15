@@ -34,6 +34,14 @@ jobs:
       - name: Read wowtbc.gg
         run: python3 tools/bis/build.py | tee /tmp/bis.txt
 
+      # (Update 19) every raid boss and every drop, for the Loot tab's full table
+      - name: Read wowtbc.gg's raid loot tables
+        id: loot
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 tools/loot/fetch.py | tee /tmp/loot.txt
+
       - name: Read MythicSim
         id: ms
         continue-on-error: true
@@ -72,20 +80,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/intel/scan.py | tee /tmp/intel.txt
 
+      # (Update 19) every spec's consumables next to its Wowhead guide and WoWSims, once a day (the 00:17 UTC run)
+      - name: Check the consumable picks
+        continue-on-error: true
+        run: |
+          if [ "$(date -u +%H)" = "00" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python3 tools/prep/check.py | tee /tmp/prep.txt
+          else echo "the consumables check runs once a day"; fi
+
       - name: Commit and release when they changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Data/BiS.lua Data/Sims.lua Extra/Spare11.lua Extra/Spare15.lua Extra/Spare16.lua; then echo "no change"; else
+          if git diff --quiet -- Data/BiS.lua Data/Sims.lua Extra/Spare11.lua Extra/Spare15.lua Extra/Spare16.lua Data/RaidLoot.lua; then echo "no change"; else
             # which specs' lists changed on wowtbc.gg (Data/BiS.lua is written spec by spec)
             bis=$(python3 tools/bis/changed.py)
             ms=$(grep '^changed:' /tmp/ms.txt 2>/dev/null | sed 's/^changed: //')
             ws=$(grep '^changed:' /tmp/ws.txt 2>/dev/null | sed 's/^changed: //')
             fit=$(grep '^changed:' /tmp/fit.txt 2>/dev/null | sed 's/^changed: //')
             wcl=$(grep '^changed:' /tmp/wcl.txt 2>/dev/null | sed 's/^changed: //')
+            loot=$(grep '^changed:' /tmp/loot.txt 2>/dev/null | sed 's/^changed: //')
             git config user.name "GHCLabs BiS robot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json Extra/Spare15.lua Extra/Spare16.lua
+            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json Extra/Spare15.lua Extra/Spare16.lua Data/RaidLoot.lua tools/loot/raids.json
             git commit -m "Data from WoWSims, wowtbc.gg, MythicSim and our Warcraft Logs ($(date -u '+%Y-%m-%d %H:%M'))"
             git push
             gh workflow run release.yml --ref main || echo "release start said: $?"
@@ -99,6 +116,7 @@ jobs:
           - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
           - Fit engine: ${fit:-no stat profile moved}
           - Our Warcraft Logs parses: ${wcl:-no new kills}
+          - Raid loot tables: ${loot:-no boss's loot changed}
           Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)"
             # a new phase (the raid lists): the score stays on pre-raid until Jay and Claude look at it together
             if echo "$bis" | grep -q "phases now"; then
@@ -115,11 +133,24 @@ jobs:
 
       - name: Save the intel
         if: always()
+        # (Dec 15) the token: without it every post to the "Forever intel" issue failed quietly (0 comments since Dec 12)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "GHCLabs BiS robot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # (Dec 12) only when the log or what the robot remembers changed; latest.json alone is just a timestamp
-          git add tools/intel/INTEL.md tools/intel/snapshot.json 2>/dev/null || true
+          git add tools/intel/INTEL.md tools/intel/snapshot.json tools/prep/CHECK.md tools/prep/check.json 2>/dev/null || true
+          # (Update 19) the consumables check: what's new goes to the same issue, as its own comment
+          prep=$(grep '^changed:' /tmp/prep.txt 2>/dev/null | sed 's/^changed: //')
+          if [ -n "$prep" ]; then
+            set +e
+            n=$(gh issue list --state open --search "Forever intel in:title" --json number --jq '.[0].number // empty')
+            body="Consumables check ($(date -u '+%b %d')): $prep
+          Full list: tools/prep/CHECK.md. Nothing changed in the addon: tell Claude which to switch."
+            [ -n "$n" ] && gh issue comment "$n" --body "$body"
+            set -e
+          fi
           if git diff --cached --quiet; then echo "no new intel"; else
             git add tools/intel/latest.json
             what=$(grep '^changed:' /tmp/intel.txt 2>/dev/null | sed 's/^changed: //')

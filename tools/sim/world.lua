@@ -236,10 +236,10 @@ local function Drop(group, kind, power, wonTonight)
     -- roll. One name: they get it. Nobody with a stat upgrade (an effect piece): everyone in play rolls.
     if S.SIM_SHORT then
         local top = 0
-        for _, c in ipairs(cands) do if not c.out and (c.up or 0) > top then top = c.up end end
+        for _, c in ipairs(cands) do if not c.out and (c.upScore or c.up or 0) > top then top = c.upScore or c.up end end
         local list = {}
         for _, c in ipairs(cands) do
-            if not c.out and ((c.up or 0) >= S.SIM_SHORT * top or (c.bis or 0) >= 0.99) then list[#list + 1] = c.who end
+            if not c.out and ((c.upScore or c.up or 0) >= S.SIM_SHORT * top or (c.bis or 0) >= 0.99) then list[#list + 1] = c.who end
         end
         -- S.SIM_FRESH: someone on the list who won in the last that-many nights sits the roll out while others haven't
         if S.SIM_FRESH and #list >= 2 then

@@ -559,6 +559,46 @@ local function Build()
             b[2][#b[2] + 1] = d.itemID
         end
     end
+    -- (Update 19) the full table: every boss in order and everything it drops (Data/RaidLoot.lua), with what we've
+    -- seen drop marked by its count. Drops we've seen that aren't in it stay under their boss (added above).
+    local RL = FT.RaidLoot
+    if RL then
+        for _, k in ipairs(D.raidOrder) do
+            local full = RL[k]
+            local info = full and V.raidInfo[k]
+            if info then
+                local mine = info.bosses
+                local function Ours(name)
+                    for i, x in ipairs(mine) do
+                        -- our kills carry the encounter's full name ("Bandalar, Summit Guardian")
+                        if x[1] == name or x[1]:sub(1, #name + 1) == name .. "," then return i, x end
+                    end
+                end
+                local bosses, used = {}, {}
+                for _, fb in ipairs(full) do
+                    local name, ids = fb[1], fb[2]
+                    local b = { name, {} }
+                    local have = {}
+                    for _, id in ipairs(ids) do b[2][#b[2] + 1] = id; have[id] = true end
+                    local i, ours = Ours(name)
+                    if ours then
+                        used[i] = true
+                        for _, id in ipairs(ours[2]) do if not have[id] then b[2][#b[2] + 1] = id; have[id] = true end end
+                    end
+                    for _, id in ipairs(b[2]) do
+                        if not V.items[id] then
+                            local star, role = FT.Share.Star(id)
+                            V.items[id] = { seen = 0, slot = SlotText(id), star = (FT.Feature("stars") and "NONE") or star or "NONE", role = role, from = "table" }
+                        end
+                    end
+                    bosses[#bosses + 1] = b
+                end
+                for i, x in ipairs(mine) do if not used[i] then bosses[#bosses + 1] = x end end
+                info.bosses = bosses
+                info.full = RL.read
+            end
+        end
+    end
     -- a raid we haven't killed anything in yet: an old raid's loot stands in, boss by boss (Data/Extra2.lua)
     local OLD = FT.OLDLOOT
     for _, k in ipairs(D.raidOrder) do
