@@ -304,6 +304,13 @@
 "type": 6,
 "zoneStats": null
 },
+"12450": {
+"buffs": null,
+"name": "Juju Flurry",
+"stats": {},
+"type": null,
+"zoneStats": null
+},
 "12451": {
 "buffs": null,
 "name": "Juju Power",
@@ -5232,8 +5239,8 @@
 "items": {
 "18202": {
 "dmg": [
-49,
-92
+54,
+101
 ],
 "effects": [
 {
@@ -5245,13 +5252,13 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Eskhandar's Left Claw",
 "q": 4,
 "set": "Spirit of Eskhandar",
 "speed": 1.5,
 "stats": {
-"Agi": 8,
+"Agi": 9,
 "Str": 7
 },
 "zones": [
@@ -5260,8 +5267,8 @@
 },
 "18203": {
 "dmg": [
-49,
-92
+54,
+101
 ],
 "effects": [
 {
@@ -5273,7 +5280,7 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Eskhandar's Right Claw",
 "q": 4,
 "set": "Spirit of Eskhandar",
@@ -5292,10 +5299,12 @@
 "set": "Spirit of Eskhandar",
 "speed": null,
 "stats": {
+"AP": 16,
 "Armor": 50,
 "Crit": 14,
 "Hit": 10,
-"Sta": 15
+"RAP": 16,
+"Sta": 10
 },
 "zones": [
 12
@@ -5303,8 +5312,8 @@
 },
 "278202": {
 "dmg": [
-147,
-222
+171,
+258
 ],
 "effects": [
 {
@@ -5316,15 +5325,15 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Dreampiercer",
 "q": 4,
 "set": null,
-"speed": 3,
+"speed": 3.2,
 "stats": {
-"Spi": 14,
-"Sta": 18,
-"Str": 21
+"Spi": 15,
+"Sta": 19,
+"Str": 22
 },
 "zones": null
 },
@@ -5358,10 +5367,12 @@
 "speed": null,
 "stats": {
 "Armor": 111,
+"Healing": 16,
 "Hit": 15,
-"Int": 14,
+"Int": 11,
 "MP5": 5,
-"Sta": 18
+"Spell dmg": 16,
+"Sta": 13
 },
 "zones": null
 },
@@ -5409,9 +5420,8 @@
 "speed": null,
 "stats": {
 "Armor": 738,
-"Bonus armor": 200,
 "Def": 11,
-"Sta": 32,
+"Sta": 37,
 "Str": 10
 },
 "zones": null
@@ -5441,20 +5451,20 @@
 },
 "278209": {
 "dmg": [
-57,
-107
+62,
+116
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Bandalar's Grasp",
 "q": 4,
 "set": null,
 "speed": 2.6,
 "stats": {
-"Healing": 94,
-"Spell dmg": 94,
-"Spi": 10,
-"Sta": 11
+"Healing": 98,
+"Hit": 11,
+"Spell dmg": 98,
+"Sta": 6
 },
 "zones": null
 },
@@ -5469,7 +5479,7 @@
 "stats": {
 "Armor": 44,
 "Healing": 15,
-"Int": 10,
+"Hit": 10,
 "Spell dmg": 15,
 "Spi": 12,
 "Sta": 10
@@ -5496,7 +5506,8 @@
 "stats": {
 "Agi": 20,
 "Armor": 136,
-"Str": 15
+"Hit": 10,
+"Str": 10
 },
 "zones": [
 1
@@ -5513,9 +5524,9 @@
 "stats": {
 "Agi": 11,
 "Armor": 148,
-"Def": 7,
-"Spi": 16,
-"Sta": 24
+"Def": 11,
+"Sta": 24,
+"Str": 11
 },
 "zones": null
 },
@@ -5530,8 +5541,9 @@
 "stats": {
 "Armor": 182,
 "Healing": 21,
+"Int": 7,
 "Spell dmg": 21,
-"Spi": 10,
+"Spi": 6,
 "Sta": 10,
 "stat35": 7
 },
@@ -5546,11 +5558,11 @@
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 13,
+"Agi": 14,
 "Armor": 507,
 "Sta": 14,
 "Str": 18,
-"stat35": 11
+"stat35": 10
 },
 "zones": null
 },
@@ -5563,18 +5575,18 @@
 "set": null,
 "speed": null,
 "stats": {
-"AP": 14,
+"AP": 28,
 "Armor": 50,
 "Crit": 14,
-"RAP": 14,
-"Sta": 18
+"RAP": 28,
+"Sta": 14
 },
 "zones": null
 },
 "278217": {
 "dmg": [
-167,
-251
+198,
+298
 ],
 "effects": [
 {
@@ -5586,21 +5598,21 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Wyr'raendor, the Rotcleaver",
 "q": 4,
 "set": null,
-"speed": 3.4,
+"speed": 3.7,
 "stats": {
-"Sta": 23,
-"Str": 27
+"Sta": 24,
+"Str": 29
 },
 "zones": null
 },
 "278218": {
 "dmg": [
-82,
-154
+90,
+168
 ],
 "effects": [
 {
@@ -5612,21 +5624,21 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Rumination",
 "q": 4,
 "set": null,
 "speed": 2.5,
 "stats": {
-"AP": 20,
-"RAP": 20
+"AP": 24,
+"RAP": 24
 },
 "zones": null
 },
 "278219": {
 "dmg": [
-74,
-139
+81,
+152
 ],
 "effects": [
 {
@@ -5638,7 +5650,7 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Featherstorm Longbow",
 "q": 4,
 "set": null,
@@ -5648,45 +5660,45 @@
 },
 "278220": {
 "dmg": [
-69,
-129
+75,
+141
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Stormwraith's Talon",
 "q": 4,
 "set": null,
 "speed": 2.1,
 "stats": {
 "Agi": 6,
+"Anti-dodge": 11,
 "Crit": 7,
-"Sta": 15
+"Sta": 11
 },
 "zones": null
 },
 "278221": {
 "dmg": [
-48,
-90
+53,
+98
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Eventide Blade",
 "q": 4,
 "set": null,
 "speed": 2.2,
 "stats": {
 "Crit": 14,
-"Healing": 94,
-"Spell dmg": 94,
-"Sta": 10
+"Healing": 98,
+"Spell dmg": 98
 },
 "zones": null
 },
 "278224": {
 "dmg": [
-86,
-160
+93,
+175
 ],
 "effects": [
 {
@@ -5698,77 +5710,78 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Yjn'raathma, Sword of the Still Wind",
 "q": 4,
 "set": null,
 "speed": 2.6,
 "stats": {
-"Agi": 10,
-"Sta": 8
+"Agi": 7,
+"Hit": 11,
+"Sta": 6
 },
 "zones": null
 },
 "278226": {
 "dmg": [
-107,
-199
+119,
+223
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Wand of Forgotten Wails",
 "q": 4,
 "set": null,
 "speed": 2,
 "stats": {
-"Healing": 13,
+"Healing": 14,
 "Int": 7,
-"Spell dmg": 13,
+"Spell dmg": 14,
 "Sta": 5
 },
 "zones": null
 },
 "278227": {
 "dmg": [
-89,
-166
+97,
+181
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Dreadmire Hatchet",
 "q": 4,
 "set": null,
 "speed": 2.7,
 "stats": {
-"Sta": 13,
-"Str": 11
+"Sta": 7,
+"Str": 12
 },
 "zones": null
 },
 "278228": {
 "dmg": [
-118,
-177
+128,
+193
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Halberd of Regret",
 "q": 4,
 "set": null,
 "speed": 2.4,
 "stats": {
 "Agi": 10,
-"Def": 10,
-"Sta": 30,
-"Str": 16,
-"stat36": 12
+"Def": 11,
+"Sta": 31,
+"Str": 17,
+"stat36": 13
 },
 "zones": null
 },
 "278229": {
 "dmg": [
-113,
-170
+123,
+186
 ],
 "effects": [
 {
@@ -5780,17 +5793,17 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Soulrip Staff",
 "q": 4,
 "set": null,
 "speed": 3.1,
 "stats": {
-"Healing": 94,
-"Int": 15,
-"Spell dmg": 94,
-"Spi": 31,
-"Sta": 21
+"Crit": 28,
+"Healing": 98,
+"Int": 19,
+"Spell dmg": 98,
+"Sta": 28
 },
 "zones": null
 },
@@ -5814,9 +5827,10 @@
 "stats": {
 "Armor": 100,
 "Healing": 30,
-"Int": 17,
+"Hit": 20,
+"Int": 12,
 "Spell dmg": 30,
-"Sta": 20
+"Sta": 11
 },
 "zones": null
 },
@@ -5838,10 +5852,12 @@
 "set": null,
 "speed": null,
 "stats": {
+"AP": 22,
 "Agi": 27,
 "Armor": 160,
 "Hit": 12,
-"Sta": 22,
+"RAP": 22,
+"Sta": 17,
 "stat36": 5
 },
 "zones": null
@@ -5865,10 +5881,10 @@
 "speed": null,
 "stats": {
 "Armor": 286,
-"Bonus armor": 80,
 "Healing": 18,
+"Int": 18,
 "Spell dmg": 6,
-"Sta": 18
+"Sta": 8
 },
 "zones": null
 },
@@ -5917,8 +5933,10 @@
 "stats": {
 "Armor": 81,
 "Crit": 28,
-"Int": 21,
-"Spi": 21
+"Healing": 29,
+"Int": 22,
+"Spell dmg": 10,
+"Spi": 16
 },
 "zones": null
 },
@@ -5934,7 +5952,8 @@
 "Anti-dodge": 5,
 "Armor": 173,
 "Def": 14,
-"Sta": 37
+"Sta": 24,
+"Str": 24
 },
 "zones": null
 },
@@ -5958,8 +5977,9 @@
 "stats": {
 "Armor": 86,
 "Healing": 26,
+"Int": 7,
 "Spell dmg": 9,
-"Sta": 13,
+"Sta": 10,
 "stat35": 10
 },
 "zones": [
@@ -5977,9 +5997,11 @@
 "stats": {
 "Armor": 416,
 "Healing": 27,
+"Hit": 16,
+"Int": 14,
 "Spell dmg": 27,
-"Spi": 21,
-"Sta": 24
+"Spi": 14,
+"Sta": 16
 },
 "zones": null
 },
@@ -5994,9 +6016,10 @@
 "stats": {
 "Armor": 507,
 "Healing": 29,
+"Int": 12,
 "Spell dmg": 10,
 "Spi": 13,
-"Sta": 21
+"Sta": 16
 },
 "zones": [
 6
@@ -6005,68 +6028,70 @@
 "278254": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Footwraps of the Fallen Watch",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 69,
+"Armor": 72,
 "Healing": 19,
+"Int": 14,
 "Spell dmg": 19,
-"Spi": 14,
-"Sta": 20
+"Spi": 12,
+"Sta": 14
 },
 "zones": null
 },
 "278255": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Echoesworn Brigandine",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 197,
+"Armor": 205,
 "Healing": 37,
-"Int": 20,
+"Int": 27,
 "Spell dmg": 12,
-"Spi": 18,
-"Sta": 26
+"Spi": 20,
+"Sta": 18
 },
 "zones": null
 },
 "278256": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Belt of Endless Marches",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 26,
-"Armor": 234,
-"Int": 8,
+"Agi": 27,
+"Armor": 244,
+"Int": 15,
 "Spi": 8,
-"Sta": 15
+"Sta": 8
 },
 "zones": null
 },
 "278257": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Spiritbound Wristguards",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 182,
+"Armor": 190,
 "Healing": 29,
+"Int": 9,
 "Spell dmg": 10,
-"Spi": 18,
+"Spi": 15,
 "Sta": 10
 },
 "zones": null
@@ -6091,16 +6116,16 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Greathelm of the Colossus",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 599,
-"Bonus armor": 230,
+"Armor": 626,
 "Hit": 10,
-"Str": 32
+"Sta": 23,
+"Str": 33
 },
 "zones": null
 },
@@ -6116,33 +6141,33 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Phantom Commander Cloak",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "AP": 10,
-"Agi": 22,
-"Armor": 50,
+"Agi": 23,
+"Armor": 52,
 "RAP": 10
 },
 "zones": null
 },
 "278260": {
 "dmg": [
-53,
-100
+58,
+109
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Wraithfang Knives",
 "q": 4,
 "set": null,
 "speed": 1.8,
 "stats": {
 "AP": 10,
-"Hit": 10,
+"Hit": 11,
 "RAP": 10,
 "Sta": 7
 },
@@ -6151,18 +6176,18 @@
 "278263": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Spritewing Mantle",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 75,
+"Armor": 78,
 "Crit": 14,
-"Healing": 24,
-"Int": 14,
-"Spell dmg": 8,
-"Sta": 25
+"Healing": 31,
+"Int": 26,
+"Spell dmg": 10,
+"Sta": 11
 },
 "zones": null
 },
@@ -6178,15 +6203,16 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Vaelorian's Clutches",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Agi": 17,
-"Armor": 123,
-"Sta": 16,
+"Armor": 128,
+"Sta": 11,
+"Str": 10,
 "stat33": 10
 },
 "zones": null
@@ -6194,53 +6220,53 @@
 "278266": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Legionstriders",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"AP": 32,
-"Armor": 286,
-"Int": 10,
-"RAP": 32,
-"Sta": 24
+"AP": 50,
+"Armor": 298,
+"Int": 12,
+"RAP": 50,
+"Sta": 11
 },
 "zones": null
 },
 "278267": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Legguards of the Last Stand",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 646,
+"Armor": 674,
 "Block": 5,
 "Def": 10,
-"Healing": 14,
-"Int": 21,
-"Spell dmg": 14,
-"Sta": 31
+"Healing": 25,
+"Int": 12,
+"Spell dmg": 25,
+"Sta": 32
 },
 "zones": null
 },
 "278268": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Girdle of Living Granite",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 415,
+"Armor": 433,
 "Haste": 20,
-"Healing": 37,
+"Healing": 40,
 "Int": 15,
-"Spell dmg": 12
+"Spell dmg": 13
 },
 "zones": [
 2
@@ -6249,15 +6275,16 @@
 "278269": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Basaltus' Seal",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Block value": 21,
+"Block value": 23,
 "Def": 6,
-"Sta": 18
+"Sta": 15,
+"Str": 9
 },
 "zones": null
 },
@@ -6271,8 +6298,10 @@
 "speed": null,
 "stats": {
 "Armor": 50,
+"Healing": 16,
 "Hit": 10,
-"Spell pen": 7,
+"Spell dmg": 16,
+"Spell pen": 5,
 "Sta": 8
 },
 "zones": null
@@ -6288,42 +6317,42 @@
 "stats": {
 "AP": 36,
 "Crit": 14,
-"RAP": 36,
-"Spi": 9
+"Int": 9,
+"RAP": 36
 },
 "zones": null
 },
 "278272": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Belt of Restorative Gales",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 56,
-"Healing": 57,
-"Int": 14,
-"Spell dmg": 19,
-"Spi": 14
+"Armor": 60,
+"Healing": 59,
+"Int": 15,
+"Spell dmg": 20,
+"Spi": 15
 },
 "zones": null
 },
 "278273": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Roostkeeper's Visage",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Anti-dodge": 9,
-"Armor": 160,
-"Def": 10,
-"Sta": 31,
-"Str": 21,
+"Armor": 171,
+"Def": 11,
+"Sta": 32,
+"Str": 22,
 "stat35": 10
 },
 "zones": null
@@ -6331,53 +6360,55 @@
 "278274": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Summitrider Footpads",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 136,
-"Hit": 18,
-"Int": 14,
-"Spi": 10,
-"Sta": 22
+"Armor": 144,
+"Healing": 14,
+"Hit": 19,
+"Int": 15,
+"Spell dmg": 14,
+"Spi": 11,
+"Sta": 18
 },
 "zones": null
 },
 "278275": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Cuirass of the Broken Oath",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 26,
-"Armor": 416,
-"Crit": 14,
-"Int": 16,
-"Sta": 24
+"Agi": 27,
+"Armor": 446,
+"Crit": 21,
+"Int": 18,
+"Sta": 21
 },
 "zones": null
 },
 "278277": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Huntmaster's Gauntlets",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 10,
-"Armor": 461,
-"Healing": 12,
-"Int": 11,
-"Spell dmg": 12,
-"Sta": 15,
-"Str": 22
+"Anti-dodge": 11,
+"Armor": 495,
+"Healing": 13,
+"Int": 12,
+"Spell dmg": 13,
+"Sta": 16,
+"Str": 23
 },
 "zones": null
 },
@@ -6393,7 +6424,7 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Libram of the Wild Sky",
 "q": 4,
 "set": null,
@@ -6404,89 +6435,91 @@
 "278280": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Tempestwing Circlet",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 81,
+"Armor": 87,
 "Crit": 21,
-"Healing": 9,
-"Int": 27,
-"Spell dmg": 9,
-"Sta": 20
+"Healing": 20,
+"Int": 28,
+"Spell dmg": 20,
+"Spi": 9,
+"Sta": 15
 },
 "zones": null
 },
 "278294": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Dusksong Dungarees",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 26,
-"Armor": 173,
+"Agi": 27,
+"Anti-dodge": 11,
+"Armor": 184,
 "Crit": 14,
-"Sta": 20,
-"stat36": 17
+"Sta": 21,
+"stat36": 15
 },
 "zones": null
 },
 "278295": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Girdle of Soothing Winds",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 234,
+"Armor": 251,
 "Crit": 14,
-"Healing": 15,
-"Int": 24,
-"Spell dmg": 5,
-"Sta": 15
+"Healing": 37,
+"Int": 21,
+"Spell dmg": 12,
+"Sta": 16
 },
 "zones": null
 },
 "278296": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Aerieguard Breastplate",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 738,
-"Healing": 22,
-"Int": 31,
-"Spell dmg": 7,
-"Spi": 17,
-"Sta": 22
+"Armor": 792,
+"Healing": 51,
+"Int": 32,
+"Spell dmg": 17,
+"Spi": 10,
+"Sta": 18
 },
 "zones": null
 },
 "278297": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Thundercrest Pauldrons",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 10,
-"Armor": 553,
-"Def": 7,
-"Hit": 10,
-"Sta": 16,
-"Str": 24
+"Agi": 11,
+"Anti-dodge": 11,
+"Armor": 594,
+"Def": 8,
+"Sta": 17,
+"Str": 25
 },
 "zones": null
 },
@@ -6525,12 +6558,11 @@
 "set": null,
 "speed": null,
 "stats": {
-"AP": 20,
 "Anti-dodge": 9,
 "Armor": 86,
 "Def": 6,
-"RAP": 20,
-"Sta": 18
+"Sta": 18,
+"Str": 10
 },
 "zones": null
 },
@@ -6562,8 +6594,8 @@
 "stats": {
 "Agi": 32,
 "Armor": 338,
+"Hit": 13,
 "Int": 14,
-"Spi": 13,
 "Sta": 20
 },
 "zones": null
@@ -6609,19 +6641,19 @@
 },
 "278305": {
 "dmg": [
-91,
-170
+101,
+189
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Wand of Pale Light",
 "q": 4,
 "set": null,
 "speed": 1.7,
 "stats": {
-"Healing": 22,
-"Spell dmg": 7,
-"Sta": 10
+"Healing": 24,
+"Spell dmg": 8,
+"Sta": 11
 },
 "zones": null
 },
@@ -6636,9 +6668,10 @@
 "stats": {
 "Armor": 69,
 "Healing": 31,
+"Int": 14,
 "MP5": 7,
 "Spell dmg": 10,
-"Sta": 24
+"Sta": 17
 },
 "zones": null
 },
@@ -6653,10 +6686,10 @@
 "stats": {
 "Armor": 197,
 "Crit": 14,
-"Healing": 18,
-"Int": 31,
-"Spell dmg": 18,
-"Sta": 21
+"Healing": 36,
+"Int": 21,
+"Spell dmg": 36,
+"Sta": 15
 },
 "zones": null
 },
@@ -6672,7 +6705,8 @@
 "Agi": 24,
 "Armor": 111,
 "Crit": 14,
-"Spell pen": 6
+"Hit": 10,
+"Int": 13
 },
 "zones": null
 },
@@ -6687,9 +6721,10 @@
 "stats": {
 "Armor": 364,
 "Healing": 40,
+"Int": 12,
 "Spell dmg": 13,
 "Spi": 22,
-"Sta": 21,
+"Sta": 15,
 "stat32": 18
 },
 "zones": null
@@ -6722,59 +6757,60 @@
 "speed": null,
 "stats": {
 "Crit": 14,
+"Hit": 8,
 "Sta": 10,
-"Str": 15
+"Str": 12
 },
 "zones": null
 },
 "278312": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Frozen Shoulderpads",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 75,
-"Frost": 26,
-"Int": 12,
+"Armor": 78,
+"Frost": 27,
+"Int": 22,
 "Sta": 17,
-"stat34": 15
+"stat34": 10
 },
 "zones": null
 },
 "278314": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Chain of the Dark Elder",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Agi": 19,
-"Armor": 416,
+"Armor": 434,
 "Healing": 19,
 "Int": 17,
 "Spell dmg": 19,
-"Str": 27
+"Str": 28
 },
 "zones": null
 },
 "278315": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Helm of the Unbreakable",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Anti-dodge": 15,
-"Armor": 599,
+"Armor": 626,
 "Def": 8,
-"Sta": 28,
+"Sta": 29,
 "Str": 18,
 "stat34": 10
 },
@@ -6792,17 +6828,17 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Froststride Sabatons",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 507,
+"Armor": 530,
 "Healing": 29,
-"Int": 15,
+"Int": 22,
 "Spell dmg": 10,
-"Sta": 21
+"Sta": 15
 },
 "zones": [
 3
@@ -6811,17 +6847,17 @@
 "278317": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Shroud of Vitality",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 50,
-"Healing": 35,
+"Armor": 52,
+"Healing": 37,
 "Int": 7,
 "Spell dmg": 12,
-"Spi": 14,
+"Spi": 15,
 "Sta": 8
 },
 "zones": null
@@ -6829,71 +6865,72 @@
 "278318": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Headdress of Enduring Faith",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 81,
+"Armor": 85,
 "Healing": 31,
-"Int": 15,
+"Int": 22,
 "Spell dmg": 10,
-"Spi": 29,
-"Sta": 22
+"Spi": 30,
+"Sta": 15
 },
 "zones": null
 },
 "278319": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Leggings of the White Summit",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 173,
+"Armor": 179,
 "Crit": 14,
-"Sta": 27,
+"Hit": 13,
+"Sta": 28,
 "Str": 22,
-"stat34": 17
+"stat34": 10
 },
 "zones": null
 },
 "278320": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Waistband of Ala'ro",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 234,
+"Armor": 244,
 "Healing": 20,
 "Hit": 10,
 "Int": 14,
 "Spell dmg": 20,
-"Sta": 18
+"Sta": 19
 },
 "zones": null
 },
 "278389": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Wildweave Pants",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 88,
-"Healing": 26,
-"Hit": 10,
-"Int": 23,
-"Spell dmg": 26,
-"Sta": 18,
+"Armor": 94,
+"Healing": 27,
+"Hit": 16,
+"Int": 21,
+"Spell dmg": 27,
+"Sta": 19,
 "stat33": 10
 },
 "zones": null
@@ -6901,57 +6938,56 @@
 "278390": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Godhunter Grips",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 14,
-"Armor": 123,
-"Int": 8,
-"Sta": 18,
-"Str": 17
+"Agi": 19,
+"Armor": 131,
+"Hit": 5,
+"Sta": 15,
+"Str": 18
 },
 "zones": null
 },
 "278394": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Drake Root Pauldrons",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 15,
-"Armor": 553,
-"Parry": 12,
-"Sta": 15,
-"Str": 18
+"Agi": 16,
+"Armor": 610,
+"Sta": 16,
+"Str": 19
 },
 "zones": null
 },
 "278395": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Band of the Bound Wyrm",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Healing": 14,
-"Hit": 12,
-"Spell dmg": 14,
-"Sta": 15
+"Healing": 15,
+"Hit": 13,
+"Spell dmg": 15,
+"Sta": 8
 },
 "zones": null
 },
 "278405": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Despair's End",
 "q": 4,
 "set": null,
@@ -6960,24 +6996,24 @@
 "Healing": 33,
 "Int": 13,
 "Spell dmg": 11,
-"Sta": 14
+"Sta": 15
 },
 "zones": null
 },
 "278412": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Cloak of the Unerring",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Agi": 7,
-"Armor": 50,
+"Armor": 54,
 "Hit": 10,
 "Sta": 12,
-"Str": 15
+"Str": 16
 },
 "zones": null
 },
@@ -6991,10 +7027,11 @@
 "speed": null,
 "stats": {
 "Armor": 63,
+"Hit": 12,
 "Int": 12,
 "Shadow": 26,
 "Spi": 12,
-"Sta": 18
+"Sta": 12
 },
 "zones": null
 },
@@ -7008,9 +7045,9 @@
 "speed": null,
 "stats": {
 "Armor": 173,
-"Crit": 14,
+"Crit": 28,
 "Healing": 36,
-"Int": 26,
+"Int": 12,
 "Spell dmg": 36
 },
 "zones": null
@@ -7027,8 +7064,8 @@
 "Armor": 234,
 "Crit": 14,
 "Int": 14,
-"Sta": 18,
-"Str": 14
+"Sta": 14,
+"Str": 18
 },
 "zones": null
 },
@@ -7043,10 +7080,10 @@
 "stats": {
 "Armor": 338,
 "Healing": 23,
-"Hit": 10,
+"Hit": 12,
 "Int": 17,
 "Spell dmg": 23,
-"Spi": 12,
+"Spi": 10,
 "Sta": 23
 },
 "zones": null
@@ -7100,11 +7137,11 @@
 "speed": null,
 "stats": {
 "Armor": 100,
-"Healing": 40,
+"Healing": 51,
 "Int": 18,
-"Spell dmg": 13,
+"Spell dmg": 17,
 "Spi": 19,
-"Sta": 23
+"Sta": 18
 },
 "zones": null
 },
@@ -7119,7 +7156,6 @@
 "stats": {
 "Agi": 18,
 "Armor": 148,
-"Dodge": 12,
 "Hit": 10,
 "Sta": 16,
 "stat35": 8
@@ -7137,10 +7173,10 @@
 "stats": {
 "Armor": 416,
 "Crit": 14,
-"Healing": 46,
-"Int": 15,
-"Spell dmg": 15,
-"Spi": 31
+"Healing": 68,
+"Int": 21,
+"Spell dmg": 23,
+"Spi": 15
 },
 "zones": null
 },
@@ -7173,10 +7209,10 @@
 "speed": null,
 "stats": {
 "Armor": 553,
+"Crit": 14,
 "Healing": 24,
-"Int": 14,
+"Int": 16,
 "Spell dmg": 8,
-"Spi": 16,
 "Sta": 19
 },
 "zones": null
@@ -7199,51 +7235,52 @@
 "278428": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Cincture of Possession",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 56,
-"Healing": 7,
-"Int": 13,
-"Spell dmg": 7,
+"Armor": 59,
+"Healing": 15,
+"Int": 16,
+"Spell dmg": 15,
 "Spell pen": 5,
-"Sta": 16
+"Sta": 6
 },
 "zones": null
 },
 "278429": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Dreambound Husk",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 197,
-"Def": 11,
-"Sta": 25,
-"Str": 31
+"Agi": 13,
+"Armor": 215,
+"Def": 12,
+"Sta": 21,
+"Str": 33
 },
 "zones": null
 },
 "278430": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Rothide Handguards",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 123,
+"Armor": 128,
 "Healing": 37,
 "Int": 14,
 "Spell dmg": 12,
-"Sta": 18,
+"Sta": 19,
 "stat36": 10
 },
 "zones": null
@@ -7251,32 +7288,32 @@
 "278431": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Pauldrons of the Hollow God",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 312,
-"Healing": 12,
+"Armor": 326,
+"Healing": 18,
 "Hit": 15,
-"Int": 21,
-"Spell dmg": 12,
-"Sta": 15
+"Int": 22,
+"Spell dmg": 18,
+"Sta": 10
 },
 "zones": null
 },
 "278432": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Helm of the Empty Vessel",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 12,
-"Armor": 599,
+"Anti-dodge": 12,
+"Armor": 626,
 "Healing": 14,
 "Int": 18,
 "Spell dmg": 14,
@@ -7288,16 +7325,16 @@
 "278433": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Loop of Lingering Echoes",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"AP": 36,
+"AP": 38,
 "Crit": 14,
-"Int": 8,
-"RAP": 36
+"Int": 9,
+"RAP": 38
 },
 "zones": [
 7
@@ -7306,16 +7343,17 @@
 "278434": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Specterskin Bracers",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 44,
+"Armor": 46,
 "Healing": 26,
+"Int": 10,
 "Spell dmg": 9,
-"Spi": 13,
+"Spi": 6,
 "Sta": 10,
 "stat36": 10
 },
@@ -7324,17 +7362,17 @@
 "278435": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Bands of the Abyss",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "AP": 16,
-"Agi": 16,
-"Armor": 86,
+"Agi": 17,
+"Armor": 90,
 "RAP": 16,
-"Sta": 13
+"Sta": 8
 },
 "zones": null
 },
@@ -7350,51 +7388,53 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Leggings of Borrowed Flesh",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 31,
-"Armor": 364,
+"Agi": 32,
+"Armor": 380,
 "Crit": 14,
 "Int": 21,
-"Spi": 10
+"RAP": 24
 },
 "zones": null
 },
 "278438": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Soulwake Gauntlets",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 260,
+"Armor": 271,
 "Crit": 14,
 "Healing": 24,
+"Int": 9,
 "Spell dmg": 8,
-"Spi": 18,
-"Sta": 18
+"Spi": 14,
+"Sta": 19
 },
 "zones": null
 },
 "278439": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Monolith Sabatons",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 507,
+"Armor": 530,
 "Def": 10,
+"Hit": 10,
 "Sta": 15,
-"Str": 21,
+"Str": 17,
 "stat36": 10
 },
 "zones": null
@@ -7411,7 +7451,7 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Totem of The Undergrove",
 "q": 4,
 "set": null,
@@ -7422,35 +7462,35 @@
 "278441": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Dreamless Sky Epaulets",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 75,
-"Healing": 20,
-"Hit": 10,
-"Int": 18,
-"Spell dmg": 20,
-"Sta": 13
+"Armor": 83,
+"Healing": 21,
+"Hit": 14,
+"Int": 19,
+"Spell dmg": 21,
+"Sta": 11
 },
 "zones": null
 },
 "278442": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Sunken Spaulders",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 148,
+"Armor": 154,
 "Crit": 14,
 "Healing": 24,
+"Int": 22,
 "Spell dmg": 8,
-"Spi": 21,
 "Sta": 15
 },
 "zones": null
@@ -7458,35 +7498,36 @@
 "278449": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Tunic of the Restless",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 30,
-"Armor": 197,
-"Hit": 10,
-"Sta": 22,
-"stat36": 12
+"Agi": 31,
+"Armor": 210,
+"Hit": 13,
+"Sta": 20,
+"stat36": 10
 },
 "zones": null
 },
 "278450": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Phantomspeaker Mask",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 338,
-"Healing": 31,
-"Int": 23,
-"Spell dmg": 10,
-"Spi": 21,
-"Sta": 18
+"Armor": 362,
+"Crit": 14,
+"Healing": 35,
+"Int": 24,
+"Spell dmg": 12,
+"Spi": 15,
+"Sta": 19
 },
 "zones": [
 7
@@ -7495,60 +7536,61 @@
 "278451": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Crown of Vigilance",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 599,
-"Healing": 35,
-"Int": 27,
-"Spell dmg": 12,
-"Spi": 17,
-"Sta": 19
+"Armor": 643,
+"Crit": 14,
+"Healing": 40,
+"Int": 30,
+"Spell dmg": 13,
+"Sta": 20
 },
 "zones": null
 },
 "278453": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Whisperchain Amulet",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Crit": 14,
-"Healing": 20,
-"Spell dmg": 7,
-"Sta": 10,
-"stat36": 13
+"Healing": 24,
+"Spell dmg": 8,
+"Sta": 13,
+"stat36": 10
 },
 "zones": null
 },
 "278455": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Footwraps of Serenity",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 69,
+"Armor": 74,
 "Crit": 14,
-"Healing": 20,
-"Spell dmg": 7,
-"Spi": 17,
-"Sta": 21
+"Healing": 29,
+"Int": 11,
+"Spell dmg": 10,
+"Spi": 18,
+"Sta": 18
 },
 "zones": null
 },
 "278461": {
 "dmg": [
-53,
-98
+57,
+107
 ],
 "effects": [
 {
@@ -7560,13 +7602,13 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Secare'alas, Edge of Shattering Skies",
 "q": 4,
 "set": null,
 "speed": 1.6,
 "stats": {
-"Hit": 10,
+"Hit": 13,
 "Sta": 8
 },
 "zones": null
@@ -7574,85 +7616,84 @@
 "278463": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Shriekstep Slippers",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 69,
-"Hit": 12,
-"Shadow": 34,
-"Spi": 18
+"Armor": 74,
+"Hit": 13,
+"Int": 19,
+"Shadow": 36
 },
 "zones": null
 },
 "278464": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Gloves of Bitter Service",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 123,
-"Def": 9,
-"Hit": 10,
-"Spi": 8,
-"Sta": 14,
-"Str": 18
+"Anti-dodge": 8,
+"Armor": 134,
+"Def": 10,
+"Hit": 11,
+"Sta": 15,
+"Str": 19
 },
 "zones": null
 },
 "278473": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Sky-Shorn Bracers",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 14,
-"Armor": 182,
-"Int": 12,
-"Sta": 13
+"Agi": 15,
+"Armor": 201,
+"Int": 13,
+"Sta": 5
 },
 "zones": null
 },
 "278474": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Legplates of Mourning",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 646,
-"Healing": 31,
-"Int": 25,
+"Armor": 693,
+"Healing": 40,
+"Int": 26,
 "MP5": 8,
-"Spell dmg": 10,
-"Sta": 19
+"Spell dmg": 13,
+"Sta": 15
 },
 "zones": null
 },
 "278475": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Gorget of Remorse",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Anti-dodge": 5,
+"Anti-dodge": 11,
 "Hit": 5,
-"Spi": 5,
-"Sta": 13,
-"Str": 16
+"Sta": 14,
+"Str": 17
 },
 "zones": null
 },
@@ -7668,16 +7709,16 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Foreststalker Treads",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 18,
-"Armor": 136,
+"Agi": 21,
+"Armor": 141,
 "Crit": 14,
-"Sta": 20
+"Sta": 19
 },
 "zones": [
 1
@@ -7694,8 +7735,9 @@
 "stats": {
 "Armor": 298,
 "Crit": 14,
+"Int": 15,
 "Nature": 19,
-"Sta": 19,
+"Sta": 10,
 "Str": 23
 },
 "zones": null
@@ -7709,10 +7751,10 @@
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 15,
+"Agi": 26,
 "Armor": 125,
 "Def": 12,
-"Sta": 26,
+"Sta": 15,
 "Str": 7
 },
 "zones": null
@@ -7726,7 +7768,7 @@
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 12,
+"Anti-dodge": 12,
 "Armor": 846,
 "Holy": 24,
 "Int": 16,
@@ -7753,9 +7795,9 @@
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 20,
+"Agi": 30,
 "Armor": 153,
-"Sta": 26
+"Sta": 12
 },
 "zones": null
 },
@@ -7808,8 +7850,9 @@
 "stats": {
 "Agi": 18,
 "Armor": 197,
-"Crit": 14,
-"Sta": 23,
+"Crit": 21,
+"Hit": 10,
+"Sta": 15,
 "Str": 23
 },
 "zones": null
@@ -7825,8 +7868,8 @@
 "stats": {
 "Armor": 260,
 "Healing": 20,
-"Hit": 10,
-"Int": 14,
+"Hit": 14,
+"Int": 10,
 "Spell dmg": 20,
 "Sta": 18
 },
@@ -7841,10 +7884,10 @@
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 12,
+"Agi": 10,
 "Armor": 364,
 "Int": 16,
-"Sta": 24,
+"Sta": 22,
 "Str": 23
 },
 "zones": null
@@ -7911,7 +7954,7 @@
 "stats": {
 "AP": 58,
 "Armor": 338,
-"Crit": 21,
+"Crit": 7,
 "RAP": 58,
 "Sta": 20
 },
@@ -7920,31 +7963,32 @@
 "278526": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Pauldrons of Zin-Azshari",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 553,
+"Anti-dodge": 10,
+"Armor": 578,
 "Healing": 18,
 "Int": 13,
 "Spell dmg": 18,
 "Sta": 13,
-"Str": 21
+"Str": 17
 },
 "zones": null
 },
 "278542": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Dreamsap Wristguards",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 86,
+"Armor": 90,
 "Healing": 12,
 "Hit": 10,
 "Int": 10,
@@ -7957,14 +8001,15 @@
 "278546": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Shockseed Amulet",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Crit": 14,
-"Int": 10,
+"Healing": 15,
+"Spell dmg": 15,
 "Spell pen": 3,
 "Sta": 13
 },
@@ -7972,11 +8017,11 @@
 },
 "278555": {
 "dmg": [
-89,
-166
+97,
+181
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Deepscar Knucklebreaker",
 "q": 4,
 "set": null,
@@ -7985,7 +8030,7 @@
 "AP": 18,
 "Crit": 7,
 "RAP": 18,
-"Sta": 13
+"Sta": 5
 },
 "zones": null
 },
@@ -8000,8 +8045,8 @@
 "stats": {
 "Armor": 148,
 "Healing": 26,
-"Hit": 10,
-"Int": 21,
+"Hit": 21,
+"Int": 10,
 "Spell dmg": 26
 },
 "zones": null
@@ -8026,20 +8071,20 @@
 },
 "278614": {
 "dmg": [
-177,
-266
+193,
+290
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Strataspike",
 "q": 4,
 "set": null,
 "speed": 3.6,
 "stats": {
-"Agi": 24,
+"Agi": 25,
 "Crit": 14,
-"Int": 23,
-"Sta": 16
+"Int": 24,
+"Sta": 14
 },
 "zones": null
 },
@@ -8054,10 +8099,11 @@
 "stats": {
 "Armor": 81,
 "Healing": 29,
+"Hit": 10,
 "Int": 18,
 "Spell dmg": 29,
 "Spell pen": 3,
-"Sta": 23
+"Sta": 19
 },
 "zones": null
 },
@@ -8070,12 +8116,12 @@
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 13,
 "Anti-dodge": 9,
 "Armor": 111,
+"Crit": 14,
 "Int": 13,
 "Sta": 14,
-"Str": 14
+"Str": 13
 },
 "zones": null
 },
@@ -8108,9 +8154,9 @@
 "speed": null,
 "stats": {
 "Armor": 323,
+"Haste": 10,
 "Healing": 26,
 "Int": 10,
-"MP5": 4,
 "Spell dmg": 9,
 "Sta": 13
 },
@@ -8119,36 +8165,36 @@
 "278658": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Crystalline Rampart",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 2468,
-"Block value": 44,
-"Healing": 18,
-"Hit": 5,
+"Armor": 2645,
+"Block value": 48,
+"Healing": 19,
+"Hit": 10,
 "Int": 11,
-"Spell dmg": 18,
-"Sta": 14
+"Spell dmg": 19,
+"Sta": 11
 },
 "zones": null
 },
 "278659": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Webwoven Sash",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 56,
+"Armor": 59,
 "Healing": 13,
 "Hit": 10,
+"Int": 16,
 "Spell dmg": 13,
-"Spi": 24,
 "Sta": 16
 },
 "zones": null
@@ -8156,25 +8202,25 @@
 "278660": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Twin Fang Mantle",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Agi": 14,
-"Armor": 148,
+"Armor": 154,
 "Hit": 5,
 "Int": 11,
-"Sta": 18,
-"Str": 16
+"Sta": 16,
+"Str": 19
 },
 "zones": null
 },
 "278661": {
 "dmg": [
-157,
-236
+182,
+274
 ],
 "effects": [
 {
@@ -8189,15 +8235,16 @@
 }
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Hexcalibur",
 "q": 4,
 "set": null,
-"speed": 3.2,
+"speed": 3.4,
 "stats": {
-"Int": 19,
-"Sta": 19,
-"Str": 27
+"Holy": 13,
+"Int": 16,
+"Sta": 20,
+"Str": 28
 },
 "zones": null
 },
@@ -8213,47 +8260,47 @@
 "Armor": 100,
 "Crit": 14,
 "Healing": 29,
+"Int": 12,
 "Spell dmg": 10,
-"Spi": 18,
 "Sta": 26,
-"stat32": 12
+"stat32": 18
 },
 "zones": null
 },
 "278664": {
 "dmg": [
-120,
-181
+131,
+198
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Gallowsbough",
 "q": 4,
 "set": null,
 "speed": 3.3,
 "stats": {
-"Healing": 176,
-"Int": 31,
-"Spell dmg": 58,
-"Spi": 21,
-"Sta": 22
+"Crit": 21,
+"Healing": 184,
+"Int": 32,
+"Spell dmg": 61,
+"Sta": 24
 },
 "zones": null
 },
 "278666": {
 "dmg": [
-69,
-130
+76,
+141
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Crystalstring Hornbow",
 "q": 4,
 "set": null,
 "speed": 2.7,
 "stats": {
 "AP": 14,
-"Hit": 10,
+"Hit": 11,
 "RAP": 14,
 "Sta": 6
 },
@@ -8261,40 +8308,40 @@
 },
 "278668": {
 "dmg": [
-53,
-98
+57,
+107
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "The Tangleclaw",
 "q": 4,
 "set": null,
 "speed": 2.4,
 "stats": {
-"Healing": 94,
+"Healing": 98,
 "Int": 8,
-"Spell dmg": 94,
+"Spell dmg": 98,
 "Spell pen": 3,
-"Sta": 10
+"Sta": 8
 },
 "zones": null
 },
 "278669": {
 "dmg": [
-157,
-236
+177,
+266
 ],
 "effects": [],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Blackmaw Chopper",
 "q": 4,
 "set": null,
-"speed": 3.2,
+"speed": 3.3,
 "stats": {
-"Agi": 31,
-"Hit": 14,
-"Int": 14,
-"Sta": 22
+"Agi": 32,
+"Hit": 15,
+"Int": 15,
+"Sta": 23
 },
 "zones": null
 },
@@ -8326,7 +8373,7 @@
 "stats": {
 "Armor": 260,
 "Crit": 14,
-"Sta": 14,
+"Sta": 12,
 "Str": 21,
 "stat32": 10
 },
@@ -8344,7 +8391,7 @@
 "Agi": 24,
 "Armor": 286,
 "Crit": 14,
-"Sta": 16
+"Sta": 12
 },
 "zones": null
 },
@@ -8359,9 +8406,9 @@
 "stats": {
 "Armor": 646,
 "Block": 5,
-"Bonus armor": 80,
+"Block value": 30,
 "Def": 9,
-"Sta": 27,
+"Sta": 20,
 "Str": 25
 },
 "zones": [
@@ -8379,25 +8426,26 @@
 "stats": {
 "Anti-dodge": 10,
 "Healing": 19,
+"Int": 10,
 "Spell dmg": 19,
-"Str": 16
+"Str": 11
 },
 "zones": null
 },
 "278928": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Manaflow Bracers",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 44,
-"Frost": 17,
+"Armor": 46,
+"Frost": 21,
 "Int": 9,
-"MP5": 5,
-"Sta": 11
+"MP5": 4,
+"Sta": 8
 },
 "zones": null
 },
@@ -8413,17 +8461,17 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Moonmist Mask",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 160,
+"Armor": 167,
 "Healing": 29,
-"Int": 19,
+"Int": 28,
 "Spell dmg": 10,
-"Spi": 27,
+"Spi": 19,
 "Sta": 14
 },
 "zones": null
@@ -8431,14 +8479,14 @@
 "278930": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Stillwater Striders",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 24,
-"Armor": 136,
+"Agi": 26,
+"Armor": 141,
 "Crit": 14,
 "Sta": 16
 },
@@ -8449,42 +8497,42 @@
 "278931": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Breastplate of the Drowned Moon",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 416,
-"Crit": 7,
+"Armor": 434,
+"Crit": 21,
 "Healing": 27,
 "Int": 23,
 "Spell dmg": 27,
-"Sta": 23
+"Sta": 12
 },
 "zones": null
 },
 "278932": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Undertow Legplates",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 646,
+"Armor": 674,
 "Crit": 21,
 "Holy": 26,
 "Int": 12,
-"Str": 27
+"Str": 28
 },
 "zones": null
 },
 "278933": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Riptide Pendant",
 "q": 4,
 "set": null,
@@ -8492,25 +8540,26 @@
 "stats": {
 "Crit": 14,
 "Sta": 10,
-"Str": 13,
-"stat34": 10
+"Str": 17,
+"stat34": 7
 },
 "zones": null
 },
 "278934": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Dreadspun Legwraps",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 88,
+"Armor": 92,
 "Crit": 14,
 "Healing": 21,
+"Hit": 15,
+"Int": 10,
 "Spell dmg": 21,
-"Spi": 20,
 "Sta": 20,
 "stat36": 12
 },
@@ -8519,16 +8568,16 @@
 "278935": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Scarletfang Vest",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 33,
-"Armor": 197,
-"Hit": 20,
-"Spell pen": 6
+"Agi": 38,
+"Anti-dodge": 11,
+"Armor": 205,
+"Hit": 20
 },
 "zones": null
 },
@@ -8544,16 +8593,16 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Mask of the Dreadmother",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
 "Agi": 14,
-"Armor": 160,
+"Armor": 167,
 "Def": 10,
-"Sta": 27,
+"Sta": 28,
 "Str": 19
 },
 "zones": null
@@ -8570,17 +8619,17 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Venomclasp Gauntlets",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 461,
+"Armor": 482,
 "Crit": 14,
-"Healing": 31,
-"Spell dmg": 10,
-"Sta": 18
+"Healing": 33,
+"Spell dmg": 11,
+"Sta": 19
 },
 "zones": null
 },
@@ -8596,7 +8645,7 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 68,
 "name": "The Hanging Thread",
 "q": 4,
 "set": null,
@@ -8604,25 +8653,26 @@
 "stats": {
 "AP": 30,
 "RAP": 30,
-"stat36": 20
+"Sta": 10,
+"stat36": 15
 },
 "zones": null
 },
 "278942": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Gravesilk Mantle",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 312,
+"Armor": 326,
 "Healing": 33,
 "Int": 15,
 "MP5": 4,
 "Spell dmg": 11,
-"Sta": 20
+"Sta": 21
 },
 "zones": null
 },
@@ -8672,7 +8722,8 @@
 "stats": {
 "Armor": 312,
 "Healing": 28,
-"Int": 16,
+"Hit": 10,
+"Int": 11,
 "Spell dmg": 28,
 "Spell pen": 5
 },
@@ -8689,7 +8740,6 @@
 "stats": {
 "Armor": 599,
 "Crit": 14,
-"Parry": 15,
 "Sta": 23,
 "Str": 21
 },
@@ -8704,12 +8754,11 @@
 "set": null,
 "speed": null,
 "stats": {
-"Anti-dodge": 10,
+"Anti-dodge": 13,
 "Armor": 507,
 "Sta": 19,
 "Str": 18,
-"stat33": 8,
-"stat35": 9
+"stat35": 10
 },
 "zones": null
 },
@@ -8724,8 +8773,8 @@
 "stats": {
 "Agi": 18,
 "Armor": 50,
-"Hit": 5,
-"Sta": 16
+"Hit": 13,
+"Sta": 10
 },
 "zones": null
 },
@@ -8794,11 +8843,11 @@
 "speed": null,
 "stats": {
 "Armor": 123,
-"Crit": 7,
-"Healing": 12,
-"Int": 26,
-"Spell dmg": 12,
-"Sta": 14
+"Crit": 14,
+"Healing": 18,
+"Int": 20,
+"Spell dmg": 18,
+"Sta": 13
 },
 "zones": null
 },
@@ -8813,7 +8862,8 @@
 "stats": {
 "Armor": 738,
 "Crit": 21,
-"Sta": 27,
+"Hit": 13,
+"Sta": 21,
 "Str": 24
 },
 "zones": null
@@ -8821,16 +8871,16 @@
 "279489": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Starcaller Cord",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 234,
-"Healing": 18,
-"Int": 20,
-"Spell dmg": 18,
+"Armor": 244,
+"Healing": 25,
+"Int": 15,
+"Spell dmg": 25,
 "Spell pen": 3,
 "Sta": 17
 },
@@ -8839,17 +8889,17 @@
 "279491": {
 "dmg": null,
 "effects": [],
-"ilvl": 65,
+"ilvl": 68,
 "name": "Stagspeaker Sash",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Armor": 56,
+"Armor": 59,
 "Healing": 29,
 "Int": 12,
 "Spell dmg": 10,
-"Spi": 21,
+"Spi": 22,
 "Sta": 15
 },
 "zones": null
@@ -8890,10 +8940,10 @@
 "stats": {
 "Armor": 208,
 "Crit": 14,
-"Healing": 16,
-"Int": 12,
-"Spell dmg": 16,
-"Sta": 11
+"Healing": 23,
+"Int": 7,
+"Spell dmg": 23,
+"Sta": 8
 },
 "zones": null
 },
@@ -8923,10 +8973,10 @@
 "set": null,
 "speed": null,
 "stats": {
-"Agi": 12,
 "Armor": 268,
 "Healing": 9,
-"Int": 8,
+"Hit": 8,
+"Int": 12,
 "Spell dmg": 9,
 "Sta": 18,
 "Str": 26
@@ -8970,8 +9020,8 @@
 },
 "280206": {
 "dmg": [
-177,
-266
+193,
+290
 ],
 "effects": [
 {
@@ -8983,14 +9033,14 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 70,
 "name": "Abysswalker Greathammer",
 "q": 4,
 "set": null,
 "speed": 3.6,
 "stats": {
-"Sta": 24,
-"Str": 26
+"Sta": 25,
+"Str": 27
 },
 "zones": null
 },
@@ -9006,16 +9056,16 @@
 "stats": {}
 }
 ],
-"ilvl": 65,
+"ilvl": 72,
 "name": "Darkened Apotheosis Signet",
 "q": 4,
 "set": null,
 "speed": null,
 "stats": {
-"Healing": 37,
-"Int": 8,
-"Spell dmg": 12,
-"Sta": 9
+"Healing": 40,
+"Int": 9,
+"Spell dmg": 13,
+"Sta": 10
 },
 "zones": null
 }
@@ -9061,8 +9111,10 @@
 "https://www.wowhead.com/news=384202",
 "https://www.wowhead.com/news=384203",
 "https://www.wowhead.com/news=384207",
+"https://www.wowhead.com/news=384221",
 "https://www.wowhead.com/news=384223",
-"https://www.wowhead.com/news=384226"
+"https://www.wowhead.com/news=384226",
+"https://www.wowhead.com/news=384230"
 ],
 "presets": [
 "ui/specs/druid/feralbear/gear_sets/bear.gear.siml",
@@ -9096,7 +9148,8 @@
 "ui/specs/rogue/dps/gear_sets/hemo.gear.json",
 "ui/specs/rogue/dps/gear_sets/muti.gear.json",
 "ui/specs/rogue/dps/gear_sets/sinister.gear.json",
-"ui/specs/shaman/elemental/gear_sets/budget.gear.siml",
+"ui/specs/shaman/elemental/gear_sets/pre_raid.gear.siml",
+"ui/specs/shaman/elemental/gear_sets/pre_raid_budget.gear.siml",
 "ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json",
 "ui/specs/warlock/dps/gear_sets/demo_fire_brand.gear.json",
 "ui/specs/warlock/dps/gear_sets/demo_shadow_brand.gear.json",
