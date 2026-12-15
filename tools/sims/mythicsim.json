@@ -1032,7 +1032,7 @@
   }
  },
  "engine": "MythicSim engine b59255921448, updated 9 Dec 2026",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-15",
  "note": "Read by tools/sims/fetch.py (the daily data robot) from MythicSim's stat-priority and BiS pages.",
  "source": "https://mythicsim.com/wow-forever",
  "weights": {

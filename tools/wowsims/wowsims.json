@@ -1,6 +1,6 @@
 {
- "commit": "d739cb8e3429afdbf10bb7274eca918ec5fa8b6d",
- "fetched": "2026-12-14",
+ "commit": "710709cf2f5ce14f1abfaff4ecbda9c9a04d4a2a",
+ "fetched": "2026-12-15",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -985,9 +985,13 @@
      8218,
      "Enchant Necklace - Spell Power"
     ],
+    "off hand": [
+     7664,
+     "Enchant Shield - Critical Strike"
+    ],
     "weapon": [
-     7662,
-     "Enchant 2H Weapon - Spellblasting"
+     8217,
+     "Enchant Weapon - Revelation"
     ],
     "wrist": [
      7665,
@@ -995,26 +999,27 @@
     ]
    },
    "gear": {
-    "back": 272411,
-    "chest": 280057,
-    "feet": 227007,
-    "finger 1": 272406,
-    "finger 2": 22339,
-    "hands": 227006,
-    "head": 227002,
-    "legs": 252486,
-    "neck": 22403,
+    "back": 278270,
+    "chest": 278236,
+    "feet": 278301,
+    "finger 1": 275982,
+    "finger 2": 278395,
+    "hands": 278552,
+    "head": 278457,
+    "legs": 278414,
+    "neck": 278495,
+    "off hand": 278658,
     "ranged": 23199,
-    "shoulder": 227003,
+    "shoulder": 278959,
     "trinket 1": 272438,
-    "trinket 2": 18471,
-    "waist": 227008,
-    "weapon": 13937,
-    "wrist": 227001
+    "trinket 2": 278304,
+    "waist": 279489,
+    "weapon": 278209,
+    "wrist": 279494
    },
    "link": "https://www.wowsims.com/forever/shaman/elemental/",
    "preset": "defaults",
-   "talents": "5500331023001351-05500001-053",
+   "talents": "3500331023101351-04-053150001001",
    "weights": {
     "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 0.61,
     "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 0.61,
