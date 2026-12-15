@@ -1,5 +1,5 @@
 {
- "commit": "710709cf2f5ce14f1abfaff4ecbda9c9a04d4a2a",
+ "commit": "35c457067d324d6dc2e32482d17789246b9835c9",
  "fetched": "2026-12-15",
  "source": "https://github.com/wowsims/forever",
  "specs": {
@@ -957,7 +957,8 @@
      20750
     ],
     "potion": [
-     13444
+     13444,
+     250937
     ]
    },
    "enchants": {
