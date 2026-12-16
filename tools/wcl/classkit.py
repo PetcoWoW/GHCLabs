@@ -133,21 +133,29 @@ def main():
                     rk, zone = cr["rankings"][:TOP_N], zname
                     break
                 # rank r of n is roughly parse 100*(1-(r-1)/n): the band's ranks, then TOP_N spread evenly through it
-                n = cr.get("count") or 0
-                if not n:
-                    why.append("no count")
-                    break
+                # how many are ranked: find the last page (doubling, then halving), 100 per page
+                def page(pg):
+                    if pg not in pages:
+                        pages[pg] = gql(q, {"e": eid, "p": pg})["worldData"]["encounter"]["characterRankings"].get("rankings", []) or []
+                    return pages[pg]
+                pages = {1: cr["rankings"]}
+                lo, hi = 1, 2
+                while page(hi) and hi < 512:
+                    lo, hi = hi, hi * 2
+                while hi - lo > 1:
+                    mid = (lo + hi) // 2
+                    if page(mid):
+                        lo = mid
+                    else:
+                        hi = mid
+                n = (lo - 1) * 100 + len(page(lo))
                 lo_r = max(1, int(n * (1 - PCT[1] / 100)) + 1)
                 hi_r = max(lo_r, int(n * (1 - PCT[0] / 100)) + 1)
                 want = sorted({lo_r + round(k * (hi_r - lo_r) / max(1, TOP_N - 1)) for k in range(TOP_N)})
-                pages = {}
-                pages[1] = cr["rankings"]
                 rk = []
                 for r_ in want:
                     pg = (r_ - 1) // 100 + 1
-                    if pg not in pages:
-                        pages[pg] = gql(q, {"e": eid, "p": pg})["worldData"]["encounter"]["characterRankings"].get("rankings", [])
-                    lst = pages[pg]
+                    lst = page(pg)
                     if (r_ - 1) % 100 < len(lst):
                         x = dict(lst[(r_ - 1) % 100]); x["_rank"] = r_; x["_count"] = n; x["_parse"] = round(100 * (1 - (r_ - 1) / n), 1)
                         rk.append(x)
