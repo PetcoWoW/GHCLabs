@@ -7,6 +7,11 @@ OUT, CLASS = sys.argv[1], sys.argv[2].strip()
 TOP_N = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].strip() else 10
 BOSSES = [b.strip().lower() for b in (sys.argv[4] if len(sys.argv) > 4 else "").split("|") if b.strip()]
 EVENTS_N = 3
+# parse band mode (Jay, Dec 16): PCT="85-95" samples TOP_N rogues spread evenly over that parse band instead of the top
+PCT = [float(x) for x in os.environ.get("PCT", "").split("-")] if os.environ.get("PCT", "").strip() else None
+SPEC = os.environ.get("SPEC", "").strip()
+if PCT:
+    EVENTS_N = 0
 HOST = "forever"
 CID, SECRET = os.environ.get("WCL_CLIENT_ID", ""), os.environ.get("WCL_CLIENT_SECRET", "")
 TOK = None
@@ -91,6 +96,10 @@ def read(code, fid, name, with_events=False):
     return one
 
 
+def en_name(eid):
+    return str(eid)
+
+
 def main():
     global TOK
     auth = base64.b64encode(f"{CID}:{SECRET}".encode()).decode()
@@ -111,14 +120,39 @@ def main():
         # each raid is listed more than once on Warcraft Logs; only one copy holds the rankings
         rk, zone, why = None, None, []
         for eid, zname in copies:
+            spec = (', specName:"%s"' % SPEC) if SPEC else ""
+            q = """query($e:Int,$p:Int){ worldData { encounter(id:$e) {
+                    characterRankings(className:"%s"%s, metric:dps, page:$p) } } }""" % (CLASS.replace('"', ''), spec)
             try:
-                cr = gql("""query($e:Int){ worldData { encounter(id:$e) {
-                    characterRankings(className:"%s", metric:dps) } } }""" % CLASS.replace('"', ''), {"e": eid})["worldData"]["encounter"]["characterRankings"]
+                cr = gql(q, {"e": eid, "p": 1})["worldData"]["encounter"]["characterRankings"]
             except Exception as ex:  # noqa: BLE001
                 why.append(str(ex)[:120])
                 continue
             if isinstance(cr, dict) and cr.get("rankings"):
-                rk, zone = cr["rankings"][:TOP_N], zname
+                if not PCT:
+                    rk, zone = cr["rankings"][:TOP_N], zname
+                    break
+                # rank r of n is roughly parse 100*(1-(r-1)/n): the band's ranks, then TOP_N spread evenly through it
+                n = cr.get("count") or 0
+                if not n:
+                    why.append("no count")
+                    break
+                lo_r = max(1, int(n * (1 - PCT[1] / 100)) + 1)
+                hi_r = max(lo_r, int(n * (1 - PCT[0] / 100)) + 1)
+                want = sorted({lo_r + round(k * (hi_r - lo_r) / max(1, TOP_N - 1)) for k in range(TOP_N)})
+                pages = {}
+                pages[1] = cr["rankings"]
+                rk = []
+                for r_ in want:
+                    pg = (r_ - 1) // 100 + 1
+                    if pg not in pages:
+                        pages[pg] = gql(q, {"e": eid, "p": pg})["worldData"]["encounter"]["characterRankings"].get("rankings", [])
+                    lst = pages[pg]
+                    if (r_ - 1) % 100 < len(lst):
+                        x = dict(lst[(r_ - 1) % 100]); x["_rank"] = r_; x["_count"] = n; x["_parse"] = round(100 * (1 - (r_ - 1) / n), 1)
+                        rk.append(x)
+                print(f"  {en_name(eid)}: {n} ranked, band {PCT} = ranks {lo_r}-{hi_r}", flush=True)
+                zone = zname
                 break
             why.append(str(cr)[:120])
         if rk is None:
@@ -128,7 +162,8 @@ def main():
             base = {"boss": boss, "zone": zone, "pos": i, "name": r.get("name"), "spec": r.get("spec"), "dps": r.get("amount"),
                     "duration": r.get("duration"), "guild": (r.get("guild") or {}).get("name"),
                     "code": (r.get("report") or {}).get("code"), "fightID": (r.get("report") or {}).get("fightID"),
-                    "server": (r.get("server") or {}).get("name"), "region": (r.get("server") or {}).get("region")}
+                    "server": (r.get("server") or {}).get("name"), "region": (r.get("server") or {}).get("region"),
+                    "rank": r.get("_rank"), "count": r.get("_count"), "parse": r.get("_parse")}
             try:
                 base.update(read(r["report"]["code"], r["report"]["fightID"], r["name"], i <= EVENTS_N))
                 base["sourceID"] = SID[0]
