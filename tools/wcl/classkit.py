@@ -12,6 +12,12 @@ PCT = [float(x) for x in os.environ.get("PCT", "").split("-")] if os.environ.get
 SPEC = os.environ.get("SPEC", "").strip()
 if PCT:
     EVENTS_N = 0
+# spread mode (Jay, Dec 16): SPREAD="1-100" samples TOP_N spread evenly over those ranks; FIRST=5 takes each raid's
+# first 5 bosses in the game's order
+SPREAD = [int(x) for x in os.environ.get("SPREAD", "").split("-")] if os.environ.get("SPREAD", "").strip() else None
+FIRST = int(os.environ.get("FIRST", "0") or 0)
+if SPREAD:
+    EVENTS_N = 2
 HOST = "forever"
 CID, SECRET = os.environ.get("WCL_CLIENT_ID", ""), os.environ.get("WCL_CLIENT_SECRET", "")
 TOK = None
@@ -111,8 +117,10 @@ def main():
         for z in e["zones"]:
             n = z["name"].lower()
             if ("barrow" in n or "hyjal" in n) and "complete" not in n:
-                for en in z["encounters"]:
-                    if not BOSSES or en["name"].lower() in BOSSES:
+                for k, en in enumerate(z["encounters"]):
+                    if FIRST and k >= FIRST:
+                        break
+                    if FIRST or not BOSSES or en["name"].lower() in BOSSES:
                         encs.setdefault(en["name"], []).append((en["id"], z["name"]))
     out = {"class": CLASS, "top": [], "errors": []}
     for boss, copies in encs.items():
@@ -129,6 +137,18 @@ def main():
                 why.append(str(ex)[:120])
                 continue
             if isinstance(cr, dict) and cr.get("rankings"):
+                if SPREAD:
+                    lo_r, hi_r = SPREAD
+                    want = sorted({lo_r + round(k * (hi_r - lo_r) / max(1, TOP_N - 1)) for k in range(TOP_N)})
+                    rk = []
+                    for r_ in want:
+                        pg = (r_ - 1) // 100 + 1
+                        lst = cr["rankings"] if pg == 1 else gql(q, {"e": eid, "p": pg})["worldData"]["encounter"]["characterRankings"].get("rankings", [])
+                        if (r_ - 1) % 100 < len(lst):
+                            x = dict(lst[(r_ - 1) % 100]); x["_rank"] = r_
+                            rk.append(x)
+                    zone = zname
+                    break
                 if not PCT:
                     rk, zone = cr["rankings"][:TOP_N], zname
                     break

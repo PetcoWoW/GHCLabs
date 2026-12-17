@@ -21,6 +21,14 @@ on:
         description: "Spec only (e.g. Subtlety; empty = any)"
         required: false
         default: ""
+      spread:
+        description: "Spread the sample over ranks, e.g. 1-100 (empty = the top N)"
+        required: false
+        default: ""
+      first:
+        description: "Each raid's first N bosses (0 = use the boss list)"
+        required: false
+        default: "0"
       bosses:
         description: "Bosses (separated by |; empty = all)"
         required: false
@@ -32,7 +40,7 @@ permissions:
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Ask Warcraft Logs
@@ -44,6 +52,8 @@ jobs:
           BOSSES: ${{ inputs.bosses }}
           PCT: ${{ inputs.pct }}
           SPEC: ${{ inputs.spec }}
+          SPREAD: ${{ inputs.spread }}
+          FIRST: ${{ inputs.first }}
         run: python3 -u tools/wcl/classkit.py "$RUNNER_TEMP/classkit.json" "$CLASS" "$TOP" "$BOSSES"
       - uses: actions/upload-artifact@v4
         if: always()
