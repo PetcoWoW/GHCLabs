@@ -4,7 +4,7 @@
 -- per slot. talents: the build its sims run. hybrids: specs only MythicSim has, added to the spec lists below.
 local ADDON, FT = ...
 FT.SimData = {
-  updated = "2026-12-17",
+  updated = "2026-12-18",
   source = "https://mythicsim.com/wow-forever",
   weights = {
     ["affliction-warlock"] = { dps = { ITEM_MOD_CRIT_RATING_SHORT = 0.71, ITEM_MOD_CRIT_SPELL_RATING_SHORT = 0.71, ITEM_MOD_HASTE_RATING_SHORT = 1, ITEM_MOD_HASTE_SPELL_RATING_SHORT = 1, ITEM_MOD_HIT_RATING_SHORT = 0.62, ITEM_MOD_HIT_SPELL_RATING_SHORT = 0.62, ITEM_MOD_INTELLECT_SHORT = 0.28, ITEM_MOD_MANA_REGENERATION_SHORT = 0.3, ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 1, ITEM_MOD_SPELL_PENETRATION_SHORT = 0.24, ITEM_MOD_SPELL_POWER_SHORT = 1, ITEM_MOD_STAMINA_SHORT = 0.04 }, ref = "Spell damage" },
