@@ -15,6 +15,8 @@ J=${GHC_JOBS:-$(nproc 2>/dev/null || echo 2)}
 line() { printf '%-28s %s\n' "$1" "$2"; }
 lint()  { node tools/test/luacheck.js . >"$T/lc.txt" 2>&1 && line "lua syntax" ok || { line "lua syntax" FAIL; cat "$T/lc.txt"; }; }
 audit() { node tools/test/audit.js . >"$T/au.txt" 2>&1 && line "audit" ok || { line "audit" FAIL; tail -5 "$T/au.txt"; }; }
+# (Update 20) every robot step parses as bash (an apostrophe in "${x:-...}" stopped the data robot for three days)
+flows() { python3 tools/test/workflows.py >"$T/wf.txt" 2>&1 && line "robot workflows" ok || { line "robot workflows" FAIL; cat "$T/wf.txt"; }; }
 # the loot score against its fairness targets (tools/sim: a season of raids through the real scoring code)
 fair()  { python3 tools/sim/run.py . --runs 1000 --quiet >"$T/sim.txt" 2>&1 && line "fairness simulator" ok || { line "fairness simulator" FAIL; tail -12 "$T/sim.txt"; }; }
 # every look, every text size: no errors, no overlapping or cut text, no step over its time budget
@@ -39,13 +41,13 @@ duo() {
 raid()   { python3 tools/test/raidsim.py . --nights 2 --seed 7 >"$T/rs.txt" 2>&1 && line "raid simulator (2 nights)" ok || { line "raid simulator (2 nights)" FAIL; grep -E "FAIL|rror" "$T/rs.txt" | head -20; }; }
 # (Update 15) the fit engine on a 40-man Naxxramas season it never learned from (tools/fit/naxx.py)
 naxx()   { python3 tools/fit/naxx.py --quiet >"$T/naxx.txt" 2>&1 && line "naxx season (fit engine)" ok || { line "naxx season (fit engine)" FAIL; cat "$T/naxx.txt"; }; }
-export -f line lint audit fair lab duo raid naxx
+export -f line lint audit flows fair lab duo raid naxx
 
 # the slowest first, so the cores stay busy to the end
 {
   echo "03 fair"; echo "17 raid"
   n=4; for look in parchment cozy classic dark; do for t in 0 1 2; do printf '%02d lab %s %s\n' $n $look $t; n=$((n + 1)); done; done
-  echo "16 duo"; echo "01 lint"; echo "02 audit"; echo "19 naxx"
+  echo "16 duo"; echo "01 lint"; echo "02 audit"; echo "18 flows"; echo "19 naxx"
 } | xargs -P "$J" -L 1 bash -c '"$@" > "$T/r/$0.txt" 2>&1'
 
 # dead space: how much of each main screen is empty once filled (tools/test/shots.py; draw them with it too)

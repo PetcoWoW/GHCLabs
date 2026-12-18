@@ -25,10 +25,11 @@ local ORDER = LAYOUT.tabs
 local LABELS = { settings = L["Settings"] }
 for k, v in pairs(LAYOUT.labels) do LABELS[k] = v end
 -- the pages that live inside another one
-local INSIDE = { lists = "raiders", roster = "raiders", everyone = "raiders" }
+local INSIDE = { roster = "raiders", everyone = "raiders" }
 for host, subs in pairs(LAYOUT.hosts) do for _, s in ipairs(subs) do INSIDE[s[1]] = host end end
 -- older names for pages that moved
-local MOVED = { calls = "oroster", week = "oroster", olists = "oroster", now = "oroster", gear = "home" }
+local MOVED = { calls = "oroster", week = "oroster", olists = "oroster", now = "oroster", gear = "home", lists = "raiders",
+    board = "raiders", tonight = "history", next = "raiders", bring = "home", profile = "home" }
 -- pages of their own (parked ones too), and the tab that stays lit for them
 local PARENT = { advisor = "settings" }
 for k, host in pairs(LAYOUT.parked or {}) do PARENT[k] = host end
@@ -47,9 +48,8 @@ local current, lastPage
 ---------------------------------------------------------------------------
 -- an officer with their tools on (the guild rank decides; nobody else can switch it on)
 function Lab.Officer() return FT.Officers.IsMe() and FT.state.tools ~= false end
--- who can open the Officer tab: officers with their tools on, and (while the officerForAll switch is on) everyone
--- else to look. Every button that changes something still asks Lab.Officer(), so raiders only look.
-function Lab.SeeOfficer() return Lab.Officer() or (FT.Feature("officerForAll") and not FT.Officers.IsMe()) end
+-- who can open the Officer tab: officers with their tools on
+function Lab.SeeOfficer() return Lab.Officer() end
 function Lab.ViewOnly() return Lab.SeeOfficer() and not Lab.Officer() end
 
 ---------------------------------------------------------------------------
@@ -70,12 +70,9 @@ end
 -- what a star means, for its tooltip (hover any star)
 function Lab.StarTip(owner, kind)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    if kind == "GOLD" and not FT.Feature("lines") then
+    if kind == "GOLD" then
         GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["Scored"]))
         GameTooltip:AddLine(L["Everyone it's for (the specs whose BiS gear carries its stats) is scored out of 100. The highest score gets it."], 1, 1, 1, true)
-    elseif kind == "GOLD" then
-        GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["In line"]))
-        GameTooltip:AddLine(L["Whoever near the front of the line gains most gets it, then goes to the back."], 1, 1, 1, true)
     else
         GameTooltip:AddLine(L["Main spec roll"])
     end
@@ -203,47 +200,16 @@ function Lab.MyScore(id)
     return mine, place, n
 end
 function Lab.Lineup(id)
-    local kind, role = Lab.StarOf(id)
     local out = {}
-    if kind == "GOLD" and not FT.Feature("lines") then
-        -- the score: officers see the addon's pick; everyone sees their own score on it
-        if FT.Advisor and FT.Advisor.On() and Lab.Officer() then
-            local who, why = FT.Advisor.Pick(id)
-            if who then out[#out + 1] = string.format(L["The addon picks %s: %s"], Lab.Who(who), why) end
-        end
-        local mine = Lab.MyScore(id)
-        if mine and mine.excluded then out[#out + 1] = FT.C("dim", string.format(L["You: out (%s)"], mine.excluded))
-        elseif mine and mine.total then out[#out + 1] = string.format(L["Your score on it: %s of 100"], tostring(mine.total)) end
-        return out
+    if Lab.StarOf(id) ~= "GOLD" then return out end
+    -- the score: officers see the addon's pick; everyone sees their own score on it
+    if FT.Advisor and Lab.Officer() then
+        local who, why = FT.Advisor.Pick(id)
+        if who then out[#out + 1] = string.format(L["The addon picks %s: %s"], Lab.Who(who), why) end
     end
-    if kind == "GOLD" and D.lists[role or ""] then
-        local names = {}
-        for i, o in ipairs(Lab.GoldOrder(id)) do
-            if i > 3 then break end
-            names[#names + 1] = ((o.who == D.me) and L["you"] or Lab.Who(o.who)) .. Lab.BiSTag(o.who, id)
-        end
-        local advisor = FT.Advisor and FT.Advisor.On()
-        if advisor and Lab.Officer() then
-            local who, why = FT.Advisor.Pick(id)
-            if who then out[#out + 1] = string.format(L["The addon picks %s: %s"], Lab.Who(who), why) end
-        end
-        if #names > 0 then
-            out[#out + 1] = (advisor and L["Wanted by, in list order:"] or L["Next in line:"]) .. " " .. names[1] .. (#names > 1 and (", " .. L["then"] .. " " .. table.concat(names, ", ", 2)) or "")
-        else
-            out[#out + 1] = L["Nobody has marked it yet."]
-        end
-        local me = D.players[D.me]
-        if me and me.role == role then
-            local place, n = Lab.Place(D.me), #(D.lists[role] or {})
-            if FT.Feature("lines") and place > 0 and place < n then out[#out + 1] = string.format(L["If you take it: #%d to #%d on %s"], place, n, D.roleName[role]) end
-        end
-    elseif kind == "SILVER" then
-        local ms = {}
-        for _, r in ipairs(Lab.SortRolls((D.tonight.rolls or {})[id])) do
-            if r[2] == "MS" then ms[#ms + 1] = ((r[1] == D.me) and L["you"] or Lab.Who(r[1])) .. Lab.BiSTag(r[1], id) end
-        end
-        if #ms > 0 then out[#out + 1] = L["Rolling main spec:"] .. " " .. table.concat(ms, ", ") end
-    end
+    local mine, place, n = Lab.MyScore(id)
+    if mine and mine.excluded then out[#out + 1] = FT.C("dim", string.format(L["You: out (%s)"], mine.excluded))
+    elseif mine and mine.total then out[#out + 1] = string.format(L["Your score on it: %s of 100"], tostring(mine.total)) .. (place and FT.C("muted", "  ·  " .. string.format(L["#%d of %d"], place, n)) or "") end
     return out
 end
 
@@ -299,7 +265,7 @@ local function TipLine(tt, id)
     local kind, role = Lab.StarOf(id)
     if not kind then return end
     if kind == "GOLD" then
-        tt:AddLine("|T" .. STAR_TEX .. ":14|t " .. FT.C("gold", L["Gold item"]) .. (role and FT.C("muted", "  ·  " .. string.format(L["%s list"], D.roleName[role] or role)) or ""))
+        tt:AddLine("|T" .. STAR_TEX .. ":14|t " .. FT.C("gold", L["In line: GHCLabs scores it"]))
     else
         tt:AddLine(FT.C("silver", L["Silver item"]) .. FT.C("muted", "  ·  " .. L["a roll, or the officers' call"]))
     end
@@ -326,7 +292,7 @@ function Lab.SampleTag(parent)
     UI.SetTexColor(b.bg, "orange", 0.25)
     UI.SetTextColor(b.text, "orange")
     b:EnableMouse(true)
-    b:SetScript("OnEnter", function(self) UI.TipText(self, L["Sample data"], L["Made-up raiders and items: how the star system will look. Real data replaces it once the star system starts."]) end)
+    b:SetScript("OnEnter", function(self) UI.TipText(self, L["Sample data"], L["Made-up raiders and items, to show how it looks. The guild's own data replaces it."]) end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- the live team hides every sample tag
     local setShown = b.SetShown
@@ -343,7 +309,7 @@ function Lab.Badge(parent, w, h)
     return UI.Badge(parent, w or 64, h or 20)
 end
 
--- an item's tooltip: its name, slot, star, whose list and how often it has dropped
+-- an item's tooltip: its name, slot, whether it's scored, your score on it and how often it has dropped
 function Lab.ItemTip(owner, id, extra)
     local it = D.items[id]
     if not it then return end
@@ -351,27 +317,15 @@ function Lab.ItemTip(owner, id, extra)
     GameTooltip:AddLine(FT.ItemText(id))
     GameTooltip:AddLine(it.slot or "", 1, 1, 1)
     GameTooltip:AddLine(" ")
-    local star = it.star == "GOLD" and FT.C("gold", L["Gold item"]) or (it.star == "SILVER" and FT.C("silver", L["Silver item"]) or L["No star: main spec over off spec roll"])
-    GameTooltip:AddLine(star, 1, 1, 1)
-    if it.star == "GOLD" then
-        GameTooltip:AddLine(string.format(L["Goes down the %s list. Whoever takes it drops to the bottom."], D.roleName[it.role or ""] or L["its role"]), 0.75, 0.78, 0.82, true)
-    elseif it.star == "SILVER" then
-        GameTooltip:AddLine(L["A roll, unless the officers give it to someone."], 0.75, 0.78, 0.82, true)
-    end
+    GameTooltip:AddLine(it.star == "GOLD" and FT.C("gold", L["Scored: the shortlist rolls for it"]) or L["Main spec over off spec roll"], 1, 1, 1)
     for _, line in ipairs(Lab.Lineup(id)) do GameTooltip:AddLine(line, 0.92, 0.9, 0.85, true) end
     GameTooltip:AddDoubleLine(L["Seen drop"], it.seen > 0 and string.format(L["%d times"], it.seen) or L["not yet"], 0.87, 0.75, 0.42, 1, 1, 1)
     if extra then GameTooltip:AddLine(extra, 0.75, 0.78, 0.82, true) end
-    local wanters = FT.Week and FT.Week.Wanters(id) or {}
-    if #wanters > 0 then
-        local w = {}
-        for i, n in ipairs(wanters) do if i <= 6 then w[#w + 1] = Lab.Who(n) end end
-        GameTooltip:AddLine(L["Wanted by:"] .. " " .. table.concat(w, ", ") .. (#wanters > 6 and (" +" .. (#wanters - 6)) or ""), 0.92, 0.9, 0.85, true)
-    end
     if not D.live then GameTooltip:AddLine(L["Sample raid: the real one fills in as it drops."], 0.58, 0.55, 0.5, true) end
     GameTooltip:Show()
 end
 
--- a raider's tooltip: role, spec, list place, gold they have, last item, attendance
+-- a raider's tooltip: role, spec, epics they have, last item, attendance
 function Lab.PlayerTip(owner, who)
     local p = D.players[who]
     if not p then return end
@@ -379,54 +333,18 @@ function Lab.PlayerTip(owner, who)
     GameTooltip:AddLine(Lab.Who(who))
     GameTooltip:AddLine((p.spec ~= "" and (p.spec .. "  ·  ") or "") .. (D.roleName[p.role] or ""), 1, 1, 1)
     GameTooltip:AddLine(" ")
-    local place = Lab.Place(who)
-    if FT.Feature("lines") then GameTooltip:AddDoubleLine(L["Place on the list"], place > 0 and ("#" .. place .. " " .. L["of"] .. " " .. #(D.lists[p.role] or {})) or L["not on a list yet"], 0.87, 0.75, 0.42, 1, 1, 1) end
     local gold = p.gold or {}
     if #gold == 0 then
-        GameTooltip:AddDoubleLine(L["Gold items"], L["none yet"], 0.87, 0.75, 0.42, 1, 1, 1)
+        GameTooltip:AddDoubleLine(L["Epics"], L["none yet"], 0.87, 0.75, 0.42, 1, 1, 1)
     else
         for i, g in ipairs(gold) do
-            GameTooltip:AddDoubleLine(i == 1 and L["Gold items"] or " ", FT.ItemText(g[1]), 0.87, 0.75, 0.42, 1, 1, 1)
+            GameTooltip:AddDoubleLine(i == 1 and L["Epics"] or " ", FT.ItemText(g[1]), 0.87, 0.75, 0.42, 1, 1, 1)
             GameTooltip:AddDoubleLine(" ", g[2], 1, 1, 1, 0.6, 0.6, 0.6)
         end
     end
     GameTooltip:AddDoubleLine(L["Last item"], p.last and (FT.ItemText(p.last[1]) .. "  " .. FT.Ago(p.last[2])) or L["nothing yet"], 0.87, 0.75, 0.42, 1, 1, 1)
     GameTooltip:AddDoubleLine(L["Raids"], string.format(L["%d of %d"], p.att, D.raids), 0.87, 0.75, 0.42, 1, 1, 1)
     GameTooltip:Show()
-end
-
--- where a raider stands on their role list
-function Lab.Place(who)
-    local p = D.players[who]
-    for i, n in ipairs(p and D.lists[p.role] or {}) do if n == who then return i end end
-    return 0
-end
-
--- a gold item: those who marked it, in list order (the first one gets it)
-function Lab.GoldOrder(id)
-    local it = D.items[id]
-    local out = {}
-    for i, who in ipairs(it and D.lists[it.role or ""] or {}) do
-        if not Lab.Eligible or Lab.Eligible(who, id) then
-            for _, w in ipairs(D.wants[who] or {}) do
-                if w == id then out[#out + 1] = { who = who, place = i } end
-            end
-        end
-    end
-    return out
-end
-
--- a roll: main spec beats off spec, then the higher number
-function Lab.SortRolls(rolls)
-    local out = {}
-    for _, r in ipairs(rolls or {}) do
-        if r[2] ~= "PASS" then out[#out + 1] = r end
-    end
-    table.sort(out, function(a, b)
-        if a[2] ~= b[2] then return a[2] == "MS" end
-        return a[3] > b[3]
-    end)
-    return out
 end
 
 -- a copy box (exports, links): addons can't open the browser or write files
@@ -608,7 +526,7 @@ local function Build()
     end)
     gear:FitText(22)
     gear:SetPoint("RIGHT", close, "LEFT", -8, 0)
-    gear:SetTip(L["Settings"], L["The look (Cozy classic, Cozy, Classic or Dark), text size, and the loot window."])
+    gear:SetTip(L["Settings"], L["The look (Cozy classic, Cozy, Classic or Dark), text size, and the mug."])
     -- the test mode (Extra/Logic10.lua): made-up raiders everywhere, nothing reaches anyone
     local testBtn = UI.Button(header, L["Test"], nil, 22, "default", function() if FT.TestPanel then FT.TestPanel.Show() end end)
     testBtn:FitText(22)
@@ -628,7 +546,7 @@ local function Build()
         local show = true
         testBtn:SetShown(show)
         if Lab.Officer() then testBtn:SetTip(L["Test mode"], L["Every screen fills with a made-up raid, and buttons play loot drops, a ready check, a boss kill and more. Nothing reaches the guild or the raid."])
-        else testBtn:SetTip(L["Try a loot drop"], L["Watch a few made-up epics drop: the roll window, the GHC line on it and the call, when you win and when you don't. Nothing reaches anyone."]) end
+        else testBtn:SetTip(L["Try a loot drop"], L["A made-up raid: an officer starts a roll with you on it, or an epic drops on group loot, and your mug shows it. Nothing reaches anyone."]) end
         fbBtn:ClearAllPoints()
         if show then fbBtn:SetPoint("RIGHT", testBtn, "LEFT", -8, 0) else fbBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0) end
     end

@@ -3,12 +3,13 @@
 --   My picks: a raider marks the piece they really use in a slot; it counts as their best once an officer OKs it, or
 --   by itself when its stats are within 8% of the #1.
 --   Tier: a set piece that gives you your 2-piece bonus counts as at least a 2.5% upgrade.
---   The full breakdown for everyone: the raid lead's copy sends every candidate's points after each call, so anyone
---   can press Why and see what officers see. Plain words for it, and a copy for Discord.
+--   The full breakdown for everyone: the officer who hands an epic out from the roll card sends every candidate's
+--   points (Update 20: it was the raid lead's copy after each call), so anyone can press Why and see what officers
+--   see; everyone in line who missed it gets the runner-up night. Plain words for it, and a copy for Discord.
 --   The rules for Discord, with this week's exact numbers.
 local ADDON, FT = ...
 local L, Comm = FT.L, FT.Comm
-local F, Advisor, Score, Calls = FT.Factors, FT.Advisor, FT.Score, FT.Calls
+local F, Advisor, Score = FT.Factors, FT.Advisor, FT.Score
 local D = FT.Data
 
 ---------------------------------------------------------------------------
@@ -250,36 +251,69 @@ function Why.Unpack(f)
     return id, f[3], rank
 end
 
-local send0 = Calls.SendExplain
-function Calls.SendExplain(e)
-    send0(e)
-    if e and e.rank and not e.practice and not (FT.Test and FT.Test.on) and IsInRaid and IsInRaid() then
-        Comm.Send(Why.Pack(e), "RAID")
+-- (v1.7) the runner-up night: one more night of Waiting for everyone in line who missed an epic (once per item
+-- and person; Waiting reads db.bonus, Extra/Logic8.lua)
+function Why.Bonus(who, id)
+    if not (who and id and FT.db) then return end
+    FT.db.bonus = FT.db.bonus or {}
+    local list = FT.db.bonus[who] or {}
+    FT.db.bonus[who] = list
+    for _, b in ipairs(list) do if b.id == id and FT.Time() - (b.t or 0) < 3 * 3600 then return end end
+    list[#list + 1] = { t = FT.Time(), id = id }
+    while #list > 40 do table.remove(list, 1) end
+end
+function Why.LostOut(rank, who, id)
+    for _, r in ipairs(rank or {}) do
+        if not r.excluded and r.total and r.who ~= who then Why.Bonus(r.who, id) end
     end
 end
+
+-- the handed-out epics' rankings this session: got[id] = { rank, who, t }
+Why.got = {}
+-- the top three in play, for the log's second line: "Kragg 84, Shivv 71, Bladewyn 66"
+local function Next(rank)
+    local t = {}
+    for _, r in ipairs(rank or {}) do
+        if #t >= 3 then break end
+        if not r.excluded and r.total then t[#t + 1] = r.who .. " " .. tostring(math.floor(r.total + 0.5)) end
+    end
+    return table.concat(t, ", ")
+end
+-- once per item and winner (the giving officer's own copy and the raid's message are the same event)
+local function Got(id, who, rank, by, roll, pack)
+    local had = Why.got[id]
+    if had and had.who == who and FT.Time() - had.t < 600 then return end
+    Why.got[id] = { rank = rank, who = who, t = FT.Time() }
+    Why.LostOut(rank, who, id)
+    if FT.LootLog then FT.LootLog.Add({ kind = "give", id = id, who = who, by = by, roll = roll, next = Next(rank), pack = pack }) end
+    FT.Fire("FT_WHY_CHANGED")
+end
+-- (Update 20) an officer hands an epic out from the roll card: the ranking it was picked from goes to everyone,
+-- with the winning roll ("88 + 10")
+FT.On("FT_ML_GIVEN", function(id, who, roll)
+    if not id or (FT.Practice and FT.Practice.on) or (FT.Test and FT.Test.on) then return end
+    local ok, rank = pcall(Advisor.Rank, id)
+    if not (ok and type(rank) == "table") then return end
+    local pack = Why.Pack({ id = id, who = who, rank = rank })
+    Got(id, who, rank, FT.Me(), roll, pack)
+    if IsInRaid and IsInRaid() then Comm.Send(pack .. "\t" .. (roll or ""), "RAID") end
+end)
 Comm.On("XR", function(f, sender)
     if not FT.Officers.Is(sender) then return end
     local id, who, rank = Why.Unpack(f)
     if not id then return end
-    local e = Calls.Find(id)
-    if not e then
-        e = { id = id, kind = "GOLD", t = FT.Time(), status = "called", who = who ~= "" and who or nil }
-        Calls.list[#Calls.list + 1] = e
-    end
-    -- the lead's own copy keeps its full ranking (it has the extra notes); everyone else takes this one
-    if not e.rank or not FT.Officers.IsMe() then e.rank, e.weights = rank, rank.weights end
-    -- (v1.11) the extra night for everyone in line who lost out, on every copy (each copy's own Me reads it)
-    if not e.lostOut then e.lostOut = true; Calls.LostOut(rank, e.who or (who ~= "" and who or nil), id) end
-    e.fullWhy = true
-    FT.Fire("FT_CALLS_CHANGED")
-    FT.Fire("FT_LOOTWIN")
+    -- Why.Pack's six fields, then the winning roll
+    local packed = {}
+    for i = 1, 6 do packed[i] = f[i] or "" end
+    Got(id, who ~= "" and who or nil, rank, FT.Roster.Short(sender), (f[7] or "") ~= "" and f[7] or nil, table.concat(packed, "\t"))
 end)
 
--- the ranking a Why shows: the call's own (the lead's, or as sent), else (test, practice) this copy's own count
+-- the ranking a Why shows: the one handed out with it, else (test, practice, officers) this copy's own count
 function Why.RankOf(e)
     if not e then return nil end
-    local call = Calls.Find(e.id)
-    if call and call.rank then return call.rank, call end
+    local got = Why.got[e.id]
+    if got and got.rank then return got.rank, got end
+    local call = nil
     if (FT.Test and FT.Test.on) or e.practice or e.test or FT.Officers.IsMe() then
         local ok, rank = pcall(Advisor.Rank, e.id)
         if ok then return rank, call end
@@ -309,14 +343,11 @@ function Why.Headline(rank, winner)
     for _, r in ipairs(rank) do if not r.excluded and r.total then inPlay[#inPlay + 1] = r end end
     local a, b = inPlay[1], inPlay[2]
     if not a then return rank.fit and Advisor.DisenchantLine(rank) or L["Nobody could use it: main spec roll."] end
-    if rank.roll and b then
-        return string.format(L["%s %s and %s %s are within %d points: too close to call, so they rolled off."], a.who, Num(a.total), b.who, Num(b.total), Score.CLOSE)
-    end
     if not b then return string.format(L["%s %s: the only one who could use it."], a.who, Num(a.total)) end
     local d = Why.Decider(a, b)
-    local t = string.format(L["%s %s beat %s %s by %s points."], a.who, Num(a.total), b.who, Num(b.total), Num(a.total - b.total))
+    local t = string.format(L["%s %s led %s %s by %s points."], a.who, Num(a.total), b.who, Num(b.total), Num(a.total - b.total))
     if d then t = t .. " " .. string.format(L["Biggest difference: %s (%s more points)."], d.text, Num(d.gap)) end
-    if winner and winner ~= a.who and not Calls.RollOf(winner) then t = t .. " " .. string.format(L["An officer gave it to %s instead."], winner) end
+    if winner and winner ~= a.who then t = t .. " " .. string.format(L["It went to %s on the roll."], winner) end
     return t
 end
 
@@ -359,26 +390,26 @@ function Rules.Discord()
     local t = {
         "**" .. L["How GHCLabs hands out epics"] .. "**",
         L["Fixed math, not AI. Every epic, step 1: who it's for. Each spec's stats come from the gear its own BiS lists pick, and an item is for the specs that would use the most of it. Only they're scored. Nobody here it's for: disenchant (anyone can still roll)."],
-        L["Step 2: everyone it's for gets a score out of 100. Highest score gets it. Two scores within 3 points roll Need. Everything that isn't epic: main spec roll."],
+        L["Step 2: everyone it's for gets a score out of 100 (below). On master loot, everyone it's a real upgrade for (half the biggest upgrade or more) or BiS makes the shortlist; they /roll, +5 per raid night waited (10 nights at most). On group loot the game rolls and GHCLabs only says who it's best for. Everything that isn't epic: main spec roll."],
         "",
         "**" .. L["The score"] .. "**" .. (launch and ("  (" .. string.format(L["raid week %d: Gear and enchants is bigger this week"], wk) .. ")") or ""),
         string.format(L["- **Upgrade, up to %s**: how much better it is than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more = full points, 2.5%% = half. Not an upgrade: you're not in line. Wearing worse than your spec's pre-raid BiS in that slot? Upgrade and BiS count from pre-raid BiS, so coming in bad gear doesn't win you more."], P("upgrade")),
         string.format(L["- **BiS, up to %s**: it's your spec's raid best-in-slot (WoWSims, else wowtbc.gg's raid list; MythicSim's pick counts too) = full points; otherwise the share of the gap to it that it closes (closes half = half)."], P("bis")),
-        string.format(L["- **Waiting, up to %s**: raid nights you came since your last epic, 10 nights = full. A win resets it; a small win (under 10%%) halves it. In line on a call and someone else got it: one extra night (at most one a night)."], P("wait")),
+        string.format(L["- **Waiting, up to %s**: raid nights you came since your last epic, 10 nights = full. A win resets it; a small win (under 10%%) halves it. In line on an epic and someone else got it: one extra night (at most one a night)."], P("wait")),
         string.format(L["- **Attendance, up to %s**: raid nights you came, of the last 8 (bench counts). 75%% or more makes you a regular: regulars come first."], P("att")),
         string.format(L["- **Prep, up to %s**: boss pulls you came with one of each: a flask, an elixir, food, a Blasted Lands buff and a stone or oil. More never adds points."], P("prep")),
         string.format(L["- **Gear and enchants, up to %s**: each gear slot and each raid enchant, measured against your spec's raid BiS. The raid list's #1, #2 or #3 = full slot, so is anything within 3%% of the #1; within 8%% = 3/4. Pre-raid BiS (or as good) = 1/2, further down a pre-raid list = 1/4. Listed pieces in your bags count too. Leveling enchants (Minor, Lesser) = 1/2. 20 points in raid weeks 1-2, 10 in week 3, 5 after."], P("geared")),
         "",
         "**" .. L["Around the score"] .. "**",
-        L["- One epic a night each, unless nobody else needs the next one."],
-        L["- Chase items (officers mark them): waiting 30 and attendance 30 count for more."],
+        L["- Won tonight or last raid night? You sit out the next roll while someone else on the shortlist hasn't won."],
+        L["- Off spec: set a second spec on Me. Its epics come to you only when nobody's main spec gets a real upgrade (5%+); it counts 6 hours after you set it. Hybrids (Enhancement, Ret, Shockadin, Prot Paladin...) are in on their main spec as usual."],
         L["- Parses don't count: logs can't judge healers or see who was told to kick or CC."],
         L["- Pieces worth it for an effect (a proc, a bonus in the raid or against undead or demons) count even when the stats alone aren't an upgrade. Waiting decides who."],
         L["- My picks: use a piece that isn't on your BiS list? Mark it on the BiS tab. Within 8% of the #1 it counts by itself; otherwise an officer OKs it."],
         L["- Tier: a set piece that gives you your 2-piece bonus counts as at least a 2.5% upgrade."],
         L["- Nobody here it's for: disenchanted for the guild bank (tier-crafting essence). Anyone who wants it can still roll."],
-        L["- Officers can change any call; raid chat says so, and why."],
-        L["- After every call anyone can press Why in the loot window: every candidate's points, and what decided it."],
+        L["- Officers start every roll, and can give an item to someone else."],
+        L["- After every roll, Past nights in GHCLabs has Why: every candidate's points, to copy for Discord."],
     }
     return table.concat(t, "\n")
 end

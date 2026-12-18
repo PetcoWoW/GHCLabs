@@ -1,8 +1,6 @@
 -- GHCLabs: the tabs that hold other pages, a row of buttons at the top, each page built inside the first time it's
--- shown.
---   Loot: Tonight (on a raid night the drops, before it who's next for every star item), Past nights, Rules.
---   My gear: Profile (with your raid prep), BiS.
---   Officer: Now (what needs you, with a count), Raiders (lists, cards and the roster), Loot table, Bank.
+-- shown (Data/Extra3.lua FT.LAYOUT says which): Me (Me, BiS, Talents), Raid (Raiders, Loot table, My loot, Past
+-- nights, Guild bank), Officer (Roster, People).
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 

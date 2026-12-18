@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cfff0b90bGHC|r Labs
 ## Notes: Get Some Help's raid loot addon: the advisor calls every purple, your spot in line, the roster, what to bring, every roll and who won it, and wowtbc.gg's BiS lists. Type /ghc.
-## Version: 19
+## Version: 20
 ## Author: PetcoWoW
 ## X-Website: https://github.com/PetcoWoW/GHCLabs
 ## X-License: Apache-2.0
@@ -27,12 +27,9 @@ UI\Theme.lua
 UI\Widgets.lua
 UI\Lab.lua
 UI\Home.lua
-UI\Next.lua
 UI\Raiders.lua
-UI\Tonight.lua
 UI\LootTable.lua
 UI\History.lua
-UI\Loot.lua
 UI\BiS.lua
 UI\Settings.lua
 UI\Minimap.lua
@@ -60,7 +57,6 @@ Extra\Logic17.lua
 Extra\Logic18.lua
 Extra\Logic19.lua
 Extra\Logic20.lua
-Extra\UI5.lua
 Extra\UI6.lua
 Extra\UI7.lua
 Extra\UI8.lua

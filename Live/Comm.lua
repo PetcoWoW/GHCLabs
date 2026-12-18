@@ -14,7 +14,8 @@ Comm.PREFIX_CALL = "GHCLabsC"
 Comm.PREFIXES = { [Comm.PREFIX] = true, [Comm.PREFIX_CALL] = true }
 -- the messages a loot call rides on: the call, a close one waiting, Not for me, a trade
 -- (Update 18) and the master-loot roll's Roll bar and Pass (a 20-second window), and an officer's raid call
-local URGENT = { K = true, C = true, NF = true, X = true, MR = true, MP = true, RC = true }
+-- jump the queue: a trade, a roll starting or done, who it went to and why (Update 20: XR, MD; the calls' K, C, NF went)
+local URGENT = { X = true, MR = true, MD = true, XR = true, MP = true, RC = true }
 local handlers = {}
 local encounter = false
 local restricted = false

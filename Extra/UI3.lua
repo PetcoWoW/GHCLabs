@@ -1,14 +1,7 @@
--- GHCLabs: the profile card and the Officer tab.
---   Profile: a raider's card - standing out of 100 and what it's made of, their place on the list, what they've
---   won, their recent guild parses. Raiders see their own (My gear, Profile); officers see anyone's, with their
---   gear and, on request, their bags (the Rules page says officers can).
---   Officer tab, one job per screen, big buttons:
---     Calls: tonight's starred drops, the advisor's pick and how sure it is: Approve, Change, Hold.
---     Lists: click a raider, click their role list, move them.
---     Loot table: star items gold, silver or none (UI/LootTable.lua).
---     Advisor: how much each thing counts, and the scorecard.
---     Raiders: everyone's profile, gear and bags.
---     Week: the raid week on one page (Extra/UI2.lua).
+-- GHCLabs: the profile card and the advisor's page.
+--   Profile: a raider's card - standing out of 100 and what it's made of, what they've won, their recent parses.
+--   Officers see anyone's (click a name: Extra/UI6.lua's raider card), with their gear and, on request, their bags.
+--   Advisor (Settings › How the advisor decides, officers): how much each thing counts, and the picks it made.
 local ADDON, FT = ...
 local UI, L, D = FT.UI, FT.L, FT.Data
 local Lab, Team = FT.Lab, FT.Team
@@ -87,7 +80,7 @@ function Profile.New(parent)
     c.wordSub = UI.Text(c.left, 12, "muted")
     c.wordSub:SetPoint("TOPLEFT", c.word, "BOTTOMLEFT", 0, -4)
     c.wordSub:SetPoint("RIGHT", c.left, "RIGHT", 0, 0)
-    UI.FitBits(c.wordSub, L["Standing, out of 100"] .. "  ·  " .. L["it helps decide gold"])
+    UI.FitBits(c.wordSub, L["Standing, out of 100"])
     c.bars = {}
     local prev = c.score
     for i = 1, 4 do
@@ -196,10 +189,9 @@ function Profile.Fill(c, who, extras)
     c.who = who
     local p = D.players[who] or {}
     c.name:SetText(Lab.Who(who) .. (who == Me() and FT.C("dim", "  " .. L["(you)"]) or ""))
-    local place = Lab.Place(who)
-    local list = D.lists[p.role or ""] or {}
+    local flex = FT.Team.FlexOf and FT.Team.FlexOf(who)
     UI.FitBits(c.sub, (p.spec ~= nil and p.spec ~= "" and (p.spec .. "  ·  ") or "") .. (D.roleName[p.role or ""] or "")
-        .. (FT.Feature("lines") and ("  ·  " .. (place > 0 and string.format(L["#%d of %d on the list"], place, #list) or L["not on a list yet"])) or ""))
+        .. (flex and ("  ·  " .. string.format(L["off spec %s"], FT.Team.SpecName(flex) or flex)) or ""))
     local st = FT.Memory.Standing(who)
     c.score:SetText(tostring(st.score))
     c.word:SetText(st.word)
@@ -285,23 +277,10 @@ function Profile.Fill(c, who, extras)
     end
 end
 
--- My gear, Profile: your own card
-local PP = {}
-FT.Pages.profile = PP
-function PP.Build(p)
-    PP.card = Profile.New(p)
-    PP.card:SetPoint("TOPLEFT", PAD, -PAD)
-    PP.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-end
-function PP.Show() Profile.Fill(PP.card, Me(), false) end
-for _, ev in ipairs({ "FT_MEMORY_CHANGED", "FT_MATS_CHANGED", "BAG_UPDATE_DELAYED" }) do
-    FT.On(ev, function() if PP.card and PP.card:IsVisible() then PP.Show() end end)
-end
-
--- your name: your profile; officers: anyone's
+-- your name: Me; officers: anyone's card (Officer › Raiders, Extra/UI6.lua)
 function FT.OpenProfile(who)
     if not who then return end
-    if who == Me() then FT.Show("profile") return end
+    if who == Me() then FT.Show("home") return end
     if Lab.Officer() then FT.OpenRaider(who) end
 end
 
@@ -316,290 +295,6 @@ local function Head(p, title)
     lead:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
     lead:SetPoint("RIGHT", -PAD, 0)
     return t, lead
-end
-
----------------------------------------------------------------------------
--- Calls
----------------------------------------------------------------------------
-local C = {}
-FT.Pages.calls = C
-
-local pickMenu
-local function PickMenu(anchor, id)
-    if not pickMenu then
-        pickMenu = CreateFrame("Frame", "GHCLabsPick", UIParent, UI.EdgeTemplate())
-        pickMenu:SetFrameStrata("DIALOG")
-        pickMenu:SetSize(240, 190)
-        pickMenu:EnableMouse(true)
-        UI.Skin(pickMenu, "popup", "bg2")
-        pickMenu.title = UI.Text(pickMenu, 12, "muted")
-        pickMenu.title:SetPoint("TOPLEFT", 10, -8)
-        pickMenu.title:SetText(L["Give it to"])
-        pickMenu.btns = {}
-        for i = 1, 4 do
-            local b = UI.Button(pickMenu, "", 220, 30, "default")
-            b:SetPoint("TOPLEFT", 10, -26 - (i - 1) * 36)
-            pickMenu.btns[i] = b
-        end
-        table.insert(UISpecialFrames, "GHCLabsPick")
-    end
-    local _, _, rank = FT.Advisor.Pick(id)
-    local opts = {}
-    for _, r in ipairs(rank or {}) do
-        if #opts >= 3 then break end
-        if not r.excluded then
-            opts[#opts + 1] = { r.who .. (r.up and ("  ·  " .. string.format(L["%d%% upgrade"], r.up)) or ""), r.who }
-        end
-    end
-    if FT.Feature("rolloff") and opts[1] and opts[2] then
-        local a, b = opts[1][2], opts[2][2]
-        if #opts >= 3 then opts[3] = nil end
-        opts[#opts + 1] = { string.format(L["Roll off: %s and %s"], a, b), a .. "+" .. b }
-    end
-    for i = 1, 3 do
-        local b, o = pickMenu.btns[i], opts[i]
-        b:SetShown(o ~= nil)
-        if o then
-            b:SetLabel(o[1])
-            b.onClick = function()
-                pickMenu:Hide()
-                local function Done(note)
-                    FT.Calls.Approve(id, o[2], note)
-                    if C.Show then pcall(C.Show) end
-                    if FT.LootWindow then FT.LootWindow.Draw() end
-                end
-                -- (v1.10) overruling the advisor: a few words why, shown with the call in raid chat (optional)
-                local call = FT.Calls.Find(id)
-                if call and o[2] ~= FT.Calls.Choice(call) and not FT.Calls.RollOf(o[2]) then
-                    UI.Confirm({
-                        title = L["Why the change?"],
-                        text = L["A few words raid chat shows with the call, like \"legendary quest progress\". Leave it empty to just call it."],
-                        input = "", ok = L["Call it"],
-                        onOK = function(text) Done((text or ""):gsub("^%s+", ""):gsub("%s+$", "")) end,
-                    })
-                else
-                    Done()
-                end
-            end
-        end
-    end
-    local other = pickMenu.btns[4]
-    other:SetLabel(L["Someone else..."])
-    other.onClick = function()
-        pickMenu:Hide()
-        UI.Confirm({
-            title = L["Give it to someone else"],
-            text = L["Their name, then a word why (it goes on the scorecard)."],
-            input = "",
-            ok = L["Give it"],
-            onOK = function(text)
-                local who, note = (text or ""):match("^%s*(%S+)%s*(.-)%s*$")
-                if who and who ~= "" then FT.Calls.Approve(id, who, note); C.Show() end
-            end,
-        })
-    end
-    pickMenu:ClearAllPoints()
-    pickMenu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4)
-    pickMenu:Show()
-end
-C.PickMenu = PickMenu
-
-local function StatusText(e)
-    if e.status == "waiting" then
-        if e.held then return FT.C("gold", L["Held for you"]) end
-        return FT.C("gold", string.format(L["Waiting for you: %d s"], math.max(0, (e.deadline or FT.Time()) - FT.Time())))
-    end
-    local how = e.how == "officer" and L["by an officer"] or e.how == "auto" and L["by the advisor, after the wait"] or L["by the advisor"]
-    if not e.who then return FT.C("muted", e.kind == "SILVER" and L["Silver: main spec roll"] or L["Nobody here it's for: disenchant"]) end
-    return FT.C("up", string.format(L["Called: %s"], e.who)) .. FT.C("dim", "  " .. how)
-end
-
-function C.Build(p)
-    C.title, C.lead = Head(p, L["Calls"])
-    C.practice = UI.Button(p, L["Practice drop"], nil, 26, "default", function() FT.Practice.Drop(); FT.Show("calls") end)
-    C.practice:FitText(30)
-    C.practice:SetPoint("TOPRIGHT", -PAD, -PAD)
-    C.list = UI.List(p, {
-        rowHeight = UI.RowH(70) + 2 * (tonumber(FT.S and FT.S.textSize) or 0),
-        setup = function(row)
-            row.icon = UI.Icon(row, 36)
-            row.icon:SetPoint("LEFT", 10, 0)
-            row.star = Lab.Star(row, 22)
-            row.star:SetPoint("CENTER", row.icon, "TOPRIGHT", -2, -2)
-            row.approve = UI.Button(row, L["Approve"], 96, 30, "primary", function() local e = row.e; if e then FT.Calls.Approve(e.id, e.pick); C.Show() end end)
-            row.change = UI.Button(row, L["Change"], 90, 30, "default", function(self) if row.e then PickMenu(self, row.e.id) end end)
-            row.hold = UI.Button(row, L["Hold"], 76, 30, "default", function() if row.e then FT.Calls.Hold(row.e.id); C.Show() end end)
-            row.hold:SetPoint("RIGHT", -10, 0)
-            row.change:SetPoint("RIGHT", row.hold, "LEFT", -8, 0)
-            row.approve:SetPoint("RIGHT", row.change, "LEFT", -8, 0)
-            row.name = UI.Text(row, 15, "text")
-            row.name:SetPoint("TOPLEFT", 58, -6)
-            row.name:SetPoint("RIGHT", row.approve, "LEFT", -12, 0)
-            row.pick = UI.Text(row, 13, "text")
-            row.pick:SetPoint("LEFT", 58, 0)
-            row.pick:SetPoint("RIGHT", row.approve, "LEFT", -12, 0)
-            row.status = UI.Text(row, 12, "muted")
-            row.status:SetPoint("BOTTOMLEFT", 58, 6)
-            row.status:SetPoint("RIGHT", row.approve, "LEFT", -12, 0)
-        end,
-        update = function(row, e)
-            row.e = e
-            row.icon:SetItem(e.id)
-            row.star:SetStar(e.kind)
-            row.name:SetText(FT.ItemText(e.id) .. (e.practice and FT.C("dim", "  " .. L["practice"]) or ""))
-            if e.kind == "GOLD" and e.pick then
-                UI.FitBits(row.pick, string.format(L["The advisor picks %s"], Lab.Who(e.pick)) .. FT.C("dim", (e.sure and ("  ·  " .. L["sure"]) or ("  ·  " .. L["close call"])) .. "  ·  ") .. (e.why or ""))
-            else
-                row.pick.fitText = nil
-                row.pick:SetText(FT.C("muted", e.kind == "SILVER" and L["Silver: everyone who wants it rolls"] or L["No pick"]))
-            end
-            row.status:SetText(StatusText(e))
-            local gold = e.kind == "GOLD"
-            row.approve:SetShown(gold and e.status == "waiting" and e.pick ~= nil)
-            row.hold:SetShown(gold and e.status == "waiting" and not e.held)
-            row.change:SetShown(gold)
-        end,
-        onEnter = function(row, e) Lab.ItemTip(row, e.id) end,
-    })
-    C.list:SetPoint("TOPLEFT", C.lead, "BOTTOMLEFT", -2, -14)
-    C.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    C.list:SetEmptyText(L["No calls yet. When a starred item drops in a raid, it lands here with the advisor's pick. Practice drop shows how it looks."])
-end
-
-function C.Show()
-    local on = FT.Advisor.On()
-    C.lead:SetText(on and L["The advisor calls every gold item. A clear winner goes out by itself; a close call waits 30 seconds for you. Change anything, any time."]
-        or L["The advisor is off: the list decides every gold item. Switch it on under Advisor."])
-    local rows = {}
-    for i = #FT.Calls.list, 1, -1 do
-        local e = FT.Calls.list[i]
-        if FT.Time() - e.t < 12 * 3600 then rows[#rows + 1] = e end
-    end
-    C.list:SetItems(rows)
-end
-FT.On("FT_CALLS_CHANGED", function() if C.list and C.list:IsVisible() then C.Show() end end)
--- the clock on a waiting call
-C_Timer.NewTicker(1, function()
-    if not (C.list and C.list:IsVisible()) then return end
-    for _, e in ipairs(FT.Calls.list) do if e.status == "waiting" then C.list:Refresh() return end end
-end)
-
----------------------------------------------------------------------------
--- Lists: click a raider, click a list
----------------------------------------------------------------------------
-local OL = {}
-FT.Pages.olists = OL
-
-local function Move(name, role, pos)
-    if D.live then
-        if role == "off" then return FT.Team.TakeOff(name) end
-        return FT.Team.Place(name, role, pos)
-    end
-    -- the sample raid: only here
-    for _, r in ipairs(D.roles) do
-        local l = D.lists[r.key]
-        for i = #l, 1, -1 do if l[i] == name then table.remove(l, i) end end
-    end
-    if role == "off" then return true end
-    local l = D.lists[role]
-    table.insert(l, math.max(1, math.min(#l + 1, pos or 999)), name)
-    D.players[name] = D.players[name] or {}
-    D.players[name].role = role
-    return true
-end
-OL.Move = Move
-
-function OL.Build(p)
-    OL.title, OL.lead = Head(p, L["Lists"])
-    OL.list = UI.List(p, {
-        rowHeight = UI.RowH(30),
-        setup = function(row)
-            row.text = UI.Text(row, 14, "text")
-            row.text:SetPoint("LEFT", 12, 0)
-            row.text:SetPoint("RIGHT", -12, 0)
-        end,
-        update = function(row, r)
-            if r.head then
-                row.text:SetText(FT.C("accent", string.upper(r.head)))
-            else
-                row.text:SetText((r.place and FT.C("muted", r.place .. ".  ") or "") .. Lab.Who(r.name))
-            end
-        end,
-        onClick = function(r) if r.name then OL.selected = r.name; OL.Show() end end,
-        isSelected = function(r) return r.name and r.name == OL.selected end,
-    })
-    OL.list:SetPoint("TOPLEFT", OL.lead, "BOTTOMLEFT", -2, -14)
-    OL.list:SetPoint("BOTTOMLEFT", PAD, PAD)
-    OL.list:SetWidth(300)
-    OL.box = UI.Panel(p, "bg1", "line")
-    OL.box:SetPoint("TOPLEFT", OL.list, "TOPRIGHT", GAP, 0)
-    OL.box:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    OL.who = UI.Title(OL.box, 20, "text")
-    OL.who:SetPoint("TOPLEFT", 20, -18)
-    OL.where = UI.Text(OL.box, 14, "muted")
-    OL.where:SetPoint("TOPLEFT", OL.who, "BOTTOMLEFT", 0, -8)
-    local h1 = UI.Text(OL.box, 13, "text")
-    h1:SetPoint("TOPLEFT", OL.where, "BOTTOMLEFT", 0, -22)
-    h1:SetText(L["Their list:"])
-    OL.roleBtns = {}
-    local prev
-    for i, r in ipairs(D.roles) do
-        local b = UI.Button(OL.box, D.roleName[r.key], 150, 40, "default", function()
-            if OL.selected then Move(OL.selected, r.key, 999); OL.Show() end
-        end)
-        b:SetPoint("TOPLEFT", h1, "BOTTOMLEFT", ((i - 1) % 2) * 160, -10 - math.floor((i - 1) / 2) * 48)
-        b.role = r.key
-        OL.roleBtns[i] = b
-        prev = b
-    end
-    local h2 = UI.Text(OL.box, 13, "text")
-    h2:SetPoint("TOPLEFT", OL.roleBtns[3], "BOTTOMLEFT", 0, -22)
-    h2:SetText(L["Move them:"])
-    OL.moveBtns = {}
-    local moves = { { "up", L["Up one"] }, { "down", L["Down one"] }, { "bottom", L["To the bottom"] }, { "off", L["Off the lists"] } }
-    for i, m in ipairs(moves) do
-        local b = UI.Button(OL.box, m[2], 150, 40, "default", function()
-            local name = OL.selected
-            if not name then return end
-            local role, place = Team.RoleOf(name)
-            if not D.live then
-                for _, rr in ipairs(D.roles) do for j, n in ipairs(D.lists[rr.key]) do if n == name then role, place = rr.key, j end end end
-            end
-            if m[1] == "off" then Move(name, "off")
-            elseif role then Move(name, role, m[1] == "up" and place - 1 or m[1] == "down" and place + 1 or 999) end
-            OL.Show()
-        end)
-        b:SetPoint("TOPLEFT", h2, "BOTTOMLEFT", ((i - 1) % 2) * 160, -10 - math.floor((i - 1) / 2) * 48)
-        OL.moveBtns[i] = b
-    end
-    OL.note = UI.Text(OL.box, 12, "dim")
-    OL.note:SetPoint("BOTTOMLEFT", 20, 16)
-    OL.note:SetPoint("RIGHT", -20, 0)
-end
-
-function OL.Show()
-    OL.lead:SetText(L["Click a raider on the left, then click their list. Every change goes to the whole guild."])
-    local rows, placed = {}, {}
-    for _, r in ipairs(D.roles) do
-        rows[#rows + 1] = { head = D.roleName[r.key] }
-        for i, n in ipairs(D.lists[r.key] or {}) do rows[#rows + 1] = { name = n, place = i, role = r.key }; placed[n] = true end
-    end
-    local loose = {}
-    for name in pairs(D.players) do if not placed[name] then loose[#loose + 1] = name end end
-    table.sort(loose)
-    if #loose > 0 then
-        rows[#rows + 1] = { head = L["Not on a list"] }
-        for _, n in ipairs(loose) do rows[#rows + 1] = { name = n } end
-    end
-    OL.list:SetItems(rows)
-    local name = OL.selected
-    local role, place
-    for _, r in ipairs(rows) do if r.name == name then role, place = r.role, r.place end end
-    OL.who:SetText(name and Lab.Who(name) or FT.C("dim", L["Pick a raider"]))
-    OL.where:SetText(name and (role and string.format(L["#%d of %d on %s"], place, #D.lists[role], D.roleName[role]) or L["not on a list"]) or "")
-    for _, b in ipairs(OL.roleBtns) do b:SetUsable(name ~= nil); b:SetActive(b.role == role) end
-    for i, b in ipairs(OL.moveBtns) do b:SetUsable(name ~= nil and (role ~= nil or i == 4)) end
-    OL.note:SetText(D.live and L["Hybrids (Enhancement, Survival...) go where you put them; the addon remembers."] or L["The sample raid: changes stay on this screen."])
 end
 
 ---------------------------------------------------------------------------
@@ -625,11 +320,11 @@ local RECIPE = {
     L["1. Who it's for: the specs whose own BiS gear carries its stats (wasting 40% of it or more: not for them). Only they're scored."],
     L["2. Everyone it's for gets a score: five parts, each graded 0 to 10 (parses don't count)."],
     L["3. Regulars first: others only when no regular can use it."],
-    L["4. The highest score wins. Within 3 points: those two roll off."],
-    L["5. One epic a night. A win resets your wait; a small win halves it."],
+    L["4. Master loot: everyone within half of the biggest upgrade (or for whom it's BiS) makes the shortlist and rolls; +5 on the roll per night waited (10 at most)."],
+    L["5. A winner sits out the next roll while someone else on the shortlist hasn't won. A win resets your wait; a small win halves it."],
     L["6. Nobody here it's for, or it's no upgrade for them: disenchant (anyone can still roll)."],
     L["7. Gear and enchants: 5 all season; the first two raid weeks it takes 15 more from Waiting (5 in the third)."],
-    L["8. Gear credit: the #1, #2 or #3 on the list count in full, as does anything within 3% of the #1; within 8% 3/4, else on the list 1/2. Pieces in your bags count."],
+    L["8. Gear credit against the raid BiS: its top 3, or within 3% of the #1, in full; within 8% 3/4; good pre-raid gear 1/2. Pieces in your bags count."],
 }
 function Value(w, key)
     if key == "regular" then return w.regular or 75 end
@@ -667,8 +362,6 @@ function AD.Build(p)
     AD.back = UI.Button(p, L["Back to Settings"], nil, 26, "default", function() FT.SelectPage("settings") end)
     AD.back:FitText(30)
     AD.back:SetPoint("RIGHT", AD.reset, "LEFT", -8, 0)
-    AD.on = UI.Check(p, L["The advisor picks who gets epics"], function(on) FT.Advisor.Set(on); AD.Show() end)
-    AD.on:SetPoint("RIGHT", AD.back, "LEFT", -220, 0)
     AD.box = UI.Panel(p, "bg1", "line")
     AD.box:SetPoint("TOPLEFT", AD.lead, "BOTTOMLEFT", -2, -14)
     AD.box:SetPoint("BOTTOMLEFT", PAD, PAD)
@@ -708,21 +401,13 @@ function AD.Build(p)
     if AD.recipe.SetSpacing then AD.recipe:SetSpacing(6) end
     AD.recipeText = FT.C("accent", L["The recipe"]) .. "\n" .. table.concat(RECIPE, "\n")
     AD.recipe:SetText(AD.recipeText)
-    -- the scorecard
+    -- (Update 20) raiders' picks to check (the scorecard of changed calls went with the calls)
     AD.card = UI.Panel(p, "bg1", "line")
     AD.card:SetPoint("TOPLEFT", AD.box, "TOPRIGHT", GAP, 0)
     AD.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     AD.cardTitle = UI.Title(AD.card, 15, "text")
     AD.cardTitle:SetPoint("TOPLEFT", 16, -14)
-    AD.cardTitle:SetText(L["Scorecard"])
-    AD.big = UI.Title(AD.card, 36, "accent")
-    AD.big:SetPoint("TOPLEFT", AD.cardTitle, "BOTTOMLEFT", 0, -12)
-    AD.bigSub = UI.Text(AD.card, 13, "muted")
-    AD.bigSub:SetPoint("TOPLEFT", AD.big, "BOTTOMLEFT", 0, -6)
-    AD.bigSub:SetPoint("RIGHT", -16, 0)
-    AD.notes = UI.Text(AD.card, 12, "text")
-    AD.notes:SetPoint("TOPLEFT", AD.bigSub, "BOTTOMLEFT", 0, -16)
-    AD.notes:SetPoint("RIGHT", -16, 0)
+    AD.cardTitle:SetText(L["My picks"])
     -- (v1.11) My picks waiting for an OK: a raider uses a piece that isn't close to their BiS (a tank's mitigation piece,
     -- a hit-cap piece). OK: it counts as their best in Gear and enchants. No: it counts by its stats, as before.
     AD.pickHead = UI.Text(AD.card, 12, "muted")
@@ -751,7 +436,6 @@ function AD.Show()
     UI.FitBits(AD.lead, string.format(L["How the addon scores each epic. The weights add up to %d."], sum) .. "  " ..
         (waiting and FT.C("gold", string.format(L["These start at the weekly reset (%s); until then the old ones count."], date("%a %H:%M", ew.from)))
         or L["Changes after this week's first kill start at the next weekly reset."]))
-    if AD.on.SetChecked then AD.on:SetChecked(FT.Advisor.On()) end
     -- the recipe, wrapped to the box: one line each, two if it must
     local rw = math.max(120, (AD.box:GetWidth() or 620) - 32)
     local parts = {}
@@ -775,39 +459,11 @@ function AD.Show()
         f.minus:SetUsable(v > 0)
         f.plus:SetUsable(v < max)
     end
-    local agree, total, notes = FT.Calls.Scorecard()
-    AD.big:SetText(total > 0 and (math.floor(100 * agree / total + 0.5) .. "%") or "-")
-    UI.Wrap(AD.bigSub, total > 0 and string.format(L["You kept the advisor's pick %d of %d times."], agree, total) or L["Nothing to score yet: every call you change counts here."], math.max(100, (AD.card:GetWidth() or 300) - 32))
-    local t = {}
-    for i = #notes, math.max(1, #notes - 4), -1 do
-        local n = notes[i]
-        t[#t + 1] = string.format(L["%s: it picked %s, you gave it to %s"], FT.ItemText(n.id), n.pick or "?", n.who or "?") .. (n.note and n.note ~= "" and FT.C("dim", "  (" .. n.note .. ")") or "")
-    end
-    local _, _, _, recent = FT.Calls.Scorecard()
-    local changed = 0
-    for _, x in ipairs(recent or {}) do if x then changed = changed + 1 end end
-    local tip = FT.Feature("learnHint") and (#(recent or {}) >= 6 and changed >= 5) and (FT.C("gold", string.format(L["You changed the advisor's pick %d of the last %d times. Something it weighs may be off: try the sliders, or tell it why when you change a pick."], changed, #recent)) .. "\n\n") or ""
-    local lines = {}
-    if tip ~= "" then lines[#lines + 1] = tip:gsub("\n+$", "") end
-    if #t > 0 then lines[#lines + 1] = FT.C("muted", L["Your last changes:"]) end
-    for _, x in ipairs(t) do lines[#lines + 1] = x end
-    local nw = math.max(120, (AD.card:GetWidth() or 300) - 32)
-    local _, size = AD.notes:GetFont()
-    local n = 0
-    for _, line in ipairs(lines) do
-        AD.notes:SetText(line)
-        n = n + math.max(1, math.ceil(((AD.notes:GetStringWidth() or 0) + 1) / nw))
-    end
-    if AD.notes.SetWordWrap then AD.notes:SetWordWrap(true) end
-    AD.notes:SetJustifyV("TOP")
-    AD.notes:SetWidth(nw)
-    AD.notes:SetText(table.concat(lines, "\n"))
-    AD.notes:SetHeight(n * ((size or 12) + 3))
     -- raiders' picks waiting for an OK
     local waiting = FT.MyPicks and FT.MyPicks.Waiting() or {}
-    local room = math.floor(((AD.card:GetHeight() or 300) - 14 - (AD.card:GetTop() or 0) + (AD.notes:GetBottom() or 0) - 40) / (UI.RowH(26) + 4))
+    local room = math.floor(((AD.card:GetHeight() or 300) - 80) / (UI.RowH(26) + 4))
     AD.pickHead:ClearAllPoints()
-    AD.pickHead:SetPoint("TOPLEFT", AD.notes, "BOTTOMLEFT", 0, -16)
+    AD.pickHead:SetPoint("TOPLEFT", AD.cardTitle, "BOTTOMLEFT", 0, -12)
     AD.pickHead:SetPoint("RIGHT", AD.card, "RIGHT", -16, 0)
     UI.FitBits(AD.pickHead, #waiting > 0 and string.format(L["Raider picks to check (%d): OK counts it as their best"], #waiting) or L["No raider picks to check."])
     local prev = AD.pickHead
@@ -824,141 +480,6 @@ function AD.Show()
             prev = r
         end
     end
-end
-
----------------------------------------------------------------------------
--- Raiders: everyone's profile, gear and bags
----------------------------------------------------------------------------
-local OR = {}
-FT.Pages.oraiders = OR
-
-function OR.Build(p)
-    OR.title, OR.lead = Head(p, L["Raiders"])
-    OR.list = UI.List(p, {
-        rowHeight = UI.RowH(34),
-        setup = function(row)
-            row.score = UI.Title(row, 15, "accent", "RIGHT")
-            row.score:SetPoint("RIGHT", -10, 0)
-            row.score:SetWidth(36)
-            row.text = UI.Text(row, 14, "text")
-            row.text:SetPoint("LEFT", 10, 0)
-            row.text:SetPoint("RIGHT", row.score, "LEFT", -8, 0)
-        end,
-        update = function(row, r)
-            row.text:SetText(Lab.Who(r.name))
-            row.score:SetText(tostring(r.score))
-        end,
-        onClick = function(r) OR.selected = r.name; OR.Show() end,
-        isSelected = function(r) return r.name == OR.selected end,
-    })
-    OR.list:SetPoint("TOPLEFT", OR.lead, "BOTTOMLEFT", -2, -14)
-    OR.list:SetPoint("BOTTOMLEFT", PAD, PAD)
-    OR.list:SetWidth(260)
-    OR.card = Profile.New(p)
-    OR.card:SetPoint("TOPLEFT", OR.list, "TOPRIGHT", GAP, 0)
-    OR.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-end
-
-function OR.Show()
-    OR.lead:SetText(L["Everyone's card, by standing. Click one for their gear and, on request, their bags."])
-    local rows = {}
-    for name in pairs(D.players) do rows[#rows + 1] = { name = name, score = FT.Memory.Standing(name).score } end
-    table.sort(rows, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.name < b.name end)
-    OR.list:SetItems(rows)
-    if not OR.selected or not D.players[OR.selected] then OR.selected = rows[1] and rows[1].name end
-    if OR.selected then Profile.Fill(OR.card, OR.selected, true) end
-end
-FT.On("FT_BAGS_CHANGED", function() if OR.card and OR.card:IsVisible() then OR.Show() end end)
-
----------------------------------------------------------------------------
--- Week (Extra/UI2.lua's view, on a page of its own)
----------------------------------------------------------------------------
-local WK = {}
-FT.Pages.week = WK
-function WK.Build(p)
-    WK.title, WK.lead = Head(p, L["This week"])
-    WK.f = FT.RaidersWeek.Build(p, WK.lead)
-end
-function WK.Show() FT.RaidersWeek.Show(WK.f, WK.lead) end
-
----------------------------------------------------------------------------
--- Me, Bring: what to bring to the next raid, ticked off from your bags. What you're missing first; your hit
--- against the cap; the raid's own note (a resistance officers set).
----------------------------------------------------------------------------
-local BR = {}
-FT.Pages.bring = BR
-
-function BR.Build(p)
-    BR.title = UI.Title(p, 20, "text")
-    BR.title:SetPoint("TOPLEFT", PAD + 2, -PAD - 2)
-    BR.title:SetText(L["Bring"])
-    BR.count = UI.Text(p, 14, "text")
-    BR.count:SetPoint("LEFT", BR.title, "RIGHT", 14, -1)
-    BR.count:SetPoint("RIGHT", -PAD, 0)
-    BR.note = UI.Text(p, 13, "gold")
-    BR.note:SetPoint("TOPLEFT", BR.title, "BOTTOMLEFT", 0, -8)
-    BR.note:SetPoint("RIGHT", -PAD, 0)
-    BR.list = UI.List(p, {
-        rowHeight = UI.RowH(32),
-        setup = function(row)
-            row.icon = ItemButton(row, 24)
-            row.icon:SetPoint("LEFT", 10, 0)
-            row.count = UI.Text(row, 14, "text", "RIGHT")
-            row.count:SetPoint("RIGHT", -12, 0)
-            row.count:SetWidth(UI.Size(14) * 8)
-            row.name = UI.Text(row, 14, "text")
-            row.name:SetPoint("LEFT", row.icon, "RIGHT", 10, 0)
-            row.name:SetPoint("RIGHT", row.count, "LEFT", -8, 0)
-        end,
-        update = function(row, it)
-            if it.head then
-                row.icon:SetItem(nil)
-                row.name:SetText(FT.C("accent", string.upper(it.head)))
-                row.count:SetText("")
-                return
-            end
-            row.icon:SetItem(it.id)
-            UI.FitBits(row.name, FT.ItemText(it.id))
-            local ok = it.have >= it.need
-            row.count:SetText(FT.C(ok and "up" or "down", string.format(L["%d of %d"], math.min(it.have, 99), it.need)))
-        end,
-        onEnter = function(row, it) if it.id then Lab.ItemTip(row, it.id) end end,
-    })
-    BR.list:SetPoint("TOPLEFT", BR.note, "BOTTOMLEFT", -8, -10)
-    BR.list:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-end
-
-function BR.Show()
-    local m = FT.Prep and FT.Prep.Mine()
-    local bits = {}
-    if m and m.total > 0 then
-        bits[#bits + 1] = m.done >= m.total and FT.C("up", L["All ready"]) or FT.C("gold", string.format(L["%d of %d ready"], m.done, m.total))
-    end
-    local hit = FT.Advisor.MyHit and FT.Advisor.MyHit()
-    if hit and FT.RaidRoster.RoleOf(D.me) ~= "healer" then
-        local cap = FT.Advisor.HitCap(D.me)
-        bits[#bits + 1] = FT.C(hit >= cap and "up" or "gold", string.format(L["Hit %d%% of %d%%"], hit, cap))
-    end
-    if m and m.resist then
-        bits[#bits + 1] = string.format(L["%s resistance %d of %d"], m.resist.school, m.resist.have, m.resist.target)
-    end
-    UI.FitBits(BR.count, table.concat(bits, "  ·  "))
-    local key = FT.RaidRoster and FT.RaidRoster.NextKey()
-    UI.FitBits(BR.note, (FT.PREP.notes and FT.PREP.notes[key or ""]) or L["Ticked off from your bags."])
-    local missing, ready = {}, {}
-    for _, it in ipairs(m and m.items or {}) do
-        if it.have >= it.need then ready[#ready + 1] = it else missing[#missing + 1] = it end
-    end
-    local rows = {}
-    if #missing > 0 then rows[#rows + 1] = { head = L["Still to get"] } end
-    for _, it in ipairs(missing) do rows[#rows + 1] = it end
-    if #ready > 0 then rows[#rows + 1] = { head = L["Ready"] } end
-    for _, it in ipairs(ready) do rows[#rows + 1] = it end
-    BR.list:SetItems(rows, true)
-    BR.list.empty:SetText(L["Pick your spec on Me first: it decides your list."])
-end
-for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "FT_SHARED_CHANGED" }) do
-    FT.On(ev, function() if BR.list and BR.list:IsVisible() then BR.Show() end end)
 end
 
 ---------------------------------------------------------------------------

@@ -22,7 +22,7 @@ function DP.Check()
         if not P.on then
             DP.active = true
             P.on, P.minQ = true, 3
-            FT.Print(L["practice is on in this dungeon: blues and epics show in the GHCLabs loot window. Roll as your group agrees."])
+            FT.Print(L["practice is on in this dungeon: blues and epics get the mug's advice. Roll as your group agrees."])
             FT.Fire("FT_LOOT_CHANGED")
         end
     elseif not want then

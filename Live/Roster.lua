@@ -123,7 +123,11 @@ local function MyHello()
     local spec = FT.Team and FT.Team.MySpec() or ""
     -- v1.5: when you locked your spec in ("" if not)
     local lock = FT.S and FT.S.specLock
-    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0), spec or "", lock and tostring(lock) or "", tostring(FT.BUILD or 0) }, "\t")
+    -- (Update 20) your second spec ("" if none): epics for it once nobody's main spec gets a real upgrade
+    -- and when you set it (it counts once it's 6 hours old: nobody picks a second spec as an epic drops)
+    local flex = FT.Team and FT.Team.MyFlex and FT.Team.MyFlex() or ""
+    local flexTs = flex ~= "" and FT.S and FT.S.flexTs or nil
+    return table.concat({ "H", tostring(FT.VERSION), class or "", tostring(UnitLevel("player") or 0), tostring(FT.Share and FT.Share.Stamp() or 0), spec or "", lock and tostring(lock) or "", tostring(FT.BUILD or 0), flex or "", flexTs and tostring(flexTs) or "" }, "\t")
 end
 
 -- say hello on a channel, at most once a minute there
@@ -149,7 +153,7 @@ function Roster.OnlineNow()
     return n
 end
 
-function Roster.Note(name, class, level, ver, how, spec, lock, build)
+function Roster.Note(name, class, level, ver, how, spec, lock, build, flex, flexTs)
     if not (FT.db and name) then return end
     local short = Short(name)
     local r = FT.db.roster[short] or { first = FT.Time() }
@@ -165,6 +169,11 @@ function Roster.Note(name, class, level, ver, how, spec, lock, build)
     if spec and spec ~= "" then r.spec = spec end
     -- v1.5: their spec lock, from their hello (false: not locked)
     if lock ~= nil then r.locked = lock or nil end
+    -- (Update 20) their second spec, from their hello ("": none; an older copy sends nothing and changes nothing)
+    if flex ~= nil then
+        r.flex = (flex ~= "" and flex ~= r.spec) and flex or nil
+        r.flexTs = r.flex and (tonumber(flexTs or "") or r.flexTs or FT.Time()) or nil
+    end
     FT.db.roster[short] = r
     FT.Fire("FT_ROSTER_CHANGED", short)
     return r
@@ -211,7 +220,7 @@ end
 Comm.On("H", function(f, sender, channel)
     local short = Short(sender)
     if not short or short == FT.Me() then return end
-    Roster.Note(short, f[3], f[4], f[2], "addon", f[6], tonumber(f[7] or "") or false, tonumber(f[8] or ""))
+    Roster.Note(short, f[3], f[4], f[2], "addon", f[6], tonumber(f[7] or "") or false, tonumber(f[8] or ""), f[9], f[10])
     -- an older copy of the officers' settings: an officer online whispers what's newer (a little later, after the
     -- hello's own answer)
     if FT.Share and FT.Officers.IsMe() and (tonumber(f[5]) or 0) < FT.Share.Stamp() then

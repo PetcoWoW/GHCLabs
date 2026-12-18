@@ -29,6 +29,9 @@ local function Short(n) return FT.Roster and FT.Roster.Short and FT.Roster.Short
 ---------------------------------------------------------------------------
 -- raid chat: only on an officer's click; never during a boss fight (the game locks chat then: it waits)
 ---------------------------------------------------------------------------
+-- (Update 20) practice and test mode: every line prints only for you, nothing is sent and nothing handed over
+local function Sealed() return (FT.Practice and FT.Practice.on) or (FT.Test and FT.Test.on) or false end
+ML.Sealed = Sealed
 local said = {}
 local function Flush()
     while #said > 0 and not Comm.Held() do
@@ -39,7 +42,7 @@ end
 C_Timer.NewTicker(1, function() if #said > 0 then Flush() end end)
 function ML.Say(text, chan)
     if not text then return end
-    if FT.Practice and FT.Practice.on then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. text) return end
+    if Sealed() then FT.Print(FT.C("muted", L["Practice, only you see this:"]) .. " " .. text) return end
     said[#said + 1] = { text = text, chan = chan or "RAID" }
     Flush()
 end
@@ -159,6 +162,7 @@ function ML.Why(c)
     if c.effect and (c.up or 0) <= 0 then bits[#bits + 1] = L["in for its effect"]
     elseif c.up then bits[#bits + 1] = string.format(L["+%d%% upgrade"], c.up) end
     if (c.bis or 0) >= 0.99 then bits[#bits + 1] = L["BiS"] end
+    if c.flex then bits[#bits + 1] = string.format(L["off spec: %s"], FT.Team.SpecName(c.flex) or c.flex) end
     if (c.wait or 0) > 0 then bits[#bits + 1] = c.wait == 1 and L["waited 1 night"] or string.format(L["waited %d nights"], c.wait) end
     if c.attended and c.nights and c.nights > 0 then bits[#bits + 1] = string.format(L["%d of %d nights"], c.attended, c.nights) end
     if c.noAddon then bits[#bits + 1] = FT.C("orange", L["no addon"]) end
@@ -294,7 +298,7 @@ function ML.Start(id, link, entries, pvp, rolloff)
         ML.Warn(string.format(L["ROLL %s: %s. /roll"], what, names))
     end
     -- who's rolling, for every copy's mug (the listed raider's glows)
-    if not (FT.Practice and FT.Practice.on) then
+    if not Sealed() then
         Comm.Send(table.concat({ "MR", sid, tostring(id), pvp and "1" or "0", tostring(ML.SECS), table.concat(parts, ",") }, "\t"), "RAID")
     end
     C_Timer.After(ML.SECS + 2, function() if ML.session == s then ML.Close() end end)
@@ -382,21 +386,23 @@ function ML.Give(who, id, link, why)
         line = string.format(L["GHC: %s takes %s. Grats!"], who, what)
     end
     ML.Say(line)
-    local handed = not (FT.Practice and FT.Practice.on) and Hand(id, link, who)
-    if not handed and not (FT.Practice and FT.Practice.on) then
+    local handed = not Sealed() and Hand(id, link, who)
+    if not handed and not Sealed() then
         FT.Print(string.format(L["Hand %s to %s from the loot window (it wasn't open)."], what, FT.Name(who)))
     end
     if s and s.id == id then
-        if not (FT.Practice and FT.Practice.on) then Comm.Send(table.concat({ "MD", s.sid, who }, "\t"), "RAID") end
+        if not Sealed() then Comm.Send(table.concat({ "MD", s.sid, who }, "\t"), "RAID") end
         ML.session = nil
     end
-    FT.Fire("FT_ML_GIVEN", id, who)
+    -- the winning roll, for the loot log ("88 + 10"; Extra/Logic19.lua)
+    local rollText = r and r.roll and (s and s.pvp and tostring(r.roll) or ((r.bonus or 0) > 0 and (r.roll .. " + " .. r.bonus) or tostring(r.roll))) or nil
+    FT.Fire("FT_ML_GIVEN", id, who, rollText)
     Fire()
     return handed
 end
 function ML.Cancel()
     local s = ML.session
-    if s and not (FT.Practice and FT.Practice.on) then Comm.Send(table.concat({ "MD", s.sid, "" }, "\t"), "RAID") end
+    if s and not Sealed() then Comm.Send(table.concat({ "MD", s.sid, "" }, "\t"), "RAID") end
     ML.session = nil
     Fire()
 end

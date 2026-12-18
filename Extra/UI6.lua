@@ -555,16 +555,6 @@ function RO.Build(p)
     RO.test = UI.Button(p, L["Test mode"], nil, 26, "default", function() FT.TestPanel.Show() end)
     RO.test:FitText(30)
     RO.test:SetPoint("TOPRIGHT", -PAD, -PAD)
-    RO.sr = UI.Button(p, L["Soft reserves"], nil, 26, "default", function() FT.OpenSoftRes() end)
-    RO.sr:FitText(30)
-    RO.sr:SetPoint("RIGHT", RO.test, "LEFT", -8, 0)
-    -- (Update 3) the pause switch: plain rolls for the rest of tonight, on every copy (Extra/Spare3.lua)
-    RO.pause = UI.Button(p, L["Pause: plain rolls tonight"], nil, 26, "default", function()
-        FT.Pause.Set(not FT.Pause.On())
-        RO.Show()
-    end)
-    RO.pause:FitText(30)
-    RO.pause:SetTip(L["Pause"], L["Something's wrong tonight? Everyone's GHCLabs stops calling loot until the night ends: plain main spec rolls, still recorded. Click again to turn it back on."])
     -- (Update 18) Call the raid: a banner for everyone online with GHCLabs (Extra/UI12.lua)
     RO.call = UI.Button(p, L["Call the raid"], nil, 26, "primary", function() FT.RaidCall.Open() end)
     RO.call:FitText(30)
@@ -582,89 +572,27 @@ function RO.Show()
         line = string.format(L["%s resistance: %d of %d raiders have %d."], st.school:sub(1, 1):upper() .. st.school:sub(2), ok, n, st.target)
     end
     UI.FitBits(RO.lead, line)
-    RO.sr:Hide()   -- (Update 15) soft reserves were only for the 40, which runs its own loot system
-    local paused = FT.Pause and FT.Pause.On()
-    RO.pause:SetLabel(paused and L["Resume GHCLabs"] or L["Pause: plain rolls tonight"])
-    RO.pause:FitText(30)
-    RO.pause:ClearAllPoints()
-    RO.pause:SetPoint("RIGHT", RO.sr:IsShown() and RO.sr or RO.test, "LEFT", -8, 0)
     RO.call:ClearAllPoints()
-    RO.call:SetPoint("RIGHT", RO.pause, "LEFT", -8, 0)
+    RO.call:SetPoint("RIGHT", RO.test, "LEFT", -8, 0)
     RO.lead:SetPoint("RIGHT", RO.call, "LEFT", -12, 0)
-    if paused then UI.FitBits(RO.lead, FT.C("gold", string.format(L["Paused by %s: plain rolls until the night ends."], FT.Name(FT.Pause.By() or "?"))) .. "  ·  " .. line) end
     RV.Show(RO.view)
 end
-FT.On("FT_SOFTRES_CHANGED", function() if RO.view and RO.view:IsVisible() then RO.Show() end end)
-FT.On("FT_PAUSE", function() if RO.view and RO.view:IsVisible() then RO.Show() end end)
 
--- the soft reserve paste box (softres.it: Export, then paste here)
-local srBox
-function FT.OpenSoftRes()
-    if not srBox then
-        srBox = CreateFrame("Frame", "GHCLabsSoftRes", UIParent, UI.EdgeTemplate())
-        srBox:SetSize(560, 330)
-        srBox:SetPoint("CENTER", 0, 60)
-        srBox:SetFrameStrata("DIALOG")
-        srBox:EnableMouse(true)
-        UI.Skin(srBox, "popup", "bg1")
-        table.insert(UISpecialFrames, "GHCLabsSoftRes")
-        srBox.title = UI.Title(srBox, 16, "text")
-        srBox.title:SetPoint("TOPLEFT", 16, -14)
-        srBox.title:SetText(L["Soft reserves"])
-        local x = UI.CloseButton(srBox, function() srBox:Hide() end, 26)
-        x:SetPoint("TOPRIGHT", -4, -4)
-        srBox.hint = UI.Text(srBox, 12, "muted")
-        srBox.hint:SetPoint("TOPLEFT", srBox.title, "BOTTOMLEFT", 0, -6)
-        srBox.hint:SetPoint("RIGHT", -16, 0)
-        srBox.hint:SetText(L["On softres.it: Export, copy it all, then paste it here (Ctrl+V)."])
-        srBox.area = UI.Panel(srBox, "bg2", "line")
-        srBox.area:SetPoint("TOPLEFT", srBox.hint, "BOTTOMLEFT", 0, -10)
-        srBox.area:SetPoint("BOTTOMRIGHT", -16, 56)
-        srBox.edit = CreateFrame("EditBox", nil, srBox.area)
-        if srBox.edit.SetMultiLine then pcall(srBox.edit.SetMultiLine, srBox.edit, true) end
-        srBox.edit:SetPoint("TOPLEFT", 8, -8)
-        srBox.edit:SetPoint("BOTTOMRIGHT", -8, 8)
-        srBox.edit:SetFont(UI.FONT, UI.Size(12), "")
-        srBox.edit:SetAutoFocus(false)
-        srBox.edit:SetScript("OnEscapePressed", function() srBox:Hide() end)
-        srBox.count = UI.Text(srBox, 12, "text")
-        srBox.count:SetPoint("BOTTOMLEFT", 16, 22)
-        srBox.save = UI.Button(srBox, L["Save and share"], nil, 28, "primary", function()
-            local list, n = FT.SoftRes.Parse(srBox.edit:GetText())
-            FT.SoftRes.Set(list)
-            FT.Print(string.format(L["%d soft reserves saved and sent to the raid."], n))
-            srBox:Hide()
-        end)
-        srBox.save:FitText(30)
-        srBox.save:SetPoint("BOTTOMRIGHT", -16, 14)
-        srBox.clear = UI.Button(srBox, L["Clear them"], nil, 28, "default", function() FT.SoftRes.Clear(); srBox:Hide() end)
-        srBox.clear:FitText(30)
-        srBox.clear:SetPoint("RIGHT", srBox.save, "LEFT", -8, 0)
-    end
-    srBox.edit:SetText("")
-    srBox.count:SetText(string.format(L["Now: %d soft reserves"], FT.SoftRes.Count()))
-    srBox:Show()
-    srBox.edit:SetFocus()
-end
 FT.On("FT_ROSTER_SET", function() if RO.view and RO.view:IsVisible() then RV.Show(RO.view) end end)
 
 ---------------------------------------------------------------------------
--- Officer: Raiders (lists and cards, or the roster)
+-- Officer: Raiders (Update 20: the role lines are gone) - everyone by role, and the one picked's card, gear and bags.
+-- A raider's name anywhere opens it (FT.OpenRaider).
 ---------------------------------------------------------------------------
 local OR = {}
 FT.Pages.oraiders = OR
 
 function OR.Build(p)
     OR.title, OR.lead = Head(p, L["Raiders"])
-
     OR.left = CreateFrame("Frame", nil, p)
     OR.left:SetPoint("TOPLEFT", OR.lead, "BOTTOMLEFT", -2, -14)
     OR.left:SetPoint("BOTTOMLEFT", PAD, PAD)
     OR.left:SetWidth(330)
-    OR.box = UI.Panel(OR.left, "bg2", "line")
-    OR.box:SetPoint("BOTTOMLEFT")
-    OR.box:SetPoint("BOTTOMRIGHT")
-    OR.box:SetHeight(UI.RowH(152) + 6 * TS())
     OR.list = UI.List(OR.left, {
         rowHeight = UI.RowH(28),
         setup = function(row)
@@ -681,7 +609,7 @@ function OR.Build(p)
                 row.text:SetText(FT.C("accent", string.upper(r.head)))
                 return
             end
-            row.text:SetText((r.place and FT.C("muted", r.place .. ".  ") or "") .. Lab.Who(r.name))
+            row.text:SetText(Lab.Who(r.name))
             local word = (r.word or ""):gsub(" " .. L["standing"] .. "$", "")
             row.word:SetText(word)
         end,
@@ -690,71 +618,37 @@ function OR.Build(p)
         onEnter = function(row, r) if r.name then Lab.PlayerTip(row, r.name) end end,
     })
     OR.list:SetPoint("TOPLEFT")
-    OR.list:SetPoint("BOTTOMRIGHT", OR.box, "TOPRIGHT", 0, GAP)
-
-    OR.who = UI.Text(OR.box, 14, "text")
-    OR.who:SetPoint("TOPLEFT", 12, -12)
-    OR.who:SetPoint("RIGHT", -12, 0)
-    OR.moves = {}
-    local moves = { { "up", L["Up one"] }, { "down", L["Down one"] }, { "bottom", L["To the bottom"] }, { "off", L["Off the lists"] } }
-    for i, m in ipairs(moves) do
-        local b = UI.Button(OR.box, m[2], 147, 30, "default", function()
-            local name = OR.selected
-            if not name then return end
-            local role, place = R.RoleOf(name), nil
-            for j, n in ipairs(D.lists[role or ""] or {}) do if n == name then place = j end end
-            local Move = FT.Pages.olists.Move
-            if m[1] == "off" then Move(name, "off")
-            elseif role and place then Move(name, role, m[1] == "up" and place - 1 or m[1] == "down" and place + 1 or 999) end
-            OR.Show()
-        end)
-        b:SetPoint("TOPLEFT", OR.who, "BOTTOMLEFT", ((i - 1) % 2) * 155, -10 - math.floor((i - 1) / 2) * 36)
-        OR.moves[i] = b
-    end
-    local opts = {}
-    for _, r in ipairs(D.roles) do opts[#opts + 1] = { r.key, D.roleName[r.key] } end
-    OR.listLabel = UI.Text(OR.box, 12, "muted")
-    OR.listLabel:SetPoint("TOPLEFT", OR.moves[3], "BOTTOMLEFT", 0, -12)
-    OR.listLabel:SetText(L["Their list:"])
-    function OR.PickList(v)
-        if OR.selected then FT.Pages.olists.Move(OR.selected, v, 999); OR.Show() end
-    end
-    OR.role = UI.Dropdown(OR.box, 190, opts, function(v) OR.PickList(v) end)
-    OR.role:SetPoint("LEFT", OR.listLabel, "RIGHT", 10, 0)
-
+    OR.list:SetPoint("BOTTOMRIGHT")
     OR.card = FT.Profile.New(p)
     OR.card:SetPoint("TOPLEFT", OR.left, "TOPRIGHT", GAP, 0)
     OR.card:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-
 end
 
 function OR.Show()
-    OR.lead:SetText(L["Every raider by their list. Click one: move them, and see their card, gear and bags."])
-    local rows, placed = {}, {}
-    for _, r in ipairs(D.roles) do
-        rows[#rows + 1] = { head = D.roleName[r.key] }
-        for i, n in ipairs(D.lists[r.key] or {}) do
-            placed[n] = true
-            rows[#rows + 1] = { name = n, place = i, role = r.key, word = FT.Memory.Standing(n).word }
-        end
+    OR.lead:SetText(L["Every raider by role. Click one: their card, gear and bags."])
+    local by = {}
+    for name, pl in pairs(D.players) do
+        local role = pl.role or "none"
+        by[role] = by[role] or {}
+        table.insert(by[role], name)
     end
-    local loose = {}
-    for name in pairs(D.players) do if not placed[name] then loose[#loose + 1] = name end end
-    table.sort(loose)
-    if #loose > 0 then
-        rows[#rows + 1] = { head = L["Not on a list"] }
-        for _, n in ipairs(loose) do rows[#rows + 1] = { name = n, word = FT.Memory.Standing(n).word } end
+    local rows = {}
+    local order = {}
+    for _, r in ipairs(D.roles) do order[#order + 1] = { r.key, D.roleName[r.key] } end
+    order[#order + 1] = { "none", L["No spec yet"] }
+    for _, o in ipairs(order) do
+        local names = by[o[1]]
+        if names and #names > 0 then
+            table.sort(names)
+            rows[#rows + 1] = { head = o[2] }
+            for _, n in ipairs(names) do rows[#rows + 1] = { name = n, word = FT.Memory.Standing(n).word } end
+        end
     end
     OR.list:SetItems(rows, true)
     if not OR.selected or not D.players[OR.selected] then
         for _, r in ipairs(rows) do if r.name then OR.selected = r.name break end end
     end
     local name = OR.selected
-    local role, place
-    for _, r in ipairs(rows) do if r.name == name then role, place = r.role, r.place end end
-    UI.FitBits(OR.who, name and (Lab.Who(name) .. FT.C("muted", "  ·  " .. (role and string.format(L["#%d of %d on %s"], place, #D.lists[role], D.roleName[role]) or L["not on a list"]))) or FT.C("dim", L["Pick a raider"]))
-    for i, b in ipairs(OR.moves) do b:SetUsable(name ~= nil and (role ~= nil or i == 4)) end
-    OR.role:SetValue(role)
     if name then FT.Profile.Fill(OR.card, name, name ~= D.me) end
 end
 FT.On("FT_BAGS_CHANGED", function() if OR.card and OR.card:IsVisible() then OR.Show() end end)
@@ -872,11 +766,10 @@ FT.TestPanel = TP
 local panel
 
 -- (Update 7) raiders get the loot drops only; officers get everything
-local RAIDER_SCENES = { gold = true, silver = true, three = true, close = true }
+local RAIDER_SCENES = { gold = true, three = true, group = true }
 local SCENES = {
-    { "gold", L["An epic drops"] }, { "close", L["Too close: roll-off"] }, { "three", L["3 drops at once"] }, { "silver", L["A blue drops"] },
-    { "pass", L["Everyone passes"] },
-    { "ready", L["Ready check"] }, { "boss", L["Boss kill"] }, { "split", L["Two 10-man groups"] }, { "pugs", L["Pug raid (2SR)"] },
+    { "gold", L["An epic drops"] }, { "three", L["3 drops at once"] }, { "group", L["Group loot drop"] },
+    { "pass", L["Everyone passes"] }, { "ready", L["Ready check"] }, { "split", L["Two 10-man groups"] },
     { "fix", L["Something to fix"] }, { "mats", L["Raid mats"] },
 }
 
@@ -1310,12 +1203,9 @@ function PE.Side(n)
     -- the facts
     local att = string.format(L["%d of %d raids"], math.min(p0.att or 0, D.raids or 1), math.max(1, D.raids or 1))
     local wait = FT.Factors.Wait and FT.Factors.Wait(n)
-    local passes, small = FT.Factors.PassCount(n, 30)
     local lines = {
         FT.C("muted", L["Attendance"]) .. "  " .. att,
         FT.C("muted", L["Waiting"]) .. "  " .. (wait and string.format(wait == 1 and L["1 night"] or L["%d nights"], wait) or "-"),
-        FT.C("muted", L["Passes (30 days)"]) .. "  " .. (passes > 0 and FT.C("gold", string.format(passes == 1 and L["1 real upgrade"] or L["%d real upgrades"], passes)) or L["none"])
-            .. (small > 0 and FT.C("dim", "  ·  " .. string.format(L["%d small"], small)) or ""),
     }
     if D.live and FT.Ready and (FT.db.roster[n] or n == D.me) then
         local x = FT.Ready.Of(n)
@@ -1326,9 +1216,6 @@ function PE.Side(n)
     elseif not (FT.db.roster[n] or n == D.me) then
         lines[#lines + 1] = FT.C("down", L["no GHCLabs"])
     end
-    local role, place = R.RoleOf(n), nil
-    for i, x in ipairs(D.lists[role or ""] or {}) do if x == n then place = i end end
-    if FT.Feature("lines") and role and place then lines[#lines + 1] = FT.C("muted", L["Line"]) .. "  " .. string.format(L["#%d %s"], place, D.roleName[role] or role) end
     sd.facts:ClearAllPoints()
     if showJobs then sd.facts:SetPoint("TOPLEFT", sd.jobsTitle, "BOTTOMLEFT", 0, -12 - (y + 1) * UI.RowH(22))
     else sd.facts:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -12) end

@@ -4,15 +4,15 @@
 Sixteen copies of the addon (two officers, Jay and Sarge, and fourteen raiders across every armour type) plus four
 raiders without it, each copy its own Lua world with its own fake game. Every addon message is carried to whoever
 would get it, late: most within a second, some after a few. Each night: log in, lock specs, Jay pastes the
-Raid-Helper sign-ups, then boss after boss with an epic or two each. Raiders behave like raiders: the named one
-mostly clicks Need, sometimes says Not for me, sometimes someone else needs by mistake (and trades it after), a
-raider drops for a boss, an officer leaves mid-roll and comes back, now and then nobody needs at all.
+Raid-Helper sign-ups, then boss after boss with an epic or two each. (Update 20) Most drops go out by master loot
+through the mug: an officer's shortlist, one raid warning, the listed raiders /roll (now and then one forgets), Give.
+One in five is on group loot: the mug only advises and the game's roll decides. A raider drops for a boss now and then.
 
 Checked on every drop, on every copy that was there for it:
-  - every copy agrees who it went to (the same call everywhere)
-  - one copy runs it: no two copies announce the same call in raid chat
-  - the named raider's window says it's theirs; everyone else's names them
-  - nobody gets a second epic in a night while someone else could use it
+  - master loot: every copy logs who it went to, with its Why; only the giving officer says so in raid chat;
+    who's rolling reaches every mug and the listed raider's glows; a recent winner sits out while others haven't won;
+    the roll clears on every mug
+  - group loot: every copy has the mug's advice, and nothing goes to raid chat
 And every night: no Lua errors anywhere, and no copy spends too long on a drop (the lag budget).
 
 Usage: python3 tools/test/raidsim.py [addon root] [--nights 2] [--seed 7] [--lost 0.0] [--quiet]
@@ -260,7 +260,7 @@ def main():
     calls = 0
     max_ms = 0.0
     reach = []
-    stats = {'not for me': 0, 'wrong winner': 0, 'all passed': 0, 'officer left': 0, 'raider dropped': 0, 'roll-offs': 0}
+    stats = {'group loot': 0, 'nobody listed': 0, 'nobody rolled': 0, 'raider dropped': 0}
 
     print('Logging in: %d copies with GHCLabs, %d without%s' % (len(r.copies), len(NO_ADDON), (', %d pugs' % len(PUGS)) if PUGS else ''))
     r.tick(25)
@@ -326,151 +326,118 @@ def main():
                 it = drops.pop(0)
                 calls += 1
                 roll_id[0] += 1
-                # an officer leaves mid-roll now and then (back after the drop)
-                left = None
                 there = r.here()
+                # (Update 20) one drop in five on group loot: the mug only advises, the game's own roll decides
+                if RNG.random() < 0.2:
+                    stats['group loot'] += 1
+                    for c in there:
+                        c.lua.execute('mock.chat = {}')
+                        c.ev('mock.rolls[%d] = { link = "%s" }' % (roll_id[0], link_of(it).replace('"', '\\"')))
+                        s = wall.perf_counter()
+                        c.fire('START_LOOT_ROLL', roll_id[0], 60000)
+                        max_ms = max(max_ms, (wall.perf_counter() - s) * 1000)
+                    r.tick(2)
+                    advised = [c.name for c in there if c.online and c.lua.eval('mock.inRaid')
+                               and not c.ev('for _, e in ipairs(FT.LootWin.list) do if e.id == %d then return true end end return false' % it)]
+                    r.check(not advised or PUGS, 'drop %d (group loot): every copy has the mug\'s advice (missing: %s)' % (it, ', '.join(advised)))
+                    said = [c.name for c in r.copies if any(ch in ('RAID', 'RAID_WARNING') for ch, m in c.chat())]
+                    r.check(not said, 'drop %d (group loot): nothing in raid chat (%s)' % (it, ', '.join(said)))
+                    winner = RNG.choice([n for n in everyone if ARMOUR[n] == ITEMS[it][3]] or [None])
+                    list_id[0] += 1
+                    infos = ', '.join('{ playerName = "%s", playerClass = "%s", state = %d, roll = %d, isWinner = %s }'
+                                      % (duo.full(n), CLASSES[n][1], 0 if n == winner else 5, 90 if n == winner else 10, 'true' if n == winner else 'false')
+                                      for n in everyone)
+                    w = ('winner = { playerName = "%s" }' % duo.full(winner)) if winner else 'allPassed = true'
+                    for c in r.here():
+                        c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = { %s }%s } }'
+                                      % (list_id[0], link_of(it).replace('"', '\\"'), infos, ', ' + w))
+                        c.fire('LOOT_HISTORY_UPDATE_DROP', 3000 + list_id[0], list_id[0])
+                        c.fire('CANCEL_LOOT_ROLL', roll_id[0])
+                    r.tick(2)
+                    if winner:
+                        won_tonight[winner] = True
+                    continue
+                # master loot: an officer in the raid runs it from the mug (Sarge when Jay's away)
+                ml = next((c for c in (r.by['Jay'], r.by['Sarge']) if c.online and c.lua.eval('mock.inRaid')), None)
+                if ml is None:
+                    r.check(False, 'drop %d: no officer in the raid to hand it out' % it)
+                    continue
                 for c in there:
-                    c.ev('mock.rolls[%d] = { link = "%s" }' % (roll_id[0], link_of(it).replace('"', '\\"')))
-                    s = wall.perf_counter()
-                    c.fire('START_LOOT_ROLL', roll_id[0], 60000)
-                    max_ms = max(max_ms, (wall.perf_counter() - s) * 1000)
-                if RNG.random() < 0.12:
-                    left = r.by[RNG.choice(['Jay', 'Sarge'])]
-                    r.set_raid([n for n in everyone if n != left.name])
-                    stats['officer left'] += 1
-                # how long until every copy there has the call (or the close one waiting)
+                    c.lua.execute('mock.chat = {}')
+                s = wall.perf_counter()
+                ml.ev('FT.ML.queue = {}; FT.ML.Queue(%d, "%s")' % (it, link_of(it).replace('"', '\\"')))
+                listed = ml.ev('local sl = FT.ML.Shortlist(%d) local t, w = {}, {} '
+                               'for _, c in ipairs(sl.list) do t[#t + 1] = { who = c.who, bonus = FT.ML.Bonus(c) }; w[#w + 1] = c.who end '
+                               'if #t > 0 then FT.ML.Start(%d, nil, t, false) end return table.concat(w, ",")' % (it, it)) or ''
+                max_ms = max(max_ms, (wall.perf_counter() - s) * 1000)
+                names = [n for n in listed.split(',') if n]
+                if not names:
+                    stats['nobody listed'] += 1
+                    ml.ev('for _, e in ipairs(FT.ML.queue) do e.done = true end')
+                    continue
+                # a recent winner sits out while someone else on the shortlist hasn't won
+                sat = ml.ev('local any, all = false, true for _, n in ipairs({ %s }) do if FT.ML.RecentWin(n) then any = true else all = false end end return (not any) or all'
+                            % ', '.join('"%s"' % n for n in names))
+                r.check(sat, 'drop %d: a recent winner is on the shortlist beside someone who hasn\'t won (%s)' % (it, ','.join(names)))
+                # who's rolling reaches every copy's mug
                 waited = 0.0
                 while waited < 12:
                     r.tick(0.5)
                     waited += 0.5
-                    if all(c.ev('return FT.Calls.Find(%d) ~= nil' % it) for c in there if c.online and c.lua.eval('mock.inRaid')):
+                    if all(c.ev('return FT.ML.watch ~= nil') for c in there if c.online and c.lua.eval('mock.inRaid') and c is not ml):
                         break
-                r.settle()
-                lead = r.lead()
-                if lead is None:
-                    r.check(False, 'drop %d: no copy is running the raid' % it)
+                reach.append(waited)
+                for n in names:
+                    t = duo.tok_of(n)
+                    if t in r.by and r.by[t].online and r.by[t].lua.eval('mock.inRaid'):
+                        r.check(r.by[t].ev('return FT.ML.watch ~= nil and FT.ML.watch.mine == true') is True, "drop %d: %s's mug knows they're on the roll" % (it, n))
+                # the rolls: most roll, now and then someone forgets (or passes)
+                rolled = []
+                for n in names:
+                    if RNG.random() < 0.9:
+                        v = RNG.randint(1, 100)
+                        rolled.append(n)
+                        for c in r.here():
+                            c.fire('CHAT_MSG_SYSTEM', '%s rolls %d (1-100)' % (n, v))
+                if not rolled:
+                    stats['nobody rolled'] += 1
+                r.tick(1)
+                ml.ev('FT.ML.Close()')
+                top = ml.ev('local r = FT.ML.session and FT.ML.Results(FT.ML.session)[1] return r and r.roll and r.who or ""')
+                rw = [m for ch, m in ml.chat() if ch == 'RAID_WARNING' or m.startswith('ROLL ')]
+                r.check(len(rw) == 1, 'drop %d: one roll call (%d)' % (it, len(rw)))
+                if not top:
+                    ml.ev('FT.ML.Cancel(); for _, e in ipairs(FT.ML.queue) do e.done = true end')
+                    r.tick(1)
                     continue
-                clocked = False
-                e = lead.ev('local e = FT.Calls.Find(%d) return e and e.status or "none"' % it)
-                if e == 'waiting':
-                    stats['roll-offs'] += 1
-                    if RNG.random() < 0.25:
-                        # nobody clicks: the advisor's pick goes out just before the roll ends
-                        stats['left to the clock'] = stats.get('left to the clock', 0) + 1
-                        r.tick(60)
-                        clocked = True
-                    else:
-                        lead.ev('local e = FT.Calls.Find(%d) FT.Calls.Approve(%d, FT.Calls.Choice(e))' % (it, it))
-                    r.settle()
-                    st = lead.ev('local e = FT.Calls.Find(%d) return e and e.status or "none"' % it)
-                    r.check(st == 'called', 'drop %d: the close call is settled (%s)' % (it, st))
-                who = lead.ev('local e = FT.Calls.Find(%d) return e and e.who' % it)
-                if who and '+' in str(who):
-                    who = str(who).split('+')[0]
-                whoName = who
-                who = duo.tok_of(who) if who else who
-                # (a drop nobody can use has no call to send: raid chat says main spec roll)
-                if who and not left:
-                    reach.append(waited)
-                # Not for me, sometimes
-                if who and who in r.by and r.by[who].online and RNG.random() < 0.07:
-                    # Pass on the GHCLabs window (named, so it gives it to the next in line)
-                    r.by[who].ev('for i, e in ipairs(FT.LootWin.list) do if e.id == %d then FT.LootWin.current = i FT.LootWindow.Draw() FT.LootWin.Roll(e, "pass") end end' % it)
-                    stats['not for me'] += 1
-                    r.settle()
-                    who = lead.ev('local e = FT.Calls.Find(%d) return e and e.who' % it)
-                    if who and '+' in str(who):
-                        who = str(who).split('+')[0]
-                    whoName = who
-                    who = duo.tok_of(who) if who else who
                 if os.environ.get('RS_DEBUG'):
-                    print('   drop %d %s lead=%s left=%s' % (it, ITEMS[it][3:], lead.name, left and left.name))
-                    for c in there:
-                        print('     %s: %s' % (c.name, c.ev('local e = FT.Calls.Find(%d) if not e then return "no call" end return tostring(e.status) .. " who=" .. tostring(e.who) .. " pick=" .. tostring(e.pick)' % it)))
-                    print('     chat:', [m for ch, m in lead.chat() if ch == 'RAID'][-3:])
-                # every copy that was there agrees on the call
+                    print('give', it, top, 'pack', ml.ev('local ok, rank = pcall(FT.Advisor.Rank, %d) return ok and #FT.Why.Pack({ id = %d, who = "%s", rank = rank }) or -1' % (it, it, top)),
+                          'queued', r.queued())
+                ml.ev('FT.ML.Give("%s")' % top)
+                r.settle(30)
+                if os.environ.get('RS_DEBUG'):
+                    print('   after settle queued', r.queued(), 'pending', len(r.pending))
+                # the game hands it over: every copy reads the master looter's line
+                for c in r.here():
+                    c.lua.execute('mock.lootMethod = "master"')
+                    c.fire('CHAT_MSG_LOOT', '%s receives loot: %s.' % (duo.full(duo.tok_of(top)), link_of(it)))
+                    c.lua.execute('mock.lootMethod = "group"')
+                r.tick(2)
+                won_tonight[top] = True
+                wins[top] = wins.get(top, 0) + 1
+                # every copy that was there agrees who it went to, and has the Why
                 views = {}
                 for c in there:
                     if c.online and c.lua.eval('mock.inRaid'):
-                        views[c.name] = c.ev('local e = FT.Calls.Find(%d) return tostring(e and e.who)' % it)
-                if os.environ.get('RS_DEBUG3') and len(set(views.values())) > 1:
-                    print('SENT by lead', [m['text'][:50] for m in list(lead.lua.eval('mock.sent').values()) if str(it) in m['text']])
-                    print('queued', lead.ev('return FT.Comm.Queued()'), 'held', lead.ev('return tostring(FT.Comm.Held())'), 'pending', len(r.pending))
-                agree = len(set(views.values())) <= 1
-                r.check(agree, 'drop %d (%s): every copy agrees%s' % (it, who, '' if agree else ': ' + str(views)))
-                # one copy announces it
-                sayers = [c.name for c in r.copies if any(ITEMS[it][0] in m and ('goes to' in m or 'roll Need' in m or 'main spec roll' in m)
-                                                       for ch, m in c.chat() if ch == 'RAID')]
-                r.check(len(sayers) <= 1 or left is not None, 'drop %d: one copy announces it (%s)' % (it, ', '.join(sayers) or 'none'))
-                # the named raider's window
-                if who and not clocked and who in r.by and r.by[who].online and r.by[who].lua.eval('mock.inRaid'):
-                    mine = r.by[who].ev('local e = FT.LootWin.Shown() return e and FT.LootWin.RaiderView(e).mine or ""') or ''
-                    r.check('yours' in mine.lower() or 'roll' in mine.lower(), "drop %d: %s's window says it's theirs (%s)" % (it, who, mine[:40]))
-                # a second epic tonight while someone else could use it
-                if who and who in won_tonight:
-                    # (the addon's own "tonight": wins in the last 6 hours; others who won tonight don't count)
-                    others = lead.ev('''local e = FT.Calls.Find(%d) local won = FT.Factors.WonTonight() local n = 0
-                      for _, x in ipairs(e and e.rank or {}) do if not x.excluded and x.who ~= "%s" and not won[x.who] then n = n + 1 end end return n''' % (it, whoName))
-                    if others and os.environ.get('RS_DEBUG2'):
-                        print(lead.name, lead.ev('''local e = FT.Calls.Find(%d) local t = {}
-                          for _, x in ipairs(e and e.rank or {}) do t[#t + 1] = x.who .. "=" .. tostring(x.total or x.excluded) end
-                          local w = {} for n in pairs(FT.Factors.WonTonight()) do w[#w + 1] = n end
-                          local d = {} for _, x in ipairs(FT.Loot.Drops()) do d[#d + 1] = tostring(x.itemID) .. ">" .. tostring(x.winner) .. "@" .. tostring(time() - (x.time or 0)) end
-                          return table.concat(t, " ") .. " || won: " .. table.concat(w, ",") .. " || drops: " .. table.concat(d, " ")''' % it))
-                    r.check(others == 0, 'drop %d: %s got a second epic tonight while %d others could use it' % (it, who, others))
-                # the rolls: the named one needs (mostly), someone else by mistake now and then
-                needers = []
-                if who and RNG.random() < 0.9:
-                    needers.append(who)
-                    if who in r.by and r.by[who].online:
-                        r.by[who].ev('for i, e in ipairs(FT.LootWin.list) do if e.id == %d and not e.rolled then FT.LootWin.Roll(e, "need") end end' % it)
-                if RNG.random() < 0.05:
-                    wrong = RNG.choice([n for n in everyone if n != who and ARMOUR[n] == ITEMS[it][3]] or [None])
-                    if wrong:
-                        needers.append(wrong)
-                if not needers:
-                    stats['all passed'] += 1
-                winner = max(needers, key=lambda n: RNG.random()) if needers else None
-                if winner and winner != who:
-                    stats['wrong winner'] += 1
-                if winner:
-                    won_tonight[winner] = True
-                    wins[winner] = wins.get(winner, 0) + 1
-                list_id[0] += 1
-                infos = ', '.join('{ playerName = "%s", playerClass = "%s", state = %d, roll = %d, isWinner = %s }'
-                                  % (duo.full(n), CLASSES[n][1], 0 if n in needers else 5, 90 if n == winner else 10, 'true' if n == winner else 'false')
-                                  for n in everyone)
-                w = ('winner = { playerName = "%s" }' % duo.full(winner)) if winner else 'allPassed = true'
-                # as Forever fills it in (recordings: several updates a drop): nobody has rolled, then the rolls
-                # without a winner, then the winner
-                pending = ', '.join('{ playerName = "%s", playerClass = "%s", state = 4, isWinner = false }' % (duo.full(n), CLASSES[n][1]) for n in everyone)
-                rolled = ', '.join('{ playerName = "%s", playerClass = "%s", state = %d, roll = %d, isWinner = false }'
-                                   % (duo.full(n), CLASSES[n][1], 0 if n in needers else 5, 90 if n == winner else 10) for n in everyone)
-                for stage in (('{ %s }' % pending, ''), ('{ %s }' % rolled, ''), ('{ %s }' % infos, ', ' + w)):
-                    for c in r.here():
-                        c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = %s%s } }'
-                                      % (list_id[0], link_of(it).replace('"', '\\"'), stage[0], stage[1]))
-                        c.fire('LOOT_HISTORY_UPDATE_DROP', 3000 + list_id[0], list_id[0])
-                    r.tick(1)
-                r.tick(2)
-                # the bind popup never stays up on anyone who rolled from our window
-                stuck = [c.name for c in r.here() if c.lua.eval('mock.popups') > 0]
-                r.check(not stuck, 'drop %d: no bind popup left on screen (%s)' % (it, ', '.join(stuck) or 'none'))
-                if winner and who and winner != who and winner in r.by and RNG.random() < 0.8:
-                    r.by[winner].ev('FT.Comm.Send(table.concat({ "X", tostring(FT.Time()), "%d", "%s" }, "\\t"), "RAID")' % (it, whoName))
-                    r.tick(2)
-                    # traded: it's the named raider's epic now, not the one who rolled it
-                    wins[winner] -= 1
-                    wins[who] = wins.get(who, 0) + 1
-                    won_tonight.clear()
-                    won_tonight.update({n: True for n, k in wins.items() if k > 0})
-                if left:
-                    r.set_raid(everyone)
-                    r.tick(2)
-                    r.settle()
-                    if os.environ.get('RS_DEBUG4'):
-                        print('   back:', left.name, 'H sent?', [m['text'][:30] for m in list(left.lua.eval('mock.sent').values())[-6:]],
-                              'drops', left.ev('local t = {} for _, x in ipairs(FT.Loot.Drops()) do t[#t + 1] = x.itemID .. ">" .. tostring(x.winner) end return table.concat(t, " ")'))
+                        views[c.name] = c.ev('local g for _, e in ipairs(FT.LootLog.List()) do if e.kind == "give" and e.id == %d then g = e end end '
+                                             'return g and (tostring(g.who) .. (g.pack and "" or " (no Why)")) or "none"' % it)
+                agree = len(set(views.values())) == 1 and top in list(views.values())[0] and 'no Why' not in list(views.values())[0]
+                r.check(agree, 'drop %d (%s): every copy logs the give with its Why%s' % (it, top, '' if agree else ': ' + str(views)))
+                takes = [c.name for c in r.copies if any('takes' in m and ITEMS[it][0] in m for ch, m in c.chat() if ch == 'RAID')]
+                r.check(takes == [ml.name], 'drop %d: only the officer who gave it says so (%s)' % (it, ', '.join(takes) or 'none'))
+                # the mugs let it go
+                stuck = [c.name for c in r.here() if c.ev('return FT.ML.watch ~= nil')]
+                r.check(not stuck, 'drop %d: the roll cleared on every mug (%s)' % (it, ', '.join(stuck)))
             if gone:
                 gone.online = True
                 gone.fire('GROUP_ROSTER_UPDATE')
@@ -485,7 +452,7 @@ def main():
     if reach:
         reach.sort()
         p95, worst = reach[int(len(reach) * 0.95) - 1 if len(reach) > 1 else 0], reach[-1]
-        r.check(p95 <= 6.0 and worst <= 8.0, 'calls reach every copy fast: %.1f s typical, %.1f s at 95%%, %.1f s at worst' % (reach[len(reach) // 2], p95, worst))
+        r.check(p95 <= 6.0 and worst <= 8.0, 'who rolls reaches every mug fast: %.1f s typical, %.1f s at 95%%, %.1f s at worst' % (reach[len(reach) // 2], p95, worst))
     r.check(r.misspelt == 0, 'every whisper is addressed "First-Last" (%d went nowhere)' % r.misspelt)
     too_long = sum(c.lua.eval('mock.refused[2]') for c in r.copies)
     r.check(too_long == 0, 'no message over 255 characters (%d refused)' % too_long)

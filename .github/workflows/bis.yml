@@ -116,7 +116,7 @@ jobs:
           - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
           - Fit engine: ${fit:-no stat profile moved}
           - Our Warcraft Logs parses: ${wcl:-no new kills}
-          - Raid loot tables: ${loot:-no boss's loot changed}
+          - Raid loot tables: ${loot:-no loot table changed}
           Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)"
             # a new phase (the raid lists): the score stays on pre-raid until Jay and Claude look at it together
             if echo "$bis" | grep -q "phases now"; then

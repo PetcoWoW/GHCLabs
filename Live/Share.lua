@@ -1,4 +1,4 @@
--- GHCLabs: what officers set and everyone sees - the raid times, the stars on real items, and BiS picks that differ
+-- GHCLabs: what officers set and everyone sees - the raid times and BiS picks that differ
 -- from wowtbc.gg. An officer's change goes to the guild at once. Anyone logging in later says in their hello how
 -- fresh their copy is, and an officer who is online whispers them what's newer. Every copy only takes a change
 -- from a sender the game's guild roster shows as an officer (Live/Officers.lua).
@@ -123,10 +123,8 @@ Comm.On("S", function(f, sender)
 end)
 
 ---------------------------------------------------------------------------
--- Stars on real items: GOLD or SILVER and the role list a gold item goes down (NONE takes the star away)
+-- In line: every purple a raider can wear or use; not recipes or trade goods (those go where the officers say)
 ---------------------------------------------------------------------------
--- in line without a star (the switchboard's stars off): every purple a raider can wear or use; not recipes or
--- trade goods (those go where the officers say)
 local qualityCache = {}
 function FT.InLine(itemID, link)
     if not itemID then return false end
@@ -155,88 +153,11 @@ function FT.InLine(itemID, link)
 end
 function Share.ClearQualityCache() qualityCache = {} end
 
+-- (Update 20) every purple in line is scored; the officers' stars went
 function Share.Star(itemID)
-    if FT.Feature and not FT.Feature("stars") then
-        if FT.InLine(itemID) then return "GOLD", nil end
-        return nil
-    end
-    local s = DB()
-    local t = s and itemID and s.stars[itemID]
-    if t and t.star ~= "NONE" then return t.star, t.role end
+    if FT.InLine(itemID) then return "GOLD", nil end
     return nil
 end
-
-local function SendStar(itemID, channel, target)
-    local t = DB().stars[itemID]
-    if not t then return end
-    Comm.Send(table.concat({ "T", tostring(t.ts), tostring(itemID), t.star, t.role or "", t.classes or "", t.specs or "", t.chase and "1" or "" }, "\t"), channel, target)
-end
-
--- the classes a gold item is for ("WARRIOR,PALADIN"), nil = anyone on its list (Extra/Logic8.lua)
-function Share.Classes(itemID)
-    local s = DB()
-    local t = s and itemID and s.stars[itemID]
-    return t and t.classes ~= "" and t.classes or nil
-end
-
--- the specs a gold item is for ("fury-warrior,enhancement-shaman"), nil = every spec of its classes
-function Share.Specs(itemID)
-    local s = DB()
-    local t = s and itemID and s.stars[itemID]
-    return t and t.specs ~= "" and t.specs or nil
-end
-
--- is there an officers' decision on this item at all (none counts)
-function Share.Decided(itemID)
-    local s = DB()
-    return (s and itemID and s.stars[itemID]) ~= nil
-end
-
-function Share.SetStar(itemID, star, role, classes, specs)
-    if not (itemID and FT.Officers.IsMe()) then return false end
-    local cur = DB().stars[itemID]
-    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
-    if classes == nil and cur and star == "GOLD" then classes = cur.classes end
-    if specs == nil and cur and star == "GOLD" then specs = cur.specs end
-    DB().stars[itemID] = { star = star, role = role, classes = (classes ~= "" and classes) or nil, specs = (specs ~= "" and specs) or nil, ts = ts, by = FT.Me(),
-        chase = (star == "GOLD" and cur and cur.chase) or nil }
-    Bump(ts)
-    SendStar(itemID, "GUILD")
-    FT.Fire("FT_SHARED_CHANGED", "stars", itemID)
-    return true
-end
-
--- (v1.10) chase items: the ones the whole raid wants (a legendary's parts, the best trinkets). Officers mark them;
--- the addon calls them with the chase recipe (Score.CHASE: performance counts for more). Rides on the star.
-function Share.Chase(itemID)
-    local s = DB()
-    local t = s and itemID and s.stars[itemID]
-    return (t and t.star == "GOLD" and t.chase) and true or false
-end
-function Share.SetChase(itemID, on)
-    if not (itemID and FT.Officers.IsMe()) then return false end
-    local cur = DB().stars[itemID]
-    if not (cur and cur.star == "GOLD") then return false end
-    cur.chase = on and true or nil
-    cur.ts = math.max(FT.Time(), cur.ts + 1)
-    cur.by = FT.Me()
-    Bump(cur.ts)
-    SendStar(itemID, "GUILD")
-    FT.Fire("FT_SHARED_CHANGED", "stars", itemID)
-    return true
-end
-
-Comm.On("T", function(f, sender)
-    if not FT.Officers.Is(sender) then return end
-    local ts, id = tonumber(f[2]), tonumber(f[3])
-    if not (ts and id) then return end
-    local cur = DB().stars[id]
-    if cur and cur.ts >= ts then return end
-    DB().stars[id] = { star = f[4], role = f[5] ~= "" and f[5] or nil, classes = (f[6] and f[6] ~= "") and f[6] or nil, specs = (f[7] and f[7] ~= "") and f[7] or nil, ts = ts, by = FT.Roster.Short(sender),
-        chase = (f[8] == "1") or nil }
-    Bump(ts)
-    FT.Fire("FT_SHARED_CHANGED", "stars", id)
-end)
 
 ---------------------------------------------------------------------------
 -- BiS picks: an officer makes another item the best for a spec's slot (wowtbc.gg's order otherwise)
@@ -291,6 +212,5 @@ function Share.CatchUp(name, theirStamp)
     if Share.Stamp() <= theirStamp then return end
     local sc = Share.Schedule()
     if sc and sc.ts > theirStamp then SendSchedule("WHISPER", name) end
-    for id, t in pairs(DB().stars) do if t.ts > theirStamp then SendStar(id, "WHISPER", name) end end
     for key, p in pairs(DB().picks) do if p.ts > theirStamp then SendPick(key, "WHISPER", name) end end
 end

@@ -1,6 +1,6 @@
--- GHCLabs: How loot works (the page key stays "rules"): five steps, a card per part of the score (what earns it and
--- where you stand), the rules around it and one worked example. Then My loot (v1.5): every call you were in, and where you'd
--- stand on the purples our raids drop.
+-- GHCLabs: How loot works (the page key stays "rules"): five steps (Update 20: master loot through the mug), a card
+-- per part of the score (what earns it and where you stand), the rules around it and one worked example. Then My loot
+-- (v1.5): every epic handed out from the roll card you were in line for, and where you'd stand on our raids' purples.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local Lab, D = FT.Lab, FT.Data
@@ -13,11 +13,11 @@ local PAD, GAP = 14, 12
 
 -- v1.7: what a raider does, start to finish
 local PIPE = {
-    { L["An epic drops"], L["Who it goes to shows on the game's roll window."] },
-    { L["Hold your roll"], L["Don't click yet. Don't want it? Click Pass."] },
-    { L["GHC calls it"], L["One raid chat line says who it goes to."] },
-    { L["Roll"], L["Named: click Need. Everyone else: Pass."] },
-    { L["Your line"], L["A private chat line: your place, and why."] },
+    { L["An epic drops"], L["The officers' mug lights up. Nothing to click yet."] },
+    { L["The shortlist"], L["Who it's a real upgrade for (half the biggest or more), or BiS."] },
+    { L["Roll"], L["One raid warning names who rolls. Named: type /roll."] },
+    { L["Waiting bonus"], L["+5 on your roll per night waited, 10 nights at most."] },
+    { L["Grats"], L["One raid line. Past nights: Why it went how it did."] },
 }
 -- (v1.10) What decides it: one card per part, with exactly what earns its points and where you stand on it. The
 -- Questions card is gone (Jay: the cards answer them).
@@ -25,7 +25,7 @@ local PIPE = {
 local PARTS = {
     { "upgrade", L["How much better than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more: all %s points; 2.5%%: %s. Not an upgrade: you're not in line."] },
     { "bis", L["Your spec's best-in-slot (wowtbc.gg or MythicSim): all %s. Otherwise the share of the gap to it that it closes: halfway there is %s."] },
-    { "wait", L["Raid nights you came since your last epic: 10 nights is all %s, 5 is %s. A win resets it, a small win halves it. Losing out on a call adds a night."] },
+    { "wait", L["Raid nights you came since your last epic: 10 nights is all %s, 5 is %s. A win resets it, a small win halves it. In line and someone else got it: one more night."] },
     { "att", L["Nights you came of the last 8 (bench counts): 8 is all %s, 4 is %s. Come to 6 or more and you're a regular: regulars go first."] },
     { "prep", L["Boss pulls with one of each (flask, elixir, food, Blasted Lands buff, stone or oil): every pull is all %s, half of them %s. Nothing recorded yet: the middle."] },
     { "geared", L["Each gear slot and raid enchant. Your list's #1, #2 or #3: a full slot (no #1 needed). Within 8%% of the #1: three quarters, further down half. Pieces in your bags count. Leveling enchants half. All: %s."] },
@@ -44,10 +44,11 @@ local SHORT = {
 local RULES = {
     -- (Update 15) the fit engine
     { L["Who it's for"], L["Specs whose BiS gear carries its stats. Nobody: disenchant."] },
-    { L["Too close"], L["Within 3 points: those two roll Need. Officers get both scores."] },
-    { L["Chase items"], L["The nights put in: waiting 30, attendance 30."] },
-    { L["Officers"], L["Can change a call. Raid chat says so, and why."] },
-    { L["One a night"], L["One epic each, unless nobody else needs the next."] },
+    -- (Update 20) the mug's rules
+    { L["Sit out"], L["Won tonight or last raid? Others on the list roll first."] },
+    { L["Group loot"], L["The game rolls; the mug just advises."] },
+    { L["Off spec"], L["Set one on Me. It's in when no main spec gains 5%."] },
+    { L["Officers"], L["Start every roll; can give it elsewhere."] },
     -- (Update 16) parses out of the score; (Update 15) no pug raids in GHCLabs (Onyxia runs its own loot)
     { L["Parses"], L["Don't count. Logs can't judge healers or see raid jobs."] },
 }
@@ -66,7 +67,7 @@ function P.Build(p)
     P.title:SetText(L["How loot works"])
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("LEFT", P.title, "RIGHT", 14, -1)
-    P.lead:SetText(L["Fixed math, not AI: everyone who can use an epic gets a score out of 100, and the highest gets it."])
+    P.lead:SetText(L["Fixed math, not AI: the addon finds who an epic really helps; they roll, with a bonus for nights waited."])
     -- (v1.11) the rules with this week's numbers, ready for Discord
     P.discord = UI.Button(p, L["Copy for Discord"], nil, 24, "default", function()
         Lab.ShowCopy(L["How loot works, for Discord"], FT.RulesText.Discord(), L["Copy it, then paste it in Discord."])
@@ -282,8 +283,8 @@ function P.Layout()
         y = y - UI.Size(18) - 8
     end
     local d = ex.decider
-    local call = ex.close and FT.C("gold", string.format(L["%s and %s are within 3 points: they roll Need."], ex.rows[1].who, ex.rows[2].who))
-        or FT.C("up", string.format(L["%s gets it, %s ahead%s."], ex.rows[1].who, Num(ex.rows[1].total - ex.rows[2].total), d and string.format(L[": the biggest difference is %s"], d.text) or ""))
+    local call = ex.close and FT.C("gold", string.format(L["%s and %s are within 3 points: neck and neck on the advice."], ex.rows[1].who, ex.rows[2].who))
+        or FT.C("up", string.format(L["%s is the advice, %s ahead%s."], ex.rows[1].who, Num(ex.rows[1].total - ex.rows[2].total), d and string.format(L[": the biggest difference is %s"], d.text) or ""))
     P.exFoot:ClearAllPoints(); P.exFoot:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y - 2)
     y = y - 2 - UI.Wrap(P.exFoot, call .. " " .. ex.foot, rw - 32)
     local eh = -y + 14
@@ -342,7 +343,7 @@ function M.Build(p)
     M.lead = UI.Text(p, 13, "muted")
     M.lead:SetPoint("LEFT", M.title, "RIGHT", 14, -1)
     M.lead:SetPoint("RIGHT", -PAD, 0)
-    M.calls = Card(p, L["Your calls"])
+    M.calls = Card(p, L["Your epic rolls"])
     M.chances = Card(p, L["If these drop again"])
     M.callRows, M.chanceRows = {}, {}
     for i = 1, 12 do M.callRows[i] = Row(M.calls, UI.RowH(58), true) end
@@ -390,10 +391,33 @@ function M.Build(p)
     UI.OnSize(p, function() if M.shown then M.Show() end end)
 end
 
--- every call you were in, newest first
+-- (Update 20) every epic handed out from the roll card that you were in line for, newest first: the loot log's
+-- "give" lines carry the ranking it was picked from (Extra/Logic19.lua)
+local NOT_MINE = { [L["can't use it"]] = true, [L["not for their spec"]] = true, [L["not in this raid"]] = true }
+local unpacked = setmetatable({}, { __mode = "k" })
 function M.Calls()
     local out = {}
-    for id, x in pairs(FT.db and FT.db.explain or {}) do out[#out + 1] = x end
+    for _, e in ipairs(FT.LootLog and FT.LootLog.List() or {}) do
+        if e.kind == "give" and e.pack and FT.Why then
+            local rank = unpacked[e]
+            if rank == nil then
+                local f = {}
+                for v in (e.pack .. "\t"):gmatch("([^\t]*)\t") do f[#f + 1] = v end
+                local _, _, r = FT.Why.Unpack(f)
+                rank = r or false
+                unpacked[e] = rank
+            end
+            local mine, win
+            for _, r in ipairs(rank or {}) do
+                if r.who == D.me then mine = r end
+                if r.who == e.who then win = r end
+            end
+            if mine and not NOT_MINE[mine.excluded or ""] then
+                out[#out + 1] = { id = e.id, t = e.t, winner = e.who, roll = e.roll, out = mine.excluded,
+                    myTotal = mine.total, myPoints = mine.points, winTotal = win and win.total, winPoints = win and win.points }
+            end
+        end
+    end
     table.sort(out, function(a, b) return (a.t or 0) > (b.t or 0) end)
     return out
 end
@@ -467,7 +491,7 @@ function M.Show()
     M.calls:ClearAllPoints(); M.calls:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -top); M.calls:SetSize(lw, h - top - bottom)
     M.chances:ClearAllPoints(); M.chances:SetPoint("TOPLEFT", M.calls, "TOPRIGHT", GAP, 0); M.chances:SetSize(rw, chanceH)
     M.stand:ClearAllPoints(); M.stand:SetPoint("TOPLEFT", M.chances, "BOTTOMLEFT", 0, -GAP); M.stand:SetSize(rw, h - top - bottom - chanceH - GAP)
-    UI.FitBits(M.lead, L["Every call you were in, and where you'd stand on our raids' epics."])
+    UI.FitBits(M.lead, L["Every epic you were in line for, and where you'd stand on our raids' epics."])
     -- your calls
     local calls = M.Calls()
     Place(M.calls, M.callRows, #calls, nil, UI.RowH(58))
@@ -481,8 +505,7 @@ function M.Show()
             local line
             if x.out then line = FT.C("dim", string.format(L["You were out: %s."], x.out))
             elseif x.winner == D.me then line = FT.C("up", string.format(L["You got it, %s."], tostring(x.myTotal)))
-            elseif FT.Calls.RollOf(x.winner) then line = FT.C("gold", string.format(L["Roll-off: %s to your %s."], tostring(x.winTotal), tostring(x.myTotal)))
-            else line = string.format(L["%s got it, %s to your %s."], x.winner or "?", tostring(x.winTotal or "-"), tostring(x.myTotal or "-")) end
+            else line = string.format(L["%s got it on the roll%s; points %s to your %s."], x.winner or "?", x.roll and (" (" .. x.roll .. ")") or "", tostring(x.winTotal or "-"), tostring(x.myTotal or "-")) end
             UI.FitBits(r.sub, line .. "  ·  " .. FT.C("dim", date("%a %d %b", x.t or FT.Time())))
             local won = x.winner == D.me
             r.right:SetText(x.out and FT.C("dim", "-") or FT.C(won and "up" or "accent", tostring(x.myTotal or "-")))
@@ -508,7 +531,7 @@ function M.Show()
         end
     end
     M.empty:SetShown(#calls == 0)
-    M.empty:SetText(L["After your first epic call you'll see each one here: who got it, their score, yours, and why."])
+    M.empty:SetText(L["After your first epic roll: who got it, their points and yours."])
     -- if these drop again
     local ch = M.Chances()
     Place(M.chances, M.chanceRows, #ch, UI.RowH(48))

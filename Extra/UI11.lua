@@ -379,9 +379,10 @@ local function Tabs(pending, e)
         local b = win.tabs[i]
         if not b then b = UI.Button(win, "", bw, 24, "default"); win.tabs[i] = b end
         b:SetWidth(bw)
-        b:SetLabel(FT.ItemText(x.id))
+        b:SetLabel("")
         b.label:SetWidth(bw - 8)
         if b.label.SetWordWrap then b.label:SetWordWrap(false) end
+        UI.FitName(b.label, x.id)
         b:SetActive(x == e)
         b.onClick = function() ML.pick = x; if win.side then win.side:Hide() end; ML.Draw() end
         b:ClearAllPoints()
@@ -396,11 +397,11 @@ function ML.Draw()
     local e = ML.Current()
     if not (e and FT.Officers.IsMe()) then ML.cardOpen = false; if win then win:Hide() end; FT.Fire("FT_MUG") return end
     -- (Update 19, the mug) only when an officer opens it from the mug (the old card opened by itself)
-    if FT.Feature("mug") and not ML.cardOpen then if win then win:Hide() end; FT.Fire("FT_MUG") return end
+    if not ML.cardOpen then if win then win:Hide() end; FT.Fire("FT_MUG") return end
     if not win then Build() end
     if not (st and st.e == e) then if e.st then st = e.st else Fresh(e) end end
     local pending = ML.Pending()
-    local tabH = FT.Feature("mug") and Tabs(pending, e) or 0
+    local tabH = Tabs(pending, e)
     win.icon:ClearAllPoints()
     win.icon:SetPoint("TOPLEFT", PAD, -32 - tabH)
     win.icon:SetItem(e.id)

@@ -1,6 +1,6 @@
 {
- "commit": "35c457067d324d6dc2e32482d17789246b9835c9",
- "fetched": "2026-12-15",
+ "commit": "308804a7cc2173a9fdea41dec5d6f84797b3149f",
+ "fetched": "2026-12-17",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -209,9 +209,7 @@
     "food": [
      20452
     ],
-    "imbue": [
-     12404
-    ],
+    "imbue": [],
     "potion": [
      13442
     ]
@@ -274,6 +272,25 @@
    },
    "link": "https://www.wowsims.com/forever/warrior/dps/",
    "preset": "prebis_arms",
+   "raid": {
+    "back": 278412,
+    "chest": 278509,
+    "feet": 280900,
+    "finger 1": 278311,
+    "finger 2": 280212,
+    "hands": 278239,
+    "head": 278488,
+    "legs": 278486,
+    "neck": 279498,
+    "ranged": 278666,
+    "shoulder": 280903,
+    "trinket 1": 11815,
+    "trinket 2": 22321,
+    "waist": 278308,
+    "weapon": 272604,
+    "wrist": 278977
+   },
+   "raidPreset": "bis_arms",
    "talents": "30303213132215201-05050005012-1",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.76,
@@ -300,22 +317,22 @@
     "elixir": [
      13452,
      250335,
-     9206
+     247755
     ],
     "extra": [
      12460,
+     12451,
      8412,
      12217
     ],
     "flask": [
-     274274
+     274275
     ],
     "food": [
      250072
     ],
     "imbue": [
-     12643,
-     12404,
+     18262,
      8928,
      8985
     ],
@@ -385,7 +402,27 @@
     "wrist": 226830
    },
    "link": "https://www.wowsims.com/forever/rogue/dps/",
-   "preset": "muti",
+   "preset": "muti/muti_preraid",
+   "raid": {
+    "back": 18204,
+    "chest": 280879,
+    "feet": 280878,
+    "finger 1": 280212,
+    "finger 2": 278945,
+    "hands": 280875,
+    "head": 278488,
+    "legs": 280872,
+    "neck": 279498,
+    "off hand": 12590,
+    "ranged": 278260,
+    "shoulder": 280876,
+    "trinket 1": 22321,
+    "trinket 2": 19120,
+    "waist": 278308,
+    "weapon": 278461,
+    "wrist": 278977
+   },
+   "raidPreset": "muti/muti",
    "talents": "00530311231251031-32030302020103-001",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 2.06,
@@ -644,22 +681,22 @@
     "elixir": [
      13452,
      250335,
-     9206
+     247755
     ],
     "extra": [
      12460,
+     12451,
      8412,
      12217
     ],
     "flask": [
-     274274
+     274275
     ],
     "food": [
      250072
     ],
     "imbue": [
-     12643,
-     12404,
+     18262,
      8928,
      8985
     ],
@@ -729,7 +766,27 @@
     "wrist": 226830
    },
    "link": "https://www.wowsims.com/forever/rogue/dps/",
-   "preset": "sinister",
+   "preset": "sinister/sinister_preraid",
+   "raid": {
+    "back": 18204,
+    "chest": 280879,
+    "feet": 280878,
+    "finger 1": 278945,
+    "finger 2": 280212,
+    "hands": 280875,
+    "head": 278488,
+    "legs": 280872,
+    "neck": 279498,
+    "off hand": 278218,
+    "ranged": 278260,
+    "shoulder": 280876,
+    "trinket 1": 22321,
+    "trinket 2": 19289,
+    "waist": 278308,
+    "weapon": 17068,
+    "wrist": 278977
+   },
+   "raidPreset": "sinister/sinister_ar",
    "talents": "00530320201-3200132202012321551",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.96,
@@ -1039,11 +1096,11 @@
    },
    "gear": {
     "back": 278270,
-    "chest": 278236,
+    "chest": 278307,
     "feet": 278301,
-    "finger 1": 275982,
+    "finger 1": 278981,
     "finger 2": 278395,
-    "hands": 278552,
+    "hands": 278988,
     "head": 278457,
     "legs": 278414,
     "neck": 278495,
@@ -1609,8 +1666,7 @@
      20452
     ],
     "imbue": [
-     12643,
-     12404
+     18262
     ],
     "potion": [
      13442
@@ -1679,6 +1735,26 @@
    },
    "link": "https://www.wowsims.com/forever/warrior/dps/",
    "preset": "prebis_fury",
+   "raid": {
+    "back": 278412,
+    "chest": 278452,
+    "feet": 280900,
+    "finger 1": 278311,
+    "finger 2": 280212,
+    "hands": 278537,
+    "head": 278488,
+    "legs": 278486,
+    "neck": 279498,
+    "off hand": 278218,
+    "ranged": 278666,
+    "shoulder": 280903,
+    "trinket 1": 11815,
+    "trinket 2": 22321,
+    "waist": 278308,
+    "weapon": 17068,
+    "wrist": 278977
+   },
+   "raidPreset": "bis_fury",
    "talents": "30303213102-050530035122100231",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.7,
@@ -2286,11 +2362,11 @@
     "neck": 278475,
     "ranged": 23203,
     "shoulder": 280929,
-    "trinket 1": 19289,
-    "trinket 2": 22321,
+    "trinket 1": 22321,
+    "trinket 2": 270275,
     "waist": 278308,
     "weapon": 278217,
-    "wrist": 278549
+    "wrist": 280211
    },
    "raidPreset": "p1_unsealed_wrath",
    "talents": "050050002-503-05233011201301351",
@@ -2533,22 +2609,22 @@
     "elixir": [
      13452,
      250335,
-     9206
+     247755
     ],
     "extra": [
      12460,
+     12451,
      8412,
      12217
     ],
     "flask": [
-     274274
+     274275
     ],
     "food": [
      250072
     ],
     "imbue": [
-     12643,
-     12404,
+     18262,
      8928,
      8985
     ],
@@ -2618,8 +2694,28 @@
     "wrist": 226830
    },
    "link": "https://www.wowsims.com/forever/rogue/dps/",
-   "preset": "hemo",
-   "talents": "00530301-320003-025210231321101151",
+   "preset": "hemo/hemo_preraid",
+   "raid": {
+    "back": 18204,
+    "chest": 280879,
+    "feet": 280878,
+    "finger 1": 280212,
+    "finger 2": 278945,
+    "hands": 280875,
+    "head": 278488,
+    "legs": 280872,
+    "neck": 18205,
+    "off hand": 18202,
+    "ranged": 278260,
+    "shoulder": 280876,
+    "trinket 1": 22321,
+    "trinket 2": 19120,
+    "waist": 278308,
+    "weapon": 17068,
+    "wrist": 278977
+   },
+   "raidPreset": "hemo/hemo",
+   "talents": "005320012-320002-025210231321101151",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.93,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.33,

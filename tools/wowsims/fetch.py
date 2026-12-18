@@ -40,9 +40,9 @@ SPECS = {
     "discipline-priest": dict(dir="priest/healer", gear="gear_sets/preraid.gear.json", talents="DiscTalents", consumes="DefaultConsumables", ep="DiscRaidHealingEpWeights"),
     "holy-priest": dict(dir="priest/healer", gear="gear_sets/preraid.gear.json", talents="HolyTalents", consumes="DefaultConsumables", ep="HolyRaidHealingEpWeights"),
     "shadow-priest": dict(dir="priest/dps", gear="defaults", talents="defaults", consumes="defaults", ep="ShadowEpWeights"),
-    "assassination-rogue": dict(dir="rogue/dps", gear="gear_sets/muti.gear.json", talents="build:Asn Muti", consumes="DefaultConsumables", ep="EP_PRESET_ASSASSINATION"),
-    "combat-rogue": dict(dir="rogue/dps", gear="gear_sets/sinister.gear.json", talents="build:Combat SS", consumes="DefaultConsumables", ep="EP_PRESET_COMBAT_SINISTER"),
-    "subtlety-rogue": dict(dir="rogue/dps", gear="gear_sets/hemo.gear.json", talents="build:Subtlety Death Mark", consumes="DefaultConsumables", ep="EP_PRESET_SUBTLETY"),
+    "assassination-rogue": dict(dir="rogue/dps", raid="gear_sets/muti/muti.gear.json", gear="gear_sets/muti/muti_preraid.gear.json", talents="TALENTS_MUTILATE_ASN", consumes="DefaultConsumables", ep="EP_PRESET_ASSASSINATION"),
+    "combat-rogue": dict(dir="rogue/dps", raid="gear_sets/sinister/sinister_ar.gear.json", gear="gear_sets/sinister/sinister_preraid.gear.json", talents="TALENTS_COMBAT_SS", consumes="DefaultConsumables", ep="EP_PRESET_COMBAT_SINISTER"),
+    "subtlety-rogue": dict(dir="rogue/dps", raid="gear_sets/hemo/hemo.gear.json", gear="gear_sets/hemo/hemo_preraid.gear.json", talents="TALENTS_SUB_NO_SLICE", consumes="DefaultConsumables", ep="EP_PRESET_SUBTLETY"),
     "elemental-shaman": dict(dir="shaman/elemental", gear="defaults", talents="defaults", consumes="defaults", ep="DefaultEpWeights"),
     "enhancement-shaman": dict(dir="shaman/enhancement", gear="defaults", talents="defaults", consumes="defaults", ep="PreBiSEpWeights"),
     "restoration-shaman": dict(dir="shaman/restoration", consumes="DefaultConsumables"),
@@ -55,7 +55,7 @@ SPECS = {
 }
 
 # (Update 19) raid sets: "raid" names the spec's raid (T1) gear set where WoWSims has one (Dec 15: hunters, mages,
-# Ret). Specs without one are looked for each run (RaidSets): a gear set in the spec's folder that's mostly Hyjal and
+# Ret; Dec 17: rogues, whose sets moved into a folder per build, each with its BiS and pre-raid set). Specs without one are looked for each run (RaidSets): a gear set in the spec's folder that's mostly Hyjal and
 # Barrow Deeps drops (Data/BiS.lua's items) and, in a folder several specs share, has the spec's word in its name.
 # Its name alone isn't trusted: WoWSims' warrior "p1_" sets are pre-raid gear.
 HINTS = {

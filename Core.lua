@@ -261,15 +261,14 @@ FT.On("ADDON_LOADED", function(name)
     db.roster = type(db.roster) == "table" and db.roster or {}
     db.drops = type(db.drops) == "table" and db.drops or {}
     db.kills = type(db.kills) == "table" and db.kills or {}
-    -- what officers set and everyone shares: raid times, stars on real items, BiS picks (Live/Share.lua)
+    -- what officers set and everyone shares: raid times, BiS picks (Live/Share.lua)
     db.shared = type(db.shared) == "table" and db.shared or {}
-    db.shared.stars = type(db.shared.stars) == "table" and db.shared.stars or {}
     db.shared.picks = type(db.shared.picks) == "table" and db.shared.picks or {}
     db.shared.stamp = tonumber(db.shared.stamp) or 0
-    -- v0.5: the role lists and each raid's resist target (officers), everyone's wishlists and prep (Extra/Logic1-2)
+    -- v0.5: the role lists (since Update 20 only who the raiders are) and each raid's resist target (officers), and
+    -- everyone's prep (Extra/Logic1-2)
     db.shared.lists = type(db.shared.lists) == "table" and db.shared.lists or {}
     db.shared.prep = type(db.shared.prep) == "table" and db.shared.prep or {}
-    db.wants = type(db.wants) == "table" and db.wants or {}
     db.ready = type(db.ready) == "table" and db.ready or {}
     -- v0.8: everyone's gear as their copy shares it (the gold advisor, Extra/Logic4)
     db.gear = type(db.gear) == "table" and db.gear or {}
@@ -277,11 +276,13 @@ FT.On("ADDON_LOADED", function(name)
     db.perf = type(db.perf) == "table" and db.perf or {}
     db.prepLog = type(db.prepLog) == "table" and db.prepLog or {}
     db.bags = type(db.bags) == "table" and db.bags or {}
-    db.advStats = type(db.advStats) == "table" and db.advStats or { agree = 0, changed = 0, notes = {} }
-    -- v1.0: the raid roster and gold moves as single steps (Extra/Logic8), raiders the addon put on a list
-    db.shared.ops = type(db.shared.ops) == "table" and db.shared.ops or {}
+    -- v1.0: the officers, raiders the addon put on a list
     db.shared.officers = type(db.shared.officers) == "table" and db.shared.officers or { ts = 0, names = {} }
     db.placed = type(db.placed) == "table" and db.placed or {}
+    -- (Update 20) what the features that went kept: gone from the saved file (the stars, wishlists, the calls' Why
+    -- and scorecard, trades owed, soft reserves, the night pause, gold moves, the advisor's on/off, the leaderboard)
+    db.wants, db.explain, db.owes, db.fair, db.softres, db.advStats, db.ups, db.pause = nil, nil, nil, nil, nil, nil, nil, nil
+    db.shared.stars, db.shared.ops, db.shared.advisor, db.shared.softres = nil, nil, nil, nil
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")
 end)

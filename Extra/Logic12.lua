@@ -536,12 +536,7 @@ function LR.Apply(ts)
     db.passes = SinceBy(db.passes, ts)
     db.bonus = SinceBy(db.bonus, ts)
     db.lootlog = Since(db.lootlog, ts)
-    db.ups = Since(db.ups, ts)
-    db.owes, db.explain, db.fair, db.softres = {}, {}, {}, nil
     db.spot, db.nightLine, db.reminded, db.noOfficerSaid = nil, nil, nil, nil
-    db.advStats = { agree = 0, changed = 0, notes = {} }
-    if FT.Calls and FT.Calls.list then for i = #FT.Calls.list, 1, -1 do FT.Calls.list[i] = nil end end
-    if FT.Factors and FT.Factors.declined then for k in pairs(FT.Factors.declined) do FT.Factors.declined[k] = nil end end
     if FT.Memory then FT.Memory.dirty = true end
     FT.Fire("FT_LOOT_CHANGED")
     FT.Fire("FT_MEMORY_CHANGED")

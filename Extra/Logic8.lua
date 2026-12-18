@@ -162,7 +162,7 @@ function Classes.Of(id)
         if book.classes == nil then book.classes = Classes.Suggest(id, book.role) or false end
         return book.classes or nil
     end
-    return Classes.Parse(Share.Classes(id))
+    return nil
 end
 
 -- the specs of some classes, in the BiS data's order: { { slug, class, name } }
@@ -184,12 +184,7 @@ function Classes.SuggestSpecs(id, classes)
     return out
 end
 function Classes.SpecsOf(id)
-    if not id or (not D.live and FT.Sample.items[id]) then return nil end
-    local s = Share.Specs(id)
-    if not s then return nil end
-    local out = {}
-    for x in s:gmatch("[^,]+") do out[x] = true end
-    return out
+    return nil   -- (Update 20) officers' class and spec tags went with the stars
 end
 
 function Classes.Fits(who, id)
@@ -227,60 +222,6 @@ end
 
 -- a raider can be called for an item: here, and of a class it's for
 function Lab.Eligible(who, id) return Here.Is(who) and Classes.Fits(who, id) end
-
----------------------------------------------------------------------------
--- Gold moves as single steps: O ts role name
----------------------------------------------------------------------------
-local function Ops() return FT.db.shared.ops end
-
-local function ApplyOp(op)
-    local l = FT.db.shared.lists[op.role]
-    if not (l and l.names) then return false end
-    local out, had = {}, false
-    for _, n in ipairs(l.names) do if n == op.name then had = true else out[#out + 1] = n end end
-    if not had then return false end
-    out[#out + 1] = op.name
-    l.names = out
-    return true
-end
-
-local function Remember(op)
-    local ops = Ops()
-    for _, o in ipairs(ops) do if o.ts == op.ts and o.name == op.name then return false end end
-    ops[#ops + 1] = op
-    table.sort(ops, function(a, b) return a.ts < b.ts end)
-    while #ops > 40 or (ops[1] and FT.Time() - ops[1].ts > 2 * 86400) do table.remove(ops, 1) end
-    return true
-end
-
--- the lead's copy: a gold winner to the bottom of their list
-function Team.Bottom(name, role)
-    if not Team.Place(name, role, 999) then return false end
-    local op = { ts = FT.Time(), role = role, name = name, by = Me() }
-    Remember(op)
-    Comm.Send(table.concat({ "O", tostring(op.ts), role, name }, "\t"), "GUILD")
-    return true
-end
-
-Comm.On("O", function(f, sender)
-    if not FT.Officers.Is(sender) then return end
-    local ts, role, name = tonumber(f[2]), f[3], f[4]
-    if not (ts and role and name and name ~= "") then return end
-    local op = { ts = ts, role = role, name = name, by = FT.Roster.Short(sender) }
-    if Remember(op) and ApplyOp(op) then Team.Dirty() end
-end)
-
--- a whole list arrived: moves it didn't know about yet (newer than it, or another officer's from the last
--- quarter hour) are put back on top of it
-function Team.AfterList(role, ts, by)
-    local again = false
-    for _, op in ipairs(Ops()) do
-        if op.role == role and (op.ts > ts or (op.by ~= by and op.ts >= ts - 900 and FT.Time() - op.ts < 3600)) then
-            if ApplyOp(op) then again = true end
-        end
-    end
-    if again then Team.Dirty() end
-end
 
 ---------------------------------------------------------------------------
 -- Rosters, one per raid (v1.1): shared.rosters[raid] = { ts, by, g = { [name] = 1 | 2 | 0 (bench) } }.
@@ -969,7 +910,7 @@ function Modes.Open()
     end
     if cacheOpen and not told and FT.Officers.IsMe() then
         told = true
-        FT.Print(L["players from outside the guild are in this raid: GHCLabs is in Open mode (tracking only, soft reserves, no gold calls)."])
+        FT.Print(L["players from outside the guild are in this raid: they're off the shortlist and the advice, and roll without a waiting bonus."])
     end
     return cacheOpen
 end
@@ -1099,7 +1040,7 @@ function Advisor.RolesFor(id)
     local r = {}
     local spell = Has(st, "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT")
     local heal = Has(st, "ITEM_MOD_SPELL_HEALING_DONE_SHORT")
-    if spell then r.caster = true; if FT.Feature("tankFirst") then r.tank = true end end
+    if spell then r.caster = true end
     if heal or (spell and Has(st, "ITEM_MOD_SPELL_POWER_SHORT")) then r.healer = true end
     if not spell and not heal and Has(st, "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPIRIT_SHORT", "ITEM_MOD_MANA_REGENERATION_SHORT") then
         r.caster, r.healer = true, true
@@ -1309,12 +1250,6 @@ end
 local Score = FT.Score
 local F = {}
 FT.Factors = F
--- "not for me" before a call (v1.7): id -> { name = true }, for 3 hours
-F.declined = setmetatable({}, { __index = function() return nil end })
-function F.Decline(id, who)
-    F.declined[id] = F.declined[id] or {}
-    F.declined[id][who] = true
-end
 
 -- every piece a raider has been seen wearing, per slot, kept for good (so wearing old gear, or leaving the good
 -- piece in the bank for a while, doesn't pay). Up to 10 a slot; past that the weakest for their spec goes.
@@ -1384,21 +1319,17 @@ local function SeenIds(who, slot)
     return out
 end
 
--- the purples someone won in our raids, for one slot: theirs whether or not anyone has seen them wear it. One
--- they still owe someone (the wrong person rolled it) counts for who it was meant for instead.
+-- the purples someone won in our raids, for one slot: theirs whether or not anyone has seen them wear it
 function F.WonIds(who, inv)
     local out = {}
     if not (inv and inv[1]) then return out end
-    local owes = FT.db and FT.db.owes or {}
     local function Same(id)
         local _, xinv = Advisor.InvFor(id)
         return xinv and xinv[1] == inv[1]
     end
     for _, d in ipairs(FT.Loot.Drops()) do
-        local mine = d.winner == who and not (owes[who] and owes[who].id == d.itemID)
-        if mine and d.itemID and FT.InLine(d.itemID, d.link) and Same(d.itemID) then out[#out + 1] = d.itemID end
+        if d.winner == who and d.itemID and FT.InLine(d.itemID, d.link) and Same(d.itemID) then out[#out + 1] = d.itemID end
     end
-    for _, o in pairs(owes) do if o.to == who and o.id and Same(o.id) then out[#out + 1] = o.id end end
     return out
 end
 
@@ -2010,15 +1941,7 @@ function F.WonTonight()
         local same = F.current and d.itemID == F.current and FT.Time() - (d.time or 0) < 600
         if not same and FT.Time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then out[d.winner] = true end
     end
-    for _, e in ipairs(FT.Calls and FT.Calls.list or {}) do
-        if e.status == "called" and e.who and FT.Time() - (e.t or 0) < 6 * 3600 and not e.who:find("+", 1, true) and e.id ~= F.current then out[e.who] = true end
-    end
     return out
-end
--- someone who kept an item that went to someone else, and hasn't traded it yet
-function F.Owes(who)
-    local o = FT.db and FT.db.owes and FT.db.owes[who]
-    return o and FT.Time() - (o.t or 0) < 7 * 86400 and o or nil
 end
 
 local function Pool()
@@ -2086,8 +2009,6 @@ function F.Gen() return gen end
 local dirty0 = Team.Dirty
 function Team.Dirty() Fresh(); gen = gen + 1; return dirty0() end
 -- a Not for me changes who's in line but only asks for a redraw: it counts as a change
-local decline0 = F.Decline
-if decline0 then function F.Decline(...) Fresh(); gen = gen + 1; return decline0(...) end end
 local fire0 = FT.Fire
 -- our events that only ask for a redraw: nothing a ranking reads has changed
 local REDRAW = { FT_LOOTWIN = true }
@@ -2152,10 +2073,8 @@ function Rank0(id, skip)
         local p = D.players[who] or {}
         local out
         if not Here.Is(who) then out = L["not in this raid"]
-        elseif not Advisor.CanWear(who, id) or (FT.Feature("classTags") and not Classes.Fits(who, id)) then out = L["can't use it"]
-        elseif roles and p.role and not roles[p.role] and not kind and not Advisor.InPool(roles, Team.SpecOf(who)) then out = L["not for their spec"]
-        elseif F.Owes(who) then out = L["owes a trade"] end
-        if not out and F.declined[id] and F.declined[id][who] then out = L["said not for me"] end
+        elseif not Advisor.CanWear(who, id) then out = L["can't use it"]
+        elseif roles and p.role and not roles[p.role] and not kind and not Advisor.InPool(roles, Team.SpecOf(who)) then out = L["not for their spec"] end
         -- (v1.10) Jay: pugs are a different loot system (Open mode). If one is in a Core raid, they're never in line.
         if not out and D.live and not (FT.Test and FT.Test.on) and FT.Officers.InGuild and not FT.Officers.InGuild(who) then out = L["not in the guild"] end
         -- (v1.10) the same item twice on one boss: whoever has the first copy is out of the second
@@ -2190,20 +2109,11 @@ function Rank0(id, skip)
     -- who it's for, only the main-tank order is left of this.
     if fit then kind = (kind == "tank") and "tank" or nil end
     local tier = Advisor.Tiers(kind, cands, kind == "phys" and Advisor.MeleeWeapon(id))
-    -- the house rule: a spell item a tank gains from goes to the tanks first
-    local tankRule = false
-    if roles and roles.tank and roles.caster and FT.Feature("tankFirst") then
-        local tank = false
-        for _, c in ipairs(cands) do if not c.out and c.tank then tank = true end end
-        if tank then
-            tankRule = true
-            for _, c in ipairs(cands) do if not c.out and not c.tank then c.out = L["tanks first on this item"] end end
-        end
-    end
+    -- (Update 20, Jay Dec 17) off spec after main specs: when nobody's main spec gets a real upgrade, raiders with a
+    -- second spec it is one for (5%+) come in for it, scored as that spec (Advisor.Flex)
+    local flex = Advisor.Flex(id, cands, roles, skip, tonight)
     local w = Advisor.ScoreWeights()
     Score.REGULAR = (w.regular or 75) / 100
-    local chase = FT.Share.Chase and FT.Share.Chase(id)
-    if chase then w = Advisor.ChaseWeights() end
     local r = Score.Decide(cands, w)
     F.current = nil
     local rows = {}
@@ -2214,11 +2124,52 @@ function Rank0(id, skip)
         rows[#rows + 1] = c
     end
     if Advisor.testRoll and rows[1] and rows[2] and not rows[2].excluded then r.roll = { rows[1].who, rows[2].who } end
-    rows.roll, rows.readable, rows.nobody, rows.tankRule, rows.front = r.roll, roles ~= nil, r.nobody, tankRule, r.pick
-    rows.chase = chase or nil
+    rows.roll, rows.readable, rows.nobody, rows.front = r.roll, roles ~= nil, r.nobody, r.pick
     rows.kind, rows.tier = kind, tier
     if fit then rows.fit, rows.forWhom, rows.disenchant = true, fit.forWhom, fit.none end
+    if flex then rows.flex, rows.disenchant = true, nil end
     return rows
+end
+
+-- (Update 20, Jay Dec 17) off spec after main specs. Nobody in play on their main spec gains a real upgrade (5%+):
+-- raiders who set a second spec it is a real upgrade for take their place, scored as that spec, and only the second
+-- spec's main users (the fit engine, as for anyone). Hybrids keep equal footing: this only adds people. Returns true
+-- when someone came in on their second spec.
+function Advisor.Flex(id, cands, roles, skip, tonight)
+    local full = Score.UP_FULL or 5
+    for _, c in ipairs(cands) do
+        if not c.out and (c.unreadable or (c.up or 0) >= full) then return nil end
+    end
+    local list, at = {}, {}
+    for i, c in ipairs(cands) do
+        local who = c.who
+        local fs = Team.FlexOf and Team.FlexOf(who)
+        local p = D.players[who]
+        local hardOut = c.out == L["not in this raid"] or c.out == L["can't use it"] or c.out == L["not in the guild"] or c.out == L["gets the other one"]
+        if fs and p and not hardOut and (not roles or roles[Team.SpecRole(fs) or ""] or Advisor.InPool(roles, fs)) then
+            local saved = p.slug
+            p.slug = fs
+            local ok, cf = pcall(F.For, who, id)
+            p.slug = saved
+            if ok and cf and (cf.up or 0) >= full then
+                cf.slug, cf.flex = fs, fs
+                cf.role = Team.SpecRole(fs) or cf.role
+                cf.tank, cf.healer = cf.role == "tank", cf.role == "healer"
+                cf.noAddon = c.noAddon
+                cf.wonTonight = tonight and tonight[who] or nil
+                list[#list + 1] = cf
+                at[cf] = i
+            end
+        end
+    end
+    if #list == 0 then return nil end
+    -- the fit engine on the second specs: only its main users among them
+    if D.live then Advisor.FitGate(id, list) end
+    local any = false
+    for _, cf in ipairs(list) do
+        if not cf.out then cands[at[cf]] = cf; any = true end
+    end
+    return any or nil
 end
 
 -- (Update 15) why a drop goes to disenchant, in one line
@@ -2309,7 +2260,7 @@ function Advisor.Pick(id, skip)
     if not top or top.excluded then return nil, r.fit and L["disenchant: nobody here it's for"] or L["nobody can use it"], r, false end
     if r.roll then
         local b = r[2]
-        return top.who, string.format(L["%s %s and %s %s: too close, they roll off"], r.roll[1], tostring(top.total), r.roll[2], tostring(b and b.total or "")), r, false
+        return top.who, string.format(L["%s %s and %s %s: neck and neck"], r.roll[1], tostring(top.total), r.roll[2], tostring(b and b.total or "")), r, false
     end
     return top.who, string.format(L["%s %s: %s"], top.who, tostring(top.total), Advisor.Because(top)), r, true
 end
@@ -2322,10 +2273,9 @@ function Advisor.Explain(id, rank)
     if (not top or top.excluded) and rank.fit then summary = Advisor.DisenchantLine(rank)
     elseif not top or top.excluded then summary = L["Nobody can use it: main spec roll."]
     elseif rank.roll and rank[2] then
-        summary = string.format(L["%s %s and %s %s: too close, they roll off."], rank[1].who, tostring(rank[1].total), rank[2].who, tostring(rank[2].total))
+        summary = string.format(L["%s %s and %s %s: neck and neck, either is a fair pick."], rank[1].who, tostring(rank[1].total), rank[2].who, tostring(rank[2].total))
     else
         summary = string.format(L["%s %s: %s."], top.who, tostring(top.total), Advisor.Because(top))
-        if rank.tankRule then summary = summary .. " " .. L["Tanks first on this item."] end
     end
     if rank.chase then summary = FT.C("orange", L["Chase item: waiting and attendance count for more."]) .. " " .. summary end
     -- the pick wears worse than their best: scored against the best already, but worth a look
@@ -2340,7 +2290,7 @@ function Advisor.Explain(id, rank)
     for i, r in ipairs(rank) do
         if i > 8 then break end
         local status, color
-        if rank.roll and (r.who == rank.roll[1] or r.who == rank.roll[2]) then status, color = L["Roll-off"], "gold"
+        if rank.roll and (r.who == rank.roll[1] or r.who == rank.roll[2]) then status, color = L["Neck and neck"], "gold"
         elseif i == 1 and not r.excluded then status, color = L["Gets it"], "up"
         elseif r.excluded then status, color = string.format(L["Out: %s"], r.excluded), "dim"
         else status, color = "#" .. i, "muted" end
@@ -2365,34 +2315,3 @@ function Advisor.Explain(id, rank)
     return { summary = summary, rows = rows }
 end
 
--- the tank's call: a tank's spell-power item a caster could use too. { tank, caster } or nil
-function Advisor.TankCall(id, rank)
-    if not FT.Feature("fairness") or not FT.Feature("tankFirst") then return nil end
-    local top = rank and rank[1]
-    if not (top and not top.excluded and R.RoleOf(top.who) == "tank" and ItemHasSpell(id)) then return nil end
-    for _, n in ipairs(D.lists.caster or {}) do
-        if Here.Is(n) and Classes.Fits(n, id) then return { tank = top.who, caster = n } end
-    end
-    return { tank = top.who }
-end
-
--- a house rule that keeps costing one group: ask the officers (rule 3)
-function Advisor.Question(id, e)
-    if not FT.Feature("fairness") then return nil end
-    if not (e and e.tank and e.tank.caster) then return nil end
-    local f = FT.db.fair or {}
-    if (f.tankSpell or 0) >= 3 then
-        return string.format(L["Casters lost the last %d spell items to tanks. Give this one to %s?"], f.tankSpell, e.tank.caster)
-    end
-end
-FT.On("FT_CALLS_CHANGED", function()
-    if not FT.db then return end
-    FT.db.fair = FT.db.fair or {}
-    for _, e in ipairs(FT.Calls.list) do
-        if e.status == "called" and e.tank and not e.fairDone then
-            e.fairDone = true
-            if e.who == e.tank.tank then FT.db.fair.tankSpell = (FT.db.fair.tankSpell or 0) + 1
-            elseif e.who == e.tank.caster then FT.db.fair.tankSpell = 0 end
-        end
-    end
-end)

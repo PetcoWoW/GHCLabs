@@ -194,9 +194,7 @@ end
 
 -- your spot when you walked into each raid, so Me can say what changed since ("Up 2 spots")
 local function Spot()
-    local pl = D.players[D.me] or {}
-    if not FT.Feature("lines") then return FT.Factors.Mine(D.me).total, "points" end
-    return Lab.Place(D.me), pl.role
+    return FT.Factors.Mine(D.me).total, "points"
 end
 local function Snapshot()
     if not (FT.db and IsInRaid and IsInRaid()) then return end
@@ -207,7 +205,6 @@ local function Snapshot()
     local s = FT.db.spot or {}
     if s.day == day then return end
     local place, role = Spot()
-    if place == 0 and role ~= "points" then return end
     FT.db.spot = { day = day, place = place, role = role }
 end
 FT.On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, Snapshot) end)
@@ -224,24 +221,16 @@ function P.Change()
     for i = #drops, 1, -1 do
         local d = drops[i]
         if d.kind == "raid" and d.winner == D.me then
-            if Lab.StarOf(d.itemID) == "GOLD" and s and date("%Y-%m-%d", d.time) >= s.day then won = d end
+            if FT.InLine(d.itemID, d.link) and s and date("%Y-%m-%d", d.time) >= s.day then won = d end
             break
         end
     end
-    if role == "points" then
-        if won then return string.format(L["You won %s. Your wait starts again."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
-        if not (s and s.place and s.role == role) then return L["Your first raid sets where you started."], "dim" end
-        local d = place - s.place
-        if d > 0 then return string.format(L["Up %d points since last raid."], d), "up" end
-        if d < 0 then return string.format(L["Down %d points since last raid."], -d), "down" end
-        return L["Same as last raid."], "muted"
-    end
-    if won then return string.format(L["You won %s: back of the line."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
-    if not (s and s.place and place > 0 and s.role == role) then return L["Your first raid sets where you started."], "dim" end
-    local d = s.place - place
-    if d > 0 then return string.format(d == 1 and L["Up %d spot since last raid."] or L["Up %d spots since last raid."], d), "up" end
-    if d < 0 then return string.format(L["Down %d since last raid."], -d), "down" end
-    return L["Same spot as last raid: you kept it."], "muted"
+    if won then return string.format(L["You won %s. Your wait starts again."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
+    if not (s and s.place and s.role == role) then return L["Your first raid sets where you started."], "dim" end
+    local d = place - s.place
+    if d > 0 then return string.format(L["Up %d points since last raid."], d), "up" end
+    if d < 0 then return string.format(L["Down %d points since last raid."], -d), "down" end
+    return L["Same as last raid."], "muted"
 end
 
 -- a bar of a grade out of 10
@@ -287,8 +276,15 @@ function P.Build(p)
         P.Show()
     end)
     P.spec:SetPoint("RIGHT", P.lock, "LEFT", -8, 0)
+    -- (Update 20) your second spec: epics for it once nobody's main spec gets a real upgrade
+    P.flex = UI.Dropdown(p, 170, {}, function(v)
+        FT.Team.SetMyFlex(v ~= "" and v or nil)
+        P.Show()
+    end)
+    P.flex:SetPoint("RIGHT", P.spec, "LEFT", -8, 0)
+    P.flex:SetTip(L["Off spec"], L["A second spec you'd also play. Its epics come to you only when nobody's main spec gets a real upgrade. It counts 6 hours after you set it."])
     P.specNote = UI.Text(p, 12, "muted", "RIGHT")
-    P.specNote:SetPoint("RIGHT", P.spec, "LEFT", -10, 0)
+    P.specNote:SetPoint("RIGHT", P.flex, "LEFT", -10, 0)
 
     P.place = Card(p, L["Your points"], true)
     -- (Update 9) Prep and Gear and enchants, full width under your points; Next raid and Last raid are on the Raid tab
@@ -352,8 +348,7 @@ function P.Build(p)
     c.tip:SetAllPoints(c.big)
     c.tip:EnableMouse(true)
     c.tip:SetScript("OnEnter", function(self)
-        if FT.Feature("lines") then UI.TipText(self, L["Your spot"], L["An epic goes to whoever near the front of the line gains most from it. The winner goes to the back, and everyone behind moves up."])
-        else UI.TipText(self, L["Your next epic"], L["It fills as you wait, show up and come ready. When an epic drops, the rest comes from how much it helps you. Winning one empties the wait."]) end
+        UI.TipText(self, L["Your next epic"], L["It fills as you wait, show up and come ready. When an epic drops, the rest comes from how much it helps you. Winning one empties the wait."])
     end)
     c.tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- (v1.7) the meter toward your next epic: what you bring to every epic, before the item itself
@@ -549,6 +544,13 @@ local function ShowSpec()
     if picked then P.spec:SetValue(FT.Team.MySpec()) else P.spec.label:SetText(L["Pick your spec"]) end
     P.spec:SetUsable(not locked and #opts > 0)
     P.lock:SetShown(picked ~= nil and not locked)
+    -- the second spec: any other spec of your class, or none
+    local main = FT.Team.MySpec()
+    local fopts = { { "", L["No off spec"] } }
+    for _, o in ipairs(opts) do if o[1] ~= main then fopts[#fopts + 1] = { o[1], string.format(L["Off spec: %s"], o[2]) } end end
+    P.flex:SetOptions(fopts)
+    P.flex:SetValue(FT.Team.MyFlex() or "")
+    P.flex:SetShown(picked ~= nil)
     if locked then
         P.spec:ClearAllPoints(); P.spec:SetPoint("TOPRIGHT", -PAD, -PAD)
         P.specNote:SetText(FT.C("up", L["Locked in"]) .. FT.C("dim", "  ·  " .. L["an officer can unlock it"]))
@@ -591,18 +593,16 @@ local function ShowPlace()
     local need = not picked and not (FT.Test and FT.Test.on)
     c.prompt:SetShown(need)
     for _, x in ipairs({ c.big, c.of, c.why }) do x:SetShown(not need) end
-    c.meter:SetShown(not need and not FT.Feature("lines"))
-    for _, r in ipairs(c.rows) do r:SetShown(not need and not FT.Feature("lines")) end
+    c.meter:SetShown(not need)
+    for _, r in ipairs(c.rows) do r:SetShown(not need) end
     if need then
         c.title:SetText(c.inked and L["Your spec"] or string.upper(L["Your spec"]))
         UI.Wrap(c.prompt, L["Pick your spec at the top right, then lock it in. It decides your loot, your BiS list, your talents and what to bring."], math.max(100, (c:GetWidth() or 300) - 32))
         return
     end
-    local head = FT.Feature("lines") and L["Your spot"] or L["Your next epic"]
+    local head = L["Your next epic"]
     c.title:SetText(c.inked and head or string.upper(head))
-    local function Why(t, col) UI.Wrap(c.why, col and FT.C(InkCol(c, col), t) or t, math.max(100, (c:GetWidth() or 300) - 32)) end
-    local pl = D.players[D.me] or {}
-    if not FT.Feature("lines") then
+    do
         -- the score: what you bring to every purple, then each part out of 10 with what it's made of
         local m = FT.Factors.Mine(D.me)
         local pct = math.floor(100 * m.total / math.max(1, m.max) + 0.5)
@@ -625,19 +625,7 @@ local function ShowPlace()
         local t = change and change ~= "" and FT.C(InkCol(c, col), change) or ""
         if not m.regular then t = t .. (t ~= "" and "\n" or "") .. FT.C(InkCol(c, "down"), string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
         UI.Wrap(c.why, t, math.max(100, (c:GetWidth() or 300) - 32))
-        return
     end
-    local list = D.lists[pl.role or ""] or {}
-    local place, n = Lab.Place(D.me), #list
-    if place == 0 then
-        c.big:SetText("-")
-        UI.FitBits(c.of, L["not in a line yet"])
-        Why(L["An officer's copy adds you by itself, at the back of your spec's line."])
-        return
-    end
-    c.big:SetText("#" .. place)
-    UI.FitBits(c.of, string.format(L["in the %s line, of %d"], D.roleName[pl.role] or "", n))
-    Why(P.Change())
 end
 
 local function ShowTalents()

@@ -268,6 +268,14 @@ function P.Build(p)
             UI.FitBits(row.sub, sub or "")
         end,
         onEnter = function(row, e) if e.id then Lab.ItemTip(row, e.id) end end,
+        -- (Update 20) an epic handed out from the roll card: click for Why (every candidate's points, to copy)
+        onClick = function(e)
+            if not (e and e.kind == "give" and e.pack and FT.Why) then return end
+            local f = {}
+            for v in (e.pack .. "\t"):gmatch("([^\t]*)\t") do f[#f + 1] = v end
+            local id, who, rank = FT.Why.Unpack(f)
+            if id and rank then Lab.ShowCopy(L["Why it went how it did"], FT.Why.Discord({ id = id, who = e.who }, rank), L["Copy it, then paste it in Discord."]) end
+        end,
     })
     P.log:SetPoint("TOPLEFT", 6, -6)
     P.log:SetPoint("BOTTOMRIGHT", -6, 6)
@@ -279,8 +287,8 @@ local function SampleLog()
     if sampleLog then return sampleLog end
     local t = FT.Time() - 2 * 86400
     sampleLog = {
-        { t = t, kind = "call", id = 12590, who = "Shivv", how = "advisor", by = "Brakk", pick = "Shivv", next = "Shivv 84, Kragg 71, Bladewyn 66" },
-        { t = t + 1500, kind = "call", id = 19019, who = "Kragg", how = "officer", by = "Mendi", pick = "Bladewyn", next = "Bladewyn 79, Kragg 77", note = "Kragg's been waiting longest" },
+        { t = t, kind = "give", id = 12590, who = "Shivv", by = "Brakk", roll = "88 + 10", next = "Shivv 84, Kragg 71, Bladewyn 66" },
+        { t = t + 1500, kind = "give", id = 19019, who = "Kragg", by = "Mendi", roll = "73 + 15", next = "Bladewyn 79, Kragg 77" },
         { t = t + 2400, kind = "disenchant", id = 13340, who = "Hexxa" },
         { t = t + 3000, kind = "trade", id = 22403, from = "Umbra", who = "Moonfyre" },
     }
@@ -301,13 +309,13 @@ function P.Show()
         local test = FT.Test and FT.Test.on
         for i = #list, 1, -1 do
             local e = list[i]
-            -- (Update 19) old "went to the bottom" lines: hidden while the role lines are off
-            if (test or not e.practice) and (e.kind ~= "move" or FT.Feature("lines")) then rows[#rows + 1] = e end
+            -- old "went to the bottom" lines (the role lines, gone in Update 20): hidden
+            if (test or not e.practice) and e.kind ~= "move" then rows[#rows + 1] = e end
         end
         if #rows == 0 and not Live() then rows = {} for i = #SampleLog(), 1, -1 do rows[#rows + 1] = SampleLog()[i] end end
         P.sample:SetShown(#FT.LootLog.List() == 0 and not Live())
-        P.lead:SetText((FT.Feature("lines") and L["Every gold decision, trade, list move and disenchant, newest first."] or L["Every epic decision, trade and disenchant, newest first."]))
-        P.note:SetText(Lab.Officer() and L["Officers also see who decided and who the advisor had."] or L["Each call says whether it was the advisor's or the officers'."])
+        P.lead:SetText(L["Every epic handed out, trade and disenchant, newest first."])
+        P.note:SetText(L["Click an epic from a roll for Why: everyone's points, to copy for Discord."])
         P.log:SetEmptyText(L["Nothing yet: the first raid night fills it."])
         P.log:SetItems(rows, true)
         return

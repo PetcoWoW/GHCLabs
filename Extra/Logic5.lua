@@ -437,45 +437,6 @@ function Memory.Recent(name, n)
     return out
 end
 
--- leaderboard rows from real kills: like FT.Board.Rows; week = only this raid week
-function Memory.BoardRows(raidKey, kind, boss, week)
-    local healerBoard = kind == "hps"
-    local out = {}
-    local thisWeek = Loot.Week()
-    for name, list in pairs(Perf()) do
-        if KindOf(name) == kind then
-            local bossBest, sum, n, best, bestBoss, bestAmt, bestParts = {}, 0, 0, -1, nil, 0, nil
-            local kicks, kickKills = 0, 0
-            for _, e in ipairs(list) do
-                if (not raidKey or Team.RaidKey(e.zone) == raidKey) and (not week or e.week == thisWeek) and (not boss or e.boss == boss) then
-                    if e.kicks then kicks, kickKills = kicks + e.kicks, kickKills + 1 end
-                    local p = Memory.Parse(name, e)
-                    if p then
-                        if not bossBest[e.boss] or p > bossBest[e.boss].parse then
-                            local parts
-                            if kind == "tank" then _, parts = Memory.TankDuty(e) else _, parts = Memory.Duty(e) end
-                            bossBest[e.boss] = { boss = e.boss, parse = p, amount = Amount(e, healerBoard and "healer" or "dps"), parts = parts }
-                        end
-                    end
-                end
-            end
-            local parses = {}
-            for _, b in pairs(bossBest) do
-                parses[#parses + 1] = b
-                sum, n = sum + b.parse, n + 1
-                if b.parse > best then best, bestBoss, bestAmt, bestParts = b.parse, b.boss, b.amount, b.parts end
-            end
-            if n > 0 then
-                table.sort(parses, function(a, b) return a.boss < b.boss end)
-                local p = D.players[name] or {}
-                out[#out + 1] = { name = name, spec = p.spec or "", parses = parses, avg = math.floor(sum / n + 0.5), parse = best, boss = (not boss) and bestBoss or nil, amount = bestAmt, parts = bestParts, real = true,
-                    kicks = kickKills > 0 and kicks or nil, kickKills = kickKills }
-            end
-        end
-    end
-    table.sort(out, function(a, b) if a.parse ~= b.parse then return a.parse > b.parse end return a.name < b.name end)
-    return out
-end
 
 ---------------------------------------------------------------------------
 -- Prep at the ready check

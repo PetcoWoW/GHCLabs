@@ -168,6 +168,8 @@ C_LootHistory = {
 }
 mock.lootMethod = "group"
 C_PartyInfo = { GetLootMethod = function() return mock.lootMethod end }
+LOOT_ITEM = "%s receives loot: %s."
+LOOT_ITEM_SELF = "You receive loot: %s."
 -- the items
 mock.itemData = { @ITEMS@ }
 local gi, gii = C_Item.GetItemInfo, C_Item.GetItemInfoInstant
@@ -243,12 +245,6 @@ end''')
             loader(open(os.path.join(ROOT, f), encoding='utf-8').read(), f, self.ns)
         self.sent_seen = 0
         self.lua.execute('mock.fire("ADDON_LOADED", "GHCLabs"); mock.fire("PLAYER_LOGIN"); mock.fire("PLAYER_ENTERING_WORLD", true, false)')
-        # (Update 7) raid chat is off unless an officer turns it on; these copies test what it says, so it's on
-        self.lua.eval('function(FT) FT.S.raidChat = true end')(self.ns)
-        # (Update 19) these copies test the group-loot call flow (the loot window, Not for me, the calls), which the
-        # mug turns off: it stays in the code behind FT.FEATURES.mug, so it's tested with the mug off. The mug's own
-        # messages between copies have their scene ("The mug") at the end.
-        self.lua.eval('function(FT) FT.FEATURES.mug = false end')(self.ns)
 
     def ev(self, code):
         """run Lua with FT as `FT` and return its result"""
@@ -398,124 +394,100 @@ def main():
     d.check(any('during the fight' in p for p in vexx.prints()), 'it arrives after the kill')
 
     roll_id = [100]
-    list_id = [5]
 
-    def drop(item, approve=None):
-        roll_id[0] += 1
-        link = '|cnIQ4:|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
+    def link_of(item):
+        return '|cnIQ4:|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
+
+    def received(item, winner):
+        """the game's loot line on every copy (master loot hands it over)"""
         for c in d.copies:
-            c.ev('mock.rolls[%d] = { link = "%s" }' % (roll_id[0], link.replace('"', '\\"')))
-            c.fire('START_LOOT_ROLL', roll_id[0], 60000)
-        d.tick(3)
-        # a close call waits for an officer: Jay takes the advisor's pick
-        if jay.ev('local e = FT.Calls.Find(%d) return e and e.status == "waiting"' % item):
-            if approve:
-                jay.ev('FT.Calls.Approve(%d, "%s")' % (item, approve))
-            else:
-                jay.ev('local e = FT.Calls.Find(%d) FT.Calls.Approve(%d, FT.Calls.Choice(e))' % (item, item))
+            c.lua.execute('mock.lootMethod = "master"')
+            c.fire('CHAT_MSG_LOOT', '%s receives loot: %s.' % (full(winner), link_of(item)))
+            c.lua.execute('mock.lootMethod = "group"')
+        d.tick(2)
+
+    def ml_roll(item, rolls):
+        """(Update 20) master loot through the mug: Jay's shortlist, Start roll, the /rolls, Give to the top"""
+        jay.ev('FT.ML.queue = {}; FT.ML.Queue(%d, "%s")' % (item, link_of(item).replace('"', '\\"')))
+        listed = jay.ev('local sl = FT.ML.Shortlist(%d) local t, w = {}, {} '
+                        'for _, c in ipairs(sl.list) do t[#t + 1] = { who = c.who, bonus = FT.ML.Bonus(c) }; w[#w + 1] = c.who end '
+                        'FT.ML.Start(%d, nil, t, false) return table.concat(w, ",")' % (item, item)) or ''
+        d.tick(2)
+        names = listed.split(',') if listed else []
+        for who, n in rolls:
+            if who in names:
+                for c in d.copies:
+                    c.fire('CHAT_MSG_SYSTEM', '%s rolls %d (1-100)' % (who, n))
+        jay.ev('FT.ML.Close()')
+        top = jay.ev('local r = FT.ML.session and FT.ML.Results(FT.ML.session)[1] return r and r.roll and r.who or ""')
+        if top:
+            jay.ev('FT.ML.Give("%s")' % top)
             d.tick(3)
-        return link
+        else:
+            jay.ev('FT.ML.Cancel()')
+        return names, top
 
-    def won(item, winner, rolls):
-        """the game's loot history: rolls = [(name, state)] (state 0 Need, 5 Pass); winner may be None"""
-        list_id[0] += 1
-        link = '|cnIQ4:|Hitem:%d::::::::60:::::|h[%s]|h|r' % (item, ITEMS[item][0])
-        infos = ', '.join('{ playerName = "%s", playerClass = "HUNTER", state = %d, roll = %d, isWinner = %s }'
-                          % (n, s, 60 if n == winner else 20, 'true' if n == winner else 'false') for n, s in rolls)
-        w = ('winner = { playerName = "%s" }' % full(winner)) if winner else 'allPassed = true'
-        for c in d.copies:
-            c.lua.execute('mock.lootInfo = { [%d] = { itemHyperlink = "%s", rollInfos = { %s }, %s } }'
-                          % (list_id[0], link.replace('"', '\\"'), infos, w))
-            c.fire('LOOT_HISTORY_UPDATE_DROP', 3000 + list_id[0], list_id[0])
-        d.tick(3)
-
-    d.scene('Epic 1: a clear call')
-    drop(40001)
+    d.scene('Epic 1: master loot, the shortlist rolls')
+    jay.lua.execute('mock.chat = {}')
+    listed, top = ml_roll(40001, [('Vexx', 41), ('Shivv', 88)])
     if os.environ.get('DUO_DEBUG'):
-        print(jay.ev('''local e = FT.Calls.Find(40001) if not e then return "no call" end
-          local t = { e.status .. " who=" .. tostring(e.who) .. " pick=" .. tostring(e.pick) .. " roll=" .. tostring(e.roll and table.concat(e.roll, "+")) }
-          for _, r in ipairs(e.rank or {}) do t[#t + 1] = r.who .. " " .. tostring(r.total or r.excluded) .. " up=" .. tostring(r.up) end
-          return table.concat(t, " | ")'''))
-        print(raid_chat(jay))
-    rc = raid_chat(jay)
-    d.check(any('hold your roll' in m for m in rc), 'raid chat: the first-epic reminder')
-    d.check(any('goes to Vexx' in m and 'Grats' in m for m in rc), 'raid chat: "goes to Vexx. Grats" (Vexx has the weak chest)')
-    v = vexx.ev('local e = FT.LootWin.Shown() return e and FT.LootWin.RaiderView(e).mine or ""')
-    d.check('yours' in (v or ''), "Vexx's window: \"It's yours: click Need\"")
-    s = shivv.ev('local e = FT.LootWin.Shown() local v = e and FT.LootWin.RaiderView(e) return v and (v.state .. " " .. tostring(v.who)) or ""')
-    d.check(s == 'going Vexx', "Shivv's window: going to Vexx (%s)" % s)
-    d.check(any('you got' in p and 'Grats' in p for p in vexx.prints()), "Vexx's private line: you got it, grats")
-    d.check(any('You were #' in p and 'went to Vexx' in p for p in shivv.prints()), "Shivv's private line: his place, and why")
-    d.check(jay.ev('local e = FT.Calls.Find(40001) local r = e and FT.Advisor.Explain(40001, e.rank) or {rows={}} for _, x in ipairs(r.rows) do if x.who == "Brakk" then return table.concat(x.detail, " "):find("no addon") ~= nil end end return false'),
-            "Jay's Why marks Brakk \"no addon\"")
-    won(40001, 'Vexx', [('Vexx', 0), ('Shivv', 5), ('Jay', 5)])
-    d.check(jay.ev('return FT.Factors.Wait("Vexx")') == 0, "Vexx's wait starts over after his win")
+        print(listed, top, raid_chat(jay), jay.chat())
+    d.check('Vexx' in listed, 'Vexx (the weak chest) is on the shortlist (%s)' % ','.join(listed))
+    rw = [m for ch, m in jay.chat() if m.startswith('ROLL ')]
+    d.check(len(rw) == 1, 'one roll call went out (%d)' % len(rw))
+    d.check(bool(top) and any(('%s takes' % top) in m and 'Grats' in m for ch, m in jay.chat()), 'raid chat: "%s takes it. Grats!"' % top)
+    received(40001, top or 'Vexx')
+    for c in d.copies:
+        g = c.ev('for _, e in ipairs(FT.LootLog.List()) do if e.kind == "give" and e.id == 40001 then return (e.who or "") .. "|" .. tostring(e.pack ~= nil) end end return ""')
+        d.check(g == '%s|true' % top, "%s's loot log has the give with its Why (%s)" % (c.name, g))
+    loser = 'Shivv' if top == 'Vexx' else 'Vexx'
+    if loser in listed:
+        got = d[loser].ev('for _, x in ipairs(FT.Pages.mine.Calls()) do if x.id == 40001 then return x.winner end end return ""')
+        d.check(got == top, "%s's My loot shows it went to %s (%s)" % (loser, top, got))
+        d.check(jay.ev('return FT.db.bonus ~= nil and FT.db.bonus.%s ~= nil and #FT.db.bonus.%s > 0' % (loser, loser)) is True,
+                '%s gets a runner-up night' % loser)
+    w = jay.ev('return FT.Factors.Wait("%s")' % (top or 'Vexx'))
+    if os.environ.get('DUO_DEBUG'):
+        print(w, jay.ev('local t = {} for _, x in ipairs(FT.Loot.Drops()) do t[#t + 1] = tostring(x.itemID) .. ":" .. tostring(x.winner) .. ":" .. tostring(x.winUp) .. ":" .. tostring(x.kind) end return table.concat(t, " ")'))
+    d.check(w == 0, "%s's wait starts over after the win (%s)" % (top, w))
 
-    d.scene('Epic 2: the named raider clicks Pass')
-    drop(40002, approve='Shivv')
-    rc = raid_chat(jay)
-    first = [m for m in rc if 'Chestguard' in m]
-    d.check(any('goes to Shivv' in m for m in first), 'raid chat names Shivv for epic 2 (%s)' % (first[-1] if first else '-'))
-    # Shivv's window: Pass (he's the one named, so it says he doesn't want it)
-    shivv.ev('local e = FT.LootWin.Shown() FT.LootWindow.Draw() FT.LootWin.Roll(e, "pass")')
+    d.scene('Epic 2: a recent winner sits out')
+    listed2, top2 = ml_roll(40002, [('Vexx', 50), ('Shivv', 60)])
+    d.check(top not in listed2 or len(listed2) == 1, '%s sat out the next roll (%s)' % (top, ','.join(listed2)))
+    if top2:
+        received(40002, top2)
+
+    d.scene('Epic 3: group loot, the mug only advises')
+    for c in d.copies:
+        c.lua.execute('mock.chat = {}')
+    roll_id[0] += 1
+    for c in d.copies:
+        c.ev('mock.rolls[%d] = { link = "%s" }' % (roll_id[0], link_of(40003).replace('"', '\\"')))
+        c.fire('START_LOOT_ROLL', roll_id[0], 60000)
     d.tick(3)
-    rc = raid_chat(jay)
-    d.check(any('Shivv said not for me' in m for m in rc), 'raid chat: "Shivv said not for me."')
-    after = [m for m in rc if 'Chestguard' in m][-1:]
-    d.check(bool(after) and 'Shivv' not in after[0] and ('goes to' in after[0] or 'roll Need' in after[0]), 'raid chat: it goes to someone else (%s)' % (after[0] if after else '-'))
-    v = shivv.ev('local e = FT.LootWin.Shown() return e and FT.LootWin.RaiderView(e).mine or ""')
-    d.check('not for me' in (v or '').lower(), "Shivv's window: \"You said not for me: click Pass\"")
-    nxt = 'Vexx' if after and 'Vexx' in after[0] else 'Brakk'
-    won(40002, nxt, [(nxt, 0), ('Shivv', 5)])
-    d.check(jay.ev('local p = FT.db.passes and FT.db.passes.Shivv return p ~= nil and #p > 0'), "Shivv's Not for me is noted as a pass")
-
-    d.scene('Epic 3: the wrong raider wins')
-    drop(40003)
-    rc = raid_chat(jay)
-    call = [m for m in rc if 'Mail of the Pack' in m and 'goes to' in m]
-    target = 'Vexx' if call and 'goes to Vexx' in call[-1] else 'Shivv'
-    wrong = 'Shivv' if target == 'Vexx' else 'Vexx'
-    won(40003, wrong, [(wrong, 0), (target, 5)])
-    d.check(any('please trade it' in m for m in raid_chat(jay)) or any('please trade it' in p for p in jay.prints()),
-            '%s won it instead of %s: the trade line' % (wrong, target))
-    d.check(jay.ev('return FT.Factors.Owes("%s") ~= nil' % wrong), '%s owes a trade until it\'s done' % wrong)
-    d[wrong].ev('FT.Comm.Send(table.concat({ "X", tostring(FT.Time()), "40003", "%s" }, "\\t"), "RAID")' % target)
-    d.tick(3)
-    d.check(jay.ev('return FT.Factors.Owes("%s") == nil' % wrong), 'the trade clears it')
-
-    d.scene('Epic 4: everyone passes')
-    drop(40004)
-    rc = raid_chat(jay)
-    call = [m for m in rc if 'Ringmail' in m and 'goes to' in m]
-    pick = 'Vexx' if call and 'goes to Vexx' in call[-1] else ('Shivv' if call else None)
-    d.check(pick is not None, 'epic 4 is called (%s)' % (call[-1] if call else '-'))
-    if pick:
-        won(40004, None, [('Vexx', 5), ('Shivv', 5), ('Jay', 5)])
-        rc = raid_chat(jay)
-        if os.environ.get('DUO_DEBUG'): print(jay.ev('''local _, _, rank = FT.Advisor.Pick(40004) local t = {} for _, r in ipairs(rank) do t[#t + 1] = r.who .. " " .. tostring(r.total or r.excluded) end return table.concat(t, " | ")'''))
-        if os.environ.get('DUO_DEBUG'): print(rc[-3:], jay.prints()[-3:], jay.ev('for _, x in ipairs(FT.Loot.AllDrops()) do if x.itemID == 40004 then return tostring(x.allPassed) .. " expect=" .. tostring(x.expect) .. " next=" .. tostring(x.nextUp) .. " said=" .. tostring(x.nextSaid) end end return "no drop"'))
-        d.check(any('passed on' in m and 'loot it from the boss' in m for m in rc), 'raid chat: the next in line loots it')
-        d.check(not any('disenchant' in m for m in rc), 'nobody is asked to disenchant it')
-
-    d.scene('Epic 5: an officer changes the call')
-    drop(40005)
-    rc = raid_chat(jay)
-    call = [m for m in rc if 'Hauberk' in m and 'goes to' in m]
-    pick = 'Vexx' if call and 'goes to Vexx' in call[-1] else 'Shivv'
-    other = 'Shivv' if pick == 'Vexx' else 'Vexx'
-    jay.ev('FT.Calls.Approve(40005, "%s")' % other)
-    d.tick(3)
-    rc = raid_chat(jay)
-    d.check(any('change of call' in m and other in m for m in rc), 'raid chat: "change of call" to %s' % other)
-    v = d[other].ev('local e = FT.LootWin.Shown() local x = e and FT.LootWin.RaiderView(e) return x and x.state .. " " .. tostring(x.who) or ""')
-    d.check(v == 'going %s' % other, "%s's window shows the new call (%s)" % (other, v))
+    for c in d.copies:
+        d.check(c.ev('for _, e in ipairs(FT.LootWin.list) do if e.id == 40003 then return true end end return false') is True,
+                "%s's mug has advice on the group-loot epic" % c.name)
+    d.check(not [m for ch, m in jay.chat() if ch in ('RAID', 'RAID_WARNING')], 'nothing in raid chat on group loot')
+    # the game's own roll decides it: its loot history says Shivv won
+    for c in d.copies:
+        c.lua.execute('mock.lootInfo = { [9] = { itemHyperlink = "%s", rollInfos = { { playerName = "Shivv", playerClass = "HUNTER", state = 0, roll = 77, isWinner = true } }, winner = { playerName = "%s" } } }'
+                      % (link_of(40003).replace('"', '\\"'), full('Shivv')))
+        c.fire('LOOT_HISTORY_UPDATE_DROP', 3009, 9)
+    d.tick(2)
+    d.check(vexx.ev('for _, x in ipairs(FT.Loot.Drops()) do if x.itemID == 40003 then return x.winner end end return ""') == 'Shivv',
+            "every copy records Shivv's group-loot win")
+    d.check(not [m for ch, m in jay.chat() if ch in ('RAID', 'RAID_WARNING')], 'still nothing in raid chat')
+    for c in d.copies:
+        c.fire('CANCEL_LOOT_ROLL', roll_id[0])
+        c.ev('FT.LootWin.Clear()')
 
     d.scene('The end of the night')
     for c in d.copies:
         c.lua.execute('mock.inRaid = false')
         c.fire('GROUP_ROSTER_UPDATE')
     d.tick(2)
-    d.check(any('tonight' in p and 'went out' in p for p in shivv.prints()), "Shivv's end-of-night line")
+    d.check(any('night recap ready' in p for p in jay.prints()), "Jay's night recap line")
 
     d.scene("Raid-Helper: a pasted event becomes everyone's roster")
     start = int(jay.ev('return FT.Time()')) + 2 * 86400
@@ -584,7 +556,7 @@ def main():
     # glows; the roll's end clears them
     d.scene('The mug')
     for c in d.copies:
-        c.ev('FT.FEATURES.mug = true; FT.Calls.list = {}; FT.LootWin.Clear(); mock.inRaid = true')
+        c.ev('FT.LootWin.Clear(); mock.inRaid = true')
     jay, vexx, shivv = d['Jay'], d['Vexx'], d['Shivv']
     jay.ev('FT.ML.Start(40002, nil, { { who = "Vexx", bonus = 10 } }, false)')
     d.tick(2)
@@ -602,7 +574,7 @@ def main():
     d.check(vexx.ev('return FT.ML.watch == nil') is True and shivv.ev('return FT.ML.watch == nil') is True, 'Give cleared the roll on every copy')
     d.check(vexx.ev('local m = FT.Mug.Frame() return not (m and m:IsShown())') is True, "Vexx's mug went away")
     for c in d.copies:
-        c.ev('FT.FEATURES.mug = false; mock.inRaid = false')
+        c.ev('mock.inRaid = false')
 
     d.scene('Errors')
     for c in d.copies:

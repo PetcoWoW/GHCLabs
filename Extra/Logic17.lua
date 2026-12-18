@@ -146,29 +146,10 @@ function Bank.SaleDropped(id, link, practice)
     while #db.bankSales > 200 do table.remove(db.bankSales, 1) end
     FT.Fire("FT_BANK_CHANGED")
 end
-local Calls = FT.Calls
-local baseOpen = Calls.Open
-function Calls.Open(id, link, practice, opts)
-    if id and Bank.GuildItem(id) and not (FT.Modes and FT.Modes.Open() and not practice) then
-        if Calls.Find(id) and not practice then return end
-        local e = { id = id, link = link, kind = "GUILD", t = FT.Time(), practice = practice, group = opts and opts.group }
-        Calls.list[#Calls.list + 1] = e
-        Calls.Finish(e, Bank.Banker(), "guild", Me())
-        Bank.SaleDropped(id, link, practice)
-        return e
-    end
-    return baseOpen(id, link, practice, opts)
-end
-local baseText = FT.Auto.DecisionText
-function FT.Auto.DecisionText(id, link, who, how, wait)
-    if how == "guild" and who then
-        return string.format(L["GHC: %s is a BoE: the guild sells it. %s needs, everyone else passes."], link or FT.ItemText(id), who)
-    end
-    return baseText(id, link, who, how, wait)
-end
--- a raider's K for a guild item records it as a sale too
-Comm.On("K", function(f)
-    if f[5] == "guild" then Bank.SaleDropped(tonumber(f[3])) end
+-- (Update 20) a guild item (a BoE the guild sells) dropping in a raid goes on the sales list by itself, whoever
+-- loots it (the master looter hands it to the banker from the roll card's Give to…)
+FT.On("FT_LOOT_CHANGED", function(d)
+    if d and d.itemID and d.kind == "raid" and not d.practice and Bank.GuildItem(d.itemID) then Bank.SaleDropped(d.itemID, d.link) end
 end)
 -- an officer: sold for this much (gold, copper)
 function Bank.MarkSold(sale, copper)

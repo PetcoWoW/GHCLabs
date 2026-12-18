@@ -19,7 +19,6 @@ local SIZE, CW, PAD = 40, 300, 12
 -- what the mug holds: { pending = officers' master-loot drops, watch = a roll that's on, advice = group-loot drops }
 function MUG.Items()
     local out = { pending = {}, advice = {} }
-    if not FT.Feature("mug") then return out end
     if FT.Officers.IsMe() and ML then out.pending = ML.Pending() end
     out.watch = ML and ML.watch or nil
     local now = FT.Time()
@@ -269,6 +268,6 @@ MUG.Frame = function() return mug end
 MUG.Card = function() return card end
 function MUG.Reset() if FT.db then FT.db.mugPos = nil end if mug then Place(mug) end end
 
-for _, ev in ipairs({ "FT_ML", "FT_ML_WATCH", "FT_ML_GIVEN", "FT_LOOTWIN", "FT_MUG", "FT_CALLS_CHANGED", "FT_DB_READY" }) do
+for _, ev in ipairs({ "FT_ML", "FT_ML_WATCH", "FT_ML_GIVEN", "FT_LOOTWIN", "FT_MUG", "FT_DB_READY" }) do
     FT.On(ev, function() MUG.Draw() end)
 end

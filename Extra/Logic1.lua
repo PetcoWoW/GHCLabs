@@ -1,9 +1,6 @@
 -- GHCLabs: the team, live. Three things everyone shares, and the switch from the sample book to the real thing.
---   The role lists (officers own them): the order gold goes in. One officer's copy keeps them by itself: it puts
---   a new raider at the bottom of the list their spec plays on, and a gold winner at the bottom (Extra/Logic3).
---   Officers move people by hand on Raiders. A raider an officer takes off the lists stays off.
---   Wishlists (each raider owns theirs): the items they're going for. Everyone sees them on Who's next; officers
---   have the final say, a wishlist is a raider's voice, not a rule.
+--   The role lists: since Update 20 only who the raiders are (their order no longer counts anywhere). One officer's
+--   copy keeps them by itself: a new raider goes on the list their spec plays on; alts and bank characters stay off.
 --   Your spec: the one you picked on BiS for your own class (else your class's usual raid spec), sent in your
 --   hello, so lists and BiS tags know it.
 -- The pages read FT.Data. Until any real list or star exists (or with "Show the sample raid" in Settings), that's
@@ -93,6 +90,46 @@ function Team.SetMySpec(slug)
     -- (Update 9) the BiS tab follows your spec
     FT.Fire("FT_SPEC_SET")
     return true
+end
+
+-- (Update 20, Jay Dec 17) your second spec (an off spec you'd also play): FT.S.flexSpec. Epics for it come to you
+-- only when nobody's main spec gets a real upgrade (Extra/Logic8.lua). Same class, not your main spec; nil = none.
+function Team.MyFlex()
+    local s = FT.S and FT.S.flexSpec
+    local _, class = UnitClass("player")
+    if s and FT.PREP.specs[s] and Team.SpecClass(s) == class and s ~= Team.MySpec() then return s end
+    return nil
+end
+function Team.SetMyFlex(slug)
+    local _, class = UnitClass("player")
+    if slug and not (FT.PREP.specs[slug] and Team.SpecClass(slug) == class) then return false end
+    if slug == Team.MySpec() then slug = nil end
+    if FT.S.flexSpec == slug then return true end
+    FT.S.flexSpec, FT.S.flexTs = slug, slug and FT.Time() or nil
+    local r = FT.db.roster[Me()]
+    if r then r.flex, r.flexTs = slug, FT.S.flexTs end
+    FT.Roster.Hello("GUILD", true)
+    Team.Dirty()
+    FT.Fire("FT_SPEC_SET")
+    return true
+end
+-- someone's second spec, once it's 6 hours old (set mid-raid, it waits for the next night). The sample raid: a
+-- couple of made-up ones
+Team.FLEX_WAIT = 6 * 3600
+local SAMPLE_FLEX = { Bladewyn = "protection-warrior", Mendi = "shadow-priest" }
+function Team.FlexOf(name)
+    local s, ts
+    if name == Me() then s, ts = Team.MyFlex(), FT.S and FT.S.flexTs
+    elseif not D.live then
+        s = SAMPLE_FLEX[name]
+        return s and FT.PREP.specs[s] and s or nil
+    else
+        local r = FT.db.roster[name]
+        s, ts = r and r.flex, r and r.flexTs
+    end
+    if not (s and FT.PREP.specs[s] and s ~= Team.EpicSpec(name)) then return nil end
+    if ts and FT.Time() - ts < Team.FLEX_WAIT then return nil end
+    return s
 end
 
 ---------------------------------------------------------------------------
@@ -276,7 +313,6 @@ Comm.On("L", function(f, sender)
     Lists()[role] = { ts = ts, by = Short(sender), names = names }
     Stamp(ts)
     -- a gold winner's move that this list didn't know about yet (another raid group's) still stands (Extra/Logic8)
-    if Team.AfterList then Team.AfterList(role, ts, Short(sender)) end
     Team.Dirty()
 end)
 
@@ -372,84 +408,6 @@ FT.On("PLAYER_LOGIN", function() C_Timer.After(10, PlaceEveryone) end)
 FT.On("FT_RANKS_CHANGED", function() C_Timer.After(1, PlaceEveryone) end)
 
 ---------------------------------------------------------------------------
--- Wishlists: db.wants[name] = { ts, ids = { id, ... } }
----------------------------------------------------------------------------
-function Team.Wants(name)
-    if not D.live then return S.wants[name] or {} end
-    local w = FT.db.wants[name]
-    return w and w.ids or {}
-end
-
-function Team.IsWanted(name, id)
-    for _, w in ipairs(Team.Wants(name)) do if w == id then return true end end
-    return false
-end
-
-local function SendWants(channel, target)
-    local w = FT.db.wants[Me()]
-    if not w then return end
-    local parts = Parts(w.ids)
-    for i, part in ipairs(parts) do
-        Comm.Send(table.concat({ "W", tostring(w.ts), tostring(i), tostring(#parts), table.concat(part, ",") }, "\t"), channel, target)
-    end
-end
-
-local sendSoon
-function Team.ToggleWant(id)
-    if not id then return end
-    if not D.live then
-        -- the sample: your marks stay on this screen
-        S.wants[S.me] = S.wants[S.me] or {}
-        local t = S.wants[S.me]
-        for i = #t, 1, -1 do if t[i] == id then table.remove(t, i); Team.Dirty(); return false end end
-        t[#t + 1] = id
-        Team.Dirty()
-        return true
-    end
-    local w = FT.db.wants[Me()] or { ts = 0, ids = {} }
-    FT.db.wants[Me()] = w
-    local on = true
-    for i = #w.ids, 1, -1 do if w.ids[i] == id then table.remove(w.ids, i); on = false end end
-    if on then w.ids[#w.ids + 1] = id end
-    w.ts = NextTS(w.ts)
-    if not sendSoon then
-        sendSoon = true
-        C_Timer.After(3, function() sendSoon = false; SendWants("GUILD") end)
-    end
-    Team.Dirty()
-    return on
-end
-
-local pendingW = {}
-Comm.On("W", function(f, sender)
-    local who = Short(sender)
-    if not who or who == Me() then return end
-    local ts, part, count = tonumber(f[2]), tonumber(f[3]), tonumber(f[4])
-    if not (ts and part and count) then return end
-    local cur = FT.db.wants[who]
-    if cur and cur.ts >= ts then return end
-    local p = pendingW[who]
-    if not p or p.ts ~= ts then p = { ts = ts, got = {}, n = 0 }; pendingW[who] = p end
-    if not p.got[part] then
-        p.got[part] = {}
-        for n in (f[5] or ""):gmatch("%d+") do p.got[part][#p.got[part] + 1] = tonumber(n) end
-        p.n = p.n + 1
-    end
-    if p.n < count then return end
-    local ids = {}
-    for i = 1, count do for _, n in ipairs(p.got[i] or {}) do ids[#ids + 1] = n end end
-    pendingW[who] = nil
-    FT.db.wants[who] = { ts = ts, ids = ids }
-    Team.Dirty()
-end)
-
--- yours to the guild after you log in; to a newcomer, a whisper
-FT.On("PLAYER_LOGIN", function() C_Timer.After(15, function() SendWants("GUILD") end) end)
-FT.On("FT_NEWCOMER", function(name, channel)
-    if channel == "GUILD" then C_Timer.After(4 + math.random() * 6, function() SendWants("WHISPER", name) end) end
-end)
-
----------------------------------------------------------------------------
 -- Catching up: an officer's copy also whispers the lists (and the raids' prep, Extra/Logic2) a newcomer missed
 ---------------------------------------------------------------------------
 local catchUp = FT.Share.CatchUp
@@ -468,7 +426,6 @@ function Team.HasLive()
     local s = Shared()
     if not s then return false end
     for _, r in ipairs(Team.ROLES) do if #Team.LiveList(r) > 0 then return true end end
-    for _, t in pairs(s.stars) do if t.star ~= "NONE" then return true end end
     return false
 end
 
@@ -519,25 +476,18 @@ local function Build()
     -- the lists
     V.lists = {}
     for _, r in ipairs(Team.ROLES) do V.lists[r] = Copy(Team.LiveList(r)) end
-    -- the items: every raid drop and every star
+    -- the items: every raid drop
     V.items = {}
     local drops = FT.Loot.Drops()
     for _, d in ipairs(drops) do
         if d.itemID then
             local it = V.items[d.itemID]
             if not it then
-                it = { seen = 0, slot = SlotText(d.itemID), star = (FT.Feature("stars") and "NONE") or (FT.Share.Star(d.itemID)) or "NONE" }
+                it = { seen = 0, slot = SlotText(d.itemID), star = FT.Share.Star(d.itemID) or "NONE" }
                 V.items[d.itemID] = it
             end
             it.seen = it.seen + 1
             it.zone, it.boss = d.zone, d.boss
-        end
-    end
-    for id, t in pairs(FT.Feature("stars") and Shared().stars or {}) do
-        if t.star ~= "NONE" then
-            local it = V.items[id] or { seen = 0, slot = SlotText(id) }
-            V.items[id] = it
-            it.star, it.role = t.star, t.role
         end
     end
     -- the raids: bosses and their items, from what dropped
@@ -588,7 +538,7 @@ local function Build()
                     for _, id in ipairs(b[2]) do
                         if not V.items[id] then
                             local star, role = FT.Share.Star(id)
-                            V.items[id] = { seen = 0, slot = SlotText(id), star = (FT.Feature("stars") and "NONE") or star or "NONE", role = role, from = "table" }
+                            V.items[id] = { seen = 0, slot = SlotText(id), star = star or "NONE", role = role, from = "table" }
                         end
                     end
                     bosses[#bosses + 1] = b
@@ -674,9 +624,7 @@ local function Build()
             end
         end
     end
-    -- the wishlists
-    V.wants = {}
-    for name, w in pairs(FT.db.wants) do V.wants[name] = w.ids end
+    V.wants = {}   -- (Update 20: wishlists went; the field stays empty for old readers)
     V.tonight, V.tonightLabel = Team.TonightFrom(V.items, Add)
     V.players[""] = nil
     V.history = {}
