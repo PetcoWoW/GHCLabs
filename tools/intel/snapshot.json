@@ -3,63 +3,49 @@
 "1017": {
 "buffs": null,
 "name": "Seasoned Wolf Kabob",
-"stats": {
-"Agi": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "10305": {
 "buffs": null,
 "name": "Scroll of Protection IV",
-"stats": {
-"stat38": 240
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "10306": {
 "buffs": null,
 "name": "Scroll of Spirit IV",
-"stats": {
-"Spi": 15
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "10307": {
 "buffs": null,
 "name": "Scroll of Stamina IV",
-"stats": {
-"Sta": 16
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "10308": {
 "buffs": null,
 "name": "Scroll of Intellect IV",
-"stats": {
-"Int": 16
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "10309": {
 "buffs": null,
 "name": "Scroll of Agility IV",
-"stats": {
-"Agi": 17
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "10310": {
 "buffs": null,
 "name": "Scroll of Strength IV",
-"stats": {
-"Str": 17
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
@@ -108,9 +94,7 @@
 "1082": {
 "buffs": null,
 "name": "Redridge Goulash",
-"stats": {
-"Int": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -138,19 +122,14 @@
 "11584": {
 "buffs": null,
 "name": "Cactus Apple Surprise",
-"stats": {
-"Spi": 2,
-"Sta": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "1177": {
 "buffs": null,
 "name": "Oil of Olaf",
-"stats": {
-"stat38": 50
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
@@ -171,27 +150,21 @@
 "1180": {
 "buffs": null,
 "name": "Scroll of Stamina",
-"stats": {
-"Sta": 4
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "1181": {
 "buffs": null,
 "name": "Scroll of Spirit",
-"stats": {
-"Spi": 3
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "11950": {
 "buffs": null,
 "name": "Windblossom Berries",
-"stats": {
-"Sta": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -212,63 +185,49 @@
 "12209": {
 "buffs": null,
 "name": "Lean Wolf Steak",
-"stats": {
-"Agi": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "12210": {
 "buffs": null,
 "name": "Roast Raptor",
-"stats": {
-"Int": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "12212": {
 "buffs": null,
 "name": "Jungle Stew",
-"stats": {
-"Agi": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "12213": {
 "buffs": null,
 "name": "Carrion Surprise",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "12214": {
 "buffs": null,
 "name": "Mystery Stew",
-"stats": {
-"Sta": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "12215": {
 "buffs": null,
 "name": "Heavy Kodo Stew",
-"stats": {
-"Sta": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "12216": {
 "buffs": null,
 "name": "Spiced Chili Crab",
-"stats": {
-"Int": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -282,18 +241,14 @@
 "12218": {
 "buffs": null,
 "name": "Monster Omelet",
-"stats": {
-"Sta": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "12224": {
 "buffs": null,
 "name": "Crispy Bat Wing",
-"stats": {
-"Int": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -314,19 +269,14 @@
 "12451": {
 "buffs": null,
 "name": "Juju Power",
-"stats": {
-"Str": 30
-},
+"stats": {},
 "type": null,
 "zoneStats": null
 },
 "12460": {
 "buffs": null,
 "name": "Juju Might",
-"stats": {
-"AP": 40,
-"RAP": 40
-},
+"stats": {},
 "type": null,
 "zoneStats": null
 },
@@ -340,9 +290,7 @@
 "1262": {
 "buffs": null,
 "name": "Keg of Thunderbrew",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -363,9 +311,7 @@
 "12820": {
 "buffs": null,
 "name": "Winterfall Firewater",
-"stats": {
-"AP": 35
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -386,9 +332,7 @@
 "13442": {
 "buffs": null,
 "name": "Mighty Rage Potion",
-"stats": {
-"Str": 60
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
@@ -409,9 +353,7 @@
 "13445": {
 "buffs": null,
 "name": "Elixir of Greater Defense",
-"stats": {
-"stat38": 450
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -425,47 +367,35 @@
 "13447": {
 "buffs": null,
 "name": "Elixir of the Sages",
-"stats": {
-"Int": 18,
-"Spi": 18
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "13452": {
 "buffs": null,
 "name": "Elixir of the Mongoose",
-"stats": {
-"Agi": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "13453": {
 "buffs": null,
 "name": "Elixir of Brute Force",
-"stats": {
-"Sta": 18,
-"Str": 18
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "13454": {
 "buffs": null,
 "name": "Greater Arcane Elixir",
-"stats": {
-"Spell dmg": 35
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "13455": {
 "buffs": null,
 "name": "Greater Stoneshield Potion",
-"stats": {
-"stat38": 2000
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
@@ -514,40 +444,28 @@
 "13510": {
 "buffs": null,
 "name": "Flask of the Titans",
-"stats": {
-"stat29": 1200
-},
+"stats": {},
 "type": 2,
 "zoneStats": null
 },
 "13511": {
 "buffs": null,
 "name": "Flask of Distilled Wisdom",
-"stats": {
-"stat30": 2000
-},
+"stats": {},
 "type": 2,
 "zoneStats": null
 },
 "13512": {
 "buffs": null,
 "name": "Flask of Supreme Power",
-"stats": {
-"Spell dmg": 150
-},
+"stats": {},
 "type": 2,
 "zoneStats": null
 },
 "13513": {
 "buffs": null,
 "name": "Flask of Chromatic Resistance",
-"stats": {
-"stat32": 25,
-"stat33": 25,
-"stat34": 25,
-"stat35": 25,
-"stat36": 25
-},
+"stats": {},
 "type": 2,
 "zoneStats": null
 },
@@ -589,37 +507,28 @@
 "13810": {
 "buffs": null,
 "name": "Blessed Sunfruit",
-"stats": {
-"Str": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "13813": {
 "buffs": null,
 "name": "Blessed Sunfruit Juice",
-"stats": {
-"Spi": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "13851": {
 "buffs": null,
 "name": "Hot Wolf Ribs",
-"stats": {
-"Agi": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "13927": {
 "buffs": null,
 "name": "Cooked Glossy Mightfish",
-"stats": {
-"AP": 30,
-"RAP": 30
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -640,47 +549,35 @@
 "13931": {
 "buffs": null,
 "name": "Nightfin Soup",
-"stats": {
-"Spell dmg": 22
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "13932": {
 "buffs": null,
 "name": "Poached Sunscale Salmon",
-"stats": {
-"AP": 40,
-"RAP": 40
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "13933": {
 "buffs": null,
 "name": "Lobster Stew",
-"stats": {
-"Spell dmg": 28
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "13934": {
 "buffs": null,
 "name": "Mightfish Steak",
-"stats": {
-"AP": 40,
-"RAP": 40
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "13935": {
 "buffs": null,
 "name": "Baked Salmon",
-"stats": {
-"Spell dmg": 28
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -708,18 +605,14 @@
 "1477": {
 "buffs": null,
 "name": "Scroll of Agility II",
-"stats": {
-"Agi": 9
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "1478": {
 "buffs": null,
 "name": "Scroll of Protection II",
-"stats": {
-"stat38": 120
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
@@ -754,38 +647,28 @@
 "16766": {
 "buffs": null,
 "name": "Undermine Clam Chowder",
-"stats": {
-"Sta": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "16971": {
 "buffs": null,
 "name": "Clamlette Surprise",
-"stats": {
-"Spi": 12,
-"Sta": 12
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "1703": {
 "buffs": null,
 "name": "Crystal Basilisk Spine",
-"stats": {
-"stat34": 10,
-"stat36": 10
-},
+"stats": {},
 "type": 12,
 "zoneStats": null
 },
 "17048": {
 "buffs": null,
 "name": "Rumsey Rum",
-"stats": {
-"Sta": 10
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
@@ -799,47 +682,35 @@
 "1711": {
 "buffs": null,
 "name": "Scroll of Stamina II",
-"stats": {
-"Sta": 8
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "1712": {
 "buffs": null,
 "name": "Scroll of Spirit II",
-"stats": {
-"Spi": 7
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "17197": {
 "buffs": null,
 "name": "Gingerbread Cookie",
-"stats": {
-"Spi": 2,
-"Sta": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "17198": {
 "buffs": null,
 "name": "Egg Nog",
-"stats": {
-"Spi": 2,
-"Sta": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "17222": {
 "buffs": null,
 "name": "Spider Sausage",
-"stats": {
-"Sta": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -874,9 +745,7 @@
 "17708": {
 "buffs": null,
 "name": "Elixir of Frost Power",
-"stats": {
-"Frost": 15
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -890,9 +759,7 @@
 "18045": {
 "buffs": null,
 "name": "Tender Wolf Steak",
-"stats": {
-"Agi": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -906,9 +773,7 @@
 "18254": {
 "buffs": null,
 "name": "Runn Tum Tuber Surprise",
-"stats": {
-"Int": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -922,19 +787,14 @@
 "18269": {
 "buffs": null,
 "name": "Gordok Green Grog",
-"stats": {
-"Sta": 10
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "18284": {
 "buffs": null,
 "name": "Kreeg's Stout Beatdown",
-"stats": {
-"Int": -5,
-"Spi": 25
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
@@ -1039,27 +899,21 @@
 "19318": {
 "buffs": null,
 "name": "Bottled Alterac Spring Water",
-"stats": {
-"Spi": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "20074": {
 "buffs": null,
 "name": "Heavy Crocolisk Stew",
-"stats": {
-"Agi": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "20452": {
 "buffs": null,
 "name": "Smoked Desert Dumplings",
-"stats": {
-"Str": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -1073,9 +927,7 @@
 "20709": {
 "buffs": null,
 "name": "Rumsey Rum Light",
-"stats": {
-"Sta": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -1124,54 +976,42 @@
 "21023": {
 "buffs": null,
 "name": "Dirge's Kickin' Chimaerok Chops",
-"stats": {
-"Sta": 25
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "21072": {
 "buffs": null,
 "name": "Smoked Sagefish",
-"stats": {
-"Spell dmg": 4
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "21114": {
 "buffs": null,
 "name": "Rumsey Rum Dark",
-"stats": {
-"Sta": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "21151": {
 "buffs": null,
 "name": "Rumsey Rum Black Label",
-"stats": {
-"Sta": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "21217": {
 "buffs": null,
 "name": "Sagefish Delight",
-"stats": {
-"Spell dmg": 7
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "21546": {
 "buffs": null,
 "name": "Elixir of Holy Power",
-"stats": {
-"Holy": 40
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -1192,22 +1032,14 @@
 "22193": {
 "buffs": null,
 "name": "Bloodkelp Elixir of Resistance",
-"stats": {
-"stat32": 15,
-"stat33": 15,
-"stat34": 15,
-"stat35": 15,
-"stat36": 15
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "22236": {
 "buffs": null,
 "name": "Buttermilk Delight",
-"stats": {
-"Def": 13
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
@@ -1221,90 +1053,70 @@
 "22238": {
 "buffs": null,
 "name": "Very Berry Cream",
-"stats": {
-"Spell dmg": 23
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "22239": {
 "buffs": null,
 "name": "Sweet Surprise",
-"stats": {
-"Healing": 44
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "2289": {
 "buffs": null,
 "name": "Scroll of Strength II",
-"stats": {
-"Str": 9
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "2290": {
 "buffs": null,
 "name": "Scroll of Intellect II",
-"stats": {
-"Int": 8
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "23164": {
 "buffs": null,
 "name": "Bubbly Beverage",
-"stats": {
-"Sta": 20
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "23194": {
 "buffs": null,
 "name": "Lesser Mark of the Dawn",
-"stats": {
-"Sta": 1
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "23195": {
 "buffs": null,
 "name": "Mark of the Dawn",
-"stats": {
-"Sta": 2
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "23196": {
 "buffs": null,
 "name": "Greater Mark of the Dawn",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "23211": {
 "buffs": null,
 "name": "Toasted Smorc",
-"stats": {
-"Healing": 44
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "23326": {
 "buffs": null,
 "name": "Midsummer Sausage",
-"stats": {
-"Spell dmg": 23
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
@@ -1318,18 +1130,14 @@
 "23435": {
 "buffs": null,
 "name": "Elderberry Pie",
-"stats": {
-"Def": 13
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "2454": {
 "buffs": null,
 "name": "Elixir of Minor Strength",
-"stats": {
-"Str": 4
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -1350,712 +1158,546 @@
 "2457": {
 "buffs": null,
 "name": "Elixir of Minor Agility",
-"stats": {
-"Agi": 4
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "2458": {
 "buffs": null,
 "name": "Elixir of Minor Fortitude",
-"stats": {
-"stat29": 27
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "246948": {
 "buffs": null,
 "name": "Distilled Firewater",
-"stats": {
-"AP": 35
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "247754": {
 "buffs": null,
 "name": "Minor Arcane Elixir",
-"stats": {
-"Spell dmg": 5
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "247755": {
 "buffs": null,
 "name": "Elixir of Minor Force",
-"stats": {
-"stat37": 1
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "249865": {
 "buffs": null,
 "name": "Peace Tea",
-"stats": {
-"Healing": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249866": {
 "buffs": null,
 "name": "Royal Tea",
-"stats": {
-"Healing": 7
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249867": {
 "buffs": null,
 "name": "Root Tea",
-"stats": {
-"Healing": 11
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249868": {
 "buffs": null,
 "name": "Triage Tea",
-"stats": {
-"Healing": 22
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249869": {
 "buffs": null,
 "name": "Sunny Tea",
-"stats": {
-"Healing": 33
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249870": {
 "buffs": null,
 "name": "Sage's Tea",
-"stats": {
-"Healing": 44
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249871": {
 "buffs": null,
 "name": "Venomous Smoothie",
-"stats": {
-"Spi": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249872": {
 "buffs": null,
 "name": "Slimy Smoothie",
-"stats": {
-"Spi": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249873": {
 "buffs": null,
 "name": "Mrrggl Smrrthle",
-"stats": {
-"Spi": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249874": {
 "buffs": null,
 "name": "Calcified Smoothie",
-"stats": {
-"Spi": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249875": {
 "buffs": null,
 "name": "Spicy Smoothie",
-"stats": {
-"Spi": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "249876": {
 "buffs": null,
 "name": "Wicked Smoothie",
-"stats": {
-"Spi": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250065": {
 "buffs": null,
 "name": "Savory Stag Sliders",
-"stats": {
-"Str": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250066": {
 "buffs": null,
 "name": "Soaring Pamplona",
-"stats": {
-"Int": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250067": {
 "buffs": null,
 "name": "Bat Hachee",
-"stats": {
-"Int": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250068": {
 "buffs": null,
 "name": "Savory Turtle Stew",
-"stats": {
-"Sta": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250069": {
 "buffs": null,
 "name": "Flank au Poivre",
-"stats": {
-"Agi": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250070": {
 "buffs": null,
 "name": "Bear Bruscitti",
-"stats": {
-"Str": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250071": {
 "buffs": null,
 "name": "Steaming Stag Steak",
-"stats": {
-"Str": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250072": {
 "buffs": null,
 "name": "Swiftstrike Steak",
-"stats": {
-"Agi": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250073": {
 "buffs": null,
 "name": "Raging Raptor Ribs",
-"stats": {
-"Int": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250074": {
 "buffs": null,
 "name": "Bear Brisket",
-"stats": {
-"Str": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250075": {
 "buffs": null,
 "name": "Prehistoric Pulled Raptor",
-"stats": {
-"Int": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250076": {
 "buffs": null,
 "name": "Raptor Rouladen",
-"stats": {
-"Int": 15
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250077": {
 "buffs": null,
 "name": "Twice-Spiced Raptor Slice",
-"stats": {
-"Int": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250078": {
 "buffs": null,
 "name": "Giant Scrambled Eggs",
-"stats": {
-"Sta": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250079": {
 "buffs": null,
 "name": "Tasty Raptor Bites",
-"stats": {
-"Int": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250080": {
 "buffs": null,
 "name": "Breakfast Omelette",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250081": {
 "buffs": null,
 "name": "Clam Linguine",
-"stats": {
-"Sta": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "250328": {
 "buffs": null,
 "name": "Elixir of Cunning",
-"stats": {
-"Agi": 25,
-"Int": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250329": {
 "buffs": null,
 "name": "Elixir of the Phalanx",
-"stats": {
-"stat29": 400,
-"stat38": 500
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250330": {
 "buffs": null,
 "name": "Minor Cleric's Elixir",
-"stats": {
-"Healing": 10
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250331": {
 "buffs": null,
 "name": "Lesser Cleric's Elixir",
-"stats": {
-"Healing": 20
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250332": {
 "buffs": null,
 "name": "Cleric's Elixir",
-"stats": {
-"Healing": 30
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250333": {
 "buffs": null,
 "name": "Greater Cleric's Elixir",
-"stats": {
-"Healing": 40
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250334": {
 "buffs": null,
 "name": "Elixir of Fortitude",
-"stats": {
-"stat29": 200
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250335": {
 "buffs": null,
 "name": "Elixir of Greater Fortitude",
-"stats": {
-"stat29": 400
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250336": {
 "buffs": null,
 "name": "Elixir of Wicked Regeneration",
-"stats": {
-"HP5": 9,
-"MP5": 10
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250337": {
 "buffs": null,
 "name": "Elixir of the Owl",
-"stats": {
-"Int": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250338": {
 "buffs": null,
 "name": "Elixir of Sages",
-"stats": {
-"Spi": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250339": {
 "buffs": null,
 "name": "Minor Mageblood Elixir",
-"stats": {
-"MP5": 3
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250340": {
 "buffs": null,
 "name": "Lesser Mageblood Elixir",
-"stats": {
-"MP5": 6
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250341": {
 "buffs": null,
 "name": "Greater Mageblood Elixir",
-"stats": {
-"MP5": 20
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250342": {
 "buffs": null,
 "name": "Lesser Arcane Elixir",
-"stats": {
-"Spell dmg": 15
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250343": {
 "buffs": null,
 "name": "Elixir of Nature Power",
-"stats": {
-"Nature": 40
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250344": {
 "buffs": null,
 "name": "Elixir of Minor Spirit",
-"stats": {
-"Spi": 3
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250345": {
 "buffs": null,
 "name": "Elixir of Lesser Spirit",
-"stats": {
-"Spi": 6
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250346": {
 "buffs": null,
 "name": "Elixir of Spirit",
-"stats": {
-"Spi": 10
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250347": {
 "buffs": null,
 "name": "Elixir of Greater Spirit",
-"stats": {
-"Spi": 18
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250348": {
 "buffs": null,
 "name": "Elixir of the Whale",
-"stats": {
-"Spi": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250349": {
 "buffs": null,
 "name": "Elixir of Strength",
-"stats": {
-"Str": 10
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250350": {
 "buffs": null,
 "name": "Elixir of Ferocity",
-"stats": {
-"Agi": 18,
-"Str": 18
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250351": {
 "buffs": null,
 "name": "Elixir of the Grizzly",
-"stats": {
-"Str": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250353": {
 "buffs": null,
 "name": "Elixir of Lesser Intellect",
-"stats": {
-"Int": 6
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250354": {
 "buffs": null,
 "name": "Elixir of Intellect",
-"stats": {
-"Int": 10
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "250932": {
 "buffs": null,
 "name": "Minor Spellblasting Potion",
-"stats": {
-"Spell dmg": 7
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250933": {
 "buffs": null,
 "name": "Lesser Spellblasting Potion",
-"stats": {
-"Spell dmg": 11
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250934": {
 "buffs": null,
 "name": "Spellblasting Potion",
-"stats": {
-"Spell dmg": 16
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250935": {
 "buffs": null,
 "name": "Greater Spellblasting Potion",
-"stats": {
-"Spell dmg": 23
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250936": {
 "buffs": null,
 "name": "Superior Spellblasting Potion",
-"stats": {
-"Spell dmg": 33
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250937": {
 "buffs": null,
 "name": "Major Spellblasting Potion",
-"stats": {
-"Spell dmg": 47
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250938": {
 "buffs": null,
 "name": "Minor Frenzy Potion",
-"stats": {
-"AP": 12,
-"RAP": 12
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250939": {
 "buffs": null,
 "name": "Lesser Frenzy Potion",
-"stats": {
-"AP": 18,
-"RAP": 18
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250940": {
 "buffs": null,
 "name": "Frenzy Potion",
-"stats": {
-"AP": 28,
-"RAP": 28
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250941": {
 "buffs": null,
 "name": "Greater Frenzy Potion",
-"stats": {
-"AP": 40,
-"RAP": 40
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250942": {
 "buffs": null,
 "name": "Superior Frenzy Potion",
-"stats": {
-"AP": 56,
-"RAP": 56
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250943": {
 "buffs": null,
 "name": "Major Frenzy Potion",
-"stats": {
-"AP": 80,
-"RAP": 80
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250944": {
 "buffs": null,
 "name": "Minor Mender's Potion",
-"stats": {
-"Healing": 13
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250945": {
 "buffs": null,
 "name": "Lesser Mender's Potion",
-"stats": {
-"Healing": 20
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250946": {
 "buffs": null,
 "name": "Mender's Potion",
-"stats": {
-"Healing": 31
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250947": {
 "buffs": null,
 "name": "Greater Mender's Potion",
-"stats": {
-"Healing": 44
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250948": {
 "buffs": null,
 "name": "Superior Mender's Potion",
-"stats": {
-"Healing": 62
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "250949": {
 "buffs": null,
 "name": "Major Mender's Potion",
-"stats": {
-"Healing": 88
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
@@ -2174,81 +1816,63 @@
 "263509": {
 "buffs": null,
 "name": "Skywall Souffle",
-"stats": {
-"Sta": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "263512": {
 "buffs": null,
 "name": "Pincer Bites",
-"stats": {
-"Int": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "2680": {
 "buffs": null,
 "name": "Spiced Wolf Meat",
-"stats": {
-"Agi": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "2681": {
 "buffs": null,
 "name": "Roasted Boar Meat",
-"stats": {
-"Str": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "2682": {
 "buffs": null,
 "name": "Cooked Crab Claw",
-"stats": {
-"Int": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "2683": {
 "buffs": null,
 "name": "Crab Cake",
-"stats": {
-"Int": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "2684": {
 "buffs": null,
 "name": "Coyote Steak",
-"stats": {
-"Agi": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "2685": {
 "buffs": null,
 "name": "Succulent Pork Ribs",
-"stats": {
-"Str": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "2687": {
 "buffs": null,
 "name": "Dry Pork Ribs",
-"stats": {
-"Str": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -2276,32 +1900,45 @@
 "268912": {
 "buffs": null,
 "name": "Expiring Crab Cake",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "268913": {
 "buffs": null,
 "name": "Expiring Crocolisk Steak",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "274273": {
 "buffs": null,
 "name": "Flask of Natural Accuracy",
-"stats": {
-"Sta": 30
-},
+"stats": {},
 "type": 2,
 "zoneStats": [
 {
-"stats": {
-"17": 20
+"unitStats": {
+"stats": [
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+20
+]
 },
 "zoneIds": [
 616,
@@ -2327,14 +1964,32 @@
 "274274": {
 "buffs": null,
 "name": "Flask of Natural Aggression",
-"stats": {
-"Sta": 30
-},
+"stats": {},
 "type": 2,
 "zoneStats": [
 {
-"stats": {
-"18": 28
+"unitStats": {
+"stats": [
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+28
+]
 },
 "zoneIds": [
 616,
@@ -2360,14 +2015,35 @@
 "274275": {
 "buffs": null,
 "name": "Flask of Natural Precision",
-"stats": {
-"Sta": 30
-},
+"stats": {},
 "type": 2,
 "zoneStats": [
 {
-"stats": {
-"21": 20
+"unitStats": {
+"stats": [
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+20
+]
 },
 "zoneIds": [
 616,
@@ -2393,14 +2069,33 @@
 "274276": {
 "buffs": null,
 "name": "Flask of Natural Swiftness",
-"stats": {
-"Sta": 30
-},
+"stats": {},
 "type": 2,
 "zoneStats": [
 {
-"stats": {
-"19": 20
+"unitStats": {
+"stats": [
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+20
+]
 },
 "zoneIds": [
 616,
@@ -2440,18 +2135,14 @@
 "274971": {
 "buffs": null,
 "name": "Briny Seafood Stew",
-"stats": {
-"Spell dmg": 14
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "274976": {
 "buffs": null,
 "name": "Plain Ol' Paletusk",
-"stats": {
-"Str": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -2570,9 +2261,7 @@
 "286152": {
 "buffs": null,
 "name": "Plated Armorfish",
-"stats": {
-"stat38": 150
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -2600,9 +2289,7 @@
 "2888": {
 "buffs": null,
 "name": "Beer Basted Boar Ribs",
-"stats": {
-"Str": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -2623,18 +2310,14 @@
 "3012": {
 "buffs": null,
 "name": "Scroll of Agility",
-"stats": {
-"Agi": 5
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "3013": {
 "buffs": null,
 "name": "Scroll of Protection",
-"stats": {
-"stat38": 60
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
@@ -2648,9 +2331,7 @@
 "3220": {
 "buffs": null,
 "name": "Blood Sausage",
-"stats": {
-"Str": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -2678,31 +2359,21 @@
 "3382": {
 "buffs": null,
 "name": "Minor Troll's Blood Elixir",
-"stats": {
-"HP5": 2
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "3383": {
 "buffs": null,
 "name": "Elixir of Wisdom",
-"stats": {
-"Int": 3
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "3384": {
 "buffs": null,
 "name": "Minor Magic Resistance Potion",
-"stats": {
-"stat32": 25,
-"stat33": 25,
-"stat34": 25,
-"stat35": 25,
-"stat36": 25
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
@@ -2716,117 +2387,91 @@
 "3388": {
 "buffs": null,
 "name": "Lesser Troll's Blood Elixir",
-"stats": {
-"HP5": 6
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "3389": {
 "buffs": null,
 "name": "Elixir of Lesser Defense",
-"stats": {
-"stat38": 150
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "3390": {
 "buffs": null,
 "name": "Elixir of Lesser Agility",
-"stats": {
-"Agi": 8
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "3391": {
 "buffs": null,
 "name": "Elixir of Ogre Strength",
-"stats": {
-"Str": 8
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "3662": {
 "buffs": null,
 "name": "Crocolisk Steak",
-"stats": {
-"Agi": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3663": {
 "buffs": null,
 "name": "Murloc Fin Soup",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3664": {
 "buffs": null,
 "name": "Crocolisk Gumbo",
-"stats": {
-"Agi": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3665": {
 "buffs": null,
 "name": "Curiously Tasty Omelet",
-"stats": {
-"Sta": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3666": {
 "buffs": null,
 "name": "Gooey Spider Cake",
-"stats": {
-"Sta": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3726": {
 "buffs": null,
 "name": "Big Bear Steak",
-"stats": {
-"Str": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3727": {
 "buffs": null,
 "name": "Hot Lion Chops",
-"stats": {
-"Agi": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3728": {
 "buffs": null,
 "name": "Tasty Lion Steak",
-"stats": {
-"Agi": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "3729": {
 "buffs": null,
 "name": "Soothing Turtle Bisque",
-"stats": {
-"Sta": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -2840,18 +2485,14 @@
 "3825": {
 "buffs": null,
 "name": "Elixir of Lesser Fortitude",
-"stats": {
-"stat29": 120
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "3826": {
 "buffs": null,
 "name": "Troll's Blood Elixir",
-"stats": {
-"HP5": 12
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -2963,82 +2604,63 @@
 "4419": {
 "buffs": null,
 "name": "Scroll of Intellect III",
-"stats": {
-"Int": 12
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "4421": {
 "buffs": null,
 "name": "Scroll of Protection III",
-"stats": {
-"stat38": 180
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "4422": {
 "buffs": null,
 "name": "Scroll of Stamina III",
-"stats": {
-"Sta": 12
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "4424": {
 "buffs": null,
 "name": "Scroll of Spirit III",
-"stats": {
-"Spi": 11
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "4425": {
 "buffs": null,
 "name": "Scroll of Agility III",
-"stats": {
-"Agi": 13
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "4426": {
 "buffs": null,
 "name": "Scroll of Strength III",
-"stats": {
-"Str": 13
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "4457": {
 "buffs": null,
 "name": "Barbecued Buzzard Wing",
-"stats": {
-"Int": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "4546": {
 "buffs": null,
 "name": "Call of the Raptor",
-"stats": {
-"Agi": 12
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "4592": {
 "buffs": null,
 "name": "Longjaw Mud Snapper",
-"stats": {
-"AP": 10,
-"RAP": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3052,9 +2674,7 @@
 "4623": {
 "buffs": null,
 "name": "Lesser Stoneshield Potion",
-"stats": {
-"stat38": 1000
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
@@ -3068,10 +2688,7 @@
 "4952": {
 "buffs": null,
 "name": "Stormstout",
-"stats": {
-"Int": -5,
-"Str": 4
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3085,73 +2702,56 @@
 "5095": {
 "buffs": null,
 "name": "Rainbow Fin Albacore",
-"stats": {
-"Spell dmg": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5206": {
 "buffs": null,
 "name": "Bogling Root",
-"stats": {
-"stat37": 1
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "5342": {
 "buffs": null,
 "name": "Raptor Punch",
-"stats": {
-"Int": 4,
-"Sta": -5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5472": {
 "buffs": null,
 "name": "Kaldorei Spider Kabob",
-"stats": {
-"Sta": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5474": {
 "buffs": null,
 "name": "Roasted Kodo Meat",
-"stats": {
-"Sta": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5477": {
 "buffs": null,
 "name": "Strider Stew",
-"stats": {
-"Int": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5479": {
 "buffs": null,
 "name": "Crispy Lizard Tail",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5480": {
 "buffs": null,
 "name": "Lean Venison",
-"stats": {
-"Str": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3200,27 +2800,21 @@
 "5525": {
 "buffs": null,
 "name": "Boiled Clams",
-"stats": {
-"Sta": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5526": {
 "buffs": null,
 "name": "Clam Chowder",
-"stats": {
-"Sta": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "5527": {
 "buffs": null,
 "name": "Goblin Deviled Clams",
-"stats": {
-"Sta": 5
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3248,18 +2842,14 @@
 "5997": {
 "buffs": null,
 "name": "Elixir of Minor Defense",
-"stats": {
-"stat38": 50
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "6038": {
 "buffs": null,
 "name": "Giant Clam Scorcho",
-"stats": {
-"Sta": 10
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3308,28 +2898,21 @@
 "6290": {
 "buffs": null,
 "name": "Brilliant Smallfish",
-"stats": {
-"AP": 2,
-"RAP": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "6373": {
 "buffs": null,
 "name": "Elixir of Fire Power",
-"stats": {
-"Fire": 10
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "6662": {
 "buffs": null,
 "name": "Elixir of Giant Growth",
-"stats": {
-"Str": 8
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -3343,27 +2926,21 @@
 "6887": {
 "buffs": null,
 "name": "Spotted Yellowtail",
-"stats": {
-"Spell dmg": 22
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "6888": {
 "buffs": null,
 "name": "Herb Baked Egg",
-"stats": {
-"Sta": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "6890": {
 "buffs": null,
 "name": "Smoked Bear Meat",
-"stats": {
-"Str": 1
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3391,9 +2968,7 @@
 "724": {
 "buffs": null,
 "name": "Goretusk Liver Pie",
-"stats": {
-"Str": 3
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3407,40 +2982,28 @@
 "7806": {
 "buffs": null,
 "name": "Lollipop",
-"stats": {
-"Spi": 2,
-"Sta": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "7807": {
 "buffs": null,
 "name": "Candy Bar",
-"stats": {
-"Spi": 2,
-"Sta": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "7808": {
 "buffs": null,
 "name": "Chocolate Square",
-"stats": {
-"Spi": 2,
-"Sta": 2
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "787": {
 "buffs": null,
 "name": "Slitherskin Mackerel",
-"stats": {
-"AP": 6,
-"RAP": 6
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
@@ -3475,55 +3038,42 @@
 "8364": {
 "buffs": null,
 "name": "Mithril Head Trout",
-"stats": {
-"AP": 20,
-"RAP": 20
-},
+"stats": {},
 "type": 3,
 "zoneStats": null
 },
 "8410": {
 "buffs": null,
 "name": "R.O.I.D.S.",
-"stats": {
-"Str": 25
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "8411": {
 "buffs": null,
 "name": "Lung Juice Cocktail",
-"stats": {
-"Sta": 25
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "8412": {
 "buffs": null,
 "name": "Ground Scorpok Assay",
-"stats": {
-"Agi": 25
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "8423": {
 "buffs": null,
 "name": "Cerebral Cortex Compound",
-"stats": {
-"Int": 25
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
 "8424": {
 "buffs": null,
 "name": "Gizzard Gum",
-"stats": {
-"Spi": 25
-},
+"stats": {},
 "type": 7,
 "zoneStats": null
 },
@@ -3558,18 +3108,14 @@
 "8949": {
 "buffs": null,
 "name": "Elixir of Agility",
-"stats": {
-"Agi": 15
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "8951": {
 "buffs": null,
 "name": "Elixir of Defense",
-"stats": {
-"stat38": 250
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -3597,22 +3143,14 @@
 "9036": {
 "buffs": null,
 "name": "Magic Resistance Potion",
-"stats": {
-"stat32": 50,
-"stat33": 50,
-"stat34": 50,
-"stat35": 50,
-"stat36": 50
-},
+"stats": {},
 "type": 1,
 "zoneStats": null
 },
 "9088": {
 "buffs": null,
 "name": "Gift of Arthas",
-"stats": {
-"stat36": 10
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -3626,36 +3164,28 @@
 "9155": {
 "buffs": null,
 "name": "Arcane Elixir",
-"stats": {
-"Spell dmg": 20
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "9179": {
 "buffs": null,
 "name": "Elixir of Greater Intellect",
-"stats": {
-"Int": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "9187": {
 "buffs": null,
 "name": "Elixir of Greater Agility",
-"stats": {
-"Agi": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
 "9206": {
 "buffs": null,
 "name": "Elixir of Greater Strength",
-"stats": {
-"Str": 25
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -3669,9 +3199,7 @@
 "9264": {
 "buffs": null,
 "name": "Elixir of Shadow Power",
-"stats": {
-"Shadow": 40
-},
+"stats": {},
 "type": 11,
 "zoneStats": null
 },
@@ -3692,18 +3220,14 @@
 "954": {
 "buffs": null,
 "name": "Scroll of Strength",
-"stats": {
-"Str": 5
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 },
 "955": {
 "buffs": null,
 "name": "Scroll of Intellect",
-"stats": {
-"Int": 4
-},
+"stats": {},
 "type": 4,
 "zoneStats": null
 }
@@ -9198,8 +8722,10 @@
 "https://www.wowhead.com/news=384273",
 "https://www.wowhead.com/news=384276",
 "https://www.wowhead.com/news=384281",
+"https://www.wowhead.com/news=384286",
 "https://www.wowhead.com/news=384289",
-"https://www.wowhead.com/news=384290"
+"https://www.wowhead.com/news=384290",
+"https://www.wowhead.com/news=384294"
 ],
 "presets": [
 "ui/specs/druid/feralbear/gear_sets/bear.gear.siml",
