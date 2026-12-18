@@ -2,6 +2,15 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-18 20:48 UTC
+
+**New epic items**
+- **Pit Lord Pauldrons** (item 278613, item level 72): Str 22, Sta 16, Anti-dodge 16, Def 8, Armor 610
+- **Deepburn Mantle** (item 278946, item level 72): Sta 11, Healing 26, Spell dmg 26, Hit 15, Crit 14, Armor 83
+
+**Wowhead WoW Forever news**
+- [Campfire Buffs No Longer Lost When Receiving Similar Buff in WoW: Forever](https://www.wowhead.com/news=384302/campfire-buffs-no-longer-lost-when-receiving-similar-buff)
+
 ## 2026-12-18 16:48 UTC
 
 **Consumables**

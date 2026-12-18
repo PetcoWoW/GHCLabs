@@ -4554,6 +4554,7 @@
 "278607",
 "278608",
 "278611",
+"278613",
 "278614",
 "278615",
 "278616",
@@ -4608,6 +4609,7 @@
 "278943",
 "278944",
 "278945",
+"278946",
 "278947",
 "278951",
 "278956",
@@ -8725,7 +8727,10 @@
 "https://www.wowhead.com/news=384286",
 "https://www.wowhead.com/news=384289",
 "https://www.wowhead.com/news=384290",
-"https://www.wowhead.com/news=384294"
+"https://www.wowhead.com/news=384294",
+"https://www.wowhead.com/news=384299",
+"https://www.wowhead.com/news=384302",
+"https://www.wowhead.com/news=384304"
 ],
 "presets": [
 "ui/specs/druid/feralbear/gear_sets/bear.gear.siml",
