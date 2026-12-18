@@ -29,6 +29,10 @@ on:
         description: "Each raid's first N bosses (0 = use the boss list)"
         required: false
         default: "0"
+      since:
+        description: "Only parses from this day on, YYYY-MM-DD (empty = any time)"
+        required: false
+        default: ""
       bosses:
         description: "Bosses (separated by |; empty = all)"
         required: false
@@ -54,6 +58,7 @@ jobs:
           SPEC: ${{ inputs.spec }}
           SPREAD: ${{ inputs.spread }}
           FIRST: ${{ inputs.first }}
+          SINCE: ${{ inputs.since }}
         run: python3 -u tools/wcl/classkit.py "$RUNNER_TEMP/classkit.json" "$CLASS" "$TOP" "$BOSSES"
       - uses: actions/upload-artifact@v4
         if: always()

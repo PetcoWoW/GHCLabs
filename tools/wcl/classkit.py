@@ -14,6 +14,9 @@ if PCT:
     EVENTS_N = 0
 # spread mode (Jay, Dec 16): SPREAD="1-100" samples TOP_N spread evenly over those ranks; FIRST=5 takes each raid's
 # first 5 bosses in the game's order
+# since mode (Jay, Dec 17): SINCE=YYYY-MM-DD keeps only parses from that day on (top TOP_N of those)
+import datetime as _dt
+SINCE = int(_dt.datetime.strptime(os.environ["SINCE"].strip(), "%Y-%m-%d").replace(tzinfo=_dt.timezone.utc).timestamp() * 1000) if os.environ.get("SINCE", "").strip() else None
 SPREAD = [int(x) for x in os.environ.get("SPREAD", "").split("-")] if os.environ.get("SPREAD", "").strip() else None
 FIRST = int(os.environ.get("FIRST", "0") or 0)
 if SPREAD:
@@ -148,6 +151,16 @@ def main():
                             x = dict(lst[(r_ - 1) % 100]); x["_rank"] = r_
                             rk.append(x)
                     zone = zname
+                    break
+                if SINCE and not PCT:
+                    rk, pg, lst = [], 1, cr["rankings"]
+                    while len(rk) < TOP_N and lst and pg <= 5:
+                        rk += [dict(x, _rank=(pg - 1) * 100 + i + 1) for i, x in enumerate(lst) if (x.get("startTime") or 0) >= SINCE]
+                        pg += 1
+                        if len(rk) < TOP_N:
+                            lst = gql(q, {"e": eid, "p": pg})["worldData"]["encounter"]["characterRankings"].get("rankings", [])
+                    rk, zone = rk[:TOP_N], zname
+                    print(f"  {len(rk)} parses since the cutoff in the first {pg if len(rk) < TOP_N else pg - 1} pages", flush=True)
                     break
                 if not PCT:
                     rk, zone = cr["rankings"][:TOP_N], zname
