@@ -2,6 +2,106 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-18 05:56 UTC
+
+**Raid gear changed**
+- **Eskhandar's Left Claw** (Hyjal, Bandalar): Eskhandar's Rake procs per minute 2.1 -> 2.05
+- **Yjn'raathma, Sword of the Still Wind** (Hyjal, Tracker Stillwind): Yjn'raathma, Sword of the Still Wind procs per minute 2.05 -> 2
+- **Secare'alas, Edge of Shattering Skies** (Hyjal, Nythus the Dreambound): Skyshatter procs per minute 3.1 -> 2.9
+- **Hexcalibur** (Barrow Deeps, Well of Sorrow): Hexcalibur procs per minute 2 -> 2.1
+
+**New epic items**
+- **Sonya's Darkened Glaive** (item 269027, item level 70): 
+- **Quel'Shalla, the Perfect Darkness** (item 276786, item level 70): AP 20, RAP 20, Crit 14; effects: Avatar of Vengeance
+- **Sayaadstep Sandals** (item 278556, item level 70): Sta 12, Int 25, Healing 37, Spell dmg 13, Spi 11, Armor 74
+- **Demonhide Harness** (item 278608, item level 72): Sta 23, Int 13, Healing 44, Spell dmg 15, Spi 20, Crit 14, Armor 215
+- **Felclaw Gauntlets** (item 278655, item level 72): Agi 22, Sta 15, Int 14, Armor 286
+- **Riftbite** (item 278665, item level 70): ; effects: Riftbite
+- **Edge of Obsession** (item 278670, item level 70): Agi 14, Sta 6
+- **Parallax** (item 278671, item level 70): Sta 27, Int 25, Healing 98, Spell dmg 98, Haste 20, MP5 4
+- **Drazhuul, Harvester of Empires** (item 278678, item level 70): Str 25, Sta 16, Hit 16
+- **Umbrinoth's Heart** (item 278913, item level 72): Sta 12, Int 10, Healing 40, Spell dmg 13, Spi 11
+- **Pauldrons of Shattered Summits** (item 278915, item level 72): Str 23, Hit 11, Crit 21, Armor 610
+- **Waistguard of Hidden Splendor** (item 278916, item level 70): Sta 7, Int 9, Healing 29, Spell dmg 10, Crit 28, Armor 445
+- **Drape of the Black March** (item 278917, item level 72): Sta 8, Int 6, Healing 26, Spell dmg 9, Crit 21, Armor 55
+- **Legion Commander Mantle** (item 278922, item level 72): Sta 15, Int 19, Healing 48, Spell dmg 16, Armor 83
+- **Grips of Tortured Worlds** (item 278923, item level 72): Sta 15, Int 23, Healing 33, Spell dmg 11, Crit 21, Armor 69
+- **Mooncrusher Handguards** (item 278924, item level 72): Str 17, Sta 22, Anti-dodge 11, Def 8, Armor 134, Bonus armor 60
+- **Skullforged Pauldrons** (item 278925, item level 72): Agi 22, Sta 11, Int 20, Armor 344
+- **Fallen World Girdle** (item 278926, item level 72): Sta 22, Healing 9, Spell dmg 9, Def 9, Block value 23, Armor 458
+- **Flickerstep Treads** (item 278937, item level 70): Str 22, Sta 14, Int 18, Armor 307
+- **Circlet of Preserved Moments** (item 278940, item level 70): Int 26, Healing 86, Spell dmg 29, Armor 87
+- **Songwood Grasps** (item 278941, item level 70): Sta 12, Int 12, Healing 19, Spell dmg 19, Hit 19, Haste 10, Armor 131
+- **Bracers of Elsewhere** (item 278943, item level 70): Sta 11, Int 8, Healing 15, Spell dmg 15, Spell pen 5, Armor 195
+- **Waistguard of the Inexorable** (item 278944, item level 72): Str 19, Sta 17, Armor 458; effects: Resist Snare/Root 10
+- **The Uncertain Circle** (item 278945, item level 70): Agi 20, Sta 12, Anti-dodge 9
+- **Darklash Girdle** (item 278951, item level 72): Agi 22, Sta 15, Int 15, Crit 14, Armor 258
+- **Doomseer Breastplate** (item 278956, item level 72): Sta 13, Healing 59, Spell dmg 20, Spi 29, Crit 14, Armor 814
+- **Buriza-Do Kyanon** (item 278957, item level 70): Agi 8; effects: Buriza-Do Spike
+- **Darlissa's Embrace** (item 278964, item level 70): Sta 19, Healing 30, Spell dmg 30, Spell pen 6, Armor 107
+- **Lover's Guile** (item 278965, item level 70): Str 12, Agi 21, Sta 16, Hit 12, Armor 118; effects: Resist Charm 05
+- **Footpads of Secret Trysts** (item 278966, item level 70): Sta 11, Int 10, Healing 19, Spell dmg 19, Spi 20, Crit 14, Armor 144
+- **Kilt of Eternal Devotion** (item 278967, item level 70): Sta 16, Int 27, Healing 44, Spell dmg 15, Spi 12, Crit 14, Armor 390
+- **Mantle of Desire** (item 278968, item level 70): Str 29, Int 12, Healing 14, Spell dmg 14, Haste 10, Armor 594
+- **Idol of Primal Attraction** (item 278969, item level 70): ; effects: Idol of Primal Attraction
+- **Legwraps of Gathering Flame** (item 278970, item level 72): Sta 25, Int 17, Healing 44, Spell dmg 15, Crit 14, Armor 97
+- **Gloves of Distant Self** (item 278971, item level 70): Int 16, Healing 25, Spell dmg 25, Crit 21, Armor 67
+- **Hood of Fractured Halls** (item 278972, item level 72): Str 22, Agi 20, Sta 17, Int 11, Hit 17, Armor 175
+- **Warhide Vest** (item 278973, item level 72): Agi 29, Sta 20, Int 22, Armor 458
+- **Dreadbound Sabatons** (item 278974, item level 72): Sta 15, Healing 34, Spell dmg 34, Def 7, Armor 559
+- **Inverted Stopwatch** (item 278975, item level 70): Haste 15; effects: !deepS
+- **Footpads of Final Judgment** (item 278976, item level 72): Sta 8, Int 19, Healing 21, Spell dmg 21, Armor 76
+- **Nightwarden Bindings** (item 278977, item level 72): Agi 19, Sta 10, Hit 15, Armor 94
+- **Bracers of Unending Watch** (item 278978, item level 72): Sta 12, Int 10, Healing 29, Spell dmg 10, Haste 13, Armor 201
+- **Warden's Resolve** (item 278979, item level 72): Str 20, Sta 29, Def 10, Block value 30, Armor 814
+- **Hunter's Trophy** (item 278980, item level 72): Agi 12, Sta 11, Hit 16
+- **Signet of Darkhallow** (item 278981, item level 72): Sta 9, Int 9, Healing 16, Spell dmg 16, Spell pen 3, Hit 12
+- **Felbrand** (item 278985, item level 70): Healing 184, Spell dmg 61, Crit 14, Haste 18
+- **Defiance Waistcord** (item 278986, item level 72): Sta 11, Int 12, Healing 33, Spell dmg 11, Spi 19, Crit 14, Armor 62
+- **Legionmaster's Handgrips** (item 278988, item level 72): Sta 12, Healing 23, Spell dmg 23, Spell pen 4, Hit 12, Crit 14, Armor 286
+- **Left Tusk of Umbrinoth** (item 278990, item level 72): Hit 11; effects: Left Tusk of Umbrinoth
+- **Locket of Forbidden Love** (item 279498, item level 75): Agi 10, Sta 10, Crit 21, Anti-dodge 10
+- **Paradox Band** (item 279499, item level 75): Sta 10, Arcane 37
+- **Talons of the Iron Raven** (item 279503, item level 75): Str 20, Agi 10, Sta 12, Anti-dodge 20, Def 7, Armor 139
+- **Band of Fallen Ambition** (item 280212, item level 72): Str 16, Agi 14, Hit 16
+- **Right Tusk of Umbrinoth** (item 280573, item level 72): Anti-dodge 11; effects: Right Tusk of Umbrinoth
+
+**Consumables**
+- **Oil of Immolation** added to WoWSims
+
+**New WoWSims gear presets (BiS lists)**
+- paladin retribution: new gear preset **p1_unsealed_wrath**
+- rogue dps: new gear preset **backstab/backstab**
+- rogue dps: new gear preset **backstab/backstab_preraid**
+- rogue dps: new gear preset **hemo/hemo**
+- rogue dps: new gear preset **hemo/hemo_preraid**
+- rogue dps: new gear preset **muti/muti**
+- rogue dps: new gear preset **muti/muti_preraid**
+- rogue dps: new gear preset **sinister/sinister_ar**
+- rogue dps: new gear preset **sinister/sinister_preraid**
+- rogue dps: new gear preset **sinister/sinister_venom**
+- warrior dps: new gear preset **bis_arms**
+- warrior dps: new gear preset **bis_fury**
+- warrior dps: new gear preset **bis_fury_2h**
+
+**Wowhead WoW Forever news**
+- [More Mana Potions and Herbalism Changes - WoW: Forever Hotfixes for December 17th](https://www.wowhead.com/news=384290/more-mana-potions-and-herbalism-changes-wow-forever-hotfixes-for-december-17th)
+- [Massive Buffs to Herbalism in WoW: Forever - Black Lotus from Random Flowers](https://www.wowhead.com/news=384289/massive-buffs-to-herbalism-in-wow-forever-black-lotus-from-random-flowers)
+- [Should WoW: Forever Introduce Raid Consumable Vendors?](https://www.wowhead.com/news=384227/should-wow-forever-introduce-raid-consumable-vendors)
+- [Additional Changes to Last Two Bosses of Hyjal Summit](https://www.wowhead.com/news=384276/additional-changes-to-last-two-bosses-of-hyjal-summit)
+- [Wild King Health Nerfed by 60% - Absolutely Massive Nerfs to Barrow Deeps and Hyjal Summit](https://www.wowhead.com/news=384273/wild-king-nerfed-by-60-health-absolutely-massive-nerfs-to-barrow-deeps-and-hyjal)
+- [Blizzard Confirms Raid Lockouts Reset Correctly Despite Group Finder UI Showing Otherwise](https://www.wowhead.com/news=384272/blizzard-confirms-raid-lockouts-reset-correctly-despite-group-finder-ui-showing)
+- [All New Items Discovered in WoW: Forever Yesterday - Barrow Deeps Final Bosses](https://www.wowhead.com/news=384265/all-new-items-discovered-in-wow-forever-yesterday-barrow-deeps-final-bosses)
+- [Hardcore WoW: Forever Now Available for PTR Testing - Patch 1.60.2 Development Notes](https://www.wowhead.com/news=384268/hardcore-wow-forever-now-available-for-ptr-testing-patch-1-60-2-development)
+- [Blizzard Acknowledges Consumble Issue with WoW: Forever Raids - Almost Every Encounter Will Be Nerfed Soon](https://www.wowhead.com/news=384256/blizzard-acknowledges-consumble-issue-with-wow-forever-raids-almost-every)
+- [Over 250 More Items Buffed in WoW: Forever Hotfixes - PvP Gear, Tier Gear & Barrow Deeps Rep Rings](https://www.wowhead.com/news=384255/over-250-more-items-buffed-in-wow-forever-hotfixes-pvp-gear-tier-gear-and-barrow)
+- [Health and Damage Nerfs to Barrow Deeps and Hyjal Summit Raids - WoW: Forever Hotfixes for December 15, 2026](https://www.wowhead.com/news=384248/health-and-damage-nerfs-to-barrow-deeps-and-hyjal-summit-raids-wow-forever)
+- [Hidden Ninth Boss Discovered in Barrow Deeps Raid - WoW: Forever](https://www.wowhead.com/news=384247/hidden-ninth-boss-discovered-in-barrow-deeps-raid-wow-forever)
+- [How to Open the Locked Doors in Barrow Deeps to Fight Final Raid Bosses](https://www.wowhead.com/news=384168/how-to-open-the-locked-doors-in-barrow-deeps-to-fight-final-raid-bosses)
+- [Ice Bear Claims World First 22/22 Raid Tier Completion in WoW: Forever](https://www.wowhead.com/news=384244/ice-bear-claims-world-first-22-22-raid-tier-completion-in-wow-forever)
+- [Final Boss Nerfed - Barrow Deeps and Hyjal Summit Raid Nerfs in WoW: Forever](https://www.wowhead.com/news=384243/the-wild-king-nerfed-barrow-deeps-and-hyjal-summit-raid-nerfs-in-wow-forever)
+- [Backpedal as Fast as a Mount with New Trinket - Initial Items from Final Bosses of Barrow Deeps Raid](https://www.wowhead.com/news=384242/backpedal-as-fast-as-a-mount-with-new-trinket-initial-look-at-items-from-final)
+
 ## 2026-12-15 05:58 UTC
 
 **Wowhead WoW Forever news**
