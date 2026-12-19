@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-19 04:51 UTC
+
+**Wowhead WoW Forever news**
+- [Paladin & Warlock Apprentice Riding Fixed in Today's WoW: Forever Hotfixes](https://www.wowhead.com/news=384307/paladin-and-warlock-apprentice-riding-fixed-in-todays-wow-forever-hotfixes)
+
 ## 2026-12-19 01:10 UTC
 
 **Wowhead WoW Forever news**
