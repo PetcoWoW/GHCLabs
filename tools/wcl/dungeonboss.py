@@ -57,6 +57,28 @@ def main():
         page += 1
     ranks = ranks[:RUNS]
     print(f"{len(ranks)} ranked {CLASS} runs", flush=True)
+    if not ranks:
+        # dungeons may be unranked: scan the newest reports of the Dungeons zone (3000) for the boss instead
+        zone = int(os.environ.get("ZONE", "3000"))
+        page, scanned = 1, 0
+        while len(ranks) < RUNS and page <= int(os.environ.get("PAGES", "10")):
+            rr = gql("""query($z:Int,$p:Int){ reportData { reports(zoneID:$z, limit:100, page:$p) { has_more_pages data {
+                code title startTime fights { id name kill friendlyPlayers }
+                masterData { actors(type:"Player") { id name subType } } } } } }""", {"z": zone, "p": page})["reportData"]["reports"]
+            for rep in rr["data"]:
+                scanned += 1
+                acts = {a["id"]: a for a in (rep.get("masterData") or {}).get("actors") or []}
+                for f in rep.get("fights") or []:
+                    if BOSS in (f.get("name") or "").lower():
+                        cls = [acts[p] for p in (f.get("friendlyPlayers") or []) if p in acts and acts[p]["subType"] == CLASS]
+                        if cls:
+                            ranks.append({"name": cls[0]["name"], "report": {"code": rep["code"]}, "startTime": rep.get("startTime")})
+                            break
+            print(f"  page {page}: {scanned} reports scanned, {len(ranks)} with a {CLASS} at {BOSS}", flush=True)
+            if not rr.get("has_more_pages"):
+                break
+            page += 1
+        ranks = ranks[:RUNS]
     seen = set()
     for i, r in enumerate(ranks, 1):
         code = (r.get("report") or {}).get("code")
