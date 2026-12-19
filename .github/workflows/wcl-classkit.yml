@@ -33,6 +33,10 @@ on:
         description: "Only parses from this day on, YYYY-MM-DD (empty = any time)"
         required: false
         default: ""
+      zones:
+        description: "Zones to search (comma words; empty = the two raids, dungeon = dungeons)"
+        required: false
+        default: ""
       bosses:
         description: "Bosses (separated by |; empty = all)"
         required: false
@@ -59,6 +63,7 @@ jobs:
           SPREAD: ${{ inputs.spread }}
           FIRST: ${{ inputs.first }}
           SINCE: ${{ inputs.since }}
+          ZONES: ${{ inputs.zones }}
         run: python3 -u tools/wcl/classkit.py "$RUNNER_TEMP/classkit.json" "$CLASS" "$TOP" "$BOSSES"
       - uses: actions/upload-artifact@v4
         if: always()

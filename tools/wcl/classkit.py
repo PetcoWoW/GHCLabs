@@ -17,6 +17,8 @@ if PCT:
 # since mode (Jay, Dec 17): SINCE=YYYY-MM-DD keeps only parses from that day on (top TOP_N of those)
 import datetime as _dt
 SINCE = int(_dt.datetime.strptime(os.environ["SINCE"].strip(), "%Y-%m-%d").replace(tzinfo=_dt.timezone.utc).timestamp() * 1000) if os.environ.get("SINCE", "").strip() else None
+# zones to search (Jay, Dec 19): ZONES="dungeon" reaches dungeon bosses such as King Gordok; default the two raids
+ZONES = [w.strip().lower() for w in (os.environ.get("ZONES", "") or "barrow,hyjal").split(",") if w.strip()]
 SPREAD = [int(x) for x in os.environ.get("SPREAD", "").split("-")] if os.environ.get("SPREAD", "").strip() else None
 FIRST = int(os.environ.get("FIRST", "0") or 0)
 if SPREAD:
@@ -91,6 +93,7 @@ def read(code, fid, name, with_events=False):
             one[k] = [{"name": e["name"], "total": e.get("total")} for e in tt.get("entries", [])]
     pdd = t["pd"].get("data", t["pd"])
     pdd = pdd.get("playerDetails", pdd)
+    one["players"] = sorted(f'{p.get("name")}|{p.get("type")}' for lst in pdd.values() if isinstance(lst, list) for p in lst)
     me = next((p for lst in pdd.values() if isinstance(lst, list) for p in lst if p.get("id") == sid), None)
     if me:
         ci = me.get("combatantInfo") or {}
@@ -119,7 +122,7 @@ def main():
     for e in d["worldData"]["expansions"]:
         for z in e["zones"]:
             n = z["name"].lower()
-            if ("barrow" in n or "hyjal" in n) and "complete" not in n:
+            if any(w in n for w in ZONES) and "complete" not in n:
                 for k, en in enumerate(z["encounters"]):
                     if FIRST and k >= FIRST:
                         break
