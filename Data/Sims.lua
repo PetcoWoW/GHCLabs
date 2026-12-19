@@ -4,7 +4,7 @@
 -- per slot. talents: the build its sims run. hybrids: specs only MythicSim has, added to the spec lists below.
 local ADDON, FT = ...
 FT.SimData = {
-  updated = "2026-12-18",
+  updated = "2026-12-19",
   source = "https://mythicsim.com/wow-forever",
   weights = {
     ["affliction-warlock"] = { dps = { ITEM_MOD_CRIT_RATING_SHORT = 0.71, ITEM_MOD_CRIT_SPELL_RATING_SHORT = 0.71, ITEM_MOD_HASTE_RATING_SHORT = 1, ITEM_MOD_HASTE_SPELL_RATING_SHORT = 1, ITEM_MOD_HIT_RATING_SHORT = 0.62, ITEM_MOD_HIT_SPELL_RATING_SHORT = 0.62, ITEM_MOD_INTELLECT_SHORT = 0.28, ITEM_MOD_MANA_REGENERATION_SHORT = 0.3, ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 1, ITEM_MOD_SPELL_PENETRATION_SHORT = 0.24, ITEM_MOD_SPELL_POWER_SHORT = 1, ITEM_MOD_STAMINA_SHORT = 0.04 }, ref = "Spell damage" },
@@ -42,7 +42,7 @@ FT.SimData = {
     ["affliction-warlock"] = { back = 278539, chest = 14153, feet = 278463, ["finger 1"] = 278921, ["finger 2"] = 278395, hands = 280888, head = 279484, legs = 279495, neck = 278495, ranged = 278226, shoulder = 280882, ["trinket 1"] = 18467, ["trinket 2"] = 12930, waist = 18405, weapon = 278229, wrist = 19595 },
     ["arcane-mage"] = { back = 278539, chest = 278236, feet = 278455, ["finger 1"] = 272406, ["finger 2"] = 278395, hands = 280451, head = 278280, legs = 280453, neck = 278495, ranged = 278226, shoulder = 278441, ["trinket 1"] = 19288, ["trinket 2"] = 11832, waist = 278272, weapon = 278229, wrist = 278210 },
     ["arms-warrior"] = { back = 278215, chest = 278509, feet = 278211, ["finger 1"] = 278311, ["finger 2"] = 19325, hands = 278239, head = 278488, legs = 280901, neck = 278475, ranged = 278666, shoulder = 280903, ["trinket 1"] = 22321, ["trinket 2"] = 19289, waist = 278308, weapon = 278217, wrist = 278549 },
-    ["assassination-rogue"] = { back = 18204, chest = 280879, feet = 280878, ["finger 1"] = 278433, ["finger 2"] = 19325, hands = 280875, head = 278488, legs = 280872, neck = 278271, ["off hand"] = 18392, ranged = 278666, shoulder = 280876, ["trinket 1"] = 22321, ["trinket 2"] = 19289, waist = 278308, weapon = 12590, wrist = 278435 },
+    ["assassination-rogue"] = { back = 18204, chest = 280879, feet = 280878, ["finger 1"] = 278433, ["finger 2"] = 19325, hands = 280875, head = 278488, legs = 280872, neck = 278271, ["off hand"] = 278461, ranged = 278666, shoulder = 280876, ["trinket 1"] = 22321, ["trinket 2"] = 19289, waist = 278308, weapon = 12590, wrist = 278435 },
     ["balance-druid"] = { back = 278270, chest = 278236, feet = 278274, ["finger 1"] = 12543, ["finger 2"] = 278395, hands = 278552, head = 278457, legs = 278414, neck = 278495, ranged = 272430, shoulder = 278607, ["trinket 1"] = 12930, ["trinket 2"] = 22268, waist = 18405, weapon = 278229, wrist = 278210 },
     ["beast-mastery-hunter"] = { back = 18204, chest = 278935, feet = 280894, ["finger 1"] = 19325, ["finger 2"] = 278433, hands = 278205, head = 252605, legs = 278436, neck = 278271, ranged = 278666, shoulder = 280897, ["trinket 1"] = 18371, ["trinket 2"] = 11832, waist = 278308, weapon = 278614, wrist = 278499 },
     ["combat-rogue"] = { back = 18204, chest = 280879, feet = 280878, ["finger 1"] = 278433, ["finger 2"] = 19325, hands = 280875, head = 278488, legs = 280872, neck = 278271, ["off hand"] = 12590, ranged = 278666, shoulder = 280876, ["trinket 1"] = 22321, ["trinket 2"] = 19289, waist = 278308, weapon = 17068, wrist = 278435 },
