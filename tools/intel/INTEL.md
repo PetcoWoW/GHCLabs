@@ -2,6 +2,12 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-19 16:48 UTC
+
+**New WoWSims gear presets (BiS lists)**
+- warrior protection: new gear preset **bis_balanced**
+- warrior protection: new gear preset **bis_offensive**
+
 ## 2026-12-19 08:50 UTC
 
 **New epic items**

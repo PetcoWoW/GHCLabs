@@ -8791,6 +8791,8 @@
 "ui/specs/warrior/dps/gear_sets/prebis_arms.gear.json",
 "ui/specs/warrior/dps/gear_sets/prebis_fury.gear.json",
 "ui/specs/warrior/dps/gear_sets/prebis_fury_2h.gear.json",
+"ui/specs/warrior/protection/gear_sets/bis_balanced.gear.json",
+"ui/specs/warrior/protection/gear_sets/bis_offensive.gear.json",
 "ui/specs/warrior/protection/gear_sets/p1_bis.gear.json",
 "ui/specs/warrior/protection/gear_sets/prebis_balanced.gear.json",
 "ui/specs/warrior/protection/gear_sets/prebis_offensive.gear.json",

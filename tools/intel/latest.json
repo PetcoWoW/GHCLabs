@@ -1,13 +1,14 @@
 {
- "when": "2026-12-19 08:50 UTC",
- "found": 1,
+ "when": "2026-12-19 16:48 UTC",
+ "found": 2,
  "notes": {
   "raid": [],
-  "new": [
-   "**Destructive Bindings** (item 278948, item level 72): Str 12, Agi 11, Sta 11, Hit 11, Haste 11, Armor 94"
-  ],
+  "new": [],
   "cons": [],
-  "presets": [],
+  "presets": [
+   "warrior protection: new gear preset **bis_balanced**",
+   "warrior protection: new gear preset **bis_offensive**"
+  ],
   "news": []
  },
  "problems": []
