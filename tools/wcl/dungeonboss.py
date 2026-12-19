@@ -61,10 +61,15 @@ def main():
         # dungeons may be unranked: scan the newest reports of the Dungeons zone (3000) for the boss instead
         zone = int(os.environ.get("ZONE", "3000"))
         page, scanned = 1, 0
-        while len(ranks) < RUNS and page <= int(os.environ.get("PAGES", "20")):
-            rr = gql("""query($z:Int,$p:Int){ reportData { reports(zoneID:$z, limit:50, page:$p) { has_more_pages data {
-                code title startTime fights { id name kill friendlyPlayers }
-                masterData { actors(type:"Player") { id name subType } } } } } }""", {"z": zone, "p": page})["reportData"]["reports"]
+        while len(ranks) < RUNS and page <= int(os.environ.get("PAGES", "10")):
+            try:
+                rr = gql("""query($z:Int,$p:Int){ reportData { reports(zoneID:$z, limit:50, page:$p) { has_more_pages data {
+                    code title startTime fights { id name kill friendlyPlayers }
+                    masterData { actors(type:"Player") { id name subType } } } } } }""", {"z": zone, "p": page})["reportData"]["reports"]
+            except Exception as ex:  # noqa: BLE001
+                out["errors"].append(f"scan page {page}: {ex}")
+                print(f"  page {page} failed ({ex}); reading what was found", flush=True)
+                break
             for rep in rr["data"]:
                 scanned += 1
                 acts = {a["id"]: a for a in (rep.get("masterData") or {}).get("actors") or []}
