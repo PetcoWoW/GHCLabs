@@ -128,6 +128,10 @@ def main():
                         break
                     if FIRST or not BOSSES or en["name"].lower() in BOSSES:
                         encs.setdefault(en["name"], []).append((en["id"], z["name"]))
+    for e in d["worldData"]["expansions"]:
+        for z in e["zones"]:
+            if any(w in z["name"].lower() for w in ZONES):
+                print(f"zone {z['id']} {z['name']}: " + ", ".join(f"{en['id']}:{en['name']}" for en in z["encounters"]), flush=True)
     out = {"class": CLASS, "top": [], "errors": []}
     for boss, copies in encs.items():
         budget()
