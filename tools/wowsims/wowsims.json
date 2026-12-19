@@ -1,6 +1,6 @@
 {
- "commit": "aa3d96cb4735fa7ea49cee33157b9fffba23a5bd",
- "fetched": "2026-12-18",
+ "commit": "289d6dbc63b39a7cda7fc000f839091291ab6dcd",
+ "fetched": "2026-12-19",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -1165,8 +1165,7 @@
      250067
     ],
     "imbue": [
-     3824,
-     3829
+     3824
     ],
     "potion": [
      13444
@@ -1211,22 +1210,22 @@
     ]
    },
    "gear": {
-    "back": 272411,
-    "chest": 227024,
-    "feet": 227023,
-    "finger 1": 272406,
-    "finger 2": 19325,
-    "hands": 227006,
-    "head": 252605,
-    "legs": 252486,
-    "neck": 22403,
+    "back": 278539,
+    "chest": 280955,
+    "feet": 280953,
+    "finger 1": 278921,
+    "finger 2": 278311,
+    "hands": 278941,
+    "head": 280957,
+    "legs": 280954,
+    "neck": 279498,
     "ranged": 272432,
-    "shoulder": 227019,
+    "shoulder": 280956,
     "trinket 1": 22321,
-    "trinket 2": 13965,
-    "waist": 227018,
-    "weapon": 19323,
-    "wrist": 227017
+    "trinket 2": 278304,
+    "waist": 278308,
+    "weapon": 278217,
+    "wrist": 278499
    },
    "link": "https://www.wowsims.com/forever/shaman/enhancement/",
    "preset": "defaults",
