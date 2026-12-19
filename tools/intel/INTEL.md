@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-19 08:50 UTC
+
+**New epic items**
+- **Destructive Bindings** (item 278948, item level 72): Str 12, Agi 11, Sta 11, Hit 11, Haste 11, Armor 94
+
 ## 2026-12-19 04:51 UTC
 
 **Wowhead WoW Forever news**
