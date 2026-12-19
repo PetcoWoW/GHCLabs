@@ -1,0 +1,50 @@
+# One boss inside ranked dungeon runs (Jay, Dec 19): e.g. King Gordok in Dire Maul - North, for one class
+# (tools/wcl/dungeonboss.py). Public logs only; the result is this run's private download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (dungeon boss)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dungeon:
+        description: "Dungeon encounter id (Dire Maul - North = 10235)"
+        required: true
+        default: "10235"
+      class:
+        description: "Class"
+        required: true
+        default: "Rogue"
+      boss:
+        description: "Boss name (part of it is fine)"
+        required: true
+        default: "King Gordok"
+      runs:
+        description: "Ranked runs to open"
+        required: false
+        default: "40"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          DUNGEON: ${{ inputs.dungeon }}
+          CLS: ${{ inputs.class }}
+          BOSS: ${{ inputs.boss }}
+          RUNS: ${{ inputs.runs }}
+        run: python3 -u tools/wcl/dungeonboss.py "$RUNNER_TEMP/dungeonboss.json" "$DUNGEON" "$CLS" "$BOSS" "$RUNS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dungeonboss
+          path: ${{ runner.temp }}/dungeonboss.json
+          retention-days: 7
+          if-no-files-found: ignore
