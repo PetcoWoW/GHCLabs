@@ -1,16 +1,13 @@
 {
- "when": "2026-12-18 20:48 UTC",
- "found": 3,
+ "when": "2026-12-19 01:10 UTC",
+ "found": 1,
  "notes": {
   "raid": [],
-  "new": [
-   "**Pit Lord Pauldrons** (item 278613, item level 72): Str 22, Sta 16, Anti-dodge 16, Def 8, Armor 610",
-   "**Deepburn Mantle** (item 278946, item level 72): Sta 11, Healing 26, Spell dmg 26, Hit 15, Crit 14, Armor 83"
-  ],
+  "new": [],
   "cons": [],
   "presets": [],
   "news": [
-   "[Campfire Buffs No Longer Lost When Receiving Similar Buff in WoW: Forever](https://www.wowhead.com/news=384302/campfire-buffs-no-longer-lost-when-receiving-similar-buff)"
+   "[Latest Items Discovered in WoW: Forever - More Barrow Deeps Raid Drops](https://www.wowhead.com/news=384295/latest-items-discovered-in-wow-forever-more-barrow-deeps-raid-drops)"
   ]
  },
  "problems": []

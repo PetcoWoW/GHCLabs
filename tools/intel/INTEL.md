@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-19 01:10 UTC
+
+**Wowhead WoW Forever news**
+- [Latest Items Discovered in WoW: Forever - More Barrow Deeps Raid Drops](https://www.wowhead.com/news=384295/latest-items-discovered-in-wow-forever-more-barrow-deeps-raid-drops)
+
 ## 2026-12-18 20:48 UTC
 
 **New epic items**
