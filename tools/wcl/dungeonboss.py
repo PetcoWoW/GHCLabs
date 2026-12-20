@@ -38,12 +38,27 @@ def gql(query, variables=None, tries=4):
     raise RuntimeError("gave up after retries")
 
 
+def budget(need=200):
+    """Wait for the next hour when this hour's points are nearly spent."""
+    try:
+        r = gql("{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }", tries=1)["rateLimitData"]
+    except Exception:  # noqa: BLE001
+        print("  rate limited: waiting 10 minutes", flush=True)
+        time.sleep(600)
+        return
+    print(f"  points this hour: {r['pointsSpentThisHour']:.0f}/{r['limitPerHour']}", flush=True)
+    if r["limitPerHour"] - r["pointsSpentThisHour"] < need:
+        print(f"  waiting {r['pointsResetIn']}s for the next hour", flush=True)
+        time.sleep(int(r["pointsResetIn"]) + 15)
+
+
 def main():
     global TOK
     auth = base64.b64encode(f"{CID}:{SECRET}".encode()).decode()
     TOK = post(f"https://{HOST}.warcraftlogs.com/oauth/token", b"grant_type=client_credentials",
                {"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"})["access_token"]
     out = {"encounter": ENC, "class": CLASS, "boss": BOSS, "runs": [], "errors": []}
+    budget()
     ranks, page = [], 1
     while len(ranks) < RUNS and page <= 5:
         cr = gql("""query($e:Int,$p:Int){ worldData { encounter(id:$e) { name
@@ -63,9 +78,13 @@ def main():
         page, scanned = 1, 0
         while len(ranks) < RUNS and page <= int(os.environ.get("PAGES", "10")):
             try:
+                budget()
                 rr = gql("""query($z:Int,$p:Int){ reportData { reports(zoneID:$z, limit:50, page:$p) { has_more_pages data {
-                    code title startTime fights { id name kill friendlyPlayers }
-                    masterData { actors(type:"Player") { id name subType } } } } } }""", {"z": zone, "p": page})["reportData"]["reports"]
+                    code title startTime fights { id name friendlyPlayers } } } } }""", {"z": zone, "p": page})["reportData"]["reports"]
+                for rep in rr["data"]:
+                    if any(BOSS in (f.get("name") or "").lower() for f in rep.get("fights") or []):
+                        rep["masterData"] = gql("""query($c:String){ reportData { report(code:$c) {
+                            masterData { actors(type:"Player") { id name subType } } } } }""", {"c": rep["code"]})["reportData"]["report"]["masterData"]
             except Exception as ex:  # noqa: BLE001
                 out["errors"].append(f"scan page {page}: {ex}")
                 print(f"  page {page} failed ({ex}); reading what was found", flush=True)
@@ -90,6 +109,7 @@ def main():
         if not code or code in seen:
             continue
         seen.add(code)
+        budget(60)
         try:
             rep = gql("""query($c:String){ reportData { report(code:$c) { title startTime
                 fights { id name kill startTime endTime friendlyPlayers encounterID }
