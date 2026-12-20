@@ -2,6 +2,16 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-20 01:07 UTC
+
+**New epic items**
+- **Worldbreaker Belt** (item 278989, item level 72): Str 27, Sta 8, Int 8, Healing 13, Spell dmg 13, Crit 7, Armor 458
+
+**New WoWSims gear presets (BiS lists)**
+- druid balance: new gear preset **pre_raid**
+- priest dps: new gear preset **pre_raid**
+- shaman enhancement: new gear preset **pre_raid**
+
 ## 2026-12-19 16:48 UTC
 
 **New WoWSims gear presets (BiS lists)**

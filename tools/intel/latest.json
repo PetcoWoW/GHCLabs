@@ -1,13 +1,16 @@
 {
- "when": "2026-12-19 16:48 UTC",
- "found": 2,
+ "when": "2026-12-20 01:07 UTC",
+ "found": 4,
  "notes": {
   "raid": [],
-  "new": [],
+  "new": [
+   "**Worldbreaker Belt** (item 278989, item level 72): Str 27, Sta 8, Int 8, Healing 13, Spell dmg 13, Crit 7, Armor 458"
+  ],
   "cons": [],
   "presets": [
-   "warrior protection: new gear preset **bis_balanced**",
-   "warrior protection: new gear preset **bis_offensive**"
+   "druid balance: new gear preset **pre_raid**",
+   "priest dps: new gear preset **pre_raid**",
+   "shaman enhancement: new gear preset **pre_raid**"
   ],
   "news": []
  },

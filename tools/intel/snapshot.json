@@ -4642,6 +4642,7 @@
 "278985",
 "278986",
 "278988",
+"278989",
 "278990",
 "278991",
 "278992",
@@ -8739,6 +8740,7 @@
 "https://www.wowhead.com/news=384308"
 ],
 "presets": [
+"ui/specs/druid/balance/gear_sets/pre_raid.gear.siml",
 "ui/specs/druid/feralbear/gear_sets/bear.gear.siml",
 "ui/specs/druid/feralbear/gear_sets/hybrid.gear.siml",
 "ui/specs/druid/feralcat/gear_sets/cat.gear.siml",
@@ -8766,6 +8768,7 @@
 "ui/specs/paladin/retribution/gear_sets/holy_shock.gear.siml",
 "ui/specs/paladin/retribution/gear_sets/holy_shock_item_swap.gear.siml",
 "ui/specs/paladin/retribution/gear_sets/p1_unsealed_wrath.gear.siml",
+"ui/specs/priest/dps/gear_sets/pre_raid.gear.siml",
 "ui/specs/priest/healer/gear_sets/preraid.gear.json",
 "ui/specs/rogue/dps/gear_sets/backstab/backstab.gear.json",
 "ui/specs/rogue/dps/gear_sets/backstab/backstab_preraid.gear.json",
@@ -8778,6 +8781,7 @@
 "ui/specs/rogue/dps/gear_sets/sinister/sinister_venom.gear.json",
 "ui/specs/shaman/elemental/gear_sets/pre_raid.gear.siml",
 "ui/specs/shaman/elemental/gear_sets/pre_raid_budget.gear.siml",
+"ui/specs/shaman/enhancement/gear_sets/pre_raid.gear.siml",
 "ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json",
 "ui/specs/warlock/dps/gear_sets/demo_fire_brand.gear.json",
 "ui/specs/warlock/dps/gear_sets/demo_shadow_brand.gear.json",
