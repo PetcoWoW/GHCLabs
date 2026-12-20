@@ -1,0 +1,38 @@
+# Whole report, start to finish (Jay, Dec 19): every fight in order and, for named players, every cast, damage,
+# buffs, damage taken and deaths (tools/wcl/report.py). Public logs only; private run download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (whole report)
+
+on:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "Report code (after /reports/ in the link)"
+        required: true
+      players:
+        description: "Player names, separated by |"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          REPORT: ${{ inputs.report }}
+          PLAYERS: ${{ inputs.players }}
+        run: python3 -u tools/wcl/report.py "$RUNNER_TEMP/report.json" "$REPORT" "$PLAYERS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report
+          path: ${{ runner.temp }}/report.json
+          retention-days: 7
+          if-no-files-found: ignore
