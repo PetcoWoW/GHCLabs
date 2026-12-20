@@ -1,17 +1,13 @@
 {
- "when": "2026-12-20 01:07 UTC",
- "found": 4,
+ "when": "2026-12-20 08:53 UTC",
+ "found": 1,
  "notes": {
-  "raid": [],
-  "new": [
-   "**Worldbreaker Belt** (item 278989, item level 72): Str 27, Sta 8, Int 8, Healing 13, Spell dmg 13, Crit 7, Armor 458"
+  "raid": [
+   "**Eskhandar's Left Claw** (Hyjal, Bandalar): Eskhandar's Rake procs per minute 2.05 -> 2"
   ],
+  "new": [],
   "cons": [],
-  "presets": [
-   "druid balance: new gear preset **pre_raid**",
-   "priest dps: new gear preset **pre_raid**",
-   "shaman enhancement: new gear preset **pre_raid**"
-  ],
+  "presets": [],
   "news": []
  },
  "problems": []

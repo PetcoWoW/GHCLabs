@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-20 08:53 UTC
+
+**Raid gear changed**
+- **Eskhandar's Left Claw** (Hyjal, Bandalar): Eskhandar's Rake procs per minute 2.05 -> 2
+
 ## 2026-12-20 01:07 UTC
 
 **New epic items**
