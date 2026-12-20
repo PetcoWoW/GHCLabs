@@ -1,10 +1,8 @@
 {
- "when": "2026-12-20 08:53 UTC",
- "found": 1,
+ "when": "2026-12-20 17:04 UTC",
+ "found": 0,
  "notes": {
-  "raid": [
-   "**Eskhandar's Left Claw** (Hyjal, Bandalar): Eskhandar's Rake procs per minute 2.05 -> 2"
-  ],
+  "raid": [],
   "new": [],
   "cons": [],
   "presets": [],
