@@ -649,7 +649,7 @@
   "marksmanship-hunter": {
    "items": {
     "back": 278259,
-    "chest": 278275,
+    "chest": 252483,
     "feet": 280894,
     "finger1": 278433,
     "finger2": 278426,
@@ -658,8 +658,8 @@
     "legs": 278436,
     "mainhand": 17068,
     "neck": 278271,
-    "offhand": 280207,
-    "ranged": 278666,
+    "offhand": 12590,
+    "ranged": 278219,
     "shoulder": 280897,
     "trinket1": 22321,
     "trinket2": 280065,
