@@ -59,7 +59,7 @@ def main():
     actors = {a["id"]: a for a in rep["masterData"]["actors"]}
     abil = {a["gameID"]: a["name"] for a in rep["masterData"]["abilities"]}
     out = {"code": CODE, "title": rep["title"], "start": rep["startTime"], "end": rep["endTime"], "zone": (rep.get("zone") or {}).get("name"),
-           "fights": [{"id": f["id"], "name": f["name"], "kill": f.get("kill"), "t0": (f["startTime"] - rep["startTime"]) / 1000,
+           "fights": [{"id": f["id"], "name": f["name"], "kill": f.get("kill"), "t0": f["startTime"] / 1000,
                        "seconds": (f["endTime"] - f["startTime"]) / 1000,
                        "players": [actors[p]["name"] for p in (f.get("friendlyPlayers") or []) if p in actors],
                        "enemies": len(f.get("enemyNPCs") or [])} for f in rep["fights"]],
@@ -104,8 +104,8 @@ def main():
         except Exception as ex:  # noqa: BLE001
             out["errors"].append(f"{name} tables: {ex}")
         try:
-            ev = events(CODE, sid, "Casts", rep["startTime"], rep["endTime"])
-            one["order"] = [[round((e["timestamp"] - rep["startTime"]) / 1000, 1), abil.get(e.get("abilityGameID"), e.get("abilityGameID")),
+            ev = events(CODE, sid, "Casts", 0, rep["endTime"] - rep["startTime"])
+            one["order"] = [[round(e["timestamp"] / 1000, 1), abil.get(e.get("abilityGameID"), e.get("abilityGameID")),
                              (actors.get(e.get("targetID")) or {}).get("name"), fight_at(e["timestamp"])]
                             for e in ev if e.get("type") == "cast"]
         except Exception as ex:  # noqa: BLE001
