@@ -1,6 +1,6 @@
 {
- "commit": "ae6e03ab4754bd7f49692c9a95c1c9d9cf82a810",
- "fetched": "2026-12-19",
+ "commit": "784897e1083b0a2cb0cc1bba9c969c92bdd29cf6",
+ "fetched": "2026-12-20",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -502,24 +502,29 @@
     "weapon": [
      7662,
      "Enchant 2H Weapon - Spellblasting"
+    ],
+    "wrist": [
+     7665,
+     "Enchant Bracer - Greater Spellpower"
     ]
    },
    "gear": {
-    "back": 272411,
-    "chest": 226776,
-    "feet": 226774,
-    "finger 1": 272406,
-    "finger 2": 22339,
-    "hands": 226777,
-    "head": 226773,
-    "legs": 252486,
-    "neck": 19426,
+    "back": 278270,
+    "chest": 278307,
+    "feet": 278274,
+    "finger 1": 275982,
+    "finger 2": 278981,
+    "hands": 278941,
+    "head": 278457,
+    "legs": 278414,
+    "neck": 278495,
     "ranged": 272430,
-    "shoulder": 226778,
-    "trinket 1": 272438,
-    "trinket 2": 13968,
-    "waist": 226772,
-    "weapon": 13937
+    "shoulder": 278946,
+    "trinket 1": 278304,
+    "trinket 2": 272438,
+    "waist": 18405,
+    "weapon": 278229,
+    "wrist": 280208
    },
    "link": "https://www.wowsims.com/forever/druid/balance/",
    "preset": "defaults",
@@ -1229,28 +1234,7 @@
    },
    "link": "https://www.wowsims.com/forever/shaman/enhancement/",
    "preset": "defaults",
-   "talents": "053303102-055030110051212151-01",
-   "weights": {
-    "ITEM_MOD_AGILITY_SHORT": 1.54,
-    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.39,
-    "ITEM_MOD_ATTACK_POWER_SHORT": 1.0,
-    "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 2.91,
-    "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 2.91,
-    "ITEM_MOD_CRIT_RATING_SHORT": 2.91,
-    "ITEM_MOD_DAMAGE_PER_SECOND_SHORT": 37.544,
-    "ITEM_MOD_EXPERTISE_RATING_SHORT": 5.02,
-    "ITEM_MOD_HASTE_MELEE_RATING_SHORT": 2.52,
-    "ITEM_MOD_HASTE_RATING_SHORT": 2.52,
-    "ITEM_MOD_HIT_MELEE_RATING_SHORT": 7.7,
-    "ITEM_MOD_HIT_RANGED_RATING_SHORT": 7.7,
-    "ITEM_MOD_HIT_RATING_SHORT": 7.7,
-    "ITEM_MOD_INTELLECT_SHORT": 2.21,
-    "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT": 1.38,
-    "ITEM_MOD_SPELL_PENETRATION_SHORT": 3.09,
-    "ITEM_MOD_SPELL_POWER_SHORT": 1.38,
-    "ITEM_MOD_SPIRIT_SHORT": 0.28,
-    "ITEM_MOD_STRENGTH_SHORT": 2.2
-   }
+   "talents": "053303102-055030110051212151-01"
   },
   "feral-dps-druid": {
    "consumes": {
@@ -2445,11 +2429,19 @@
      8492,
      "Mystic Rugged Armor Kit"
     ],
+    "feet": [
+     8492,
+     "Mystic Rugged Armor Kit"
+    ],
     "hands": [
      8492,
      "Mystic Rugged Armor Kit"
     ],
     "head": [
+     2544,
+     "Arcanum of Focus"
+    ],
+    "legs": [
      2544,
      "Arcanum of Focus"
     ],
@@ -2467,20 +2459,22 @@
     ]
    },
    "gear": {
-    "back": 272411,
-    "chest": 14136,
-    "finger 1": 12543,
-    "finger 2": 21563,
-    "hands": 14146,
-    "head": 22267,
-    "neck": 22403,
-    "ranged": 13396,
-    "shoulder": 226955,
+    "back": 278270,
+    "chest": 278236,
+    "feet": 278463,
+    "finger 1": 275982,
+    "finger 2": 278981,
+    "hands": 278971,
+    "head": 278615,
+    "legs": 279495,
+    "neck": 278546,
+    "ranged": 278226,
+    "shoulder": 278946,
     "trinket 1": 272438,
-    "trinket 2": 13968,
+    "trinket 2": 278304,
     "waist": 18405,
-    "weapon": 13937,
-    "wrist": 13062
+    "weapon": 278229,
+    "wrist": 280208
    },
    "link": "https://www.wowsims.com/forever/priest/dps/",
    "preset": "defaults",
