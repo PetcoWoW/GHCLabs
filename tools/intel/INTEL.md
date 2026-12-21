@@ -2,6 +2,14 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-21 20:54 UTC
+
+**Consumables**
+- **Scroll of Cat Familiar** added to WoWSims
+
+**Wowhead WoW Forever news**
+- [Mage Buffs Coming Tomorrow with Weekly Reset in WoW: Forever](https://www.wowhead.com/news=384317/mage-buffs-coming-tomorrow-with-weekly-reset)
+
 ## 2026-12-21 16:57 UTC
 
 **New epic items**

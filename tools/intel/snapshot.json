@@ -2174,6 +2174,13 @@
 "type": 13,
 "zoneStats": null
 },
+"277493": {
+"buffs": null,
+"name": "Scroll of Cat Familiar",
+"stats": {},
+"type": 4,
+"zoneStats": null
+},
 "277494": {
 "buffs": null,
 "name": "Scroll of Imbue Accuracy",
@@ -8742,7 +8749,9 @@
 "https://www.wowhead.com/news=384304",
 "https://www.wowhead.com/news=384306",
 "https://www.wowhead.com/news=384307",
-"https://www.wowhead.com/news=384308"
+"https://www.wowhead.com/news=384308",
+"https://www.wowhead.com/news=384316",
+"https://www.wowhead.com/news=384317"
 ],
 "presets": [
 "ui/specs/druid/balance/gear_sets/pre_raid.gear.siml",

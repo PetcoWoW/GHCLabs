@@ -1,15 +1,15 @@
 {
- "when": "2026-12-21 16:57 UTC",
+ "when": "2026-12-21 20:54 UTC",
  "found": 2,
  "notes": {
   "raid": [],
-  "new": [
-   "**Armplates of Dominion** (item 278685, item level 75): Str 23, Sta 10, Anti-dodge 11, Armor 370"
+  "new": [],
+  "cons": [
+   "**Scroll of Cat Familiar** added to WoWSims"
   ],
-  "cons": [],
   "presets": [],
   "news": [
-   "[Everything About Tier 1 Tokens in WoW: Forever - Boss Drops and Required Dungeons](https://www.wowhead.com/news=384297/everything-about-tier-1-tokens-in-wow-forever-boss-drops-and-required-dungeons)"
+   "[Mage Buffs Coming Tomorrow with Weekly Reset in WoW: Forever](https://www.wowhead.com/news=384317/mage-buffs-coming-tomorrow-with-weekly-reset)"
   ]
  },
  "problems": []
