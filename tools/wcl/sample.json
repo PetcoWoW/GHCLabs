@@ -5,7 +5,7 @@
    "zones": 76,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 34.08
+    "pointsSpentThisHour": 106.06
    }
   },
   "classic": {
@@ -13,7 +13,7 @@
    "zones": 91,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 35.08
+    "pointsSpentThisHour": 107.06
    }
   },
   "fresh": {
@@ -21,7 +21,7 @@
    "zones": 41,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 36.08
+    "pointsSpentThisHour": 108.06
    }
   },
   "vanilla": {
@@ -29,7 +29,7 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 37.08
+    "pointsSpentThisHour": 109.06
    }
   },
   "sod": {
@@ -37,7 +37,7 @@
    "zones": 29,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 38.08
+    "pointsSpentThisHour": 110.06
    }
   },
   "forever": {
@@ -45,7 +45,7 @@
    "zones": 11,
    "limit": {
     "limitPerHour": 1000,
-    "pointsSpentThisHour": 39.08
+    "pointsSpentThisHour": 111.06
    }
   }
  },
