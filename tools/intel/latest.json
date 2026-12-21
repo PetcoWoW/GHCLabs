@@ -1,9 +1,12 @@
 {
- "when": "2026-12-20 17:04 UTC",
- "found": 0,
+ "when": "2026-12-21 01:39 UTC",
+ "found": 2,
  "notes": {
   "raid": [],
-  "new": [],
+  "new": [
+   "**Doomwarden Spaulders** (item 278987, item level 72): Str 17, Sta 24, Anti-dodge 12, Def 9, Armor 161",
+   "**Ravenlock's War Horn** (item 286014, item level 65): ; effects: Summon Ravenlock"
+  ],
   "cons": [],
   "presets": [],
   "news": []

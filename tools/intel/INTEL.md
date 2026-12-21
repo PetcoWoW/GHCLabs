@@ -2,6 +2,12 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-21 01:39 UTC
+
+**New epic items**
+- **Doomwarden Spaulders** (item 278987, item level 72): Str 17, Sta 24, Anti-dodge 12, Def 9, Armor 161
+- **Ravenlock's War Horn** (item 286014, item level 65): ; effects: Summon Ravenlock
+
 ## 2026-12-20 08:53 UTC
 
 **Raid gear changed**
