@@ -1031,7 +1031,7 @@
    "talents": "30303213102-050530035120100231-2"
   }
  },
- "engine": "MythicSim engine d4c96bec0f4c, updated 20 Dec 2026",
+ "engine": "MythicSim engine 2ec581b3d989, updated 21 Dec 2026",
  "fetched": "2026-12-21",
  "note": "Read by tools/sims/fetch.py (the daily data robot) from MythicSim's stat-priority and BiS pages.",
  "source": "https://mythicsim.com/wow-forever",
