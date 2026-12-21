@@ -1,15 +1,16 @@
 {
- "when": "2026-12-21 01:39 UTC",
+ "when": "2026-12-21 16:57 UTC",
  "found": 2,
  "notes": {
   "raid": [],
   "new": [
-   "**Doomwarden Spaulders** (item 278987, item level 72): Str 17, Sta 24, Anti-dodge 12, Def 9, Armor 161",
-   "**Ravenlock's War Horn** (item 286014, item level 65): ; effects: Summon Ravenlock"
+   "**Armplates of Dominion** (item 278685, item level 75): Str 23, Sta 10, Anti-dodge 11, Armor 370"
   ],
   "cons": [],
   "presets": [],
-  "news": []
+  "news": [
+   "[Everything About Tier 1 Tokens in WoW: Forever - Boss Drops and Required Dungeons](https://www.wowhead.com/news=384297/everything-about-tier-1-tokens-in-wow-forever-boss-drops-and-required-dungeons)"
+  ]
  },
  "problems": []
 }

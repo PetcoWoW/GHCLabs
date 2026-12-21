@@ -2,6 +2,14 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-21 16:57 UTC
+
+**New epic items**
+- **Armplates of Dominion** (item 278685, item level 75): Str 23, Sta 10, Anti-dodge 11, Armor 370
+
+**Wowhead WoW Forever news**
+- [Everything About Tier 1 Tokens in WoW: Forever - Boss Drops and Required Dungeons](https://www.wowhead.com/news=384297/everything-about-tier-1-tokens-in-wow-forever-boss-drops-and-required-dungeons)
+
 ## 2026-12-21 01:39 UTC
 
 **New epic items**
