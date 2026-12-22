@@ -18,6 +18,7 @@ on:
       - ".github/workflows/wcl-dungeonboss.yml"
       - ".github/workflows/wcl-report.yml"
       - ".github/workflows/wcl-roster.yml"
+      - ".github/workflows/wcl-consumes.yml"
       # the raw-pages robot and what it reads: not part of the addon either
       - "tools/meta/**"
       - ".github/workflows/meta-raw.yml"

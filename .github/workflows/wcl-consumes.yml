@@ -1,0 +1,38 @@
+# What consumables named raiders use (Jay, Dec 22): buffs and casts over boss fights (tools/wcl/consumes.py).
+# Private run download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (consumables)
+
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "Report codes, comma separated"
+        required: true
+      players:
+        description: "Player names, separated by |"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          CODES: ${{ inputs.codes }}
+          PLAYERS: ${{ inputs.players }}
+        run: python3 -u tools/wcl/consumes.py "$RUNNER_TEMP/consumes.json" "$CODES" "$PLAYERS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consumes
+          path: ${{ runner.temp }}/consumes.json
+          retention-days: 7
+          if-no-files-found: ignore
