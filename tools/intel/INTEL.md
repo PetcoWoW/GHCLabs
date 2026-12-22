@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-22 01:15 UTC
+
+**Wowhead WoW Forever news**
+- [Eighth Boss of Barrow Deeps Nerfed in WoW: Forever](https://www.wowhead.com/news=384318/eighth-boss-of-barrow-deeps-nerfed-in-wow-forever)
+
 ## 2026-12-21 20:54 UTC
 
 **Consumables**
