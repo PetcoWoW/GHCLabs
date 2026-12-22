@@ -618,20 +618,20 @@
   },
   "hunter": {
    "items": {
-    "back": 18204,
-    "chest": 278935,
+    "back": 278962,
+    "chest": 278275,
     "feet": 280894,
     "finger1": 19325,
     "finger2": 278433,
     "hands": 278205,
     "head": 252605,
     "legs": 278436,
-    "mainhand": 278614,
+    "mainhand": 278669,
     "neck": 278271,
     "ranged": 278666,
     "shoulder": 280897,
-    "trinket1": 18371,
-    "trinket2": 11832,
+    "trinket1": 22321,
+    "trinket2": 13965,
     "waist": 278308,
     "wrist": 278499
    },
@@ -1031,7 +1031,7 @@
    "talents": "30303213102-050530035120100231-2"
   }
  },
- "engine": "MythicSim engine 736f5b029038, updated 22 Dec 2026",
+ "engine": "MythicSim engine 8578a3db6a90, updated 22 Dec 2026",
  "fetched": "2026-12-22",
  "note": "Read by tools/sims/fetch.py (the daily data robot) from MythicSim's stat-priority and BiS pages.",
  "source": "https://mythicsim.com/wow-forever",
@@ -1161,12 +1161,12 @@
   "elehance-shaman": {
    "dps": {
     "Intellect": 0.79,
-    "Mana per 5": 0.1,
+    "Mana per 5": 0.11,
     "Nature spell damage": 0.7,
-    "Spell crit rating": 0.77,
+    "Spell crit rating": 0.79,
     "Spell damage": 1.0,
-    "Spell haste rating": 0.35,
-    "Spell hit rating": 1.55
+    "Spell haste rating": 0.38,
+    "Spell hit rating": 1.54
    },
    "ref": "Spell damage",
    "split": "29/22/0"
@@ -1389,14 +1389,14 @@
     "Armor penetration": 0.12,
     "Attack power": 0.11,
     "Crit rating": 0.89,
-    "Expertise rating": 0.67,
-    "Haste rating": 0.35,
-    "Hit rating": 0.13,
-    "Intellect": 0.61,
-    "Mana per 5": 0.38,
+    "Expertise rating": 0.73,
+    "Haste rating": 0.41,
+    "Hit rating": 0.15,
+    "Intellect": 0.75,
+    "Mana per 5": 0.73,
     "Ranged attack power": 0.28,
     "Strength": 0.12,
-    "Weapon damage": 1.22
+    "Weapon damage": 1.24
    },
    "ref": "Agility",
    "split": "31/20/0"

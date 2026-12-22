@@ -1,5 +1,5 @@
 {
- "commit": "4af434ec0418e8b68adc0f1c6d843651571fcc81",
+ "commit": "41895b4609e47efb03d9e3c3c7f58089e6f9869a",
  "fetched": "2026-12-22",
  "source": "https://github.com/wowsims/forever",
  "specs": {
@@ -889,8 +889,8 @@
      "Enchant Necklace - Spell Power"
     ],
     "weapon": [
-     8217,
-     "Enchant Weapon - Revelation"
+     7662,
+     "Enchant 2H Weapon - Spellblasting"
     ],
     "wrist": [
      7665,
@@ -907,13 +907,12 @@
     "head": 278615,
     "legs": 279495,
     "neck": 278495,
-    "off hand": 17067,
     "ranged": 278226,
     "shoulder": 278946,
     "trinket 1": 18467,
     "trinket 2": 272438,
     "waist": 18405,
-    "weapon": 22383,
+    "weapon": 278229,
     "wrist": 278210
    },
    "link": "https://www.wowsims.com/forever/warlock/dps/",
@@ -926,7 +925,7 @@
     "finger 2": 278395,
     "hands": 278971,
     "head": 278615,
-    "legs": 278389,
+    "legs": 279495,
     "neck": 278495,
     "ranged": 278226,
     "shoulder": 278946,
@@ -934,9 +933,9 @@
     "trinket 2": 272438,
     "waist": 18405,
     "weapon": 278229,
-    "wrist": 279047
+    "wrist": 278210
    },
-   "raidPreset": "demo_fire_brand",
+   "raidPreset": "demo_shadow_brand",
    "talents": "011-0005003231220301351-0550005003"
   },
   "destruction-warlock": {
