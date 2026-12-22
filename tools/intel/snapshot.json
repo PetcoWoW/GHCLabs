@@ -5499,6 +5499,7 @@
 "Armor": 461,
 "Crit": 21,
 "HP5": 9,
+"Sta": -20,
 "Str": 26
 },
 "zones": null
@@ -7291,6 +7292,7 @@
 "stats": {
 "Anti-dodge": 11,
 "Hit": 5,
+"Spi": -5,
 "Sta": 14,
 "Str": 17
 },
@@ -8752,7 +8754,8 @@
 "https://www.wowhead.com/news=384308",
 "https://www.wowhead.com/news=384316",
 "https://www.wowhead.com/news=384317",
-"https://www.wowhead.com/news=384318"
+"https://www.wowhead.com/news=384318",
+"https://www.wowhead.com/news=384321"
 ],
 "presets": [
 "ui/specs/druid/balance/gear_sets/pre_raid.gear.siml",
@@ -8798,10 +8801,13 @@
 "ui/specs/shaman/elemental/gear_sets/pre_raid_budget.gear.siml",
 "ui/specs/shaman/enhancement/gear_sets/pre_raid.gear.siml",
 "ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json",
+"ui/specs/warlock/dps/gear_sets/aff_wrack_preraid.gear.json",
 "ui/specs/warlock/dps/gear_sets/demo_fire_brand.gear.json",
+"ui/specs/warlock/dps/gear_sets/demo_fire_brand_preraid.gear.json",
 "ui/specs/warlock/dps/gear_sets/demo_shadow_brand.gear.json",
+"ui/specs/warlock/dps/gear_sets/demo_shadow_brand_preraid.gear.json",
 "ui/specs/warlock/dps/gear_sets/destro.gear.json",
-"ui/specs/warlock/dps/gear_sets/sm_ruin.gear.json",
+"ui/specs/warlock/dps/gear_sets/destro_preraid.gear.json",
 "ui/specs/warrior/dps/gear_sets/bis_arms.gear.json",
 "ui/specs/warrior/dps/gear_sets/bis_fury.gear.json",
 "ui/specs/warrior/dps/gear_sets/bis_fury_2h.gear.json",

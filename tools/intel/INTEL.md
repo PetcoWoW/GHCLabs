@@ -2,6 +2,21 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-22 05:00 UTC
+
+**Raid gear changed**
+- **Grips of Fading Life** (Hyjal, Ancient of Decay): Sta 0 -> -20
+- **Gorget of Remorse** (Hyjal, Nythus the Dreambound): Spi 0 -> -5
+
+**New WoWSims gear presets (BiS lists)**
+- warlock dps: new gear preset **aff_wrack_preraid**
+- warlock dps: new gear preset **demo_fire_brand_preraid**
+- warlock dps: new gear preset **demo_shadow_brand_preraid**
+- warlock dps: new gear preset **destro_preraid**
+
+**Wowhead WoW Forever news**
+- [Another Mage Gold Farm Removed - Shaper's Terrace Hotfixed in WoW: Forever](https://www.wowhead.com/news=384321/another-mage-gold-farm-removed-shapers-terrace-hotfixed-in-wow-forever)
+
 ## 2026-12-22 01:15 UTC
 
 **Wowhead WoW Forever news**
