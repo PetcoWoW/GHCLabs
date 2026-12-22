@@ -1,0 +1,43 @@
+# Jay's characters and the raiders with him (Jay, Dec 22): recent reports for his characters, then the newest raid
+# nights with every player present and their per-boss parse (tools/wcl/roster.py). Private run download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (my raiders)
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Any report code with Jay in it (finds his server)"
+        required: true
+      chars:
+        description: "Jay's character names, separated by |"
+        required: true
+      nights:
+        description: "How many recent raid nights to read"
+        required: false
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          SEED: ${{ inputs.seed }}
+          CHARS: ${{ inputs.chars }}
+          NIGHTS: ${{ inputs.nights }}
+        run: python3 -u tools/wcl/roster.py "$RUNNER_TEMP/roster.json" "$SEED" "$CHARS" "$NIGHTS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: roster
+          path: ${{ runner.temp }}/roster.json
+          retention-days: 7
+          if-no-files-found: ignore
