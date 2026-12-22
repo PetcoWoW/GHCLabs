@@ -54,12 +54,14 @@ def main():
     out["seedTitle"] = seed["title"]
     out["guild"] = seed.get("guild")
     servers = {a["name"]: a.get("server") for a in seed["masterData"]["actors"]}
-    region = ((seed.get("guild") or {}).get("server") or {}).get("region", {}).get("slug") or "us"
+    out["seedActors"] = seed["masterData"]["actors"][:40]
+    gsrv = (seed.get("guild") or {}).get("server") or {}
+    region = (gsrv.get("region") or {}).get("slug") or "us"
 
     # 2. each of Jay's characters: recent reports + rankings summary
     codes = []
     for name in CHARS:
-        tries = [servers.get(name)] + [v for v in set(servers.values()) if v != servers.get(name)]
+        tries = [gsrv.get("slug"), servers.get(name)] + [v for v in set(servers.values()) if v != servers.get(name)]
         found = None
         for srv in [t for t in tries if t][:4]:
             for reg in [region, "us", "eu"]:
@@ -81,6 +83,18 @@ def main():
             for r in found["recentReports"]["data"]:
                 codes.append(r)
         print(f"{name}: {'found' if found else 'NOT found'}", flush=True)
+
+    # 2b. the guild's own reports (newest first)
+    g = seed.get("guild") or {}
+    if g:
+        try:
+            gr = gql("""query($g:String,$s:String,$r:String){ reportData { reports(guildName:$g, guildServerSlug:$s, guildServerRegion:$r, limit: 15) {
+                data { code title startTime endTime zone { id name } owner { name } } } } }""",
+                     {"g": g["name"], "s": gsrv.get("slug"), "r": region})["reportData"]["reports"]["data"]
+            out["guildReports"] = gr
+            codes += gr
+        except Exception as ex:
+            out["errors"].append(f"guild reports: {ex}")
 
     # 3. newest raid nights (any of Jay's characters present), everyone there with per-boss parse
     seen, raids = set(), []
