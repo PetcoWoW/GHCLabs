@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-22 17:00 UTC
+
+**Wowhead WoW Forever news**
+- [Rare Mount Drop from Hyjal Summit Renamed in WoW: Forever](https://www.wowhead.com/news=384296/rare-mount-drop-from-hyjal-summit-renamed-in-wow-forever)
+
 ## 2026-12-22 05:00 UTC
 
 **Raid gear changed**

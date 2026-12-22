@@ -8744,6 +8744,7 @@
 "https://www.wowhead.com/news=384290",
 "https://www.wowhead.com/news=384294",
 "https://www.wowhead.com/news=384295",
+"https://www.wowhead.com/news=384296",
 "https://www.wowhead.com/news=384297",
 "https://www.wowhead.com/news=384299",
 "https://www.wowhead.com/news=384301",
@@ -8755,7 +8756,8 @@
 "https://www.wowhead.com/news=384316",
 "https://www.wowhead.com/news=384317",
 "https://www.wowhead.com/news=384318",
-"https://www.wowhead.com/news=384321"
+"https://www.wowhead.com/news=384321",
+"https://www.wowhead.com/news=384325"
 ],
 "presets": [
 "ui/specs/druid/balance/gear_sets/pre_raid.gear.siml",

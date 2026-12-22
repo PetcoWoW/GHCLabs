@@ -1,21 +1,13 @@
 {
- "when": "2026-12-22 05:00 UTC",
- "found": 7,
+ "when": "2026-12-22 17:00 UTC",
+ "found": 1,
  "notes": {
-  "raid": [
-   "**Grips of Fading Life** (Hyjal, Ancient of Decay): Sta 0 -> -20",
-   "**Gorget of Remorse** (Hyjal, Nythus the Dreambound): Spi 0 -> -5"
-  ],
+  "raid": [],
   "new": [],
   "cons": [],
-  "presets": [
-   "warlock dps: new gear preset **aff_wrack_preraid**",
-   "warlock dps: new gear preset **demo_fire_brand_preraid**",
-   "warlock dps: new gear preset **demo_shadow_brand_preraid**",
-   "warlock dps: new gear preset **destro_preraid**"
-  ],
+  "presets": [],
   "news": [
-   "[Another Mage Gold Farm Removed - Shaper's Terrace Hotfixed in WoW: Forever](https://www.wowhead.com/news=384321/another-mage-gold-farm-removed-shapers-terrace-hotfixed-in-wow-forever)"
+   "[Rare Mount Drop from Hyjal Summit Renamed in WoW: Forever](https://www.wowhead.com/news=384296/rare-mount-drop-from-hyjal-summit-renamed-in-wow-forever)"
   ]
  },
  "problems": []
