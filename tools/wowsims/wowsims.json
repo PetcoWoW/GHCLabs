@@ -1,6 +1,6 @@
 {
- "commit": "d500f7ebbf2848242ab567c536bcdccb9748d1ee",
- "fetched": "2026-12-21",
+ "commit": "67af8b9e3b7d47e305332af3e4f0f0b82467ae3d",
+ "fetched": "2026-12-22",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -92,6 +92,12 @@
      250348,
      250341,
      250329
+    ],
+    "explosive": [
+     277499
+    ],
+    "extra": [
+     277493
     ],
     "flask": [
      13512
@@ -1440,6 +1446,12 @@
      250341,
      250329
     ],
+    "explosive": [
+     277499
+    ],
+    "extra": [
+     277493
+    ],
     "flask": [
      13512
     ],
@@ -1510,16 +1522,16 @@
    "preset": "preraidFire",
    "raid": {
     "back": 278270,
-    "chest": 280450,
+    "chest": 14152,
     "feet": 280452,
     "finger 1": 278981,
-    "finger 2": 275982,
-    "hands": 280451,
+    "finger 2": 278395,
+    "hands": 278971,
     "head": 280455,
-    "legs": 278520,
+    "legs": 278389,
     "neck": 278495,
     "ranged": 278226,
-    "shoulder": 280454,
+    "shoulder": 278946,
     "trinket 1": 272438,
     "trinket 2": 278304,
     "waist": 18405,
@@ -1536,6 +1548,12 @@
      250348,
      250341,
      250329
+    ],
+    "explosive": [
+     277499
+    ],
+    "extra": [
+     277493
     ],
     "flask": [
      13512
