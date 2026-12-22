@@ -2,6 +2,13 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-22 20:55 UTC
+
+**Wowhead WoW Forever news**
+- [Nerfs to Dragonbreath Chili and Oil Consumables in WoW: Forever](https://www.wowhead.com/news=384329/nerfs-to-dragonbreath-chili-and-oil-consumables-in-wow-forever)
+- [Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix](https://www.wowhead.com/news=384328/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix)
+- [Another Solo Farm Bites the Dust - Rogue DMT Nerfed](https://www.wowhead.com/news=384327/another-solo-farm-bites-the-dust-rogue-dmt-nerfed)
+
 ## 2026-12-22 17:00 UTC
 
 **Wowhead WoW Forever news**
