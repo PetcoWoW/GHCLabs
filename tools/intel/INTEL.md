@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-23 17:00 UTC
+
+**New WoWSims gear presets (BiS lists)**
+- paladin retribution: new gear preset **p1_holy_shock**
+
 ## 2026-12-22 20:55 UTC
 
 **Wowhead WoW Forever news**

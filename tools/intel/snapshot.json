@@ -8760,7 +8760,8 @@
 "https://www.wowhead.com/news=384325",
 "https://www.wowhead.com/news=384327",
 "https://www.wowhead.com/news=384328",
-"https://www.wowhead.com/news=384329"
+"https://www.wowhead.com/news=384329",
+"https://www.wowhead.com/news=384336"
 ],
 "presets": [
 "ui/specs/druid/balance/gear_sets/pre_raid.gear.siml",
@@ -8790,6 +8791,7 @@
 "ui/specs/paladin/retribution/gear_sets/default.gear.siml",
 "ui/specs/paladin/retribution/gear_sets/holy_shock.gear.siml",
 "ui/specs/paladin/retribution/gear_sets/holy_shock_item_swap.gear.siml",
+"ui/specs/paladin/retribution/gear_sets/p1_holy_shock.gear.siml",
 "ui/specs/paladin/retribution/gear_sets/p1_unsealed_wrath.gear.siml",
 "ui/specs/priest/dps/gear_sets/pre_raid.gear.siml",
 "ui/specs/priest/healer/gear_sets/preraid.gear.json",
