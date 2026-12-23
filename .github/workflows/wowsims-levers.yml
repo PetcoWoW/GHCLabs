@@ -1,0 +1,46 @@
+# Levers (Jay, Dec 23): one character's sim on WoWSims Forever (github.com/wowsims/forever), then the same sim with
+# one thing changed at a time, plus stat weights (tools/wowsims/levers/main.go). The character comes in as the input
+# below and is never committed: it's a guild member's gear. Private run download (7 days).
+name: WoWSims (levers)
+
+on:
+  workflow_dispatch:
+    inputs:
+      character:
+        description: "The character and the levers, as JSON (see tools/wowsims/levers/main.go)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: wowsims/forever
+          path: wsf
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: wsf/go.mod
+          cache-dependency-path: wsf/go.sum
+      - name: Sim
+        env:
+          CHARACTER: ${{ inputs.character }}
+        run: |
+          mkdir -p wsf/cmd/levers
+          cp tools/wowsims/levers/main.go wsf/cmd/levers/main.go
+          cd wsf
+          printf '%s' "$CHARACTER" > "$RUNNER_TEMP/character.json"
+          go run --tags=with_db ./cmd/levers < "$RUNNER_TEMP/character.json" > "$RUNNER_TEMP/levers.json"
+          cat "$RUNNER_TEMP/levers.json" | head -80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: levers
+          path: ${{ runner.temp }}/levers.json
+          retention-days: 7
+          if-no-files-found: ignore
