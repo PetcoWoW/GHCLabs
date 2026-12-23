@@ -1,5 +1,5 @@
 {
- "commit": "55cd345487e2d4b3d993e616439817c986850e3b",
+ "commit": "a42b7bb5e82250186464ae97cd7f3c331a883801",
  "fetched": "2026-12-23",
  "source": "https://github.com/wowsims/forever",
  "specs": {
@@ -2362,7 +2362,7 @@
      13933
     ],
     "imbue": [
-     3824
+     18262
     ],
     "potion": [
      250937,
@@ -2383,8 +2383,8 @@
      "Enchant Bracer - Greater Agility"
     ],
     "hands": [
-     7646,
-     "Enchant Gloves - Holy Power"
+     2563,
+     "Enchant Gloves - Superior Strength"
     ],
     "head": [
      2543,
@@ -2395,8 +2395,8 @@
      "Arcanum of Rapidity"
     ],
     "neck": [
-     8218,
-     "Enchant Necklace - Spell Power"
+     856,
+     "Enchant Necklace - Strength"
     ],
     "weapon": [
      1900,
@@ -2408,64 +2408,64 @@
     ]
    },
    "gear": {
-    "back": 272411,
-    "chest": 226973,
-    "feet": 226974,
-    "finger 1": 19325,
-    "finger 2": 272406,
-    "hands": 226975,
-    "head": 12640,
-    "legs": 252606,
-    "neck": 15411,
+    "back": 278446,
+    "chest": 278452,
+    "feet": 278459,
+    "finger 1": 278921,
+    "finger 2": 280212,
+    "hands": 279503,
+    "head": 278488,
+    "legs": 278932,
+    "neck": 279498,
     "ranged": 23203,
-    "shoulder": 226969,
-    "trinket 1": 22321,
-    "trinket 2": 272437,
-    "waist": 226971,
-    "weapon": 647,
-    "wrist": 226970
+    "shoulder": 278915,
+    "trinket 1": 11815,
+    "trinket 2": 22321,
+    "waist": 278989,
+    "weapon": 278678,
+    "wrist": 278948
    },
    "link": "https://www.wowsims.com/forever/paladin/retribution/",
    "preset": "unsealed_wrath",
    "raid": {
     "back": 278446,
-    "chest": 280928,
-    "feet": 280926,
-    "finger 1": 278311,
-    "finger 2": 278921,
-    "hands": 280925,
+    "chest": 278452,
+    "feet": 278459,
+    "finger 1": 278921,
+    "finger 2": 280212,
+    "hands": 279503,
     "head": 278488,
-    "legs": 280927,
-    "neck": 278475,
+    "legs": 278932,
+    "neck": 279498,
     "ranged": 23203,
-    "shoulder": 280929,
-    "trinket 1": 22321,
-    "trinket 2": 270275,
-    "waist": 278308,
-    "weapon": 278217,
-    "wrist": 280211
+    "shoulder": 278915,
+    "trinket 1": 11815,
+    "trinket 2": 22321,
+    "waist": 278989,
+    "weapon": 278678,
+    "wrist": 278948
    },
    "raidPreset": "p1_unsealed_wrath",
    "talents": "050050002-503-05233011201301351",
    "weights": {
-    "ITEM_MOD_AGILITY_SHORT": 1.91,
-    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.23,
+    "ITEM_MOD_AGILITY_SHORT": 1.79,
+    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.25,
     "ITEM_MOD_ATTACK_POWER_SHORT": 1.0,
-    "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 2.74,
-    "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 2.74,
-    "ITEM_MOD_CRIT_RATING_SHORT": 2.74,
-    "ITEM_MOD_DAMAGE_PER_SECOND_SHORT": 36.764,
-    "ITEM_MOD_EXPERTISE_RATING_SHORT": 5.45,
-    "ITEM_MOD_HASTE_MELEE_RATING_SHORT": 3.53,
-    "ITEM_MOD_HASTE_RATING_SHORT": 3.53,
-    "ITEM_MOD_HIT_MELEE_RATING_SHORT": 7.76,
-    "ITEM_MOD_HIT_RANGED_RATING_SHORT": 7.76,
-    "ITEM_MOD_HIT_RATING_SHORT": 7.76,
-    "ITEM_MOD_INTELLECT_SHORT": 1.48,
-    "ITEM_MOD_MANA_REGENERATION_SHORT": 0.01,
-    "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT": 1.95,
-    "ITEM_MOD_SPELL_PENETRATION_SHORT": 0.66,
-    "ITEM_MOD_SPELL_POWER_SHORT": 1.95,
+    "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 2.458,
+    "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 2.458,
+    "ITEM_MOD_CRIT_RATING_SHORT": 2.458,
+    "ITEM_MOD_DAMAGE_PER_SECOND_SHORT": 37.05,
+    "ITEM_MOD_EXPERTISE_RATING_SHORT": 5.341,
+    "ITEM_MOD_HASTE_MELEE_RATING_SHORT": 2.067,
+    "ITEM_MOD_HASTE_RATING_SHORT": 2.067,
+    "ITEM_MOD_HIT_MELEE_RATING_SHORT": 6.726,
+    "ITEM_MOD_HIT_RANGED_RATING_SHORT": 6.726,
+    "ITEM_MOD_HIT_RATING_SHORT": 6.726,
+    "ITEM_MOD_INTELLECT_SHORT": 1.11,
+    "ITEM_MOD_MANA_REGENERATION_SHORT": 0.03,
+    "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT": 1.46,
+    "ITEM_MOD_SPELL_PENETRATION_SHORT": 0.17,
+    "ITEM_MOD_SPELL_POWER_SHORT": 1.46,
     "ITEM_MOD_STRENGTH_SHORT": 2.4
    }
   },
@@ -2499,6 +2499,10 @@
     ]
    },
    "enchants": {
+    "back": [
+     804,
+     "Enchant Cloak - Lesser Shadow Resistance"
+    ],
     "chest": [
      8492,
      "Mystic Rugged Armor Kit"
@@ -2534,10 +2538,10 @@
    },
    "gear": {
     "back": 278270,
-    "chest": 278236,
+    "chest": 278541,
     "feet": 278463,
-    "finger 1": 275982,
-    "finger 2": 278981,
+    "finger 1": 278981,
+    "finger 2": 275982,
     "hands": 278971,
     "head": 278615,
     "legs": 279495,
@@ -2599,8 +2603,7 @@
      13933
     ],
     "imbue": [
-     3824,
-     3829
+     18262
     ],
     "potion": [
      250937,
@@ -2617,8 +2620,8 @@
      "Enchant Chest - Greater Stats"
     ],
     "feet": [
-     8492,
-     "Mystic Rugged Armor Kit"
+     1887,
+     "Enchant Bracer - Greater Agility"
     ],
     "hands": [
      7646,
@@ -2646,45 +2649,64 @@
     ]
    },
    "gear": {
-    "back": 272411,
-    "chest": 226973,
-    "feet": 226974,
-    "finger 1": 272406,
-    "finger 2": 19325,
-    "hands": 226975,
-    "head": 250599,
-    "legs": 252606,
-    "neck": 22403,
+    "back": 278412,
+    "chest": 278500,
+    "feet": 278459,
+    "finger 1": 278921,
+    "finger 2": 280212,
+    "hands": 279503,
+    "head": 278488,
+    "legs": 278932,
+    "neck": 279498,
     "ranged": 23203,
-    "shoulder": 226969,
-    "trinket 1": 13213,
-    "trinket 2": 22321,
-    "waist": 226971,
-    "weapon": 647,
-    "wrist": 226970
+    "shoulder": 278915,
+    "trinket 1": 22321,
+    "trinket 2": 270275,
+    "waist": 278308,
+    "weapon": 278678,
+    "wrist": 278948
    },
    "link": "https://www.wowsims.com/forever/paladin/retribution/",
    "preset": "holy_shock",
-   "talents": "05025210221001--0523330110130035",
+   "raid": {
+    "back": 278412,
+    "chest": 278500,
+    "feet": 278459,
+    "finger 1": 278921,
+    "finger 2": 280212,
+    "hands": 279503,
+    "head": 278488,
+    "legs": 278932,
+    "neck": 279498,
+    "ranged": 23203,
+    "shoulder": 278915,
+    "trinket 1": 22321,
+    "trinket 2": 270275,
+    "waist": 278308,
+    "weapon": 278678,
+    "wrist": 278948
+   },
+   "raidPreset": "p1_holy_shock",
+   "talents": "05025210221021--0523300121130133",
    "weights": {
-    "ITEM_MOD_AGILITY_SHORT": 1.91,
-    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.22,
+    "ITEM_MOD_AGILITY_SHORT": 1.64,
+    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.24,
     "ITEM_MOD_ATTACK_POWER_SHORT": 1.0,
-    "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 3.0,
-    "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 3.0,
-    "ITEM_MOD_CRIT_RATING_SHORT": 3.0,
-    "ITEM_MOD_DAMAGE_PER_SECOND_SHORT": 36.452,
-    "ITEM_MOD_EXPERTISE_RATING_SHORT": 4.81,
-    "ITEM_MOD_HASTE_MELEE_RATING_SHORT": 2.73,
-    "ITEM_MOD_HASTE_RATING_SHORT": 2.73,
-    "ITEM_MOD_HIT_MELEE_RATING_SHORT": 7.23,
-    "ITEM_MOD_HIT_RANGED_RATING_SHORT": 7.23,
-    "ITEM_MOD_HIT_RATING_SHORT": 7.23,
-    "ITEM_MOD_INTELLECT_SHORT": 1.77,
-    "ITEM_MOD_MANA_REGENERATION_SHORT": 0.01,
-    "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT": 2.47,
-    "ITEM_MOD_SPELL_PENETRATION_SHORT": 0.84,
-    "ITEM_MOD_SPELL_POWER_SHORT": 2.47,
+    "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 2.457,
+    "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 2.457,
+    "ITEM_MOD_CRIT_RATING_SHORT": 2.457,
+    "ITEM_MOD_DAMAGE_PER_SECOND_SHORT": 37.336,
+    "ITEM_MOD_EXPERTISE_RATING_SHORT": 4.614,
+    "ITEM_MOD_HASTE_MELEE_RATING_SHORT": 1.603,
+    "ITEM_MOD_HASTE_RATING_SHORT": 1.603,
+    "ITEM_MOD_HIT_MELEE_RATING_SHORT": 5.958,
+    "ITEM_MOD_HIT_RANGED_RATING_SHORT": 5.958,
+    "ITEM_MOD_HIT_RATING_SHORT": 5.958,
+    "ITEM_MOD_INTELLECT_SHORT": 0.97,
+    "ITEM_MOD_MANA_REGENERATION_SHORT": 0.3,
+    "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT": 1.76,
+    "ITEM_MOD_SPELL_PENETRATION_SHORT": 0.17,
+    "ITEM_MOD_SPELL_POWER_SHORT": 1.76,
     "ITEM_MOD_STRENGTH_SHORT": 2.4
    }
   },

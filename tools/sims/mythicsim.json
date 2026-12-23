@@ -8,7 +8,7 @@
     "finger1": 278395,
     "finger2": 278981,
     "hands": 278971,
-    "head": 279484,
+    "head": 278280,
     "legs": 279495,
     "mainhand": 278229,
     "neck": 278495,
@@ -62,20 +62,20 @@
   },
   "arms-warrior": {
    "items": {
-    "back": 278215,
+    "back": 18204,
     "chest": 278509,
-    "feet": 278211,
-    "finger1": 278311,
-    "finger2": 280212,
+    "feet": 278459,
+    "finger1": 280212,
+    "finger2": 278311,
     "hands": 278239,
-    "head": 278488,
+    "head": 12640,
     "legs": 278486,
-    "mainhand": 278678,
+    "mainhand": 647,
     "neck": 279498,
     "ranged": 278666,
     "shoulder": 278297,
-    "trinket1": 19289,
-    "trinket2": 22321,
+    "trinket1": 22321,
+    "trinket2": 19289,
     "waist": 278308,
     "wrist": 278685
    },
@@ -100,13 +100,13 @@
     "hands": 280875,
     "head": 278488,
     "legs": 280872,
-    "mainhand": 12590,
+    "mainhand": 278670,
     "neck": 279498,
-    "offhand": 278670,
+    "offhand": 12590,
     "ranged": 278666,
     "shoulder": 280876,
-    "trinket1": 22321,
-    "trinket2": 19289,
+    "trinket1": 19289,
+    "trinket2": 22321,
     "waist": 278308,
     "wrist": 278977
    },
@@ -135,8 +135,8 @@
     "neck": 278495,
     "ranged": 272430,
     "shoulder": 278946,
-    "trinket1": 22268,
-    "trinket2": 12930,
+    "trinket1": 12930,
+    "trinket2": 22268,
     "waist": 18405,
     "wrist": 280208
    },
@@ -214,13 +214,13 @@
   },
   "destruction-warlock": {
    "items": {
-    "back": 278539,
+    "back": 278270,
     "chest": 278236,
     "feet": 278463,
     "finger1": 278981,
     "finger2": 278395,
     "hands": 278971,
-    "head": 278615,
+    "head": 278280,
     "legs": 279495,
     "mainhand": 278229,
     "neck": 278495,
@@ -229,7 +229,7 @@
     "trinket1": 18467,
     "trinket2": 12930,
     "waist": 18405,
-    "wrist": 280208
+    "wrist": 278210
    },
    "key": [
     "Malevolence 5/5",
@@ -238,7 +238,7 @@
     "Bane 5/5",
     "Improved Shadow Bolt 5/5"
    ],
-   "race": "Undead",
+   "race": "Human",
    "split": "20/0/31",
    "talents": "25400000135--055030510310035"
   },
@@ -328,22 +328,22 @@
   },
   "enhancement-shaman": {
    "items": {
-    "back": 278917,
-    "chest": 280955,
-    "feet": 278274,
+    "back": 278446,
+    "chest": 278509,
+    "feet": 280953,
     "finger1": 280212,
     "finger2": 278921,
-    "hands": 278971,
+    "hands": 280952,
     "head": 278488,
-    "legs": 278414,
-    "mainhand": 278229,
-    "neck": 278475,
+    "legs": 280954,
+    "mainhand": 278217,
+    "neck": 279498,
     "ranged": 23199,
     "shoulder": 280956,
     "trinket1": 22321,
     "trinket2": 19289,
     "waist": 278616,
-    "wrist": 278499
+    "wrist": 278977
    },
    "key": [
     "Elemental Focus 1/1",
@@ -521,8 +521,8 @@
     "offhand": 18756,
     "ranged": 278666,
     "shoulder": 280903,
-    "trinket1": 272437,
-    "trinket2": 13965,
+    "trinket1": 13965,
+    "trinket2": 272437,
     "waist": 279517,
     "wrist": 278685
    },
@@ -590,8 +590,8 @@
     "back": 278539,
     "chest": 278500,
     "feet": 278459,
-    "finger1": 278506,
-    "finger2": 278921,
+    "finger1": 278921,
+    "finger2": 278506,
     "hands": 278277,
     "head": 250599,
     "legs": 250598,
@@ -600,8 +600,8 @@
     "offhand": 278658,
     "ranged": 272435,
     "shoulder": 278526,
-    "trinket1": 20512,
-    "trinket2": 12930,
+    "trinket1": 12930,
+    "trinket2": 20512,
     "waist": 278393,
     "wrist": 278685
    },
@@ -679,21 +679,21 @@
   },
   "protection-paladin": {
    "items": {
-    "back": 278446,
+    "back": 278539,
     "chest": 278500,
     "feet": 278459,
-    "finger1": 278547,
+    "finger1": 280212,
     "finger2": 278921,
     "hands": 278277,
     "head": 250599,
     "legs": 250598,
-    "mainhand": 22383,
-    "neck": 278495,
+    "mainhand": 280207,
+    "neck": 279498,
     "offhand": 278658,
     "ranged": 272434,
     "shoulder": 278526,
-    "trinket1": 12930,
-    "trinket2": 20512,
+    "trinket1": 22321,
+    "trinket2": 13965,
     "waist": 278393,
     "wrist": 278685
    },
@@ -713,7 +713,7 @@
     "back": 278446,
     "chest": 280902,
     "feet": 280900,
-    "finger1": 278921,
+    "finger1": 278506,
     "finger2": 280212,
     "hands": 280899,
     "head": 12640,
@@ -790,22 +790,22 @@
   "ret-protection-paladin": {
    "items": {
     "back": 278539,
-    "chest": 280928,
-    "feet": 280926,
+    "chest": 278500,
+    "feet": 278459,
     "finger1": 278921,
     "finger2": 278981,
     "hands": 278277,
-    "head": 278432,
+    "head": 250599,
     "legs": 278932,
     "mainhand": 2243,
-    "neck": 278495,
+    "neck": 279498,
     "offhand": 278658,
     "ranged": 272434,
     "shoulder": 278526,
-    "trinket1": 272437,
+    "trinket1": 13965,
     "trinket2": 20512,
     "waist": 278393,
-    "wrist": 278507
+    "wrist": 278685
    },
    "key": [
     "Redoubt 5/5",
@@ -832,10 +832,10 @@
     "neck": 279498,
     "ranged": 272435,
     "shoulder": 280929,
-    "trinket1": 22321,
-    "trinket2": 19289,
+    "trinket1": 19289,
+    "trinket2": 22321,
     "waist": 278308,
-    "wrist": 279494
+    "wrist": 280211
    },
    "key": [
     "Benediction 5/5",
@@ -881,7 +881,7 @@
   "shockadin-paladin": {
    "items": {
     "back": 278539,
-    "chest": 278307,
+    "chest": 278500,
     "feet": 278459,
     "finger1": 280212,
     "finger2": 278921,
@@ -893,7 +893,7 @@
     "ranged": 272435,
     "shoulder": 278946,
     "trinket1": 13965,
-    "trinket2": 12930,
+    "trinket2": 20512,
     "waist": 278308,
     "wrist": 279494
    },
@@ -940,7 +940,7 @@
   },
   "subtlety-rogue": {
    "items": {
-    "back": 278259,
+    "back": 18204,
     "chest": 280879,
     "feet": 280878,
     "finger1": 280212,
@@ -948,9 +948,9 @@
     "hands": 280875,
     "head": 278488,
     "legs": 280872,
-    "mainhand": 12590,
+    "mainhand": 17068,
     "neck": 279498,
-    "offhand": 18202,
+    "offhand": 12590,
     "ranged": 278666,
     "shoulder": 280876,
     "trinket1": 22321,
@@ -1017,7 +1017,7 @@
     "trinket1": 22321,
     "trinket2": 19289,
     "waist": 278308,
-    "wrist": 278549
+    "wrist": 278977
    },
    "key": [
     "Cruelty 5/5",
@@ -1031,7 +1031,7 @@
    "talents": "30303213102-050530035120100231-2"
   }
  },
- "engine": "MythicSim engine 70cdc7e4ba23, updated 23 Dec 2026",
+ "engine": "MythicSim engine da8209b80f77, updated 24 Dec 2026",
  "fetched": "2026-12-23",
  "note": "Read by tools/sims/fetch.py (the daily data robot) from MythicSim's stat-priority and BiS pages.",
  "source": "https://mythicsim.com/wow-forever",
@@ -1145,15 +1145,14 @@
   "destruction-warlock": {
    "dps": {
     "Fire spell damage": 0.21,
-    "Intellect": 0.35,
-    "Mana per 5": 0.43,
-    "Shadow spell damage": 0.77,
-    "Spell crit rating": 0.87,
+    "Intellect": 0.4,
+    "Mana per 5": 0.37,
+    "Shadow spell damage": 0.78,
+    "Spell crit rating": 0.83,
     "Spell damage": 1.0,
-    "Spell haste rating": 0.75,
-    "Spell hit rating": 1.2,
-    "Spell penetration": 1.3,
-    "Stamina": 0.04
+    "Spell haste rating": 1.19,
+    "Spell hit rating": 1.19,
+    "Spell penetration": 1.26
    },
    "ref": "Spell damage",
    "split": "20/0/31"
