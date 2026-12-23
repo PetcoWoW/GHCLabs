@@ -15,6 +15,10 @@ on:
       player:
         description: "Player name"
         required: true
+      only:
+        description: "Only these streams (comma separated), blank = all"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -32,6 +36,7 @@ jobs:
           REPORT: ${{ inputs.report }}
           FIGHTS: ${{ inputs.fights }}
           PLAYER: ${{ inputs.player }}
+          ONLY: ${{ inputs.only }}
         run: python3 -u tools/wcl/fightview.py "$RUNNER_TEMP/fightview.json" "$REPORT" "$FIGHTS" "$PLAYER"
       - uses: actions/upload-artifact@v4
         if: always()

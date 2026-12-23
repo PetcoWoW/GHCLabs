@@ -79,7 +79,12 @@ def main():
             "myCasts": dict(dt="Casts", hostility="Friendlies", source=me["id"], resources=True),
             "groupDamage": dict(dt="DamageDone", hostility="Friendlies"),
             "deaths": dict(dt="Deaths", hostility="Friendlies"),
+            "friendlyDebuffs": dict(dt="Debuffs", hostility="Friendlies"),
+            "enemyDamage": dict(dt="DamageDone", hostility="Enemies"),
         }
+        only = [x for x in os.environ.get("ONLY", "").split(",") if x]
+        if only:
+            jobs = {k: v for k, v in jobs.items() if k in only}
         for k, kw in jobs.items():
             try:
                 r[k] = events(f, **kw)
