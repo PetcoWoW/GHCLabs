@@ -1,6 +1,6 @@
 {
- "commit": "41895b4609e47efb03d9e3c3c7f58089e6f9869a",
- "fetched": "2026-12-22",
+ "commit": "55cd345487e2d4b3d993e616439817c986850e3b",
+ "fetched": "2026-12-23",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -146,12 +146,12 @@
      "Enchant Gloves - Arcane Power"
     ],
     "head": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "legs": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "neck": [
      8218,
@@ -513,12 +513,12 @@
      "Enchant Gloves - Arcane Power"
     ],
     "head": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "legs": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "neck": [
      8218,
@@ -877,12 +877,12 @@
      "Mystic Rugged Armor Kit"
     ],
     "head": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "legs": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "neck": [
      8218,
@@ -1137,12 +1137,12 @@
      "Enchant Gloves - Natural Power"
     ],
     "head": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "legs": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "neck": [
      8218,
@@ -1639,8 +1639,8 @@
      "Enchant Gloves - Minor Haste"
     ],
     "head": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "legs": [
      2544,
@@ -2625,12 +2625,12 @@
      "Enchant Gloves - Holy Power"
     ],
     "head": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "legs": [
-     2544,
-     "Arcanum of Focus"
+     2543,
+     "Arcanum of Rapidity"
     ],
     "neck": [
      8218,
