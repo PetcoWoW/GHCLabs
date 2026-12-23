@@ -1,9 +1,9 @@
 -- GHCLabs (Update 19): the full loot table of Forever's raids, every boss in order and every drop, so the Loot tab
--- shows everything, not only what has dropped for us. From wowtbc.gg's WoW Forever raid loot tables, plus tools/loot/extra.json (drops wowtbc.gg doesn't list yet), read 2026-12-21.
+-- shows everything, not only what has dropped for us. From wowtbc.gg's WoW Forever raid loot tables, plus tools/loot/extra.json (drops wowtbc.gg doesn't list yet), read 2026-12-23.
 -- Written by the loot robot (tools/loot/fetch.py, every 4 hours). Drops we see that aren't here are added by themselves.
 local ADDON, FT = ...
 FT.RaidLoot = {
-    read = "2026-12-21",
+    read = "2026-12-23",
     bd = {
         { "Chillhowl", { 279493, 278555, 278666, 18204, 278607, 278611, 278615, 278616, 278656, 278657, 277172 } },
         { "Khalith the Dreadspinner", { 279496, 278664, 278659, 278660, 278934, 278935, 278936, 278938, 278939, 278942, 277174 } },
@@ -13,8 +13,7 @@ FT.RaidLoot = {
         { "Del'lynar Songwood", { 279499, 278665, 278671, 278937, 278940, 278941, 278943, 278945, 278971, 278975 } },
         { "Ravus and Darlissa", { 279498, 278556, 278670, 278916, 278964, 278965, 278966, 278967, 278968, 278969, 279034, 279035, 279036 } },
         { "Sonya Darkhallow", { 279503, 278944, 278976, 278977, 278978, 278979, 278980, 278981, 278987, 279037, 279038, 279039, 269027, 276786, 278957 } },
-        { "Umbrinoth", { 278608, 278613, 278655, 278913, 278917, 278922, 278923, 278924, 278925, 278926, 278946, 278951, 278956, 278970, 278973, 278986, 278988, 278989, 278990, 280573, 278678, 278985 } },
-        { "Boss not known yet", { 278915, 278948, 278972, 278974 } },
+        { "Umbrinoth", { 278685, 278608, 278613, 278655, 278913, 278915, 278917, 278922, 278923, 278924, 278925, 278926, 278946, 278948, 278951, 278956, 278970, 278972, 278973, 278974, 278986, 278988, 278989, 278990, 280573, 278678, 278985 } },
         { "Trash", { 278992, 279511, 279512, 278991 } },
     },
     hyjal = {
