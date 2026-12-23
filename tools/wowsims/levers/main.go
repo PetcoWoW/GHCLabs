@@ -42,6 +42,7 @@ type Config struct {
 	Consumes    json.RawMessage `json:"consumes"`
 	Variants    []Variant       `json:"variants"`
 	Weights     bool            `json:"weights"`
+	Metrics     bool            `json:"metrics"` // the base sim's casts and damage per spell, and aura uptimes
 	AplPath     string          `json:"aplPath"`
 }
 
@@ -157,6 +158,44 @@ func main() {
 	}
 	sort.SliceStable(results[1:], func(i, j int) bool { return results[1+i].Delta > results[1+j].Delta })
 	out["results"] = results
+
+	if cfg.Metrics {
+		player, enc := build(nil)
+		res := core.RunRaidSimConcurrent(&proto.RaidSimRequest{
+			Raid:       core.SinglePlayerRaidProto(player, partyBuffs, raidBuffs, debuffs),
+			Encounter:  enc,
+			SimOptions: &proto.SimOptions{Iterations: cfg.Iterations, RandomSeed: 1234},
+		})
+		if res.Error == nil {
+			n := float64(cfg.Iterations)
+			pm := res.RaidMetrics.Parties[0].Players[0]
+			acts := []map[string]any{}
+			for _, a := range pm.Actions {
+				casts, hits, crits, misses, dmg := 0.0, 0.0, 0.0, 0.0, 0.0
+				for _, t := range a.Targets {
+					casts += float64(t.Casts)
+					hits += float64(t.Hits)
+					crits += float64(t.Crits)
+					misses += float64(t.Misses)
+					dmg += t.Damage
+				}
+				acts = append(acts, map[string]any{"spell": a.Id.GetSpellId(), "item": a.Id.GetItemId(), "other": a.Id.GetOtherId().String(),
+					"tag": a.Id.Tag, "rank": a.Id.Rank, "melee": a.IsMelee, "casts": casts / n, "hits": hits / n, "crits": crits / n,
+					"misses": misses / n, "damage": dmg / n})
+			}
+			auras := []map[string]any{}
+			for _, au := range pm.Auras {
+				auras = append(auras, map[string]any{"spell": au.Id.GetSpellId(), "item": au.Id.GetItemId(), "uptime": au.UptimeSecondsAvg, "procs": au.ProcsAvg})
+			}
+			tauras := []map[string]any{}
+			for _, au := range res.EncounterMetrics.Targets[0].Auras {
+				tauras = append(tauras, map[string]any{"spell": au.Id.GetSpellId(), "uptime": au.UptimeSecondsAvg, "procs": au.ProcsAvg})
+			}
+			out["metrics"] = map[string]any{"actions": acts, "auras": auras, "targetAuras": tauras, "avgDuration": res.AvgIterationDuration}
+		} else {
+			out["metricsError"] = res.Error.Message
+		}
+	}
 
 	if cfg.Weights {
 		player, enc := build(nil)
