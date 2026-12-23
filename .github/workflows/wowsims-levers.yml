@@ -27,6 +27,13 @@ jobs:
         with:
           go-version-file: wsf/go.mod
           cache-dependency-path: wsf/go.sum
+      - name: Generate WoWSims' protocol code
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq protobuf-compiler
+          cd wsf
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          make sim/core/proto/api.pb.go
       - name: Sim
         env:
           CHARACTER: ${{ inputs.character }}
