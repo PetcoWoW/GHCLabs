@@ -1,0 +1,60 @@
+# SIML sims (Jay, Dec 23): a bundle of build files (.siml, base64 tar.gz) simmed one by one on WoWSims Forever's own
+# rotations with its CLI. The files sit in ui/specs/<class>/dps/jay/ so their use lines reach the spec's APLs. The
+# bundle comes in as the input and is never committed (a character's gear). Private run download (7 days).
+name: WoWSims (siml)
+
+on:
+  workflow_dispatch:
+    inputs:
+      class:
+        description: "Spec folder under ui/specs (e.g. hunter)"
+        required: true
+      bundle:
+        description: "base64 of a tar.gz of the .siml files"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: wowsims/forever
+          path: wsf
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: wsf/go.mod
+          cache-dependency-path: wsf/go.sum
+      - name: Generate WoWSims' protocol code and build the CLI
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq protobuf-compiler
+          cd wsf
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          make sim/core/proto/api.pb.go
+          go build --tags=with_db -o "$RUNNER_TEMP/wsc" ./cmd/wowsimcli
+      - name: Sim
+        env:
+          BUNDLE: ${{ inputs.bundle }}
+          CLS: ${{ inputs.class }}
+        run: |
+          D="wsf/ui/specs/$CLS/dps/jay"; mkdir -p "$D" "$RUNNER_TEMP/out"
+          printf '%s' "$BUNDLE" | base64 -d | tar -xz -C "$D"
+          cd wsf
+          for f in ui/specs/$CLS/dps/jay/*.siml; do
+            n=$(basename "$f" .siml)
+            "$RUNNER_TEMP/wsc" siml parse "$f" > /dev/null 2> "$RUNNER_TEMP/out/$n.parse.txt" || { echo "PARSE FAIL $n"; cat "$RUNNER_TEMP/out/$n.parse.txt" | head -20; continue; }
+            "$RUNNER_TEMP/wsc" sim --infile "$f" > "$RUNNER_TEMP/out/$n.json" 2> "$RUNNER_TEMP/out/$n.err.txt" || { echo "SIM FAIL $n"; head -20 "$RUNNER_TEMP/out/$n.err.txt"; }
+            echo "$n $(jq -r '.raidMetrics.dps.avg // "?"' "$RUNNER_TEMP/out/$n.json" 2>/dev/null)"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: siml
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+          if-no-files-found: ignore
