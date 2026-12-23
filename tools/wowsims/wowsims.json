@@ -1,5 +1,5 @@
 {
- "commit": "a42b7bb5e82250186464ae97cd7f3c331a883801",
+ "commit": "123a7bdcd8990d1a6efb1190a5f0d0cbaf906f7d",
  "fetched": "2026-12-23",
  "source": "https://github.com/wowsims/forever",
  "specs": {
@@ -1223,7 +1223,8 @@
      12217,
      12460,
      8410,
-     12451
+     12451,
+     21151
     ],
     "flask": [
      13512
@@ -1232,7 +1233,7 @@
      250067
     ],
     "imbue": [
-     3824
+     18262
     ],
     "potion": [
      13444
@@ -1289,10 +1290,10 @@
     "ranged": 272432,
     "shoulder": 280956,
     "trinket 1": 22321,
-    "trinket 2": 278304,
+    "trinket 2": 19289,
     "waist": 278308,
     "weapon": 278217,
-    "wrist": 278499
+    "wrist": 278948
    },
    "link": "https://www.wowsims.com/forever/shaman/enhancement/",
    "preset": "defaults",
