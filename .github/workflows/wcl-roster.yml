@@ -16,6 +16,10 @@ on:
         description: "How many recent raid nights to read"
         required: false
         default: "3"
+      nightcodes:
+        description: "Optional: read these report codes as the nights (comma separated)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -33,6 +37,7 @@ jobs:
           SEED: ${{ inputs.seed }}
           CHARS: ${{ inputs.chars }}
           NIGHTS: ${{ inputs.nights }}
+          NIGHTCODES: ${{ inputs.nightcodes }}
         run: python3 -u tools/wcl/roster.py "$RUNNER_TEMP/roster.json" "$SEED" "$CHARS" "$NIGHTS"
       - uses: actions/upload-artifact@v4
         if: always()

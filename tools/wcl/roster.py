@@ -105,6 +105,9 @@ def main():
         zn = ((r.get("zone") or {}).get("name") or "").lower()
         if zn and "dungeon" not in zn:
             raids.append(r)
+    forced = [c.strip() for c in os.environ.get("NIGHTCODES", "").split(",") if c.strip()]
+    if forced:
+        raids = [{"code": c} for c in forced]
     for r in raids[:NIGHTS]:
         try:
             rep = gql("""query($c:String){ reportData { report(code:$c) { code title startTime endTime zone { name }
