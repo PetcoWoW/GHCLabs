@@ -44,6 +44,7 @@ type Config struct {
 	Weights     bool            `json:"weights"`
 	Metrics     bool            `json:"metrics"` // the base sim's casts and damage per spell, and aura uptimes
 	AplPath     string          `json:"aplPath"`
+	Windfury    bool            `json:"windfury"` // add Windfury Totem to the raid buffs (Horde raids)
 }
 
 type Result struct {
@@ -78,7 +79,7 @@ func main() {
 	must(protojson.Unmarshal(cfg.Consumes, &baseConsumes))
 
 	raidBuffs := &proto.RaidBuffs{MarkOfTheWild: true, PowerWordFortitude: true, ArcaneIntellect: true, BattleShout: 1,
-		TrueshotAura: true, LeaderOfThePack: true, StrengthOfEarthTotem: 1, GraceOfAirTotem: 1}
+		TrueshotAura: true, LeaderOfThePack: true, StrengthOfEarthTotem: 1, GraceOfAirTotem: 1, WindfuryTotem: cfg.Windfury}
 	partyBuffs := &proto.PartyBuffs{}
 	debuffs := &proto.Debuffs{SunderArmor: true, FaerieFire: true, CurseOfRecklessness: true, HuntersMark: true}
 	indiv := &proto.IndividualBuffs{GreaterBlessingOfKings: true, GreaterBlessingOfMight: 1}
