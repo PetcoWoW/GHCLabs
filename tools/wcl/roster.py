@@ -78,6 +78,28 @@ def main():
                     break
             if found:
                 break
+        if not found:  # not on the seed's servers: try every server in the region (Jay, Dec 23)
+            try:
+                regs = gql("""{ worldData { regions { slug servers(limit: 100) { data { slug } } } } }""")["worldData"]["regions"]
+                allsrv = [(r["slug"], x["slug"]) for r in regs if r["slug"] in (region, "us") for x in r["servers"]["data"]]
+                out["triedServers"] = [x for _, x in allsrv]
+            except Exception as ex:
+                out["errors"].append(f"regions: {ex}")
+                allsrv = []
+            for reg, srv in allsrv:
+                if srv in [slug(t) for t in tries if t]:
+                    continue
+                try:
+                    c = gql("""query($n:String,$s:String,$r:String){ characterData { character(name:$n, serverSlug:$s, serverRegion:$r) {
+                        name classID level server { name slug } guilds { name }
+                        recentReports(limit: 12) { data { code title startTime endTime zone { id name } } }
+                        zoneRankings } } }""", {"n": name, "s": srv, "r": reg})["characterData"]["character"]
+                except Exception as ex:
+                    out["errors"].append(f"{name}@{srv}/{reg}: {ex}")
+                    c = None
+                if c:
+                    found = c
+                    break
         out["chars"][name] = found
         if found:
             for r in found["recentReports"]["data"]:
