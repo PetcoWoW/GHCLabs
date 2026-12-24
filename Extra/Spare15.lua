@@ -4,7 +4,7 @@
 -- armor: how often it wears each armour type (1 cloth .. 4 plate); own: how well its own gear matches it.
 local ADDON, FT = ...
 FT.FitData = {
-  updated = "2026-12-23",
+  updated = "2026-12-24",
   profiles = {
     ["affliction-warlock"] = { armor = { [1] = 1.0000 }, class = "WARLOCK", kinds = { ranged = { int = 0.2049, sp_shadow = 0.3593, spelldmg = 0.4358 }, weapon = { crit = 0.0872, hit = 0.0186, int = 0.0562, sp_shadow = 0.2395, spelldmg = 0.5927, spellpen = 0.0020, spi = 0.0038 } }, own = 0.8254, stats = { crit = 0.0648, healing = 0.0036, hit = 0.0477, int = 0.2162, mp5 = 0.0010, sp_fire = 0.0008, sp_frost = 0.0068, sp_shadow = 0.1665, spelldmg = 0.4401, spellpen = 0.0033, spi = 0.0491 } },
     ["arcane-mage"] = { armor = { [1] = 1.0000 }, class = "MAGE", kinds = { ranged = { int = 0.3285, spelldmg = 0.6640, spellpen = 0.0075 }, weapon = { crit = 0.0317, hit = 0.0419, hp5 = 0.0113, int = 0.0958, mp5 = 0.0102, spelldmg = 0.7887, spellpen = 0.0147, spi = 0.0058 } }, own = 0.8350, stats = { crit = 0.0638, healing = 0.0064, hit = 0.0830, hp5 = 0.0007, int = 0.3105, mp5 = 0.0006, sp_shadow = 0.0012, spelldmg = 0.4561, spellpen = 0.0115, spi = 0.0661 } },

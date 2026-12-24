@@ -124,7 +124,6 @@
     278979,
     278980,
     278981,
-    278987,
     279037,
     279038,
     279039,
@@ -157,6 +156,7 @@
     278973,
     278974,
     278986,
+    278987,
     278988,
     278989,
     278990,
@@ -481,6 +481,6 @@
    ]
   ]
  ],
- "read": "2026-12-23",
+ "read": "2026-12-24",
  "from": "wowtbc.gg's WoW Forever raid loot tables, plus tools/loot/extra.json (drops wowtbc.gg doesn't list yet)"
 }

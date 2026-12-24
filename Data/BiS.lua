@@ -3,7 +3,7 @@
 -- Don't edit by hand: the robot rewrites it. Officers change a pick in game (Live/Share.lua).
 local ADDON, FT = ...
 FT.BiSData = {
-  updated = "2026-12-23",
+  updated = "2026-12-24",
   phases = { "pre-raid", "pre-raid-realistic", "t1" },
   slots = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet", "finger 1", "finger 2", "trinket 1", "trinket 2", "weapon", "off hand", "ranged" },
   specs = {
@@ -5763,7 +5763,7 @@ FT.BiSData = {
     [278981] = { "Signet of Darkhallow", 4, "Sonya Darkhallow", "Barrow Deeps", "inv_jewelry_ring_16" },
     [278985] = { "Felbrand", 4, "Umbrinoth", "Barrow Deeps", "inv_sword_31" },
     [278986] = { "Defiance Waistcord", 4, "Umbrinoth", "Barrow Deeps", "inv_belt_29" },
-    [278987] = { "Doomwarden Spaulders", 4, "Sonya Darkhallow", "Barrow Deeps", "inv_shoulder_16" },
+    [278987] = { "Doomwarden Spaulders", 4, "Umbrinoth", "Barrow Deeps", "inv_shoulder_16" },
     [278988] = { "Legionmaster's Handgrips", 4, "Umbrinoth", "Barrow Deeps", "inv_glove_leather_skybornec60_b_01" },
     [278989] = { "Worldbreaker Belt", 4, "Umbrinoth", "Barrow Deeps", "inv_belt_39" },
     [278990] = { "Left Tusk of Umbrinoth", 4, "Umbrinoth", "Barrow Deeps", "inv_misc_horn_05" },
