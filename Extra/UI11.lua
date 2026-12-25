@@ -1,5 +1,5 @@
 -- GHCLabs (Update 18): the master-loot roll's windows (Extra/Logic21.lua).
---   The officer's card: the item, "The advisor says: these 3 roll", each with their waiting bonus, why, and an X to
+--   The officer's card: the item, "The advisor says: these 3 roll", each with their bonus (prep and gear), why, and an X to
 --   take them off; who sits out; everyone else who can use it and the pugs, a tap to add; the PvP switch when the
 --   item looks like a PvP piece. Start roll, Give to…, Why. Then the roll: each roll, bonus and total, best first,
 --   and Give to the winner (a tie: Roll off).
@@ -58,6 +58,17 @@ local function Row(i)
     UI.SetTextColor(r.x.label, "down")
     r.why:SetPoint("RIGHT", r.x, "LEFT", -6, 0)
     r.name:SetPoint("RIGHT", r.x, "LEFT", -60, 0)
+    -- (Update 21) a healer's line from our logs, on hover (officers only, not part of the roll)
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", function(self)
+        if not self.healer then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L["In our logs"], 1, 0.82, 0)
+        GameTooltip:AddLine(self.healer, 1, 1, 1, true)
+        GameTooltip:AddLine(L["Officers only. Healing numbers depend on assignments: next to your call, not part of the roll."], 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     rows[i] = r
     return r
 end
@@ -90,7 +101,7 @@ end
 -- the card's state for the item on show: { e, sl, chosen = { who... }, pvp }
 local st
 local function Entry(c, pug)
-    return { who = c.who, bonus = pug and 0 or ML.Bonus(c, st.pvp), pug = pug, nights = c.wait }
+    return { who = c.who, bonus = pug and 0 or ML.Bonus(c, st.pvp), pug = pug }
 end
 local function Fresh(e)
     local sl = ML.Shortlist(e.id, e.link)
@@ -163,8 +174,30 @@ local function Build()
     win.sitting:SetWidth(W - 2 * PAD)
     win.addL = UI.Text(win, 11, "muted")
     win.pugL = UI.Text(win, 11, "muted")
-    win.pugL:SetText(L["Pugs in the raid"] .. FT.C("dim", "  " .. L["(not scored, no bonus)"]))
+    win.pugL:SetText(L["Pugs in the raid"] .. FT.C("dim", "  " .. L["(no bonus)"]))
     win.cols = UI.Text(win, 11, "muted")
+    -- (Update 21, Jay Dec 24) taking someone off the advisor's list: a reason, which everyone sees in the Why
+    win.ask = UI.Panel(win, "bg2", "line")
+    win.ask:SetSize(W - 2 * PAD, UI.RowH(62))
+    win.askL = UI.Text(win.ask, 12, "accent")
+    win.askL:SetPoint("TOPLEFT", 8, -6)
+    win.askL:SetPoint("RIGHT", -8, 0)
+    local function Confirm()
+        local who = st and st.asking
+        if not who then return end
+        FT.Advisor.TakeOff(st.e.id, who, win.askBox:GetText())
+        win.askBox:SetValue("")
+        local e = st.e
+        Fresh(e)
+        ML.Draw()
+    end
+    win.askBox = UI.Input(win.ask, W - 2 * PAD - 16 - 150, 24, L["why? everyone sees it"], nil, function() Confirm() end)
+    win.askBox:SetPoint("BOTTOMLEFT", 8, 6)
+    win.askGo = UI.Button(win.ask, L["Take off"], 70, 24, "primary", function() Confirm() end)
+    win.askGo:SetPoint("LEFT", win.askBox, "RIGHT", 6, 0)
+    win.askNo = UI.Button(win.ask, L["Cancel"], 66, 24, "default", function() if st then st.asking = nil end; win.askBox:SetValue(""); ML.Draw() end)
+    win.askNo:SetPoint("LEFT", win.askGo, "RIGHT", 4, 0)
+    win.ask:Hide()
     win.btn1 = UI.Button(win, "", 120, 26, "primary")
     win.btn2 = UI.Button(win, L["Give to…"], 80, 26, "default", function() ML.GiveMenu() end)
     win.btn2:FitText(24)
@@ -182,7 +215,19 @@ local function Build()
                 GameTooltip:AddLine(FT.Name(c.who) .. "  " .. ML.Why(c), 1, 1, 1, true)
             end
         end
-        GameTooltip:AddLine(string.format(L["On the list: at least half the biggest upgrade (%s%%), or BiS."], tostring(st.sl.top or 0)), 0.7, 0.7, 0.7, true)
+        if st.sl.officer then GameTooltip:AddLine(string.format(L["Officer's call: %s."], FT.Advisor.UnsureWords(st.sl.officer)), 1, 0.82, 0, true)
+        else GameTooltip:AddLine(string.format(L["On the list: at least half the biggest upgrade (%s%%)."], tostring(math.floor((st.sl.top or 0) + 0.5))), 0.7, 0.7, 0.7, true) end
+        -- (Update 21, Jay Dec 24) the healers, from our Warcraft Logs: next to your call, not part of the roll
+        local heal = {}
+        for _, c in ipairs(st.sl.rank) do
+            local line = (not c.excluded or c.takenOff) and FT.Factors.HealerLine and FT.Factors.HealerLine(c.who)
+            if line and #heal < 6 then heal[#heal + 1] = FT.Name(c.who) .. "  " .. line end
+        end
+        if #heal > 0 then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(L["Healers in our logs (officers only, not part of the roll)"], 1, 0.82, 0, true)
+            for _, l in ipairs(heal) do GameTooltip:AddLine(l, 0.85, 0.85, 0.85, true) end
+        end
         GameTooltip:Show()
     end)
     win.btn3:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -232,9 +277,20 @@ local function DrawPick(y)
     local sl = st.sl
     local n = #st.chosen
     win.head:Show()
-    win.headL:SetText(st.pvp and L["PvP roll: these roll"] or (n == 1 and L["The advisor says: this one rolls"] or string.format(L["The advisor says: these %d roll"], n)))
-    win.headR:SetText(st.pvp and L["no bonus"] or string.format(L["+%d per night waited"], ML.ROLL_BONUS))
+    -- (Update 21, Jay Dec 24) the officer's call: GHCLabs isn't sure who it's for, so no list; its best guess, you pick
+    local call = sl.officer and not st.pvp
+    if call then
+        win.headL:SetText(FT.C("gold", L["Officer's call: you pick who rolls"]))
+        win.headR:SetText(sl.guess and string.format(L["best guess %s"], sl.guess.who) or "")
+    else
+        win.headL:SetText(st.pvp and L["PvP roll: these roll"] or (n == 1 and L["The advisor says: this one rolls"] or string.format(L["The advisor says: these %d roll"], n)))
+        win.headR:SetText(st.pvp and L["no bonus"] or L["+prep +gear"])
+    end
     y = Layout(y, win.head, win.head:GetHeight() + 8)
+    if st.asking and not st.pvp then
+        win.askL:SetText(string.format(L["Take %s off the roll: why?"], st.asking))
+        y = Layout(y, win.ask, win.ask:GetHeight() + 6)
+    else win.ask:Hide() end
     if sl.pvp or st.pvp then
         local h = UI.Wrap(win.pvpHint, L["Looks like a PvP piece: mostly stamina, and nobody's raid upgrade."], W - 2 * PAD)
         y = Layout(y, win.pvpHint, h + 4)
@@ -250,12 +306,22 @@ local function DrawPick(y)
         r.name:SetText(FT.Name(who, ML.ClassOf(who)) .. (spec ~= "" and FT.C("muted", "  " .. spec) or "") .. (pug and FT.C("dim", "  " .. L["pug"]) or ""))
         r.bonus:SetText(b > 0 and ("+" .. b) or "")
         UI.FitBits(r.why, pug and L["not scored"] or ML.Why(c))
-        r.x.onClick = function() Toggle(who) end
+        r.healer = not pug and FT.Factors.HealerLine and FT.Factors.HealerLine(who) or nil
+        -- the advisor's list: taking them off asks why (it goes in the Why); someone you added: just off again
+        local listed = false
+        for _, lc in ipairs(sl.list) do if lc.who == who then listed = true end end
+        r.x.onClick = function()
+            if listed and not st.pvp then st.asking = who; ML.Draw(); if win.askBox.SetFocus then win.askBox:SetFocus() end
+            else Toggle(who) end
+        end
         r.x:SetTip(string.format(L["Take %s off the roll"], who))
         y = Layout(y, r, r:GetHeight() + 4)
     end
     for i = #st.chosen + 1, #rows do rows[i]:Hide() end
-    if #st.chosen == 0 then
+    if call and #st.chosen == 0 then
+        local h = UI.Wrap(win.sitting, string.format(L["GHCLabs isn't sure: %s. Tap who should roll (best guess first), or Give to…"], FT.Advisor.UnsureWords(sl.officer)), W - 2 * PAD)
+        y = Layout(y, win.sitting, h + 6)
+    elseif #st.chosen == 0 then
         win.sitting:SetText(L["Nobody on the roll: tap someone to add them."])
         y = Layout(y, win.sitting, 18)
     end
@@ -276,7 +342,21 @@ local function DrawPick(y)
     for _, c in ipairs(pool) do
         if not Chosen(c.who) and #add < 8 then
             local up = (not st.pvp and c.up and c.up > 0) and FT.C("muted", " +" .. c.up .. "%") or ""
+            if call and sl.guess and c == sl.guess then up = up .. FT.C("gold", " " .. L["best guess"]) end
             add[#add + 1] = { text = "+ " .. c.who .. up, click = function() Toggle(c.who) end }
+        end
+    end
+    -- taken off by an officer: a tap puts them back
+    if not st.pvp then
+        for _, c in ipairs(sl.rank) do
+            if c.takenOff and #add < 10 then
+                add[#add + 1] = { text = "+ " .. c.who .. FT.C("dim", " " .. L["taken off"]), click = function()
+                    FT.Advisor.PutBack(st.e.id, c.who)
+                    local e = st.e
+                    Fresh(e)
+                    ML.Draw()
+                end }
+            end
         end
     end
     if #add > 0 then
@@ -432,6 +512,7 @@ function ML.Toggle()
     ML.Draw()
 end
 ML.Frame = function() return win end
+ML.CardRows = function() return rows end
 
 -- Give to…: everyone in the raid (and the list), in columns beside the card
 function ML.GiveMenu()
@@ -529,7 +610,7 @@ function ML.DrawBar()
     if a.pvp then
         UI.FitBits(bar.line, FT.C("down", L["PvP roll"]) .. " · " .. L["open roll, no bonus"])
     elseif (a.bonus or 0) > 0 then
-        UI.FitBits(bar.line, L["You're on the roll"] .. " · " .. FT.C("up", "+" .. a.bonus) .. " " .. L["for waiting"])
+        UI.FitBits(bar.line, L["You're on the roll"] .. " · " .. FT.C("up", "+" .. a.bonus) .. " " .. L["for prep and gear"])
     else
         UI.FitBits(bar.line, L["You're on the roll"])
     end

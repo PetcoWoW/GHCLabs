@@ -3,8 +3,8 @@
 --   so a brand-new raid item still gets "a 9% upgrade for Kragg, 2% for Shivv". The BiS list place and item
 --   level back it up when stats can't be read.
 --   Hard rules first: never someone it isn't an upgrade for, never someone under the attendance minimum.
---   Then the score: upgrade, attendance, performance, prep, time waiting for loot and place on the list, each
---   with a weight officers set with sliders (shared with the guild); gold already owned counts against.
+--   (Update 21) What's left here is the stat side: who it's an upgrade for and by how much. Who rolls is the loot
+--   rules' (Data/Extra4.lua).
 --   (Update 20) The officers' calls that used to follow are gone: on master loot the advisor's shortlist goes on the
 --   mug's roll card (Extra/Logic21.lua); on group loot the mug only advises.
 local ADDON, FT = ...
@@ -67,113 +67,13 @@ Comm.On("V", function(f, sender)
     FT.Fire("FT_SHARED_CHANGED", "weights")
 end)
 
--- the loot score's weights (v1.4): shared.scoreWeights = { ts, upgrade, bis, wait, parse, att, prep, regular }
--- (v1.11) geared last, so older copies (which read the first seven) still line up
-local SKEYS = { "upgrade", "bis", "wait", "parse", "att", "prep", "regular", "geared" }
-local function SendScoreWeights(channel, target)
-    local s = FT.db.shared.scoreWeights
-    if not (s and s.ts) then return end
-    local t, p = {}, {}
-    for i, k in ipairs(SKEYS) do t[i] = tostring(s[k] or "") end
-    if type(s.prev) == "table" then for i, k in ipairs(SKEYS) do p[i] = tostring(s.prev[k] or "") end end
-    Comm.Send(table.concat({ "SW", tostring(s.ts), table.concat(t, ","), tostring(s.from or ""), table.concat(p, ",") }, "\t"), channel, target)
-end
--- (v1.7) weights stay put through a raid week: a change made after this week's first boss kill starts at the next
--- weekly reset (before any kill this week, at once). The record keeps the weights in force until then (prev) and when
--- the new ones start (from); raid chat never sees the numbers move mid-week. The changing officer's copy says so in
--- guild chat once.
-local function Effective(w)
-    if type(w) ~= "table" or not w.upgrade then return nil end
-    if w.from and FT.Time() < w.from then
-        if type(w.prev) == "table" and w.prev.upgrade then return w.prev end
-        return nil
-    end
-    return w
-end
-Advisor.EffectiveWeights = Effective
--- the weights officers are editing (what starts next, if a change is waiting)
-function Advisor.EditWeights()
-    local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
-    if type(w) == "table" and w.upgrade then return w end
-    return FT.Score.WEIGHTS
-end
--- when a change made now would start
-function Advisor.WeightsStart()
-    local week = FT.Loot.Week()
-    for _, k in ipairs(FT.Loot.Kills()) do
-        if (k.time or 0) >= week and not k.practice then return week + 7 * 86400 end
-    end
-    return FT.Time()
-end
-local NAMES = { upgrade = L["Upgrade"], bis = L["BiS"], wait = L["Waiting"], parse = L["Parses"], att = L["Attendance"], prep = L["Prep"], regular = L["Regulars first"], geared = L["Gear and enchants"] }
-local function Announce(prev, w)
-    local bits = {}
-    for _, k in ipairs(SKEYS) do
-        local a, b = prev and prev[k] or (k == "regular" and 75 or FT.Score.WEIGHTS[k]), w[k]
-        if a and b and a ~= b then bits[#bits + 1] = string.format("%s %s > %s", NAMES[k], tostring(a), tostring(b)) end
-    end
-    if #bits == 0 then return end
-    local when = (w.from and w.from > FT.Time()) and L["from the weekly reset"] or L["from now"]
-    local text = string.format(L["GHC: loot weights change %s: %s."], when, table.concat(bits, ", "))
-    if FT.Test and FT.Test.on then FT.Print(FT.C("orange", L["Test:"]) .. " " .. FT.C("muted", L["guild chat would say"]) .. " " .. text) return end
-    if IsInGuild and IsInGuild() and SendChatMessage then pcall(SendChatMessage, text, "GUILD") end
-end
-function Advisor.SetScoreWeight(key, value)
-    if not FT.Officers.IsMe() then return false end
-    local old = FT.db.shared.scoreWeights
-    local cur = Advisor.EditWeights()
-    local w = {}
-    for _, k in ipairs(SKEYS) do w[k] = cur[k] end
-    w.regular = w.regular or 75
-    w[key] = math.max(0, math.min(key == "regular" and 100 or 60, math.floor(value + 0.5)))
-    -- what's in force until the new ones start: the current effective weights (or the ones already waiting's prev)
-    local inForce = Advisor.ScoreWeights()
-    local prev = {}
-    for _, k in ipairs(SKEYS) do prev[k] = inForce[k] end
-    prev.regular = prev.regular or 75
-    w.from = Advisor.WeightsStart()
-    if w.from <= FT.Time() then w.from = nil else w.prev = prev end
-    w.ts = math.max(FT.Time(), (old and old.ts or 0) + 1)
-    FT.db.shared.scoreWeights = w
-    if w.ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = w.ts end
-    Advisor.announceFrom = Advisor.announceFrom or prev
-    if not Advisor.scoreSoon then
-        Advisor.scoreSoon = true
-        C_Timer.After(2, function()
-            Advisor.scoreSoon = false
-            SendScoreWeights("GUILD")
-            Announce(Advisor.announceFrom, FT.db.shared.scoreWeights)
-            Advisor.announceFrom = nil
-        end)
-    end
-    FT.Fire("FT_SHARED_CHANGED", "weights")
-    return true
-end
-Comm.On("SW", function(f, sender)
-    if not FT.Officers.Is(sender) then return end
-    local ts = tonumber(f[2])
-    local cur = FT.db.shared.scoreWeights
-    if not ts or (cur and cur.ts and cur.ts >= ts) then return end
-    local w, i = { ts = ts }, 0
-    for n in (f[3] or ""):gmatch("[^,]+") do i = i + 1; if SKEYS[i] then w[SKEYS[i]] = tonumber(n) end end
-    if not w.upgrade then return end
-    w.from = tonumber(f[4])
-    if f[5] and f[5] ~= "" then
-        local p, j = {}, 0
-        for n in f[5]:gmatch("[^,]+") do j = j + 1; if SKEYS[j] then p[SKEYS[j]] = tonumber(n) end end
-        if p.upgrade then w.prev = p end
-    end
-    FT.db.shared.scoreWeights = w
-    FT.Fire("FT_SHARED_CHANGED", "weights")
-end)
+-- (Update 21) the loot score's weights (and their "SW" message) went with the score: one system, the roll (Data/Extra4.lua)
 
 local catchMore = Team.CatchUpMore
 function Team.CatchUpMore(name, theirStamp)
     if catchMore then catchMore(name, theirStamp) end
     local s = FT.db.shared.weights
     if s and s.ts > theirStamp then SendWeights("WHISPER", name) end
-    local sw = FT.db.shared.scoreWeights
-    if sw and (sw.ts or 0) > theirStamp then SendScoreWeights("WHISPER", name) end
 end
 
 ---------------------------------------------------------------------------

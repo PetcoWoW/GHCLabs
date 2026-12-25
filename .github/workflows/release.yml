@@ -38,10 +38,14 @@ on:
       - "tools/fit/**"
       - "tools/intel/**"
       - ".github/workflows/bis.yml"
+      # (Update 21) the data OK and the Tuesday ship: they start their own release when there's data to send
+      - ".github/workflows/data-ok.yml"
+      - ".github/workflows/data-ship.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: release
@@ -54,7 +58,23 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check it
-        run: bash tools/test/run.sh
+        run: |
+          set -o pipefail
+          bash tools/test/run.sh | tee /tmp/check.txt
+
+      # (Update 21) when the checks stop a release, say so on the robot's issue: the data robot's note only knows it
+      # started one (Dec 20-24 every data release stopped here and nothing said so)
+      - name: Say a release was stopped
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          what=$(grep -E "FAIL|ERROR" /tmp/check.txt 2>/dev/null | sort | uniq -c | sort -rn | head -12 | sed 's/^ */- /')
+          body="$(date -u '+%b %d %H:%M') UTC: the release was STOPPED by its checks, so raiders didn't get this data.
+          ${what:-the checks did not run}
+
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh issue comment 1 --body "$body" || true
 
       - name: Package
         env:

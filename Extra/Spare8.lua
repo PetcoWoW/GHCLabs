@@ -1,8 +1,9 @@
--- GHCLabs (Update 6): Points you control. The two parts of your points that are only about what you bring, worked
--- out with the same rules the loot score uses (nothing here is scored differently, it only shows the score):
---   Prep (10 points): the share of boss pulls you were ready for, last 4 raid nights. Ready (Update 15) = one of each:
---   a flask, a raid elixir that helps you, food, a Blasted Lands buff, a stone or oil. Missing one thing loses the pull.
---   Gear and enchants (5 points, more in the first raid weeks): every gear slot and enchant slot is an equal share.
+-- GHCLabs (Update 6): what you control, worked out with the loot rules' own counts (Update 21: the roll's, the
+-- points went):
+--   Prep: ready at a boss pull = one of each: a flask, a raid elixir that helps you, food, a Blasted Lands buff, a
+--   stone or oil. Missing one thing loses the pull. Ready at tonight's first pull (or half its pulls):
+--   +20 on tonight's rolls; not: nothing. The card also shows the share of pulls over your last 4 nights.
+--   Gear and enchants: every gear slot and enchant slot against BiS (a meter); the roll's gear part is Factors.GearReady.
 -- Your bags and buffs are read when they change; Refresh reads them again on demand.
 local ADDON, FT = ...
 local L, D = FT.L, FT.Data
@@ -43,10 +44,8 @@ function C.PrepCounts(who)
     return ok, n
 end
 
-local function Weight(k)
-    local ok, w = pcall(function() return FT.Advisor.ScoreWeights()[k] end)
-    return ok and tonumber(w) or (FT.Score.WEIGHTS[k] or 0)
-end
+-- (Update 21) no weights: a share is out of 1
+local function Weight() return 1 end
 C.Weight = Weight
 
 -- points from a share (nil: nothing recorded yet, the neutral half)
@@ -136,7 +135,7 @@ function C.Prep()
     end
     out.missing = missing
     out.stocked = #missing == 0
-    -- the points: now, and after the next pull either way
+    -- the share of pulls: now, and after the next pull either way; and tonight's bonus either way
     local w = Weight("prep")
     local ok, n = C.PrepCounts(me)
     out.weight = w
@@ -144,6 +143,10 @@ function C.Prep()
     out.ifReady = Pts((ok + 1) / (n + 1), w)
     out.ifNot = Pts(ok / (n + 1), w)
     out.ok, out.n = ok, n
+    local m = FT.Factors and FT.Factors.Mine and FT.Factors.Mine(me)
+    out.full = m and m.full or 0
+    out.half = FT.Score.Bonus({ gear = m and m.c and m.c.gear, prepped = false })
+    out.tonight = m and m.c and m.c.prepped
     -- (Update 14) the rest of your spec's WoWSims list: optional, lit when it's in your bags
     out.optional = {}
     local taken = {}

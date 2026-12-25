@@ -115,22 +115,16 @@ local function BuildCard()
     card:Hide()
 end
 
-local function Nights(bonus) return math.floor((bonus or 0) / (ML.ROLL_BONUS or 5) + 0.5) end
 
 -- the advisor's best few for a group-loot drop: "Skitty", "+14% upgrade · BiS"
 function MUG.Advice(id)
     local ok, rank = pcall(FT.Advisor.Rank, id)
     if not ok or type(rank) ~= "table" then return {} end
-    local out = {}
+    -- (Update 21) the same shortlist master loot would roll: they should Need. The officer's call: its best guess
+    local out = { officer = rank.officer, guess = rank.guess }
     for _, c in ipairs(rank) do
-        if #out >= 3 then break end
-        if not c.excluded then
-            local bits = {}
-            if c.effect and (c.up or 0) <= 0 then bits[#bits + 1] = L["in for its effect"]
-            elseif c.up then bits[#bits + 1] = string.format(L["+%d%% upgrade"], c.up) end
-            if (c.bis or 0) >= 0.99 then bits[#bits + 1] = L["BiS"] end
-            out[#out + 1] = { who = c.who, why = table.concat(bits, " · ") }
-        end
+        if #out >= 5 then break end
+        if c.onList or (rank.officer and c.who == rank.guess) then out[#out + 1] = { who = c.who, why = FT.Advisor.Why(c) } end
     end
     return out
 end
@@ -188,8 +182,8 @@ function MUG.DrawCard()
         if w.mine then
             Put(L["You're on the roll. Type /roll"], "accent", 14)
             if not w.pvp and (w.myBonus or 0) > 0 then
-                local nn = Nights(w.myBonus)
-                Put(string.format(nn == 1 and L["Your waiting bonus: +%d (1 night)"] or L["Your waiting bonus: +%d (%d nights)"], w.myBonus, nn), "text")
+                local m = FT.Factors and FT.Factors.Mine and FT.Factors.Mine(FT.Me())
+                Put(string.format(L["Your bonus: +%d (prep +%d, gear +%d)"], w.myBonus, m and m.prep or 0, m and m.gear or 0), "text")
             end
             local rows = {}
             for _, who in ipairs(w.names) do
@@ -206,7 +200,7 @@ function MUG.DrawCard()
         else
             Put(string.format(L["Rolling: %s"], table.concat(w.names, ", ")), "text")
             Put(w.pvp and L["A PvP roll: open to every spec that uses its stats."]
-                or string.format(L["Why them: biggest upgrades for their spec, and who's waited longest. Each roll gets +%d a night waited."], ML.ROLL_BONUS or 5), "muted")
+                or string.format(L["Why them: it's a real upgrade for them (half the biggest or more). Each roll gets +%d if prepared tonight and up to +%d for gear."], ML.PREP or 20, ML.GEAR or 20), "muted")
             Put(L["Not on it? It's a smaller upgrade for you, or you won in the last 2 raid nights."], "dim")
         end
         y = y - 6
@@ -220,7 +214,11 @@ function MUG.DrawCard()
         else
             local names = {}
             for _, b in ipairs(best) do names[#names + 1] = b.who end
-            Put(string.format(L["Best for: %s"], table.concat(names, L[", then "])), "accent", 13)
+            if best.officer then
+                Put(string.format(L["Not sure who it's for: %s. Best guess: %s."], FT.Advisor.UnsureWords(best.officer), best.guess or "?"), "gold", 13)
+            else
+                Put(string.format(#names == 1 and L["It's for: %s"] or L["Should Need: %s"], table.concat(names, ", ")), "accent", 13)
+            end
             for _, b in ipairs(best) do Put(FT.Name(b.who) .. "  " .. FT.C("muted", b.why), "text", 12, 3) end
         end
         Put(L["The game's own Need / Greed works as normal."], "dim")

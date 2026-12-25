@@ -1,9 +1,9 @@
 -- GHCLabs (Update 9): Prep and Gear and enchants on Me, two wide cards side by side (Extra/Spare8.lua works the
 -- numbers out, with the loot score's own rules).
---   Prep: your points and bar, four sockets two by two (flask, elixir, elixir, food) with the whole item name and
---   where it stands, then what the next pull does, and the raid's reminder (never points).
---   Gear and enchants: your points and bar, the gear and enchant strips with a legend, the easiest wins (as many as
---   fit), and the gear-swap promise. Refresh (next to Prep's title) reads bags, buffs and gear again.
+--   Prep: tonight's state and your share of ready pulls, four sockets two by two (flask, elixir, elixir, food) with
+--   the whole item name and where it stands, then what the next pull does to tonight's bonus, and the raid's reminder.
+--   Gear and enchants: a meter against BiS (it doesn't decide loot), the gear and enchant strips with a legend, the
+--   easiest wins (as many as fit), and the gear-swap promise. Refresh (next to Prep's title) reads bags, buffs and gear again.
 local ADDON, FT = ...
 local UI, L, Lab = FT.UI, FT.L, FT.Lab
 local P = FT.Pages.home
@@ -88,7 +88,7 @@ function P.BuildControl(c, g)
     local tip = CreateFrame("Frame", nil, c)
     tip:SetAllPoints(c.title)
     tip:EnableMouse(true)
-    tip:SetScript("OnEnter", function(self) UI.TipText(self, L["Consumables (your Prep points)"], L["A boss pull counts when you have on one of each: a flask, a raid elixir that helps your spec, food, a Blasted Lands buff and a stone or oil on your main hand. More than one never adds points. Your Prep is the share of pulls you were ready for, over your last 4 raid nights."]) end)
+    tip:SetScript("OnEnter", function(self) UI.TipText(self, L["Consumables (your roll's bonus)"], L["You're ready at a pull with one of each on: a flask, a raid elixir that helps your spec, food, a Blasted Lands buff and a stone or oil on your main hand. Ready at tonight's first boss pull, or for half its pulls: +20 on tonight's rolls."]) end)
     tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- (kept for the tests: the old card's fields)
     c.hit = UI.Text(c, 12, "text"); c.hit:Hide()
@@ -115,7 +115,7 @@ function P.BuildControl(c, g)
             local x = self.x
             if not x then return end
             local lines = {}
-            if x.kind == "flask" and not x.need then lines[1] = L["Optional for your role: bringing one neither adds nor takes points."]
+            if x.kind == "flask" and not x.need then lines[1] = L["Optional for your role: you're ready without one."]
             elseif x.on then lines[1] = L["On you now: the next pull counts it."]
             elseif (x.have or 0) > 0 then lines[1] = string.format(L["%d in your bags. Have it on at the pull."], x.have)
             else lines[1] = L["None in your bags. A pull without it doesn't count."] end
@@ -208,8 +208,10 @@ local function ShowPrep(c)
     if not ok then pr = nil end
     local inner = math.max(120, (c:GetWidth() or 500) - 32)
     if pr then
-        c.val:SetText(FT.C("text", N1(pr.now)) .. FT.C("muted", " " .. string.format(L["of %d"], pr.weight)))
-        c.bar:Set(pr.weight > 0 and pr.now / pr.weight or 0)
+        local word = pr.tonight == true and FT.C("up", L["ready tonight"]) or pr.tonight == false and FT.C("down", L["not ready tonight"])
+            or FT.C("text", string.format(L["%d%% of pulls"], math.floor((pr.now or 0) * 100 + 0.5)))
+        c.val:SetText(word)
+        c.bar:Set(pr.tonight == true and 1 or pr.tonight == false and 0.5 or (pr.now or 0))
     else
         c.val:SetText(FT.C("dim", "-")); c.bar:Set(0)
     end
@@ -269,7 +271,7 @@ local function ShowPrep(c)
             b:SetScript("OnEnter", function(self)
                 local o = self.x
                 if o then Lab.ItemTip(self, o.id, nil, (o.have or 0) > 0 and string.format(L["%d in your bags"], o.have) or L["None in your bags"],
-                    L["Optional: good to have, no points either way."]) end
+                    L["Optional: good to have; you're ready without it."]) end
             end)
             b:SetScript("OnLeave", function() GameTooltip:Hide() end)
             c.opt[i] = b
@@ -293,14 +295,14 @@ local function ShowPrep(c)
         Trim(c.big, FT.C("dim", L["Pick your spec first"])); Trim(c.detail, "")
     elseif pr.readyNow then
         Trim(c.big, FT.C("up", L["Ready: the next pull counts."]))
-        Trim(c.detail, string.format(L["After it: %s of %d."], N1(pr.ifReady), pr.weight))
+        Trim(c.detail, string.format(L["Ready at the pull: +%d on tonight's rolls (your full bonus)."], pr.full or 0))
     elseif #pr.missing > 0 then
         -- (the red slots above say which)
         Trim(c.big, FT.C("down", string.format(#pr.missing == 1 and L["%d missing: a pull without everything doesn't count."] or L["%d missing: a pull without everything doesn't count."], #pr.missing)))
-        Trim(c.detail, string.format(L["After a pull you're ready for: %s. Not ready: %s."], N1(pr.ifReady), N1(pr.ifNot)))
+        Trim(c.detail, string.format(L["Ready at the pull: +%d on tonight's rolls. Not ready: +%d."], pr.full or 0, pr.half or 0))
     else
         Trim(c.big, L["All in your bags. Have it on at the pull."])
-        Trim(c.detail, string.format(L["After a pull you're ready for: %s. Not ready: %s."], N1(pr.ifReady), N1(pr.ifNot)))
+        Trim(c.detail, string.format(L["Ready at the pull: +%d on tonight's rolls. Not ready: +%d."], pr.full or 0, pr.half or 0))
     end
     -- (Update 14) a card too short for even the status line (big text, small window): the count goes beside Refresh
     local room = (c:GetHeight() or 300) - y - 12
@@ -318,7 +320,7 @@ local function ShowPrep(c)
     c.foot1:ClearAllPoints(); c.foot1:SetPoint("BOTTOMLEFT", 16, 12); c.foot1:SetWidth(inner); c.foot1:SetHeight(LineH())
     if ri then
         local raidName = FT.Sample and FT.Sample.raidInfo and FT.Sample.raidInfo[ri.key] and FT.Sample.raidInfo[ri.key].name
-        Trim(c.foot1, string.format(L["%s: bring %d %s (you have %d). A reminder, not points."], raidName or L["This raid"], ri.need, ItemName(ri.id) or FT.ItemText(ri.id), ri.have))
+        Trim(c.foot1, string.format(L["%s: bring %d %s (you have %d). A reminder: it doesn't change your bonus."], raidName or L["This raid"], ri.need, ItemName(ri.id) or FT.ItemText(ri.id), ri.have))
     else
         Trim(c.foot1, "")
     end
@@ -351,7 +353,7 @@ local function ShowGear(g)
     y = y + LineH() + 4
     g.winsHead:ClearAllPoints(); g.winsHead:SetPoint("TOPLEFT", 16, -y); g.winsHead:SetWidth(inner); g.winsHead:SetHeight(UI.Size(11) + 2)
     local wins = gp and gp.wins or {}
-    Trim(g.winsHead, gp and (#wins > 0 and string.format(L["Easiest wins (%s points a slot right now)"], N1(gp.per)) or FT.C("up", L["Every slot counts in full."])) or FT.C("dim", L["Shows once your gear has been read: hit Refresh."]))
+    Trim(g.winsHead, gp and (#wins > 0 and L["Easiest wins (toward BiS)"] or FT.C("up", L["Every slot counts in full."])) or FT.C("dim", L["Shows once your gear has been read: hit Refresh."]))
     y = y + UI.Size(11) + 6
     -- as many wins as fit above the swap line (none fit: their heading steps aside too)
     local room = math.max(0, math.floor(((g:GetHeight() or 200) - y - LineH() - 14) / (LineH() + 2)))
@@ -370,12 +372,12 @@ local function ShowGear(g)
             w.gain:SetText("+" .. N1(x.gain))
             w:SetScript("OnEnter", function(self)
                 if row.kind == "ench" then
-                    UI.TipText(self, string.format(L["%s enchant"], slot), string.format(L["%s, or any raid enchant: +%s points. Leveling enchants (Minor, Lesser) count half."], row.name or L["The recommended one"], N1(x.gain)))
+                    UI.TipText(self, string.format(L["%s enchant"], slot), string.format(L["%s, or any raid enchant: +%s toward BiS. Leveling enchants (Minor, Lesser) count half."], row.name or L["The recommended one"], N1(x.gain)))
                 else
                     local lists = FT.Factors.GearLists and FT.Factors.GearLists(FT.Team.MySpec())
                     local bis = lists and lists[row.slot] and lists[row.slot].bar
-                    if bis then Lab.ItemTip(self, bis, nil, string.format(L["The #1 for this slot: +%s points (anything within 3%% of it counts the same)."], N1(x.gain)), L["Click: every slot and what it adds."])
-                    else UI.TipText(self, slot, string.format(L["A piece within 3%% of the #1: +%s points. Click: every slot and what it adds."], N1(x.gain))) end
+                    if bis then Lab.ItemTip(self, bis, nil, string.format(L["The #1 for this slot: +%s toward BiS (anything within 3%% of it counts the same)."], N1(x.gain)), L["Click: every slot and what it adds."])
+                    else UI.TipText(self, slot, string.format(L["A piece within 3%% of the #1: +%s toward BiS. Click: every slot against BiS."], N1(x.gain))) end
                 end
             end)
         end

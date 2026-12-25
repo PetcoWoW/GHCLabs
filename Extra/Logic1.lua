@@ -317,6 +317,36 @@ Comm.On("L", function(f, sender)
 end)
 
 ---------------------------------------------------------------------------
+-- (Update 21, Jay Dec 24) Core raiders: officers tag who the raid is built around. On a roll, core raiders go first:
+-- someone not core rolls only when no core raider is on the list. Nobody tagged: the rule does nothing. It's the
+-- officers' call in place of the attendance rule (travel and alts don't decide it). Shared as the "core" list.
+---------------------------------------------------------------------------
+function Team.CoreList()
+    if not D.live then return (FT.db and FT.db.sampleCore) or {} end
+    return Team.LiveList("core")
+end
+function Team.AnyCore() return #Team.CoreList() > 0 end
+function Team.IsCore(name)
+    for _, n in ipairs(Team.CoreList()) do if n == name then return true end end
+    return false
+end
+function Team.SetCore(name, on)
+    if not name then return false end
+    if not D.live then
+        local out = {}
+        for _, n in ipairs(Team.CoreList()) do if n ~= name then out[#out + 1] = n end end
+        if on then out[#out + 1] = name end
+        FT.db.sampleCore = out
+        Team.Dirty()
+        return true
+    end
+    local out = Without("core", name)
+    if on then out[#out + 1] = name end
+    table.sort(out)
+    return SetList("core", out)
+end
+
+---------------------------------------------------------------------------
 -- One officer's copy does the automatic jobs (so nothing happens twice): of the officers whose copy is running
 -- right now (and, for raid jobs, who are in your raid), the first by name.
 ---------------------------------------------------------------------------
@@ -549,29 +579,6 @@ local function Build()
             end
         end
     end
-    -- a raid we haven't killed anything in yet: an old raid's loot stands in, boss by boss (Data/Extra2.lua)
-    local OLD = FT.OLDLOOT
-    for _, k in ipairs(D.raidOrder) do
-        local info, old = V.raidInfo[k], OLD and OLD[k]
-        -- (v1.11, the guild test) no made-up loot for raiders: the stand-ins only in test mode
-        if not (FT.Test and FT.Test.on) then old = nil end
-        if #info.bosses == 0 and old then
-            info.standIn = old.from
-            for _, b in ipairs(old.bosses) do
-                info.bosses[#info.bosses + 1] = { b[1], b[3], as = b[2] }
-                for _, id in ipairs(b[3]) do
-                    local it = V.items[id]
-                    if not it then
-                        local star, role = FT.Share.Star(id)
-                        it = { seen = 0, slot = SlotText(id), star = star or "NONE", role = role }
-                        V.items[id] = it
-                    end
-                    it.role = it.role or OLD.roles[id]
-                    it.name, it.q, it.from, it.oldRaid = OLD.names[id], 4, "old", old.from
-                end
-            end
-        end
-    end
     -- the raiders: everyone on a list, everyone with GHCLabs, and you
     local nights, total = FT.Loot.Attendance()
     local att = {}
@@ -582,8 +589,7 @@ local function Build()
     local won = {}
     for i = #drops, 1, -1 do
         local d = drops[i]
-        -- (v1.10) a BoE the guild sells isn't the banker's win
-        if d.winner and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then won[d.winner] = won[d.winner] or {}; table.insert(won[d.winner], d) end
+        if d.winner then won[d.winner] = won[d.winner] or {}; table.insert(won[d.winner], d) end
     end
     local function Add(name)
         if V.players[name] then return end

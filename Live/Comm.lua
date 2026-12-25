@@ -15,7 +15,7 @@ Comm.PREFIXES = { [Comm.PREFIX] = true, [Comm.PREFIX_CALL] = true }
 -- the messages a loot call rides on: the call, a close one waiting, Not for me, a trade
 -- (Update 18) and the master-loot roll's Roll bar and Pass (a 20-second window), and an officer's raid call
 -- jump the queue: a trade, a roll starting or done, who it went to and why (Update 20: XR, MD; the calls' K, C, NF went)
-local URGENT = { X = true, MR = true, MD = true, XR = true, MP = true, RC = true }
+local URGENT = { X = true, MR = true, MD = true, XR = true, XW = true, MP = true, RC = true }
 local handlers = {}
 local encounter = false
 local restricted = false
@@ -75,7 +75,6 @@ local function Flush()
             local ok, res = pcall(C_ChatInfo.SendAddonMessage, prefix, m.text, m.channel, m.target)
             local code = Code(ok, res)
             if FT.Rec and FT.Rec.On() then pcall(FT.Rec.Sent, m, ok, ok and code or res) end
-            if FT.TestLog then pcall(FT.TestLog.Sent, code, m) end
             if code == 0 then
                 table.remove(q, 1)
                 a.n = a.n - 1
@@ -83,7 +82,7 @@ local function Flush()
                 -- the game's count and ours differ: wait for the allowance to come back
                 a.n = 0
                 m.tries = (m.tries or 0) + 1
-                if m.tries > 30 then table.remove(q, 1); if FT.TestLog then pcall(FT.TestLog.Dropped) end end
+                if m.tries > 30 then table.remove(q, 1) end
             elseif code == 11 then
                 lockedUntil = Now() + 2
             else
@@ -190,7 +189,6 @@ FT.On("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     if not Comm.PREFIXES[prefix] or type(text) ~= "string" then return end
     if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return end
     Comm.Heard(sender)
-    if FT.TestLog then pcall(FT.TestLog.Got, text) end
     Handle(text, channel, sender)
 end)
 

@@ -91,7 +91,7 @@ for _, key in ipairs(FT.LAYOUT.tabs) do
         hosts[key] = Host(key, subs, o.first, o)
     end
 end
-local officer = hosts.officer or Host("officer", { { "oroster", L["Roster"] } })
+local officer = hosts.officer or Host("officer", { { "people", L["People"] } })
 local fixAt = 1
 local build = officer.Build
 function officer.Build(p)

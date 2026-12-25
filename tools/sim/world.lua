@@ -1,5 +1,8 @@
 -- GHCLabs loot simulator: a made-up guild of 25 raiders over a season, every purple decided by the addon's own
--- score (Data/Extra4.lua, passed in as S). Returns what happened, for tools/sim/run.py to add up.
+-- rules (Data/Extra4.lua, passed in as S: Update 21, the roll). Returns what happened, for tools/sim/run.py to add up.
+--   Every drop runs S.Decide exactly as the addon does: who's in line, the shortlist (half the biggest upgrade),
+--   recent winners sitting out, the officer's call. The list rolls /roll + S.Bonus (+20 prepared that night, up to +20
+--   for gear: half enchants, half slots at pre-raid BiS or better). No waiting, no attendance (Jay, Dec 24).
 --   Each week: Barrow Deeps (two 10-man groups, 8 bosses, a purple each) and Hyjal (20, 13 bosses, 2 each).
 --   Raiders differ in how often they come, how prepared they come, how well they play, and the gear they start in.
 local S, seed, weeks, weights, opts = ...
@@ -69,7 +72,9 @@ for _, r in ipairs(ROSTER) do
     -- (v1.8) half the guild ground their pre-raid BiS before launch: better starting gear, and Came geared knows it
     p.ground = R() < 0.5
     local base = p.ground and Normal(104, 3) or Normal(96, 3)
-    for s = 1, SLOTS do p.gear[s] = Normal(base, 5); p.bis[s] = p.gear[s] + Normal(GAP, GAP / 4.5) end
+    -- (Update 21) a slot's BiS is the same kind of item for everyone (about the pre-raid #1 plus the gap), not a step
+    -- above whatever they started in: before, a raider in worse gear "finished their BiS" with weaker drops
+    for s = 1, SLOTS do p.gear[s] = Normal(base, 5); p.bis[s] = Normal(104 + GAP, GAP / 4.5) end
     if p.ground then p.ench = Clamp(p.ench + 0.15, 0, 1) end
     p.tank = (p.work == "tank" or p.work == "bear")
     -- (v1.11, the audit) who they are (Jay: some are loot-motivated, some live for parses, some are new and get
@@ -103,10 +108,10 @@ end
 for _, i in ipairs(joiners) do
     local p = P[i]
     p.join, p.ground, p.ench = JOIN, false, 0.2
-    for s = 1, SLOTS do p.gear[s] = Normal(88, 3); p.bis[s] = p.gear[s] + Normal(30, 4) end
+    for s = 1, SLOTS do p.gear[s] = Normal(88, 3); p.bis[s] = Normal(104 + GAP, GAP / 4.5) end
 end
 
--- (v1.11) the gamer: one raider who passes on anything under a 10% upgrade to keep their wait growing (the audit
+-- (v1.11) the gamer: one raider who passes on anything under a 10% upgrade, hoping for a bigger one (the audit
 -- runs each season twice, with them honest and gaming, and compares how geared they end up)
 if opts.gamer then P[opts.gamer].gamer = true end
 -- (the cheaters' test, tools/sim/exploits.py) one raider plays a trick all season; the same season is also run with
@@ -124,19 +129,6 @@ if X then
 end
 -- (v1.11) the enchant test: one raider's enchants set to all or none, the rest of the season the same
 if opts.enchWho then P[opts.enchWho].ench = opts.enchTo end
-
--- Gear and enchants as the addon measures it (Logic8 F.Geared): each slot against the realistic pre-raid level (100):
--- within 3% full, within 8% three quarters, a listed blue (85+) half, greens nothing; each raid enchant a slot too
-local ENCH_SLOTS = 9
-local function Geared(p)
-    local have = 0
-    for s = 1, SLOTS do
-        local g = p.gear[s]
-        have = have + (g >= 97 and 1 or g >= 92 and 0.75 or g >= 85 and 0.5 or 0)
-    end
-    have = have + ENCH_SLOTS * p.ench
-    return have / (SLOTS + ENCH_SLOTS)
-end
 
 -- which lines of work want this drop: its own, and the others as often as Classic's items were shared
 local function Wanted(kind)
@@ -180,15 +172,33 @@ local function Window(list, n)
     return s, k
 end
 
+local PRE = 104   -- the pre-raid #1 level (where the grinders start): the addon measures upgrades from it for raiders in worse (Update 19)
+-- (Update 21) gear readiness, as Factors.GearReady: half their enchants on, half their slots at pre-raid BiS or better
+-- (a raider's slot within 3% of the pre-raid #1 counts, as the gear meter's half credit does)
+local function Ready(p)
+    local n = 0
+    for s = 1, SLOTS do if p.gear[s] >= PRE * 0.97 then n = n + 1 end end
+    return 0.5 * p.ench + 0.5 * n / SLOTS
+end
+
+-- would they pass if named? (the gamer and the cheaters' tricks; honest raiders never pass a real upgrade)
+local function WillPass(p, c)
+    if (p.gamer or p.exploit == "passsmall") and (c.realUp or 0) < 10 then return true end
+    if p.exploit == "hoard" and (c.realUp or 0) < 20 then return true end
+    if p.exploit == "collude" and p.pal and p.pal.inGroup and Fit(p.pal, c.kind) > 0 and c.power * Fit(p.pal, c.kind) > p.pal.gear[c.slot] then return true end
+    return false
+end
+
 local function Drop(group, kind, power, wonTonight)
     local cands = {}
     local maxUp = 0
     local slot = R(1, SLOTS)
-    -- an effect the stat math can't see (the true worth is bigger than its stats say)
+    -- an effect the stat math can't see (the true worth is bigger than its stats say); the addon knows there IS an
+    -- effect (the game names it), not what it's worth
     local hidden = (HIDDEN > 0 and R() < HIDDEN) and math.max(0, Normal(HIDDEN_MU, HIDDEN_MU / 3)) / 100 or 0
     for _, p in ipairs(group) do
         local f = Fit(p, kind)
-        local c = { who = p.who, p = p, slot = slot }
+        local c = { who = p.who, p = p, slot = slot, kind = kind, power = power }
         if f <= 0 then c.out = "can't use it"
         else
             local stat = power * f
@@ -199,89 +209,72 @@ local function Drop(group, kind, power, wonTonight)
             local seen = p.exploit == "sandbag" and p.gear[slot] * 0.92 or p.gear[slot]
             -- the addon's Upgrade sees stats only; BiS (the sims' lists) sees the effect too
             local seenUp = 100 * (stat - seen) / seen
-            -- colluding: they pass whenever their friend could use it too, to hand it over
-            local palWants = p.exploit == "collude" and p.pal and p.pal.inGroup and Fit(p.pal, kind) > 0
-                and power * Fit(p.pal, kind) > p.pal.gear[slot]
-            -- (Dec 11) S.SIM_BISGATE: a piece the BiS lists want (its effect makes it better) is in line even when
-            -- its stats alone say it isn't an upgrade
-            if seenUp <= 0 and not (S.SIM_BISGATE and hidden > 0 and up > 0) then c.out = "not an upgrade"
-            elseif (p.gamer or p.exploit == "passsmall") and up < 10 then c.out = "passed"
-            elseif p.exploit == "hoard" and up < 20 then c.out = "passed"
-            elseif palWants then c.out = "passed"
+            if seenUp <= 0 and hidden <= 0 then c.out = "not an upgrade"
             else
                 if up > maxUp then maxUp = up end
+                if seenUp <= 0 then c.effect = true end
                 c.up = p.addon and seenUp or nil
+                -- (Update 19) worse than pre-raid BiS: measured from pre-raid BiS
+                if c.up and seen < PRE then c.upScore = 100 * (stat - PRE) / PRE end
                 if not p.addon then stats.missing = stats.missing + 1 end
                 c.bis = Clamp((new - seen) / math.max(1, p.bis[slot] - seen), 0, 1)
-                c.wait = p.wait
-                c.tank = p.tank
-                c.kills = p.kills
-                c.parse = p.lastParse
-                local att, k = Window(p.attended, 8)
-                c.attended, c.nights = att, k
-                local prep, pk = Window(p.preps, 4)
-                c.prep = pk > 0 and prep / pk or nil
+                c.gear = p.addon and Ready(p) or nil
+                c.prepped = p.addon and p.prepTonight or nil
                 c.wonTonight = wonTonight[p.who]
-                c.geared = p.addon and Geared(p) or nil
-                if p.exploit == "sandbag" and c.geared then c.geared = math.max(0, c.geared - 0.25) end
+                c.recentWin = p.lastWin and night - p.lastWin < (S.SIT_OUT or 2) or nil
             end
         end
         cands[#cands + 1] = c
     end
-    local r = S.Decide(cands, S.Launch and S.Launch(weights, week) or weights)
+    local r = S.Decide(cands)
     stats.decisions = stats.decisions + 1
     if r.nobody then stats.nobody = stats.nobody + 1 return end
-    -- (Dec 12, Jay's idea: the addon says who should roll, the raid rolls) S.SIM_SHORT: the shortlist is everyone in
-    -- play whose upgrade (as the addon sees it) is at least that share of the biggest one, or whose BiS it is; they
-    -- roll. One name: they get it. Nobody with a stat upgrade (an effect piece): everyone in play rolls.
-    if S.SIM_SHORT then
-        local top = 0
-        for _, c in ipairs(cands) do if not c.out and (c.upScore or c.up or 0) > top then top = c.upScore or c.up end end
-        local list = {}
-        for _, c in ipairs(cands) do
-            if not c.out and ((c.upScore or c.up or 0) >= S.SIM_SHORT * top or (c.bis or 0) >= 0.99) then list[#list + 1] = c.who end
+    local by = {}
+    for _, c in ipairs(cands) do by[c.who] = c end
+    -- who rolls: the shortlist; the officer's call: a minor or odd item, so officers start a roll for everyone in line
+    -- it really helps (they can see its effect), with the usual bonuses
+    local named = {}
+    if r.officer then
+        stats.officer = (stats.officer or 0) + 1
+        for _, c in ipairs(r.ranked) do
+            if not c.out and not c.recentWin and (c.realUp or 0) > 0 then named[#named + 1] = c.who end
         end
-        -- S.SIM_FRESH: someone on the list who won in the last that-many nights sits the roll out while others haven't
-        if S.SIM_FRESH and #list >= 2 then
-            local keep = {}
-            for _, n in ipairs(list) do
-                local q
-                for _, c in ipairs(cands) do if c.who == n then q = c.p end end
-                if not (q and q.lastWin and night - q.lastWin < S.SIM_FRESH) then keep[#keep + 1] = n end
-            end
-            if #keep >= 1 then list = keep end
-        end
-        if #list >= 2 then r.roll = list elseif #list == 1 then r.roll, r.pick = nil, list[1] end
+        if #named == 0 and r.guess then named[1] = r.guess end
+    else
+        for _, n in ipairs(r.list) do named[#named + 1] = n end
     end
-    local who = r.pick
-    if r.roll then
+    -- named and passing: off the roll
+    local rolling = {}
+    for _, n in ipairs(named) do
+        local c = by[n]
+        if WillPass(c.p, c) then c.passed = true; stats.passes = (stats.passes or 0) + 1
+        else rolling[#rolling + 1] = n end
+    end
+    if #rolling == 0 then stats.allPassed = (stats.allPassed or 0) + 1 return end
+    local who
+    if #rolling == 1 then who = rolling[1]
+    else
         stats.rolls = stats.rolls + 1
-        who = r.roll[R(1, #r.roll)]
-        -- S.SIM_WAITW: each night of waiting adds that much to your chance (a weighted roll)
-        if S.SIM_WAITW then
-            local ws, sum = {}, 0
-            for i, n in ipairs(r.roll) do
-                local wt = 1
-                for _, c in ipairs(cands) do if c.who == n then wt = 1 + S.SIM_WAITW * (c.wait or 0) end end
-                ws[i] = wt; sum = sum + wt
-            end
-            local x = R() * sum
-            for i, n in ipairs(r.roll) do x = x - ws[i]; if x <= 0 then who = n break end end
+        stats.rollers = (stats.rollers or 0) + #rolling
+        local best = -1
+        for _, n in ipairs(rolling) do
+            local t = R(1, 100) + S.Bonus(by[n])
+            if t > best then best, who = t, n end
         end
-        -- S.SIM_BONUS (Dec 12, what ships): everyone on the list does /roll 1-100 and adds that much per night waited
-        if S.SIM_BONUS then
-            local best = -1
-            for _, n in ipairs(r.roll) do
-                local wt = 0
-                for _, c in ipairs(cands) do if c.who == n then wt = c.wait or 0 end end
-                local t = R(1, 100) + S.SIM_BONUS * wt
-                if t > best then best, who = t, n end
-            end
-        end
-        stats.rollers = (stats.rollers or 0) + #r.roll
     end
-    local w
-    for _, c in ipairs(cands) do if c.who == who then w = c end end
+    local inRoll = {}
+    for _, n in ipairs(rolling) do inRoll[n] = true end
+    local w = by[who]
+    -- (Update 21) launch weeks, on epics both a pre-raid BiS grinder and someone who didn't grind are in line for:
+    -- the grinders' wins against their share of those in line (1 = their fair share)
+    if week <= 2 then
+        local g, n = 0, 0
+        for _, c in ipairs(cands) do if not c.out then n = n + 1; if c.p.ground then g = g + 1 end end end
+        if g > 0 and g < n then
+            stats.launchExp = (stats.launchExp or 0) + g / n
+            stats.launchWin = (stats.launchWin or 0) + (w.p.ground and 1 or 0)
+        end
+    end
     -- a second purple tonight is only allowed when nobody else could use it
     if wonTonight[who] then
         local other = false
@@ -289,18 +282,9 @@ local function Drop(group, kind, power, wonTonight)
         if other then stats.doubles = stats.doubles + 1 else stats.secondOk = (stats.secondOk or 0) + 1 end
     end
     wonTonight[who] = true
-    -- (v1.11, audit fix) runner-up credit, as the addon does it (Logic6 Calls.RunnerUp, Logic3): second place on a
-    -- clear call, or the roll-off's loser, gets one more night of waiting. The simulator didn't have it before v1.11.
-    local runner
-    local inRoll = {}
-    for _, n in ipairs(r.roll or {}) do inRoll[n] = true end
-    if r.roll then runner = (r.roll[1] == who) and r.roll[2] or r.roll[1]
-    else for _, c in ipairs(r.ranked) do if not c.out and c.who ~= who then runner = c.who break end end end
-    if runner then for _, c in ipairs(cands) do if c.who == runner then c.p.bonus = (c.p.bonus or 0) + 1 end end end
     local p = w.p
     if p.exploit == "sandbag" and w.new <= p.gear[w.slot] then stats.wasted = (stats.wasted or 0) + 1 end
     p.gear[w.slot] = math.max(p.gear[w.slot], w.new)
-    p.wait = S.WaitAfterWin(p.wait, w.realUp)
     p.loot = p.loot + 1
     p.lastWin = night
     if week <= 2 then p.early = p.early + 1 end
@@ -309,24 +293,22 @@ local function Drop(group, kind, power, wonTonight)
     -- who wanted it and didn't get it: an upgrade they saw go elsewhere tonight
     for _, c in ipairs(cands) do if not c.out and c.who ~= who then c.p.sawUpgrade = true end end
     -- (v1.11, the audit) how the losers feel about it (the loot psychology study): a lost upgrade stings; it stings
-    -- more when the winner looks like they deserved it less (came less AND waited less: relative deprivation), and
-    -- for parse-focused raiders when the winner plays clearly worse; a fair roll-off stings half as much
+    -- more when the winner looks like they deserved it less (came less AND brought a smaller bonus), and
+    -- for parse-focused raiders when the winner plays clearly worse; a fair roll stings half as much
     local wa = Window(p.attended, 8)
     for _, c in ipairs(cands) do
         local q = c.p
-        if q ~= p and (c.realUp or 0) >= 5 and c.out ~= "can't use it" and c.out ~= "not an upgrade" and c.out ~= "passed" then
+        if q ~= p and (c.realUp or 0) >= 5 and c.out ~= "can't use it" and c.out ~= "not an upgrade" and not c.passed then
             local hurt = 1
             local qa = Window(q.attended, 8)
-            local looksUnfair = wa < qa and (w.wait or 0) < (c.wait or q.wait)
+            local looksUnfair = wa < qa and (w.bonus or 0) < (c.bonus or 0)
             if looksUnfair then
                 hurt = hurt + 1.5
                 stats.unfairLook = (stats.unfairLook or 0) + 1
-                -- the line that answers it: what the winner had more of (never answerless)
-                -- (out of play: regulars first or one a night, which is its own answer)
-                if c.points and w.points then
-                    local best, gap = S.BiggestGap(c, w)
-                    stats.answered = (stats.answered or 0) + ((best and gap and gap > 0) and 1 or 0)
-                else stats.answered = (stats.answered or 0) + ((c.out and c.out ~= "") and 1 or 0) end
+                -- the line that answers it (the roll card and Why): lost the roll, sat out after a win, out for a
+                -- reason, not on the list (a smaller upgrade), or the officers' call
+                local answer = inRoll[c.who] or c.sitting or c.out or not c.onList or r.officer
+                stats.answered = (stats.answered or 0) + (answer and 1 or 0)
             end
             if q.persona == "parse-focused" and (p.lastParse or 50) + 25 < (q.lastParse or 50) then hurt = hurt + 1 end
             if inRoll[c.who] then hurt = hurt * 0.5 end
@@ -340,7 +322,11 @@ end
 local function Night(groups, bosses, perBoss, here)
     night = night + 1
     local wonTonight = {}
-    for _, p in ipairs(P) do p.sawUpgrade, p.gotTonight, p.bonus = false, false, 0 end
+    for _, p in ipairs(P) do
+        p.sawUpgrade, p.gotTonight = false, false
+        -- prepared tonight (ready at the first pull): the roll's gate
+        p.prepTonight = R() < p.prepP
+    end
     for _, g in ipairs(groups) do
         for _, p in ipairs(P) do p.inGroup = false end
         for _, p in ipairs(g) do p.inGroup = true end
@@ -367,14 +353,9 @@ local function Night(groups, bosses, perBoss, here)
         if came then
             p.nights = p.nights + 1
             if week <= 2 then p.earlyNights = p.earlyNights + 1 end
-            p.preps[#p.preps + 1] = (R() < p.prepP) and 1 or 0
+            p.preps[#p.preps + 1] = p.prepTonight and 1 or 0
             p.kills = p.kills + bosses
             p.lastParse = ParsePct(p, P)
-            if not p.gotTonight then p.wait = p.wait + 1 end
-            -- (v1.11) lost out on an upgrade tonight (in line, someone else got it): one extra night, at most one a
-            -- night, as the addon does it (Logic6 Calls.LostOut, Logic8 F.Wait). --set RUNNER_ONLY=1: v1.10's rule
-            if (S.RUNNER_ONLY or 0) > 0 then p.wait = p.wait + (p.bonus or 0)
-            elseif p.sawUpgrade and not p.gotTonight then p.wait = p.wait + 1 end
             -- a drought night: an upgrade of theirs dropped and went to someone else
             if p.gotTonight then p.drought = 0
             elseif p.sawUpgrade then p.drought = p.drought + 1; if p.drought > p.worstDrought then p.worstDrought = p.drought end end

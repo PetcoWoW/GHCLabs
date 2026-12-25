@@ -279,13 +279,8 @@ FT.On("ENCOUNTER_END", function(encounterID, name, _, groupSize, success)
     local zone, kind, size = Where()
     if kind ~= "raid" then return end
     local k = FT.db.kills
-    -- the bench: rostered for this raid, not in a group (they count as there)
+    -- (Update 21) the bench came from the roster, which went: a kill counts who was in the raid
     local bench = {}
-    local R = FT.RaidRoster
-    if R and R.Get then
-        local ok, ros = pcall(R.Get)
-        for n, grp in pairs(ok and ros and ros.g or {}) do if grp == 0 then bench[#bench + 1] = n end end
-    end
     k[#k + 1] = { time = FT.Time(), boss = name, zone = zone, size = groupSize or size, names = GroupNames(), bench = bench }
     while #k > MAX_KILLS do table.remove(k, 1) end
     FT.Fire("FT_LOOT_CHANGED")

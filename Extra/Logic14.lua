@@ -35,7 +35,9 @@ local function WHandler(f, sender)
     local key, id, winner, t = f[2], tonumber(f[3]), f[4], tonumber(f[5])
     if not (key and id and winner and winner ~= "" and t) then return end
     if Short(sender) == FT.Me() then return end
-    if FT.LaunchReset and FT.LaunchReset.When() and t < FT.LaunchReset.When() then return end
+    -- (Update 21) the launch reset went; what it cleared stays cleared
+    local lr = FT.db and FT.db.shared and FT.db.shared.launch and FT.db.shared.launch.ts
+    if lr and t < lr then return end
     local d = Known(key, id, winner, t)
     if d then
         if not d.winner then d.winner = winner; Loot.Changed(d) end

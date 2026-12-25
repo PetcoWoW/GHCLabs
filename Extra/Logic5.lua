@@ -653,26 +653,22 @@ end
 -- Standing: out of 100
 ---------------------------------------------------------------------------
 -- { score, word, parts = { { label, value 0-1, text } } }
+-- (Update 21) where a raider stands, for the profile card and the officers' list: their roll's bonus and what it comes
+-- from (the loot rules, Data/Extra4.lua). No separate score: the old one out of 100 said something the roll didn't.
 function Memory.Standing(name)
-    local p = D.players[name] or {}
+    local F = FT.Factors
+    local ok, m = pcall(F.Mine, name)
+    if not ok or not m then m = { c = {}, bonus = 0, full = 0 } end
+    local c = m.c or {}
+    local S = FT.Score
     local parts = {}
-    local total = math.max(1, D.raids or 1)
-    local att = math.min(p.att or 0, total) / total
-    -- (Update 16) parses out: Attendance 40, Came prepared 30, Waiting 30
-    parts[#parts + 1] = { L["Attendance"], att, string.format(L["%d of %d raids"], math.min(p.att or 0, total), total), 40 }
-    local ok, n = Memory.PrepRecord(name)
-    local prep = n > 0 and ok / n or 0.5
-    parts[#parts + 1] = { L["Came prepared"], prep, n > 0 and string.format(L["%d of %d ready checks"], ok, n) or L["no ready checks yet"], 30 }
-    local recent = Memory.Recent(name, 10)
-    local sum = 0
-    for _, r in ipairs(recent) do sum = sum + r.parse end
-    local perf = #recent > 0 and (sum / #recent) / 100 or 0.5
-    local days = p.last and p.last[2] or 21
-    local dry = math.min(days, 21) / 21
-    parts[#parts + 1] = { L["Waiting for loot"], dry, p.last and string.format(L["%d days since an item"], days) or L["no item yet"], 30 }
-    local score = 0
-    for _, part in ipairs(parts) do score = score + part[4] * part[2] end
-    score = math.floor(score + 0.5)
-    local word = score >= 75 and L["Great standing"] or score >= 55 and L["Good standing"] or score >= 35 and L["Fair standing"] or L["Needs work"]
-    return { score = score, word = word, parts = parts, prep = prep, perf = perf, prepN = n, perfN = #recent }
+    local gp = c.gearParts
+    local function H(x) x = math.floor((x or 0) * 2 + 0.5) / 2 return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
+    local gtxt = gp and (gp.enchOf and string.format(L["%d/%d pre-BiS, %s/%d enchants: +%d"], gp.ready, gp.slots, H(gp.ench), gp.enchOf, S.GearBonus(c))
+        or string.format(L["%d/%d pre-BiS: +%d"], gp.ready, gp.slots, S.GearBonus(c))) or L["gear not seen yet"]
+    parts[#parts + 1] = { L["Gear"], c.gear or 0, gtxt, 1 }
+    parts[#parts + 1] = { L["Prep"], c.prep or 0, c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no pulls yet"], 1 }
+    local okP, pn = Memory.PrepRecord(name)
+    local word = c.prepped == true and L["prepared"] or c.prepped == false and L["unprepared"] or L["no check"]
+    return { score = "+" .. tostring(m.full or 0), word = word, parts = parts, prep = c.prep or 0.5, perf = 0.5, prepN = pn or 0, perfN = 0, bonus = m.full or 0 }
 end

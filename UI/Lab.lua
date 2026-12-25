@@ -25,10 +25,10 @@ local ORDER = LAYOUT.tabs
 local LABELS = { settings = L["Settings"] }
 for k, v in pairs(LAYOUT.labels) do LABELS[k] = v end
 -- the pages that live inside another one
-local INSIDE = { roster = "raiders", everyone = "raiders" }
+local INSIDE = { everyone = "raiders" }
 for host, subs in pairs(LAYOUT.hosts) do for _, s in ipairs(subs) do INSIDE[s[1]] = host end end
 -- older names for pages that moved
-local MOVED = { calls = "oroster", week = "oroster", olists = "oroster", now = "oroster", gear = "home", lists = "raiders",
+local MOVED = { calls = "people", week = "people", olists = "people", now = "people", oroster = "people", bank = "history", roster = "raiders", gear = "home", lists = "raiders",
     board = "raiders", tonight = "history", next = "raiders", bring = "home", profile = "home" }
 -- pages of their own (parked ones too), and the tab that stays lit for them
 local PARENT = { advisor = "settings" }
@@ -71,8 +71,8 @@ end
 function Lab.StarTip(owner, kind)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     if kind == "GOLD" then
-        GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["Scored"]))
-        GameTooltip:AddLine(L["Everyone it's for (the specs whose BiS gear carries its stats) is scored out of 100. The highest score gets it."], 1, 1, 1, true)
+        GameTooltip:AddLine("|T" .. STAR_TEX .. ":16|t " .. FT.C("gold", L["In line"]))
+        GameTooltip:AddLine(L["Everyone it's a real upgrade for (half the biggest upgrade or more) rolls, +20 if prepared and up to +20 for gear. Not sure who it's for: the officers pick."], 1, 1, 1, true)
     else
         GameTooltip:AddLine(L["Main spec roll"])
     end
@@ -182,107 +182,8 @@ function Lab.StarWord(kind)
     return ""
 end
 
--- who's next for an item, in a line or two: "Next in line: Shivv, then you" and "If you take it: #4 -> #7"
--- your score on a purple, kept for 30 seconds (tooltips ask often)
-local scoreCache = {}
-function Lab.MyScore(id)
-    local c = scoreCache[id]
-    if c and GetTime() - c.t < 30 then return c.mine, c.place, c.n end
-    local ok, rank = pcall(FT.Advisor.Rank, id)
-    local mine, place, n = nil, nil, 0
-    if ok and rank then
-        for _, r in ipairs(rank) do
-            if not r.excluded then n = n + 1 end
-            if r.who == D.me then mine = r; if not r.excluded then place = n end end
-        end
-    end
-    scoreCache[id] = { t = GetTime(), mine = mine, place = place, n = n }
-    return mine, place, n
-end
-function Lab.Lineup(id)
-    local out = {}
-    if Lab.StarOf(id) ~= "GOLD" then return out end
-    -- the score: officers see the addon's pick; everyone sees their own score on it
-    if FT.Advisor and Lab.Officer() then
-        local who, why = FT.Advisor.Pick(id)
-        if who then out[#out + 1] = string.format(L["The addon picks %s: %s"], Lab.Who(who), why) end
-    end
-    local mine, place, n = Lab.MyScore(id)
-    if mine and mine.excluded then out[#out + 1] = FT.C("dim", string.format(L["You: out (%s)"], mine.excluded))
-    elseif mine and mine.total then out[#out + 1] = string.format(L["Your score on it: %s of 100"], tostring(mine.total)) .. (place and FT.C("muted", "  ·  " .. string.format(L["#%d of %d"], place, n)) or "") end
-    return out
-end
-
--- (v1.12) in a party (not a raid): whose top 5 BiS this piece of gear is, you included. Their spec comes from
--- GHCLabs (their hello, or yours); someone without it isn't guessed at. Asked a lot, so kept for a few seconds.
-local partyCache = {}
-function Lab.PartyBiS(id)
-    if not (id and IsInGroup and IsInGroup() and not (IsInRaid and IsInRaid())) then return nil end
-    -- (2.1) only real gear: armour or weapons, uncommon or better, that goes in a slot (no quest items, junk, bags)
-    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
-    if not info then return nil end
-    local ok, _, _, _, equip, _, classID = pcall(info, id)
-    if not ok or (classID ~= 2 and classID ~= 4) then return nil end
-    if type(equip) ~= "string" or equip == "" or equip == "INVTYPE_NON_EQUIP" or equip == "INVTYPE_NON_EQUIP_IGNORE"
-        or equip == "INVTYPE_BAG" or equip == "INVTYPE_AMMO" or equip == "INVTYPE_TABARD" or equip == "INVTYPE_BODY" then return nil end
-    local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
-    if type(q) == "number" and q < 2 then return nil end
-    local names = { FT.Me() }
-    for i = 1, 4 do
-        local n = UnitName and UnitName("party" .. i)
-        if type(n) == "string" and not (issecretvalue and issecretvalue(n)) then names[#names + 1] = n end
-    end
-    local key = id .. "|" .. table.concat(names, ",")
-    local c = partyCache[key]
-    if c and GetTime() - c.t < 5 then return c.hits, c.known end
-    local hits, known = {}, 0
-    for _, who in ipairs(names) do
-        local slug = FT.Team and FT.Team.SpecOf and FT.Team.SpecOf(who)
-        if slug then
-            known = known + 1
-            local r = Lab.BiSRank(slug, id)
-            if r and r <= 5 then hits[#hits + 1] = { who = who, r = r } end
-        end
-    end
-    table.sort(hits, function(a, b) return a.r < b.r end)
-    partyCache[key] = { t = GetTime(), hits = hits, known = known }
-    return hits, known
-end
-local function PartyLine(tt, id)
-    local hits, known = Lab.PartyBiS(id)
-    -- (2.1) only when it's someone's: no line on everything else
-    if not hits or known == 0 or #hits == 0 then return end
-    local bits = {}
-    for _, h in ipairs(hits) do bits[#bits + 1] = ((h.who == FT.Me()) and L["you"] or FT.Name(h.who)) .. FT.C("muted", " #" .. h.r) end
-    tt:AddLine(FT.C("up", L["Party BiS:"]) .. " " .. table.concat(bits, ", "), 0.85, 0.85, 0.85, true)
-end
-
--- the line in the game's item tooltip: hover a starred item anywhere (the roll window, bags, chat) to see it
-local function TipLine(tt, id)
-    if not id then return end
-    pcall(PartyLine, tt, id)
-    if FT.Team then FT.Team.Sync() end
-    local kind, role = Lab.StarOf(id)
-    if not kind then return end
-    if kind == "GOLD" then
-        tt:AddLine("|T" .. STAR_TEX .. ":14|t " .. FT.C("gold", L["In line: GHCLabs scores it"]))
-    else
-        tt:AddLine(FT.C("silver", L["Silver item"]) .. FT.C("muted", "  ·  " .. L["a roll, or the officers' call"]))
-    end
-    for _, line in ipairs(Lab.Lineup(id)) do tt:AddLine(line, 0.85, 0.85, 0.85, true) end
-end
-FT.On("PLAYER_LOGIN", function()
-    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
-            if tt == GameTooltip or tt == ItemRefTooltip then pcall(TipLine, tt, data and data.id) end
-        end)
-    elseif GameTooltip and GameTooltip.HookScript then
-        pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function(tt)
-            local _, link = tt:GetItem()
-            pcall(TipLine, tt, link and tonumber(link:match("item:(%d+)")))
-        end)
-    end
-end)
+-- (Update 21, Jay Dec 25: "remove tooltip messages for GHCLabs") GHCLabs adds nothing to the game's item tooltips
+-- any more: no "In line" line, no your-roll line, no Party BiS. The mug, the roll card and My loot say it instead.
 
 -- a small "SAMPLE" tag for screens that still show made-up data
 local samples = {}
@@ -533,12 +434,6 @@ local function Build()
     testBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0)
     testBtn:SetTip(L["Test mode"], L["Every screen fills with a made-up raid, and buttons play loot drops, a ready check, a boss kill and more. Nothing reaches the guild or the raid."])
     Lab.testBtn = testBtn
-    -- (v1.11, the guild test) one click to tell the officers something (Extra/UI10.lua)
-    local fbBtn = UI.Button(header, L["Feedback"], nil, 22, "default", function() if FT.Feedback then FT.Feedback.Ask() end end)
-    fbBtn:FitText(22)
-    fbBtn:SetPoint("RIGHT", testBtn, "LEFT", -8, 0)
-    fbBtn:SetTip(L["Feedback"], L["Tell the officers what's broken, confusing or missing. One line is plenty."])
-    Lab.fbBtn = fbBtn
     -- (Update 3) the Test button is for officers again (it stays while test mode runs); Feedback takes its place
     -- (Update 14, Jay: Test for everyone) raiders get the small version (a few loot drops: the roll frame, the GHC line,
     -- the call; Extra/UI6.lua), officers the whole suite
@@ -547,13 +442,11 @@ local function Build()
         testBtn:SetShown(show)
         if Lab.Officer() then testBtn:SetTip(L["Test mode"], L["Every screen fills with a made-up raid, and buttons play loot drops, a ready check, a boss kill and more. Nothing reaches the guild or the raid."])
         else testBtn:SetTip(L["Try a loot drop"], L["A made-up raid: an officer starts a roll with you on it, or an epic drops on group loot, and your mug shows it. Nothing reaches anyone."]) end
-        fbBtn:ClearAllPoints()
-        if show then fbBtn:SetPoint("RIGHT", testBtn, "LEFT", -8, 0) else fbBtn:SetPoint("RIGHT", gear, "LEFT", -8, 0) end
     end
     Lab.HeaderButtons()
     -- officers only: their tools, on by default; off shows what raiders see
     toolsCheck = UI.Check(header, L["Officer tools"], function(on) FT.SetView(on and "officer" or "raider") end)
-    toolsCheck:SetPoint("RIGHT", fbBtn, "LEFT", -14, 0)
+    toolsCheck:SetPoint("RIGHT", testBtn, "LEFT", -14, 0)
     if toolsCheck.SetChecked then toolsCheck:SetChecked(FT.state.tools) end
     ShowTools()
 

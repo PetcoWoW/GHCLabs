@@ -44,7 +44,7 @@ SPECS = {
     "combat-rogue": dict(dir="rogue/dps", raid="gear_sets/sinister/sinister_ar.gear.json", gear="gear_sets/sinister/sinister_preraid.gear.json", talents="TALENTS_COMBAT_SS", consumes="DefaultConsumables", ep="EP_PRESET_COMBAT_SINISTER"),
     "subtlety-rogue": dict(dir="rogue/dps", raid="gear_sets/hemo/hemo.gear.json", gear="gear_sets/hemo/hemo_preraid.gear.json", talents="TALENTS_SUB_NO_SLICE", consumes="DefaultConsumables", ep="EP_PRESET_SUBTLETY"),
     "elemental-shaman": dict(dir="shaman/elemental", gear="defaults", talents="defaults", consumes="defaults", ep="DefaultEpWeights"),
-    "enhancement-shaman": dict(dir="shaman/enhancement", gear="defaults", talents="defaults", consumes="defaults", ep="PreBiSEpWeights"),
+    "enhancement-shaman": dict(dir="shaman/enhancement", gear="defaults", talents="defaults", consumes="defaults", ep="PreRaidEpWeights"),
     "restoration-shaman": dict(dir="shaman/restoration", consumes="DefaultConsumables"),
     "affliction-warlock": dict(dir="warlock/dps", gear="gear_sets/aff_wrack.gear.json", talents="builds/aff_wrack.build.json", consumes="DefaultConsumables"),
     "demonology-warlock": dict(dir="warlock/dps", gear="gear_sets/demo_shadow_brand.gear.json", talents="builds/demo_shadow_brand.build.json", consumes="DefaultConsumables"),
@@ -353,9 +353,18 @@ def ts_consumes(repo, ts, const, depth=0):
     return out
 
 
-def ts_ep(ts, const):
-    b = ts_block(ts, const)
-    if not b:
+def ep_block(ts, const):
+    """a const's text, exported or not, up to the next top-level const (so a map never runs into the next one)"""
+    m = re.search(r"(?m)^(?:export )?const %s\b" % re.escape(const), ts)
+    if not m:
+        return None
+    nxt = re.search(r"(?m)^(?:export )?const ", ts[m.end():])
+    return ts[m.start(): m.end() + (nxt.start() if nxt else len(ts))]
+
+
+def ts_ep(ts, const, repo=None, base=None, depth=0):
+    b = ep_block(ts, const)
+    if not b or depth > 4:
         return None
     w = {}
     for stat, val in re.findall(r"\[(?:Stat|PseudoStat)\.(?:Stat|PseudoStat)?([A-Za-z0-9]+)\]:\s*(-?[0-9.]+)", b):
@@ -368,7 +377,24 @@ def ts_ep(ts, const):
                 w[k[1:]] = round(v * 2.6, 3)
             else:
                 w[k] = round(w.get(k, 0) + v, 3) if k in w else v
-    return {k: v for k, v in w.items() if v} or None
+    w = {k: v for k, v in w.items() if v}
+    if w:
+        return w
+    # (Update 21) a preset that points at another const: makePresetEpWeights('Cat', DefaultEp), DefaultEp = CatEp,
+    # and CatEp imported from another file (the ferals' feral_ep.ts and ep.ts)
+    ref = re.search(r"makePresetEpWeights\(\s*'[^']*'\s*,\s*([A-Za-z0-9_]+)\s*\)", b) or re.search(r"=\s*([A-Za-z0-9_]+)\s*;", b)
+    if not ref:
+        return None
+    name = ref.group(1)
+    if ep_block(ts, name):
+        return ts_ep(ts, name, repo, base, depth + 1)
+    imp = re.search(r"import\s*\{[^}]*\b%s\b[^}]*\}\s*from\s*'([^']+)'" % re.escape(name), ts)
+    if imp and repo is not None and base is not None and imp.group(1).startswith("."):
+        rel = os.path.normpath(os.path.join(base, imp.group(1)))
+        other = repo.read(rel + ".ts") or repo.read(os.path.join(rel, "index.ts")) or ""
+        if other:
+            return ts_ep(other, name, repo, os.path.dirname(rel), depth + 1)
+    return None
 
 
 def build_json_talents(repo, base, rel):
@@ -418,7 +444,7 @@ def spec_entry(repo, slug, s):
         else:
             e["consumes"] = ts_consumes(repo, ts, c)
     if s.get("ep"):
-        e["weights"] = ts_ep(ts, s["ep"])
+        e["weights"] = ts_ep(ts, s["ep"], repo, base)
     # where to see it: the sim's page, and the preset the addon read
     cls, sp = s["dir"].split("/")
     e["link"] = "https://www.wowsims.com/forever/%s/%s/" % (cls, sp)

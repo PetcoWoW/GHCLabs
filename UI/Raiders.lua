@@ -1,6 +1,5 @@
--- GHCLabs: Raiders. Two views (Update 20: the role lines and the leaderboard went):
---   Roster: who's going, group by group, with Next raid and Last raid beside it.
---   Everyone: every raider who has logged in with GHCLabs (real), with raid nights, items won, last seen, version.
+-- GHCLabs: Raiders (Update 21: the roster went with the comp planner): every raider who has logged in with GHCLabs
+-- (real), with raid nights, items won, last seen, version; Next raid and Last raid beside it.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local D, Lab = FT.Data, FT.Lab
@@ -9,7 +8,6 @@ local P = {}
 FT.Pages.raiders = P
 
 local PAD, GAP = 14, 12
-local view = "roster"
 
 ---------------------------------------------------------------------------
 -- Everyone (real)
@@ -41,7 +39,10 @@ local function MakeEveryone(parent)
     wrap.list = UI.List(wrap, {
         rowHeight = UI.RowH(30), cols = EVERY_COLS,
         update = function(row, name)
-            local r = FT.db.roster[name] or {}
+            local r = FT.db.roster[name]
+            -- (Update 21) the made-up raid (test mode): its raiders fill the list, as every other screen
+            if not r and FT.Test and FT.Test.on and D.players[name] then r = { class = D.players[name].class, level = 60, ver = FT.VERSION, sample = true } end
+            r = r or {}
             local c = row.cells
             c.name:SetText(Lab.ClassIcon(r.class) .. FT.Name(name, r.class) .. (r.how == "me" and FT.C("dim", " " .. L["(you)"]) or ""))
             c.level:SetText(r.level and tostring(r.level) or "")
@@ -49,7 +50,7 @@ local function MakeEveryone(parent)
             c.nights:SetText(n and tostring(n) or FT.C("dim", "0"))
             local won = FT.Loot.Won(name)
             c.won:SetText(won > 0 and tostring(won) or FT.C("dim", "0"))
-            c.seen:SetText(r.how == "me" and L["you, now"] or (FT.Officers.Online(name) and FT.C("up", L["online now"]) or FT.AgoTime(r.seen)))
+            c.seen:SetText(r.sample and FT.C("dim", L["made-up raider"]) or r.how == "me" and L["you, now"] or (FT.Officers.Online(name) and FT.C("up", L["online now"]) or FT.AgoTime(r.seen)))
             local old = newestCache and r.ver and r.ver ~= "dev" and FT.Roster.Newer(newestCache, r.ver)
             c.ver:SetText(old and FT.C("down", r.ver .. " " .. L["(old)"]) or FT.C("muted", r.ver or "?"))
         end,
@@ -64,11 +65,7 @@ end
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
-local VIEWS = { roster = true, everyone = true }
-function P.Pick(v)
-    view = VIEWS[v] and v or "roster"
-    P.Show()
-end
+function P.Pick() P.Show() end
 
 function P.Build(p)
     P.title = UI.Title(p, 20, "text")
@@ -81,10 +78,7 @@ function P.Build(p)
 
     P.every = MakeEveryone(p)
     P.every:SetPoint("TOPLEFT", P.lead, "BOTTOMLEFT", -2, -14)
-    P.every:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    -- the roster, to read (Extra/UI6.lua; officers set it on the Officer tab)
-    P.roster = FT.RosterView.Build(p, P.lead, false)
-    -- (Update 9) Next raid and Last raid (they were on Me): a column on the right, beside the roster
+    -- (Update 9) Next raid and Last raid (they were on Me): a column on the right
     local H = FT.Pages.home
     P.next, P.lastRaid = H.BuildRaidCards(p)
     local side = CreateFrame("Frame", nil, p)
@@ -94,28 +88,29 @@ function P.Build(p)
     P.side = side
     P.next:ClearAllPoints(); P.next:SetPoint("TOPLEFT", side, "TOPLEFT"); P.next:SetPoint("RIGHT", side, "RIGHT"); P.next:SetHeight(UI.RowH(152))
     P.lastRaid:ClearAllPoints(); P.lastRaid:SetPoint("TOPLEFT", P.next, "BOTTOMLEFT", 0, -GAP); P.lastRaid:SetPoint("BOTTOMRIGHT", side, "BOTTOMRIGHT")
-    P.roster:SetPoint("BOTTOMRIGHT", side, "BOTTOMLEFT", -GAP, 0)
+    P.every:SetPoint("BOTTOMRIGHT", side, "BOTTOMLEFT", -GAP, 0)
+    P.lead:SetPoint("RIGHT", side, "LEFT", -GAP, 0)
 end
 
 function P.Show()
-    P.every:SetShown(view == "everyone")
-    P.roster:SetShown(view == "roster")
-    P.sample:SetShown(view == "roster")
-    local rosterView = view == "roster"
-    P.next:SetShown(rosterView); P.lastRaid:SetShown(rosterView)
-    if rosterView then P.lead:SetPoint("RIGHT", P.side, "LEFT", -GAP, 0) else P.lead:SetPoint("RIGHT", P.side:GetParent(), "RIGHT", -PAD, 0) end
-    if rosterView then
-        P.title:SetText(L["Roster"])
-        P.lead:SetText(L["Who's going, group by group."])
-        FT.RosterView.Show(P.roster)
-        FT.Pages.home.ShowRaidCards()
-    else
+    P.sample:Hide()
+    FT.Pages.home.ShowRaidCards()
+    do
         P.title:SetText(L["Everyone"])
         local names = FT.Roster.List()
+        if FT.Test and FT.Test.on then
+            local seen = {}
+            for _, n in ipairs(names) do seen[n] = true end
+            local extra = {}
+            for n in pairs(D.players) do if not seen[n] then extra[#extra + 1] = n end end
+            table.sort(extra)
+            for _, n in ipairs(extra) do names[#names + 1] = n end
+        end
         local _, total = FT.Loot.Attendance()
         P.lead:SetText(string.format(L["%d online with GHCLabs right now  ·  raid nights out of the %d we've had with it"], FT.Roster.OnlineNow(), total))
         nightsCache = {}
         for _, a in ipairs((FT.Loot.Attendance())) do nightsCache[a.name] = a.nights end
+        if FT.Test and FT.Test.on then for n, pl in pairs(D.players) do nightsCache[n] = nightsCache[n] or pl.att end end
         newestCache = Newest()
         P.every.list:SetItems(names, true)
     end
@@ -126,7 +121,5 @@ function P.Dirty() if P.every then P.every.list:Refresh() end end
 FT.On("FT_ROSTER_CHANGED", function()
     if P.every and P.every:IsVisible() then P.Show() end
 end)
-FT.On("FT_ROSTER_SET", function()
-    if P.roster and P.roster:IsVisible() then FT.RosterView.Show(P.roster) end
-end)
+
 

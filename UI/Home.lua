@@ -194,7 +194,8 @@ end
 
 -- your spot when you walked into each raid, so Me can say what changed since ("Up 2 spots")
 local function Spot()
-    return FT.Factors.Mine(D.me).total, "points"
+    -- (Update 21) your roll's bonus if prepared (the old snapshots were points: "bonus" starts them over)
+    return FT.Factors.Mine(D.me).full or 0, "bonus"
 end
 local function Snapshot()
     if not (FT.db and IsInRaid and IsInRaid()) then return end
@@ -225,11 +226,11 @@ function P.Change()
             break
         end
     end
-    if won then return string.format(L["You won %s. Your wait starts again."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
+    if won then return string.format(L["You won %s. You sit out next raid night while someone else on the list hasn't won."], FT.LinkText(won.link) or FT.ItemText(won.itemID)), "gold" end
     if not (s and s.place and s.role == role) then return L["Your first raid sets where you started."], "dim" end
     local d = place - s.place
-    if d > 0 then return string.format(L["Up %d points since last raid."], d), "up" end
-    if d < 0 then return string.format(L["Down %d points since last raid."], -d), "down" end
+    if d > 0 then return string.format(L["Your bonus is up %d since last raid."], d), "up" end
+    if d < 0 then return string.format(L["Your bonus is down %d since last raid."], -d), "down" end
     return L["Same as last raid."], "muted"
 end
 
@@ -253,9 +254,9 @@ local function Bar(parent, inked)
     return b
 end
 
--- the parts of your points that are about you. (Update 11) all five, Gear and enchants among them (click it: BiS)
--- (Update 16) Parses is out of the score: not a row here
-local FACTORS = { { "wait", L["Waiting"] }, { "att", L["Attendance"] }, { "prep", L["Prep"] }, { "geared", L["Gear"] } }
+-- (Update 21, Jay Dec 24) what your roll's bonus comes from: coming prepared tonight (+20), and your gear (up to +20:
+-- slots at pre-raid BiS or better, and your enchants). No nights of waiting and no attendance.
+local FACTORS = { { "prep", L["Prep"] }, { "pre", L["Pre-BiS"] }, { "ench", L["Enchants"] } }
 
 function P.Build(p)
     P.hello = UI.Title(p, 20, "text")
@@ -286,7 +287,7 @@ function P.Build(p)
     P.specNote = UI.Text(p, 12, "muted", "RIGHT")
     P.specNote:SetPoint("RIGHT", P.flex, "LEFT", -10, 0)
 
-    P.place = Card(p, L["Your points"], true)
+    P.place = Card(p, L["Your next epic"], true)
     -- (Update 9) Prep and Gear and enchants, full width under your points; Next raid and Last raid are on the Raid tab
     P.bring = Card(p, L["Consumables"]) -- (Update 6: was Bring; the key stays for the tests. Update 9: Prep's points)
     P.gearCard = Card(p, L["Gear and enchants"])
@@ -306,7 +307,7 @@ function P.Build(p)
         local top = PAD + UI.RowH(42)
         local bottom = PAD + UI.RowH(26)
         local m0 = FT.Factors and FT.Factors.Mine(D.me)
-        local ph0 = UI.RowH(40) + UI.Size(40) + 12 + 22 + #FACTORS * (UI.RowH(22) + 4) + 14 + (UI.Size(13) + 10) + ((m0 and not m0.regular) and (UI.Size(13) + 4) or 0)
+        local ph0 = UI.RowH(40) + UI.Size(40) + 12 + 22 + #FACTORS * (UI.RowH(22) + 4) + 14 + (UI.Size(13) + 10) + 0
         -- (Update 11) Consumables takes what it needs (one row of four when it's wide); the rest goes to the top row,
         -- the parts of your points spaced out to fill it
         local inner = w - PAD * 2 - 32
@@ -348,7 +349,7 @@ function P.Build(p)
     c.tip:SetAllPoints(c.big)
     c.tip:EnableMouse(true)
     c.tip:SetScript("OnEnter", function(self)
-        UI.TipText(self, L["Your next epic"], L["It fills as you wait, show up and come ready. When an epic drops, the rest comes from how much it helps you. Winning one empties the wait."])
+        UI.TipText(self, L["Your next epic"], L["Come prepared (+20), and chase your pre-raid BiS and enchants (up to +20). When an epic drops, who rolls comes from how much it helps you."])
     end)
     c.tip:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- (v1.7) the meter toward your next epic: what you bring to every epic, before the item itself
@@ -370,22 +371,23 @@ function P.Build(p)
         r.name:SetText(f[2])
         r.val = CardText(r, 13, "accent", "RIGHT", "bold")
         r.val:SetPoint("LEFT", r.name, "RIGHT", 0, 0)
-        r.val:SetWidth(UI.Size(13) * 2.4)
+        r.val:SetWidth(UI.Size(13) * 3.4)
         r.bar = Bar(r, c.inked)
         r.bar:SetPoint("LEFT", r.val, "RIGHT", 10, 0)
         r.bar:SetWidth(UI.Size(13) * 9)
         r.note = CardText(r, 12, "muted", nil, "italic")
         r.note:SetPoint("LEFT", r.bar, "RIGHT", 12, 0)
         r.note:SetPoint("RIGHT")
-        -- (v1.11) the Gear row opens your gear points: what each slot and enchant adds
+        -- (v1.11) the gear rows open your gear on BiS: what each slot and enchant adds
         r:EnableMouse(true)
-        r:SetScript("OnMouseUp", function(self) if self.key == "geared" and FT.Pages.bis and FT.Pages.bis.OpenGearPoints then FT.Pages.bis.OpenGearPoints() end end)
-        r:SetScript("OnEnter", function(self) if self.key == "geared" then UI.TipText(self, L["Gear and enchants"], L["Click: your gear on BiS, with what each slot and enchant adds."]) end end)
+        local function Gearish(k) return k == "pre" or k == "ench" end
+        r:SetScript("OnMouseUp", function(self) if Gearish(self.key) and FT.Pages.bis and FT.Pages.bis.OpenGearPoints then FT.Pages.bis.OpenGearPoints() end end)
+        r:SetScript("OnEnter", function(self) if Gearish(self.key) then UI.TipText(self, L["Your gear: up to +20"], L["Half for your slots at pre-raid BiS or better, half for your recommended enchants. Click: your gear on BiS, slot by slot."]) end end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         c.rows[i] = r
         prev = r
     end
-    -- (the change since last raid and the regulars line; "why" keeps its name for the tests)
+    -- (the change since last raid; "why" keeps its name for the tests)
     c.why = CardText(c, 13, "text")
     c.why:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -10)
     c.why:SetPoint("RIGHT", -16, 0)
@@ -525,8 +527,7 @@ local function ShowRaid()
         c.what.fitText = nil
         UI.Wrap(c.what, Lab.Officer() and L["Set it once: everyone gets it, in their own time."] or L["An officer sets it, and it shows up here."], w)
     end
-    local line = FT.RaidRoster.MyLine()
-    UI.FitBits(c.roster, line and (FT.C("accent", L["You:"]) .. " " .. line) or "")
+    c.roster:SetText("")
     UI.FitBits(c.ready, (D.live and FT.Ready) and (FT.C("muted", L["Ready:"]) .. " " .. FT.Ready.MyLine()) or "")
     c.set:SetShown(Lab.Officer())
 end
@@ -563,27 +564,20 @@ local function ShowSpec()
 end
 
 local function N1(x) x = math.floor((x or 0) * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
--- what each part is made of, in a few words
-local function Note(k, c, g)
-    if k == "wait" then
-        return string.format((c.wait or 0) == 1 and L["%d night since your last epic"] or L["%d nights since your last epic"], c.wait or 0)
-    elseif k == "att" then
-        local denom = math.max(FT.Score.ATT_MIN, math.min(FT.Score.ATT_WINDOW, c.nights or FT.Score.ATT_WINDOW))
-        return string.format(L["%d of the last %d raid nights"], c.attended or 0, denom)
-    elseif k == "geared" then
-        local eh, eo = FT.Factors.EnchantCount(D.me)
-        local t = c.gearedOf and string.format(L["%d/%d gear"], c.gearedHave or 0, c.gearedOf) or L["gear not seen yet"]
-        if eh and eo and eo > 0 then t = t .. ", " .. string.format(L["%s/%d enchants"], (eh == math.floor(eh)) and tostring(eh) or string.format("%.1f", eh), eo) end
-        return t
-    elseif k == "prep" then
-        return c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no pulls yet"]
+-- what each part is, in a few words, and its value and bar (0..10)
+local function Part(k, m)
+    local c = m.c or {}
+    local gp = c.gearParts
+    if k == "pre" then
+        if not gp then return "-", 0, L["gear not seen yet"] end
+        return string.format("%d/%d", gp.ready, gp.slots), 10 * gp.ready / math.max(1, gp.slots), L["slots at pre-raid BiS"]
+    elseif k == "ench" then
+        if not (gp and gp.enchOf and gp.enchOf > 0) then return "-", 0, L["enchants not seen yet"] end
+        return string.format("%s/%d", N1(gp.ench or 0), gp.enchOf), 10 * math.min(1, (gp.ench or 0) / gp.enchOf), string.format(L["gear part: +%d"], m.gear or 0)
     else
-        if (c.kills or 0) < 3 then return L["after 3 kills"] end
-        -- (Update 16) from our Warcraft Logs: the percentile against your own spec there
-        if c.parseFrom == "wcl" then return string.format(L["Warcraft Logs %d, last %d kills"], math.floor((c.parse or 0) + 0.5), c.kills) end
-        if c.healer then return string.format(L["healer duty: %s of 10"], N1((c.parse or 0) / 10)) end
-        if c.tank then return string.format(L["%d percentile among tanks"], math.floor((c.parse or 0) + 0.5)) end
-        return string.format(L["%d percentile for your role"], math.floor((c.parse or 0) + 0.5))
+        if c.prepped == true then return "+" .. FT.Score.PREP, 10, L["ready tonight"] end
+        if c.prepped == false then return "+0", 0, L["not ready tonight"] end
+        return "-", (c.prep or 0) * 10, c.prep and string.format(L["ready for %d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["no check tonight yet"]
     end
 end
 local function ShowPlace()
@@ -603,27 +597,27 @@ local function ShowPlace()
     local head = L["Your next epic"]
     c.title:SetText(c.inked and head or string.upper(head))
     do
-        -- the score: what you bring to every purple, then each part out of 10 with what it's made of
+        -- (Update 21) your roll's bonus tonight, then what it comes from
         local m = FT.Factors.Mine(D.me)
-        local pct = math.floor(100 * m.total / math.max(1, m.max) + 0.5)
-        c.big:SetText(pct .. "%")
-        c.meter:SetValue(pct / 10, pct >= 70 and "up" or "accent")
-        -- (v1.8) the first raid weeks: Gear and enchants in Waiting's row (nobody has waited yet). (v1.11) after them, in
-        -- Prep's row when your gear and enchants are what's short, else Waiting/Attendance/Prep/Parses as before
-        for i, f in ipairs(FACTORS) do
-            local r = c.rows[i]
-            r.name:SetText(f[2])
-            r.key = f[1]
-            local g = m.grades[f[1]] or 0
-            r.val:SetText(N1(g))
-            r.bar:SetValue(g, g >= 7 and "up" or g >= 4 and "accent" or "gold")
-            UI.FitBits(r.note, Note(f[1], m.c, g))
+        local cap = FT.Score.PREP + FT.Score.GEAR
+        c.big:SetText("+" .. tostring(m.bonus or 0))
+        c.meter:SetValue(10 * (m.bonus or 0) / cap, (m.bonus or 0) >= cap * 0.6 and "up" or "accent")
+        for i, r in ipairs(c.rows) do
+            local f = FACTORS[i]
+            r:SetShown(f ~= nil)
+            if f then
+                r.name:SetText(f[2])
+                r.key = f[1]
+                local val, g, note = Part(f[1], m)
+                r.val:SetText(val)
+                r.bar:SetValue(g, g >= 7 and "up" or g >= 4 and "accent" or "gold")
+                UI.FitBits(r.note, note)
+            end
         end
         -- (Update 12) the change since last raid on its own line under the parts (it was cut off beside the total)
         local change, col = P.Change()
-        UI.FitBits(c.of, L["of the way, before the item"])
+        UI.FitBits(c.of, L["on your roll, when it's an upgrade for you"])
         local t = change and change ~= "" and FT.C(InkCol(c, col), change) or ""
-        if not m.regular then t = t .. (t ~= "" and "\n" or "") .. FT.C(InkCol(c, "down"), string.format(L["Under %d%% attendance: regulars come first."], FT.Advisor.ScoreWeights().regular or 75)) end
         UI.Wrap(c.why, t, math.max(100, (c:GetWidth() or 300) - 32))
     end
 end
@@ -731,7 +725,7 @@ local function ShowCalls()
     c.empty:SetShown(#list == 0)
     UI.FitBits(c.empty, (FT.Team.MySpec() == nil) and L["Pick your spec at the top right: your gear shows here."]
         or L["Your gear shows here a few seconds after you log in."])
-    c.val:SetText(gp and FT.C("muted", string.format(L["%s of %s points"], N1g(gp.total), tostring(gp.weight))) or "")
+    c.val:SetText(gp and FT.C("muted", string.format(L["%s of %s at BiS level"], N1g(gp.total), tostring(gp.weight))) or "")
     -- the icons: as big as the card lets them (46 at most), in rows
     local w, h = (c:GetWidth() or 300) - 32, (c:GetHeight() or 120) - UI.RowH(36) - UI.RowH(48)
     local size = 46
@@ -763,7 +757,7 @@ local function ShowCalls()
             b.strip:SetColorTexture(UI.RGB(col))
             b.noEnch:SetShown(e ~= nil and e.known and (e.credit or 0) == 0)
             if e and e.known and (e.credit or 0) == 0 then missing[#missing + 1] = b.name end
-            b.line = string.format(L["Now %s of %s points"], N1g(now), N1g(max)) .. (gain >= 0.05 and ("  ·  " .. string.format(L["+%s with the BiS piece and enchant"], N1g(gain))) or "")
+            b.line = string.format(L["Now %s of %s at BiS level"], N1g(now), N1g(max)) .. (gain >= 0.05 and ("  ·  " .. string.format(L["+%s with the BiS piece and enchant"], N1g(gain))) or "")
             if gain > bestGain + 0.001 then best, bestGain = b.name, gain end
         end
     end

@@ -1,7 +1,7 @@
 -- GHCLabs: the profile card and the advisor's page.
---   Profile: a raider's card - standing out of 100 and what it's made of, what they've won, their recent parses.
+--   Profile: a raider's card - their roll's bonus (prep and gear), what they've won, their recent parses.
 --   Officers see anyone's (click a name: Extra/UI6.lua's raider card), with their gear and, on request, their bags.
---   Advisor (Settings › How the advisor decides, officers): how much each thing counts, and the picks it made.
+--   Advisor (Settings › How the advisor decides, officers): the rules in a few lines, and raiders' picks to check.
 local ADDON, FT = ...
 local UI, L, D = FT.UI, FT.L, FT.Data
 local Lab, Team = FT.Lab, FT.Team
@@ -80,7 +80,7 @@ function Profile.New(parent)
     c.wordSub = UI.Text(c.left, 12, "muted")
     c.wordSub:SetPoint("TOPLEFT", c.word, "BOTTOMLEFT", 0, -4)
     c.wordSub:SetPoint("RIGHT", c.left, "RIGHT", 0, 0)
-    UI.FitBits(c.wordSub, L["Standing, out of 100"])
+    UI.FitBits(c.wordSub, L["their bonus on a roll, prepared"])
     c.bars = {}
     local prev = c.score
     for i = 1, 4 do
@@ -228,12 +228,8 @@ function Profile.Fill(c, who, extras)
         c.mats:SetPoint("TOPLEFT", c.loot, "BOTTOMLEFT", 0, -44)
     end
     c.mats:SetPoint("RIGHT", c.right, "RIGHT")
-    -- raid mats they hold
-    local held = {}
-    for _, r in ipairs(FT.Mats.Rows(who)) do
-        if r.owed > 0 then held[#held + 1] = r.owed .. " " .. FT.ItemText(r.id) .. FT.C("muted", " -> " .. FT.Mats.ToText(r.to)) end
-    end
-    UI.FitBits(c.mats, #held > 0 and (FT.C("accent", L["Holding for the guild:"]) .. " " .. table.concat(held, "  ·  ")) or FT.C("dim", L["No raid mats to hand over."]))
+    -- (Update 21) raid mats went: the line stays as the spot the sections below hang from
+    c.mats:SetText("")
     -- your raid prep (your own card)
     local own = who == Me() and not extras
     for _, x in ipairs({ c.prepTitle, c.prepNote, c.prepAll, c.prepNote2 }) do x:SetShown(own) end
@@ -304,98 +300,32 @@ local AD = {}
 FT.Pages.advisor = AD
 local Value, Step
 
--- four, in plain words ("Performance and prep" is the two together; the list place and gold owned keep their
--- defaults)
--- the score's six weights, and where "regulars first" starts (shared with the guild)
-local ROWS = {
-    { "upgrade", L["Upgrade"], L["How much better than what they wear now."] },
-    { "bis", L["BiS"], L["How close it gets them to their BiS piece."] },
-    { "wait", L["Waiting"], L["Raid nights since their last epic."] },
-    { "att", L["Attendance"], L["The last 8 raid nights."] },
-    { "prep", L["Prep"], L["One of each at every pull: flask, elixir, food, Blasted Lands, stone."] },
-    { "geared", L["Gear and enchants"], L["Pre-raid gear and raid enchants (launch weeks add 15, 15, 5)."] },
-    { "regular", L["Regulars first at"], L["Share of the last 8 raid nights (%)."] },
-}
+-- (Update 21) nothing to set: one set of rules, the same for everyone (Data/Extra4.lua). The weights went with the
+-- 100-point score. What's left: the rules in a few lines, and raiders' picks to check.
 local RECIPE = {
-    L["1. Who it's for: the specs whose own BiS gear carries its stats (wasting 40% of it or more: not for them). Only they're scored."],
-    L["2. Everyone it's for gets a score: five parts, each graded 0 to 10 (parses don't count)."],
-    L["3. Regulars first: others only when no regular can use it."],
-    L["4. Master loot: everyone within half of the biggest upgrade (or for whom it's BiS) makes the shortlist and rolls; +5 on the roll per night waited (10 at most)."],
-    L["5. A winner sits out the next roll while someone else on the shortlist hasn't won. A win resets your wait; a small win halves it."],
-    L["6. Nobody here it's for, or it's no upgrade for them: disenchant (anyone can still roll)."],
-    L["7. Gear and enchants: 5 all season; the first two raid weeks it takes 15 more from Waiting (5 in the third)."],
-    L["8. Gear credit against the raid BiS: its top 3, or within 3% of the #1, in full; within 8% 3/4; good pre-raid gear 1/2. Pieces in your bags count."],
+    L["1. Who it's for: the specs whose own BiS gear carries its stats (wasting 40% of it or more: not for them)."],
+    L["2. In line: it's an upgrade for them (from pre-raid BiS when they wear worse), or its worth is an effect. One epic a night while someone else can use it."],
+    L["3. The shortlist: everyone in line at half the biggest upgrade or more (BiS alone doesn't put anyone on). A winner from tonight or last raid night sits out while someone else on it hasn't won."],
+    L["4. The roll: /roll + 20 if prepared tonight + up to 20 for gear (half enchants, half slots at pre-raid BiS or better)."],
+    L["5. No nights of waiting and no attendance. Core raiders (you tag them on People) roll first; you can take someone off a roll with a reason everyone sees."],
+    L["6. The officer's call: when it can't tell who it's for (unreadable, an effect it can't measure, nobody gets 5% by its stats, even a BiS piece), no list: its best guess, and you pick who rolls."],
+    L["7. Nobody here it's for, or it's no upgrade for anyone: disenchant (anyone can still roll)."],
 }
-function Value(w, key)
-    if key == "regular" then return w.regular or 75 end
-    if key == "pp" then return (w.perf or 0) + (w.prep or 0) end
-    return w[key] or 0
-end
-local SCORE_KEYS = { upgrade = true, bis = true, wait = true, parse = true, att = true, prep = true, regular = true, geared = true }
-function Step(key, d)
-    if SCORE_KEYS[key] then
-        local w = FT.Advisor.EditWeights()
-        FT.Advisor.SetScoreWeight(key, Value(w, key) + d)
-        return
-    end
-    local w = FT.Advisor.Weights()
-    if key == "pp" then
-        -- the lower one goes up first, the higher one comes down first
-        if d > 0 then
-            local k = (w.perf <= w.prep) and "perf" or "prep"
-            FT.Advisor.SetWeight(k, w[k] + 5)
-        else
-            local k = (w.perf >= w.prep) and "perf" or "prep"
-            FT.Advisor.SetWeight(k, w[k] - 5)
-        end
-        return
-    end
-    FT.Advisor.SetWeight(key, w[key] + d)
-end
-AD.Value, AD.Step = Value, Step
+function AD.Value() return 0 end
+function AD.Step() end
 
 function AD.Build(p)
     AD.title, AD.lead = Head(p, L["Advisor"])
-    AD.reset = UI.Button(p, L["Back to the defaults"], nil, 26, "default", function() FT.Advisor.ResetWeights(); AD.Show() end)
-    AD.reset:FitText(30)
-    AD.reset:SetPoint("TOPRIGHT", -PAD, -PAD)
     AD.back = UI.Button(p, L["Back to Settings"], nil, 26, "default", function() FT.SelectPage("settings") end)
     AD.back:FitText(30)
-    AD.back:SetPoint("RIGHT", AD.reset, "LEFT", -8, 0)
+    AD.back:SetPoint("TOPRIGHT", -PAD, -PAD)
     AD.box = UI.Panel(p, "bg1", "line")
     AD.box:SetPoint("TOPLEFT", AD.lead, "BOTTOMLEFT", -2, -14)
     AD.box:SetPoint("BOTTOMLEFT", PAD, PAD)
     AD.box:SetWidth(620)
     AD.rows = {}
-    for i, r in ipairs(ROWS) do
-        local f = CreateFrame("Frame", nil, AD.box)
-        f:SetHeight(UI.RowH(44))
-        f:SetPoint("TOPLEFT", 16, -12 - (i - 1) * (UI.RowH(44) + 4))
-        f:SetPoint("RIGHT", AD.box, "RIGHT", -16, 0)
-        f.label = UI.Text(f, 14, "text")
-        f.label:SetPoint("TOPLEFT", 0, -2)
-        f.label:SetText(r[2])
-        f.hint = UI.Text(f, 12, "muted")
-        f.hint:SetPoint("BOTTOMLEFT", 0, 3)
-        f.hint:SetText(r[3])
-        f.plus = UI.Button(f, "+", 34, 30, "default", function() Step(r[1], 5); AD.Show() end)
-        f.plus:SetPoint("RIGHT", 0, 0)
-        f.minus = UI.Button(f, "-", 34, 30, "default", function() Step(r[1], -5); AD.Show() end)
-        f.minus:SetPoint("RIGHT", f.plus, "LEFT", -6, 0)
-        f.value = UI.Title(f, 16, "accent", "RIGHT")
-        f.value:SetPoint("RIGHT", f.minus, "LEFT", -10, 0)
-        f.value:SetWidth(44)
-        f.track = UI.RoundTex(f, "BACKGROUND", "bg3", 3)
-        f.track:SetPoint("RIGHT", f.value, "LEFT", -10, 0)
-        f.track:SetSize(160, 8)
-        f.fill = UI.RoundTex(f, "ARTWORK", "accent", 3)
-        f.fill:SetPoint("LEFT", f.track, "LEFT")
-        f.fill:SetHeight(8)
-        f.key = r[1]
-        AD.rows[i] = f
-    end
     AD.recipe = UI.Text(AD.box, 13, "text")
-    AD.recipe:SetPoint("TOPLEFT", AD.rows[#AD.rows], "BOTTOMLEFT", 0, -18)
+    AD.recipe:SetPoint("TOPLEFT", 16, -14)
     AD.recipe:SetPoint("RIGHT", AD.box, "RIGHT", -16, 0)
     AD.recipe:SetJustifyV("TOP")
     if AD.recipe.SetSpacing then AD.recipe:SetSpacing(6) end
@@ -409,7 +339,7 @@ function AD.Build(p)
     AD.cardTitle:SetPoint("TOPLEFT", 16, -14)
     AD.cardTitle:SetText(L["My picks"])
     -- (v1.11) My picks waiting for an OK: a raider uses a piece that isn't close to their BiS (a tank's mitigation piece,
-    -- a hit-cap piece). OK: it counts as their best in Gear and enchants. No: it counts by its stats, as before.
+    -- a hit-cap piece). OK: it counts as their best (upgrades are measured against it). No: it counts by its stats.
     AD.pickHead = UI.Text(AD.card, 12, "muted")
     AD.pickRows = {}
     for i = 1, 5 do
@@ -429,17 +359,11 @@ function AD.Build(p)
 end
 
 function AD.Show()
-    local sum = 0
-    local ew = FT.Advisor.EditWeights()
-    for _, k in ipairs(FT.Score.FACTORS) do sum = sum + (ew[k] or 0) end
-    local waiting = ew.from and ew.from > FT.Time()
-    UI.FitBits(AD.lead, string.format(L["How the addon scores each epic. The weights add up to %d."], sum) .. "  " ..
-        (waiting and FT.C("gold", string.format(L["These start at the weekly reset (%s); until then the old ones count."], date("%a %H:%M", ew.from)))
-        or L["Changes after this week's first kill start at the next weekly reset."]))
+    UI.FitBits(AD.lead, L["The rules GHCLabs follows for every epic. Nothing to set: they're the same for everyone, and the same as the fairness simulator tests."])
     -- the recipe, wrapped to the box: one line each, two if it must
     local rw = math.max(120, (AD.box:GetWidth() or 620) - 32)
     local parts = {}
-    for _, line in ipairs({ FT.C("accent", L["The recipe"]), unpack(RECIPE) }) do parts[#parts + 1] = line end
+    for _, line in ipairs({ FT.C("accent", L["The rules"]), unpack(RECIPE) }) do parts[#parts + 1] = line end
     if AD.recipe.SetSpacing then AD.recipe:SetSpacing(0) end
     UI.Wrap(AD.recipe, table.concat(parts, "\n"), rw)
     local _, size = AD.recipe:GetFont()
@@ -450,15 +374,6 @@ function AD.Show()
     end
     AD.recipe:SetText(table.concat(parts, "\n"))
     AD.recipe:SetHeight(lines * ((size or 13) + 3))
-    local w = FT.Advisor.EditWeights()
-    for _, f in ipairs(AD.rows) do
-        local v = Value(w, f.key)
-        local max = f.key == "regular" and 100 or 60
-        f.value:SetText(tostring(v))
-        f.fill:SetWidth(math.max(2, 160 * v / max))
-        f.minus:SetUsable(v > 0)
-        f.plus:SetUsable(v < max)
-    end
     -- raiders' picks waiting for an OK
     local waiting = FT.MyPicks and FT.MyPicks.Waiting() or {}
     local room = math.floor(((AD.card:GetHeight() or 300) - 80) / (UI.RowH(26) + 4))

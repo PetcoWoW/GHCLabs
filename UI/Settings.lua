@@ -133,12 +133,6 @@ function P.Build(p)
     P.reload:FitText(30)
     P.reload:SetPoint("TOPRIGHT", -PAD, -PAD)
     P.reload:Hide()
-    -- (Update 3) the launch reset lives here now (guild leaders, until it's done): once, before the first raid
-    P.launch = UI.Button(p, L["Launch reset"], nil, 26, "default", function() FT.LaunchReset.Ask() end)
-    P.launch:FitText(30)
-    P.launch:SetPoint("TOPRIGHT", -PAD, -PAD - UI.ControlH(26) - 8)
-    P.launch:SetTip(L["Launch reset"], L["Once, right before the first real raid: clears the test weeks (practice drops, test attendance) so everyone starts even."])
-    P.launch:Hide()
     -- (Update 13) the raid item log (Extra/Spare13.lua): every item seen dropping in our raids, to copy out
     P.items = UI.Button(p, L["Raid item log"], nil, 26, "default", function() if FT.ItemBook then FT.ItemBook.Show() end end)
     P.items:FitText(30)
@@ -166,7 +160,6 @@ function P.Show()
         if P.reload:IsShown() then P.items:SetPoint("RIGHT", P.reload, "LEFT", -8, 0) else P.items:SetPoint("TOPRIGHT", -PAD, -PAD) end
     end
     -- (Update 14, Jay: treat it as a real launch) no button: each copy does the reset once by itself (Extra/Logic12.lua)
-    P.launch:Hide()
     -- raiders don't have the officers' row: the festive row moves up into its place
     local fy = FT.Officers.IsMe() and P.festY or P.advY
     P.festLabel:ClearAllPoints(); P.festLabel:SetPoint("TOPLEFT", PAD, fy)

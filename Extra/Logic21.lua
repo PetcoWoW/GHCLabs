@@ -2,11 +2,11 @@
 -- a chance to actually roll on it... the add-on says these 3 people can roll on it, and then we approve... then it
 -- should prompt a roll option for just those specific people, and then let the raid know".
 --   The shortlist: the advisor's ranking (Extra/Logic8.lua), everyone at least half as good as the biggest upgrade,
---   plus anyone it finishes BiS for. Someone who won a purple tonight or last raid night sits out (officers can add
+--   Someone who won a purple tonight or last raid night sits out (officers can add
 --   them back). Pugs are never listed or scored: officers tap them in, and they roll with no bonus.
 --   Start roll: one raid chat line naming who rolls, and a Roll / Pass bar for the listed raiders who have GHCLabs.
 --   The rolls are read from the game's "X rolls N (1-100)": listed names only, their first roll, inside the window.
---   Each roll gets +ROLL_BONUS per night waited (Score.WAIT_CAP nights at most). Give hands the item over through
+--   Each roll gets its bonus: +20 prepared tonight, up to +20 for gear (Data/Extra4.lua). Give hands the item over through
 --   master loot and says who took it in raid chat. Raid chat lines only ever go out on an officer's click.
 --   The PvP roll: an item that's mostly stamina, has no tank stats and is nobody's real raid upgrade is flagged; an
 --   officer flips it to a PvP roll, open to every spec that uses its stats, no bonus. A PvP win counts like any win.
@@ -16,10 +16,12 @@ local L, Comm = FT.L, FT.Comm
 local ML = {}
 FT.ML = ML
 
--- the numbers (Jay, Dec 12; tools/sim: --set ...,SIM_SHORT=0.5,SIM_FRESH=2,SIM_BONUS=5)
-ML.ROLL_BONUS = 5      -- added to the roll per night waited
-ML.SHORT = 0.5         -- on the shortlist at half the biggest upgrade (or BiS)
-ML.SIT_OUT = 2         -- raid nights a winner sits out (tonight counts as one)
+-- the numbers live with the rules (Data/Extra4.lua, Update 21), so the fairness simulator runs the same ones
+local Score = FT.Score
+ML.PREP = Score.PREP          -- added to the roll when prepared tonight
+ML.GEAR = Score.GEAR          -- added to the roll for gear, at most
+ML.SHORT = Score.SHORT        -- on the shortlist at half the biggest upgrade
+ML.SIT_OUT = Score.SIT_OUT    -- raid nights a winner sits out (tonight counts as one)
 ML.SECS = 20           -- how long the roll stays open
 ML.PVP_UP = 5          -- a PvP piece: nobody's upgrade reaches this many percent
 
@@ -68,8 +70,7 @@ function ML.RecentWin(who)
     for _, d in ipairs(FT.Loot.Drops()) do
         -- tonight is the last 6 hours (as the advisor's WonTonight), so a raid past midnight stays one night
         local recent = d.time and (FT.Time() - d.time < 6 * 3600 or days[date("%Y-%m-%d", d.time)])
-        if d.winner == who and recent and FT.InLine(d.itemID, d.link)
-            and not (FT.Bank and FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then
+        if d.winner == who and recent and FT.InLine(d.itemID, d.link) then
             if not found or d.time > found.time then found = d end
         end
     end
@@ -156,49 +157,40 @@ local function HardOut(c)
     return o == L["not in this raid"] or o == L["can't use it"] or o == L["not in the guild"] or o == L["owes a trade"]
         or o == L["said not for me"] or o == L["gets the other one"]
 end
--- one line on why someone's on it
+-- one line on why someone's on it (the advisor's, so every screen says the same; Extra/Logic8.lua)
 function ML.Why(c)
-    local bits = {}
-    if c.effect and (c.up or 0) <= 0 then bits[#bits + 1] = L["in for its effect"]
-    elseif c.up then bits[#bits + 1] = string.format(L["+%d%% upgrade"], c.up) end
-    if (c.bis or 0) >= 0.99 then bits[#bits + 1] = L["BiS"] end
-    if c.flex then bits[#bits + 1] = string.format(L["off spec: %s"], FT.Team.SpecName(c.flex) or c.flex) end
-    if (c.wait or 0) > 0 then bits[#bits + 1] = c.wait == 1 and L["waited 1 night"] or string.format(L["waited %d nights"], c.wait) end
-    if c.attended and c.nights and c.nights > 0 then bits[#bits + 1] = string.format(L["%d of %d nights"], c.attended, c.nights) end
-    if c.noAddon then bits[#bits + 1] = FT.C("orange", L["no addon"]) end
-    return table.concat(bits, " · ")
+    local t = FT.Advisor.Why(c)
+    if c.noAddon then t = t .. " · " .. FT.C("orange", L["no addon"]) end
+    return t
 end
+-- the roll's bonus (Data/Extra4.lua): +20 prepared tonight, up to +20 for gear; PvP rolls and pugs none
 function ML.Bonus(c, pvp)
     if pvp or not c or c.pug then return 0 end
-    local cap = FT.Score and FT.Score.WAIT_CAP or 10
-    return ML.ROLL_BONUS * math.max(0, math.min(cap, c.wait or 0))
+    return c.bonus or Score.Bonus(c)
 end
--- { list = { c... }, sitting = { { c, drop } }, others = { c... }, pugs = { { who, class } }, pvp = bool, rank }
+-- { list = { c... }, sitting = { { c, drop } }, others = { c... }, pugs = { { who, class } }, pvp = bool, rank,
+--   officer = why it's the officers' call (no list then), guess = its best guess }
 function ML.Shortlist(id, link)
     local rank = FT.Advisor.Rank(id)
-    local top = 0
-    -- (Update 19) the upgrade from the pre-raid floor: someone in trash gear doesn't shrink everyone else's share
-    local function Up(c) return c.upScore or c.up or 0 end
-    for _, c in ipairs(rank) do if not c.excluded and Up(c) > top then top = Up(c) end end
     local list, others, sitting, pvpList = {}, {}, {}, {}
+    local guess
     for _, c in ipairs(rank) do
-        if not c.excluded then
-            if (top > 0 and Up(c) >= ML.SHORT * top) or (top <= 0 and (c.up or 0) > 0) or (c.bis or 0) >= 0.99 then list[#list + 1] = c else others[#others + 1] = c end
+        if c.onList then list[#list + 1] = c
+        elseif c.sitting then sitting[#sitting + 1] = { c = c, drop = ML.RecentWin(c.who) }
+        elseif not c.excluded then others[#others + 1] = c; if rank.officer and c.who == rank.guess then guess = c end
         elseif not HardOut(c) and c.excluded == L["not an upgrade"] then others[#others + 1] = c end
         -- the PvP roll's list: every spec that uses most of the item's stats
         if not HardOut(c) and (c.waste == nil or c.waste < 50) and c.excluded ~= L["tanks first on this item"] then pvpList[#pvpList + 1] = c end
     end
-    -- a winner from tonight or last raid night sits out, while someone else on the list hasn't won
-    local keep = {}
-    for _, c in ipairs(list) do
-        local d = ML.RecentWin(c.who)
-        if d then sitting[#sitting + 1] = { c = c, drop = d } else keep[#keep + 1] = c end
+    for i = #sitting, 1, -1 do table.insert(others, 1, sitting[i].c) end
+    -- the officer's call: its best guess first among everyone who can use it
+    if guess then
+        for i, c in ipairs(others) do if c == guess then table.remove(others, i) break end end
+        table.insert(others, 1, guess)
     end
-    if #keep == 0 then keep, sitting = list, {} end
-    for _, s in ipairs(sitting) do table.insert(others, 1, s.c) end
-    table.sort(others, function(a, b) return (a.up or -99) > (b.up or -99) end)
     local pvp = ML.LooksPvP(id, link, rank)
-    return { list = keep, sitting = sitting, others = others, pugs = ML.Pugs(), pvp = pvp, pvpList = pvpList, rank = rank, top = top }
+    return { list = list, sitting = sitting, others = others, pugs = ML.Pugs(), pvp = pvp, pvpList = pvpList, rank = rank, top = rank.top or 0,
+        officer = rank.officer, guess = guess }
 end
 
 ---------------------------------------------------------------------------
@@ -279,9 +271,15 @@ function ML.Start(id, link, entries, pvp, rolloff)
     local sid = tostring(math.floor(FT.Time())) .. tostring(math.random(10, 99))
     local s = { id = id, link = link, pvp = pvp and true or nil, sid = sid, names = {}, order = {}, rolls = {}, passed = {},
         ends = Now() + ML.SECS, started = Now(), rolloff = rolloff }
+    -- (Update 21) a tie's roll-off keeps who was on the first roll (lost it: a night; didn't roll: halved)
+    local prev = ML.session
+    if rolloff and prev and prev.id == id then
+        s.prior = prev.prior or {}
+        for n, x in pairs(prev.names or {}) do if not x.pug then s.prior[n] = (prev.rolls[n] ~= nil) and not prev.passed[n] end end
+    end
     local parts, words = {}, {}
     for _, e in ipairs(entries) do
-        s.names[e.who] = { bonus = e.bonus or 0, pug = e.pug, nights = e.nights }
+        s.names[e.who] = { bonus = e.bonus or 0, pug = e.pug }
         s.order[#s.order + 1] = e.who
         parts[#parts + 1] = e.who .. ":" .. tostring(e.bonus or 0)
         words[#words + 1] = e.who
@@ -379,7 +377,7 @@ function ML.Give(who, id, link, why)
     elseif r and r.roll and s.pvp then
         line = string.format(L["GHC: %s takes %s (PvP roll, %d). Grats!"], who, what, r.roll)
     elseif r and r.roll and (r.bonus or 0) > 0 then
-        line = string.format(L["GHC: %s takes %s (%d + %d waiting = %d). Grats!"], who, what, r.roll, r.bonus, r.total)
+        line = string.format(L["GHC: %s takes %s (%d + %d bonus = %d). Grats!"], who, what, r.roll, r.bonus, r.total)
     elseif r and r.roll then
         line = string.format(L["GHC: %s takes %s (%d). Grats!"], who, what, r.roll)
     else
@@ -396,7 +394,15 @@ function ML.Give(who, id, link, why)
     end
     -- the winning roll, for the loot log ("88 + 10"; Extra/Logic19.lua)
     local rollText = r and r.roll and (s and s.pvp and tostring(r.roll) or ((r.bonus or 0) > 0 and (r.roll .. " + " .. r.bonus) or tostring(r.roll))) or nil
-    FT.Fire("FT_ML_GIVEN", id, who, rollText)
+    -- (Update 21) who was named on the roll and whether they rolled (passes are noted for the officers). Not for a PvP
+    -- roll, pugs, or a Give with no roll started.
+    local named
+    if s and s.id == id and not s.pvp then
+        named = {}
+        for n, rolled in pairs(s.prior or {}) do named[n] = rolled end
+        for n, x in pairs(s.names or {}) do if not x.pug then named[n] = (s.rolls[n] ~= nil) and not s.passed[n] end end
+    end
+    FT.Fire("FT_ML_GIVEN", id, who, rollText, named)
     Fire()
     return handed
 end
@@ -407,9 +413,15 @@ function ML.Cancel()
     Fire()
 end
 -- (Update 19) the roll's over: raiders' mugs let it go
+-- (Update 21) a roll's end can reach a copy before its start (the raid simulator's slow messages showed it): the
+-- ended ones are kept a while, so a late start doesn't leave a roll stuck on the mug
+local ended = {}
 Comm.On("MD", function(f, sender)
+    if not FT.Officers.Is(Short(sender)) then return end
+    if f[2] then ended[f[2]] = Now() end
+    for k, t in pairs(ended) do if Now() - t > 600 then ended[k] = nil end end
     local wt = ML.watch
-    if not (wt and f[2] == wt.sid and FT.Officers.Is(Short(sender))) then return end
+    if not (wt and f[2] == wt.sid) then return end
     wt.done, wt.winner = true, (f[3] or "") ~= "" and f[3] or nil
     ML.watch = nil
     FT.Fire("FT_ML_WATCH")
@@ -422,6 +434,7 @@ Comm.On("MR", function(f, sender)
     local by = Short(sender)
     if not FT.Officers.Is(by) then return end
     local sid, id, pvp, secs, list = f[2], tonumber(f[3]), f[4] == "1", tonumber(f[5]) or ML.SECS, f[6] or ""
+    if sid and ended[sid] then return end
     local me, names, bonus = FT.Me(), {}, {}
     local mine
     for part in list:gmatch("[^,]+") do

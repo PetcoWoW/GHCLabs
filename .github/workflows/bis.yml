@@ -1,3 +1,4 @@
+# (Update 21) It no longer releases by itself: changes wait on the data-next branch for Jay's OK (data-ship.yml).
 # The data robot: every day, read wowtbc.gg's WoW Forever BiS lists into Data/BiS.lua and MythicSim's stat weights,
 # BiS picks and talent builds into Data/Sims.lua (Update 3). When either changed, commit and start a release (a commit
 # made here doesn't start the release by itself, so it's started by hand below). If MythicSim's pages don't read
@@ -88,48 +89,65 @@ jobs:
             python3 tools/prep/check.py | tee /tmp/prep.txt
           else echo "the consumables check runs once a day"; fi
 
-      - name: Commit and release when they changed
+      # (Update 21, Jay Dec 24) the data no longer goes straight out. Loot-deciding data (BiS lists, sim weights, fit
+      # profiles, WoWSims sets, loot tables) is locked for the raid week: what changed waits on the data-next branch,
+      # the note on issue #1 lists it, Jay comments /ship to OK it, and data-ship.yml sends it out Tuesday morning
+      # (before the week's first raid night), once. Parses only ever change officer pages: they never start a release.
+      - name: Stage the data for Jay's OK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Data/BiS.lua Data/Sims.lua Extra/Spare11.lua Extra/Spare15.lua Extra/Spare16.lua Data/RaidLoot.lua; then echo "no change"; else
-            # which specs' lists changed on wowtbc.gg (Data/BiS.lua is written spec by spec)
-            bis=$(python3 tools/bis/changed.py)
-            ms=$(grep '^changed:' /tmp/ms.txt 2>/dev/null | sed 's/^changed: //')
-            ws=$(grep '^changed:' /tmp/ws.txt 2>/dev/null | sed 's/^changed: //')
-            fit=$(grep '^changed:' /tmp/fit.txt 2>/dev/null | sed 's/^changed: //')
-            wcl=$(grep '^changed:' /tmp/wcl.txt 2>/dev/null | sed 's/^changed: //')
-            loot=$(grep '^changed:' /tmp/loot.txt 2>/dev/null | sed 's/^changed: //')
-            git config user.name "GHCLabs BiS robot"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json Extra/Spare15.lua Extra/Spare16.lua Data/RaidLoot.lua tools/loot/raids.json
-            git commit -m "Data from WoWSims, wowtbc.gg, MythicSim and our Warcraft Logs ($(date -u '+%Y-%m-%d %H:%M'))"
-            git push
-            gh workflow run release.yml --ref main || echo "release start said: $?"
-            # the note to Jay can't fail the run (the data and the release already went out)
-            set +e
-            title="Data robot: what changed"
-            n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
-            body="$(date -u '+%b %d %H:%M') UTC: new data went out in a release.
+          DATA="Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json Extra/Spare15.lua Extra/Spare16.lua Data/RaidLoot.lua tools/loot/raids.json"
+          LOOT="Data/BiS.lua Data/Sims.lua Extra/Spare11.lua Extra/Spare15.lua Data/RaidLoot.lua"
+          if git diff --quiet -- $DATA; then echo "no change"; exit 0; fi
+          # what's already waiting on data-next, so a note only goes out when something new changed
+          git fetch --quiet origin data-next || true
+          if git rev-parse --verify --quiet origin/data-next >/dev/null && git diff --quiet origin/data-next -- $DATA; then
+            echo "the same data is already waiting on data-next"; exit 0
+          fi
+          bis=$(python3 tools/bis/changed.py)
+          ms=$(grep '^changed:' /tmp/ms.txt 2>/dev/null | sed 's/^changed: //')
+          ws=$(grep '^changed:' /tmp/ws.txt 2>/dev/null | sed 's/^changed: //')
+          fit=$(grep '^changed:' /tmp/fit.txt 2>/dev/null | sed 's/^changed: //')
+          wcl=$(grep '^changed:' /tmp/wcl.txt 2>/dev/null | sed 's/^changed: //')
+          loot=$(grep '^changed:' /tmp/loot.txt 2>/dev/null | sed 's/^changed: //')
+          git config user.name "GHCLabs BiS robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # on a side branch, so main (and the intel step after this one) never gets the data
+          git checkout -q -b data-stage
+          git add $DATA
+          git commit -q -m "Data waiting for Jay's OK ($(date -u '+%Y-%m-%d %H:%M'))"
+          git push -q --force origin HEAD:refs/heads/data-next
+          # parses alone: they wait with the rest, no note (compared with main, what the addon has now)
+          only=0
+          if git diff --quiet main -- $LOOT; then only=1; fi
+          git checkout -q main
+          if [ "$only" = 1 ]; then echo "parses only: staged, no note"; exit 0; fi
+          # the note to Jay can't fail the run
+          set +e
+          title="Data robot: what changed"
+          n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
+          body="$(date -u '+%b %d %H:%M') UTC: new data, waiting for your OK (nothing changed in the addon yet).
           - WoWSims (first for points): ${ws:-nothing}
           - wowtbc.gg lists: ${bis:-no spec lists changed (items or enchants only)}
           - MythicSim: ${ms:-nothing (weights, BiS picks and talents the same)}
           - Fit engine: ${fit:-no stat profile moved}
-          - Our Warcraft Logs parses: ${wcl:-no new kills}
           - Raid loot tables: ${loot:-no loot table changed}
-          Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)"
-            # a new phase (the raid lists): the score stays on pre-raid until Jay and Claude look at it together
-            if echo "$bis" | grep -q "phases now"; then
-              pt="wowtbc.gg has new BiS phases: look before the score switches"
-              if ! gh issue list --state open --search "$pt in:title" --json number --jq '.[0].number // empty' | grep -q .; then
-                gh issue create --title "$pt" --body "wowtbc.gg's ${bis#*phases now: }. The robot saved them, but the loot score still uses the pre-raid lists. Look at them with Claude, then switch."
-              fi
+          - Our Warcraft Logs parses: ${wcl:-no new kills} (these never start a release by themselves)
+          Phases on wowtbc.gg now: $(grep -o "phases \[.*\]" /tmp/bis.txt)
+
+          The numbers stay put through the raid week. Comment **/ship** here to OK what's waiting: it goes out next Tuesday morning (8:43 AM Pacific, before the first raid night), in one release. No OK: it keeps waiting."
+          # a new phase (the raid lists): the score stays where it is until Jay and Claude look at it together
+          if echo "$bis" | grep -q "phases now"; then
+            pt="wowtbc.gg has new BiS phases: look before the score switches"
+            if ! gh issue list --state open --search "$pt in:title" --json number --jq '.[0].number // empty' | grep -q .; then
+              gh issue create --title "$pt" --body "wowtbc.gg's ${bis#*phases now: }. The robot saved them, but the loot score still uses the pre-raid lists. Look at them with Claude, then switch."
             fi
-            if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else
-              gh issue create --title "$title" --body "Every time wowtbc.gg or MythicSim change, the data robot adds a comment here (it checks twice a day).
+          fi
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else
+            gh issue create --title "$title" --body "Every time the data changes, the data robot adds a comment here. Comment /ship to OK it for the next Tuesday morning release.
 
           $body"; fi
-          fi
 
       - name: Save the intel
         if: always()

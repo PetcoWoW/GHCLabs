@@ -268,13 +268,13 @@ function P.Build(p)
             UI.FitBits(row.sub, sub or "")
         end,
         onEnter = function(row, e) if e.id then Lab.ItemTip(row, e.id) end end,
-        -- (Update 20) an epic handed out from the roll card: click for Why (every candidate's points, to copy)
+        -- (Update 20) an epic handed out from the roll card: click for Why (who rolled and why, to copy)
         onClick = function(e)
             if not (e and e.kind == "give" and e.pack and FT.Why) then return end
             local f = {}
             for v in (e.pack .. "\t"):gmatch("([^\t]*)\t") do f[#f + 1] = v end
-            local id, who, rank = FT.Why.Unpack(f)
-            if id and rank then Lab.ShowCopy(L["Why it went how it did"], FT.Why.Discord({ id = id, who = e.who }, rank), L["Copy it, then paste it in Discord."]) end
+            local id, who, rank, roll = FT.Why.Unpack(f)
+            if id and rank then Lab.ShowCopy(L["Why it went how it did"], FT.Why.Discord({ id = id, who = e.who, roll = roll or e.roll }, rank), L["Copy it, then paste it in Discord."]) end
         end,
     })
     P.log:SetPoint("TOPLEFT", 6, -6)
@@ -287,8 +287,8 @@ local function SampleLog()
     if sampleLog then return sampleLog end
     local t = FT.Time() - 2 * 86400
     sampleLog = {
-        { t = t, kind = "give", id = 12590, who = "Shivv", by = "Brakk", roll = "88 + 10", next = "Shivv 84, Kragg 71, Bladewyn 66" },
-        { t = t + 1500, kind = "give", id = 19019, who = "Kragg", by = "Mendi", roll = "73 + 15", next = "Bladewyn 79, Kragg 77" },
+        { t = t, kind = "give", id = 12590, who = "Shivv", by = "Brakk", roll = "88 + 10", next = "Shivv +10, Kragg +25" },
+        { t = t + 1500, kind = "give", id = 19019, who = "Kragg", by = "Mendi", roll = "73 + 15", next = "Kragg +15, Bladewyn +5" },
         { t = t + 2400, kind = "disenchant", id = 13340, who = "Hexxa" },
         { t = t + 3000, kind = "trade", id = 22403, from = "Umbra", who = "Moonfyre" },
     }
@@ -315,7 +315,7 @@ function P.Show()
         if #rows == 0 and not Live() then rows = {} for i = #SampleLog(), 1, -1 do rows[#rows + 1] = SampleLog()[i] end end
         P.sample:SetShown(#FT.LootLog.List() == 0 and not Live())
         P.lead:SetText(L["Every epic handed out, trade and disenchant, newest first."])
-        P.note:SetText(L["Click an epic from a roll for Why: everyone's points, to copy for Discord."])
+        P.note:SetText(L["Click an epic from a roll for Why: who rolled, with what, to copy for Discord."])
         P.log:SetEmptyText(L["Nothing yet: the first raid night fills it."])
         P.log:SetItems(rows, true)
         return

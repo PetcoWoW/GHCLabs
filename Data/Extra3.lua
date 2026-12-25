@@ -10,8 +10,7 @@ FT.FEATURES = {
     -- switched: every purple is in line, master loot goes through the mug, group loot gets its advice.
     disenchant = true,   -- an item everyone passed goes to the raid's enchanter
     raidRoles = true,    -- enchanter, skinner, gatherer, crafter on the roster
-    mats = true,         -- raid mats tracked, and who they go to
-    bank = true,         -- the guild bank (Raid › Guild bank, everyone)
+    -- (Update 21) mats and bank went with Raid mats and the guild bank
 }
 
 -- a switch: FT.Feature("mats")
@@ -26,13 +25,12 @@ FT.LAYOUT = {
     labels = { me = L["Me"], loot = L["Raid"], rules = L["Rules"], officer = L["Officer"] },
     hosts = {
         me = { { "home", L["Me"] }, { "bis", L["BiS"] }, { "talents", L["Talents"] } },
-        -- (v1.10) the guild bank is everyone's now: Loot › Guild bank (its raid mats view stays officers-only)
-        loot = { { "raiders", L["Raiders"] }, { "table", L["Loot table"] }, { "mine", L["My loot"] }, { "history", L["Past nights"] },
-            { "bank", L["Guild bank"] } },
-        officer = { { "oroster", L["Roster"] }, { "people", L["People"] } },
+        loot = { { "raiders", L["Raiders"] }, { "table", L["Loot table"] }, { "mine", L["My loot"] }, { "history", L["Past nights"] } },
+        -- (Update 21) the Roster page (comp planner) went; People has Call the raid
+        officer = { { "people", L["People"] } },
     },
     -- a page that needs a switch on (off: it leaves its tab)
-    needs = { bank = "bank" },
+    needs = {},
     -- parked pages, and the tab that stays lit if code opens one
     -- (Update 20: the old ones went) the raider card opens from a name; Raid prep from Me's "The full list"
     parked = { oraiders = "officer", prep = "me" },

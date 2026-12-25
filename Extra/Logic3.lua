@@ -36,8 +36,7 @@ end
 FT.On("FT_LOOT_CHANGED", function(d)
     if not (d and d.itemID and d.practice and d.winner) or d.practiceSaid then return end
     d.practiceSaid = true
-    local small = d.winUp and d.winUp > 0 and d.winUp < FT.Score.SMALL
-    Auto.Say(string.format(small and L["%s takes it: a small upgrade, so their Waiting halves."] or L["%s takes it: their Waiting starts again."], d.winner), true)
+    Auto.Say(string.format(L["%s takes it: one epic a night, and they sit out next raid night while someone else on the list hasn't won."], d.winner), true)
 end)
 
 ---------------------------------------------------------------------------

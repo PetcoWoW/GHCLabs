@@ -1,5 +1,5 @@
 -- GHCLabs: the test mode. One button (or /ghc test) and every screen fills with the made-up raid: names, parses,
--- gear, bags, consumables, the roster, raid mats and the bank. Then play a scene - an epic on the mug, a group-loot
+-- gear, bags, consumables and the roster. Then play a scene - an epic on the mug, a group-loot
 -- drop, three drops at once, everyone passing, a ready check, a 10-man split - or a whole raid night in about two
 -- minutes. Officers can switch between what officers and raiders see.
 -- Sealed: nothing goes to the guild or the raid (raid chat lines print only for you), and End test puts every bit
@@ -100,7 +100,7 @@ end
 
 -- a full guild's worth of data for the squares the sample book doesn't fill, all inside FT.db (End test puts the
 -- real data back): raid times, your spot before the last raid, the last raid's drops, the leaderboard's
--- highlights, the advisor's scorecard, two made officers, raid mats
+-- highlights, the advisor's scorecard, two made officers
 local LAST_RAID = {
     { 19321, "Ironhide", "Amethrax" }, { 19325, "Thornak", "Amethrax" }, { 13142, "Brakk", "Amethrax" },
     { 272438, "Hexxa", "Khalith the Dreadspinner" }, { 226945, "Faithe", "Khalith the Dreadspinner" },
@@ -119,7 +119,7 @@ local function Fill()
     -- your spot when you walked into the last raid: two further back
     Team.Sync(true)
     local last = now - 6 * 86400
-    FT.db.spot = { day = date("%Y-%m-%d", last), place = FT.Factors.Mine(D.me).total - 4, role = "points" }
+    FT.db.spot = { day = date("%Y-%m-%d", last), place = (FT.Factors.Mine(D.me).full or 0) - 10, role = "bonus" }
     -- the last raid's drops, and who got them (only these: your real ones come back with End test)
     FT.db.drops = {}
     for i, x in ipairs(LAST_RAID) do
@@ -156,11 +156,6 @@ local function Fill()
         end
     end
     table.sort(FT.db.lootlog, function(x, y) return (x.t or 0) < (y.t or 0) end)
-    -- raid mats looted, waiting to be handed over
-    FT.db.mats = {}
-    for i, m in ipairs({ { "Gutsnare", 12809, 2 }, { "Bloomz", 7076, 4 }, { "Brakk", 12360, 1 }, { "Totemz", 7078, 3 }, { "Kragg", 12803, 5 } }) do
-        FT.Mats.Note(m[1], m[2], m[3], last + i * 300)
-    end
     Loot.dirty = true
 end
 Test.Fill = Fill
@@ -292,9 +287,8 @@ end
 -- Now: a made-up flag
 FT.Now.Extra = function(Row)
     if D.live then return end
-    Row({ act = true, text = string.format(L["%s still has %d %s for %s."], FT.Name("Kragg"), 3, FT.ItemText(17010), L["the guild bank"]),
-        sub = L["From last week's raid."],
-        btns = { { L["Mark it given"], function() FT.Print(L["Test: marked given."]); FT.Fire("FT_NOW_CHANGED") end } } })
+    Row({ act = true, text = string.format(L["%s hasn't locked a spec yet."], FT.Name("Kragg")),
+        btns = { { L["Remind them"], function() FT.Print(L["Test: reminded."]); FT.Fire("FT_NOW_CHANGED") end } } })
 end
 
 ---------------------------------------------------------------------------
@@ -371,7 +365,7 @@ function SCENES.gold()
         FT.ML.watch = { sid = "test", id = id, mine = true, myBonus = 10, ends = GetTime() + 20, by = "Brakk", names = names,
             bonus = { [D.me] = 10, Kragg = 5, Shivv = 0 }, rolls = {} }
         FT.Fire("FT_ML_WATCH")
-        Say(L["an officer starts a roll and you're on it: your mug glows. Click it to see who's rolling and your waiting bonus; type /roll."])
+        Say(L["an officer starts a roll and you're on it: your mug glows. Click it to see who's rolling and your bonus; type /roll."])
         local w = FT.ML.watch
         After(3, function() if FT.ML.watch == w then w.rolls.Kragg = math.random(1, 100); FT.Fire("FT_ML_WATCH") end end)
         After(5, function() if FT.ML.watch == w then w.rolls.Shivv = math.random(1, 100); FT.Fire("FT_ML_WATCH") end end)
@@ -427,7 +421,7 @@ function SCENES.split()
     MLDrop(Epic())
     After(8, function()
         local g2, l2 = Set(2)
-        Say(string.format(L["Group 2 (with %s) gets one too: its shortlist is only its own raiders. A win in either group restarts your Waiting."], table.concat(l2, ", ")))
+        Say(string.format(L["Group 2 (with %s) gets one too: its shortlist is only its own raiders. A win in either group counts for one epic a night."], table.concat(l2, ", ")))
         FT.Here.test = g2
         MLDrop(Epic())
         After(10, function() FT.Here.test = nil end)
@@ -435,17 +429,8 @@ function SCENES.split()
 end
 
 function SCENES.fix()
-    Say(L["when something needs an officer (raid mats not handed in, a raider without a spec), one line shows at the top of the Officer tab with a button to fix it. Nothing wrong: nothing shows."])
-    if FT.Officers.IsMe() then FT.Show("oroster") end
-end
-
-function SCENES.mats()
-    local list = FT.Mats.List()
-    local ids = { 17010, 17011 }
-    local who = { "Kragg", "Totemz" }
-    for i = 1, 2 do list[#list + 1] = { t = FT.Time(), week = Loot.Week(), who = who[i], id = ids[i], n = i, zone = L["Test"] } end
-    FT.Fire("FT_MATS_CHANGED")
-    Say(L["two raiders loot crafting mats. They show on Officer, Bank, and on each raider's own profile until they hand them over."])
+    Say(L["when something needs an officer (a raider without a spec), one line shows at the top of the Officer tab with a button to fix it. Nothing wrong: nothing shows."])
+    if FT.Officers.IsMe() then FT.Show("people") end
 end
 
 -- a whole raid night, about two and a half minutes
@@ -453,7 +438,7 @@ function Test.Night()
     if not Test.on and not Test.Start() then return end
     token = token + 1
     Say(L["a whole raid night. Watch the mug and chat."])
-    local steps = { { 1, "ready" }, { 12, "gold" }, { 70, "group" }, { 80, "three" }, { 92, "pass" }, { 100, "mats" }, { 108, "split" } }
+    local steps = { { 1, "ready" }, { 12, "gold" }, { 70, "group" }, { 80, "three" }, { 92, "pass" }, { 104, "split" } }
     for _, s in ipairs(steps) do After(s[1], function() SCENES[s[2]]() end) end
     After(165, function()
         Say(L["that's the night. Raid, Past nights has every drop, and every epic handed out with Why it went how it did."])
@@ -464,13 +449,11 @@ end
 local TOUR = {
     { "home", L["Me: your spot in line, what changed since last raid, the next raid, what to bring."] },
     { "bis", L["Me, BiS: your spec's best items."] },
-    { "raiders", L["Raid, Raiders: who's going, group by group, and everyone with GHCLabs."] },
+    { "raiders", L["Raid, Raiders: everyone with GHCLabs, and the next and last raid."] },
     { "table", L["Raid, Loot table: every boss's drops and where you'd stand on each."] },
     { "history", L["Raid, Past nights: every drop, and Why each epic went how it did."] },
     { "rules", L["Rules: the whole system in a few lines."] },
-    { "oroster", L["Officer, Roster: set the groups. Suggest groups does it in one click."], true },
     { "people", L["Officer, People: who the officers are. Make officer is on every row."], true },
-    { "bank", L["Raid, Guild bank: the gold, who gave, projects, the BoEs the guild sells, and the whole ledger."], false },
     { "settings", L["Settings: the look, text size, the mug, and (officers) how the advisor decides."] },
 }
 function Test.Tour()

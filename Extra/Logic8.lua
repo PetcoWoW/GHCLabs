@@ -329,7 +329,7 @@ function R.Suggest(key, pool)
     local needH = size <= 10 and 3 or (size <= 20 and 5 or 10)
     if pool then local copy = {} for i, n in ipairs(pool) do copy[i] = n end pool = copy else pool = R.Pool() end
     local score = {}
-    for _, name in ipairs(pool) do score[name] = FT.Memory.Standing(name).score end
+    for _, name in ipairs(pool) do score[name] = FT.Memory.Standing(name).bonus or 0 end
     table.sort(pool, function(a, b) if score[a] ~= score[b] then return score[a] > score[b] end return a < b end)
     local g, members, counts, have = {}, {}, {}, {}
     for k = 1, n do members[k] = {}; counts[k] = { tank = 0, healer = 0 }; have[k] = {} end
@@ -599,184 +599,7 @@ function R.SetAll(g, key) return Save(g, key) end
 function R.SaveCells(g, key, specs) return Save(g, key, specs) end
 function R.Clear(key) return Save({}, key) end
 
----------------------------------------------------------------------------
--- The comp planner (v1.4): the raid's buffs, raid-wide as Forever has them, and presets
----------------------------------------------------------------------------
--- Forever: auras, shouts and totems reach the whole raid; paladins give one Greater Blessing each, and two air
--- totems (Windfury, Grace of Air) need two shamans
-R.RAID_BUFFS = {
-    { "fort", L["Fortitude"] }, { "wild", L["Mark of the Wild"] }, { "int", L["Arcane Intellect"] },
-    { "bless", L["Blessings"], 3 }, { "shout", L["Battle Shout"] }, { "trueshot", L["Trueshot Aura"] },
-    { "pack", L["Leader of the Pack"] }, { "moonkin", L["Moonkin Aura"] }, { "totems", L["Shaman totems"], 2 },
-}
--- the buffs and debuffs a comp brings (the list wowtbc.gg's planner shows): { label, kind, class, specs (any of
--- these slugs; nil: any spec), need (how many raiders it takes), short (the word on a group's line) }
-local ANY_PRIEST_HEAL = { "discipline-priest", "holy-priest" }
-R.COMP = {
-    { L["Power Word: Fortitude"], "buff", "PRIEST", nil, 1, L["Fort"] },
-    { L["Shadow Protection"], "buff", "PRIEST", nil, 1, L["Shadow Prot"] },
-    { L["Divine Spirit"], "buff", "PRIEST", { "discipline-priest" }, 1, L["Spirit"] },
-    { L["Power Infusion"], "buff", "PRIEST", { "discipline-priest" }, 1, L["PI"] },
-    { L["Inspiration"], "buff", "PRIEST", ANY_PRIEST_HEAL, 1, L["Inspiration"] },
-    { L["Arcane Intellect"], "buff", "MAGE", nil, 1, L["Int"] },
-    { L["Mark of the Wild"], "buff", "DRUID", nil, 1, L["MotW"] },
-    { L["Innervate"], "buff", "DRUID", nil, 1, L["Innervate"] },
-    { L["Leader of the Pack"], "buff", "DRUID", { "feral-dps-druid", "feral-tank-druid" }, 1, L["LotP"] },
-    { L["Moonkin Form"], "buff", "DRUID", { "balance-druid" }, 1, L["Moonkin"] },
-    { L["Blessing of Kings"], "buff", "PALADIN", nil, 1, L["Kings"] },
-    { L["Blessing of Might"], "buff", "PALADIN", nil, 2, L["Might"] },
-    { L["Blessing of Wisdom"], "buff", "PALADIN", nil, 3, L["Wisdom"] },
-    { L["Battle Shout"], "buff", "WARRIOR", nil, 1, L["Shout"] },
-    { L["Trueshot Aura"], "buff", "HUNTER", { "marksmanship-hunter" }, 1, L["Trueshot"] },
-    { L["Windfury Totem"], "buff", "SHAMAN", nil, 1, L["Windfury"] },
-    { L["Grace of Air Totem"], "buff", "SHAMAN", nil, 2, L["Grace"] },
-    { L["Strength of Earth Totem"], "buff", "SHAMAN", nil, 1, L["SoE"] },
-    { L["Flametongue Totem"], "buff", "SHAMAN", nil, 1, L["Flametongue"] },
-    { L["Ancestral Healing"], "buff", "SHAMAN", { "restoration-shaman" }, 1, L["Ancestral"] },
-    { L["Sunder Armor"], "debuff", "WARRIOR", nil, 1, L["Sunder"] },
-    { L["Demoralizing Shout"], "debuff", "WARRIOR", nil, 1, L["Demo"] },
-    { L["Thunder Clap"], "debuff", "WARRIOR", nil, 1, L["Clap"] },
-    { L["Expose Armor"], "debuff", "ROGUE", nil, 1, L["Expose"] },
-    { L["Faerie Fire"], "debuff", "DRUID", nil, 1, L["FF"] },
-    { L["Insect Swarm"], "debuff", "DRUID", { "balance-druid" }, 1, L["Swarm"] },
-    { L["Demoralizing Roar"], "debuff", "DRUID", { "feral-tank-druid" }, 1, L["Roar"] },
-    { L["Curse of Recklessness"], "debuff", "WARLOCK", nil, 1, L["CoR"] },
-    { L["Curse of the Elements"], "debuff", "WARLOCK", nil, 1, L["CoE"] },
-    { L["Scorpid Sting"], "debuff", "HUNTER", nil, 1, L["Scorpid"] },
-    { L["Demoralizing Screech"], "debuff", "HUNTER", nil, 1, L["Screech"] },
-    { L["Vindication"], "debuff", "PALADIN", { "retribution-paladin", "ret-protection-paladin" }, 1, L["Vindication"] },
-}
-local function ClassOf(name)
-    local p = D.players[name]
-    if p and p.class then return p.class end
-    local r = FT.db and FT.db.roster and FT.db.roster[name]
-    if r and r.class then return r.class end
-    return (Hint(name))
-end
-R.ClassOf = ClassOf
-local function Gives(e, class, slug)
-    if e[3] ~= class then return false end
-    if not e[4] then return true end
-    for _, s in ipairs(e[4]) do if s == slug then return true end end
-    return false
-end
--- what a list of raiders brings: { { label, kind, have, need, ok, who = {...}, short } } (every entry)
-function R.CompOf(names, key)
-    local out = {}
-    for _, e in ipairs(R.COMP) do
-        local who = {}
-        for _, n in ipairs(names) do
-            if Gives(e, ClassOf(n), (R.SpecIn(n, key))) then who[#who + 1] = n end
-        end
-        out[#out + 1] = { label = e[1], kind = e[2], have = #who, need = e[5], ok = #who >= e[5], who = who, short = e[6] }
-    end
-    return out
-end
--- everyone placed in the raid's groups
-function R.Placed(key)
-    local _, at = R.Cells(key)
-    local out = {}
-    for n in pairs(at) do out[#out + 1] = n end
-    table.sort(out)
-    return out
-end
-
--- tanks, healers and DPS in the raid's groups
-function R.Counts(key)
-    local t, h, d = 0, 0, 0
-    for k = 1, R.Groups(key) do
-        for _, n in ipairs(R.Members(k, key)) do
-            local role = RoleOf(n)
-            if role == "tank" then t = t + 1 elseif role == "healer" then h = h + 1 else d = d + 1 end
-        end
-    end
-    return t, h, d
-end
-
--- presets: a roster saved by name, per raid, shared with officers: shared.presets[key][name] = { ts, g } (g nil: deleted)
-local function Presets()
-    FT.db.shared.presets = FT.db.shared.presets or {}
-    return FT.db.shared.presets
-end
-function R.Presets(key)
-    key = key or R.Key()
-    local out = {}
-    for name, p in pairs(Presets()[key] or {}) do if p.g then out[#out + 1] = name end end
-    table.sort(out)
-    return out
-end
-local function SendPreset(key, name, channel, target)
-    local p = Presets()[key] and Presets()[key][name]
-    if not p then return end
-    local items = {}
-    for n, k in pairs(p.g or {}) do items[#items + 1] = n .. ":" .. k end
-    table.sort(items)
-    local parts = Parts(items)
-    if #parts == 0 then parts = { { "-" } } end
-    for i, part in ipairs(parts) do
-        Comm.Send(table.concat({ "PS", tostring(p.ts), key, name, tostring(i), tostring(#parts), p.g and table.concat(part, ",") or "-" }, "\t"), channel, target)
-    end
-end
-local function PutPreset(key, name, g)
-    Presets()[key] = Presets()[key] or {}
-    local cur = Presets()[key][name]
-    local ts = math.max(FT.Time(), (cur and cur.ts or 0) + 1)
-    Presets()[key][name] = { ts = ts, g = g, by = Me() }
-    if ts > (FT.db.shared.stamp or 0) then FT.db.shared.stamp = ts end
-    if D.live then SendPreset(key, name, "GUILD") end
-    FT.Fire("FT_ROSTER_SET")
-end
-function R.SavePreset(name, key)
-    key = key or R.Key()
-    name = (name or ""):gsub("[\t,:|]", " "):gsub("^%s+", ""):gsub("%s+$", "")
-    if name == "" or not (FT.Officers.IsMe() or not D.live) then return false end
-    local r = R.Get(key)
-    local g = {}
-    for n, k in pairs(r and r.g or {}) do g[n] = k end
-    PutPreset(key, name, g)
-    return true
-end
-function R.DeletePreset(name, key)
-    key = key or R.Key()
-    if not (FT.Officers.IsMe() or not D.live) then return false end
-    PutPreset(key, name, nil)
-    return true
-end
--- apply a preset to the raid's roster; returns the names in it who aren't around any more
-function R.ApplyPreset(name, key)
-    key = key or R.Key()
-    local p = Presets()[key] and Presets()[key][name]
-    if not (p and p.g) then return nil end
-    local pool = {}
-    for _, n in ipairs(R.Pool()) do pool[n] = true end
-    local g, gone = {}, {}
-    for n, k in pairs(p.g) do if pool[n] then g[n] = k else gone[#gone + 1] = n end end
-    table.sort(gone)
-    Save(g, key)
-    return gone
-end
-local pendingP = {}
-Comm.On("PS", function(f, sender)
-    if not FT.Officers.Is(sender) then return end
-    local ts, key, name, part, count = tonumber(f[2]), f[3], f[4], tonumber(f[5]), tonumber(f[6])
-    if not (ts and key and name and part and count) then return end
-    local cur = Presets()[key] and Presets()[key][name]
-    if cur and cur.ts >= ts then return end
-    local id = key .. "|" .. name
-    local p = pendingP[id]
-    if not p or p.ts ~= ts then p = { ts = ts, got = {}, n = 0 }; pendingP[id] = p end
-    if not p.got[part] then p.got[part] = f[7] or ""; p.n = p.n + 1 end
-    if p.n < count then return end
-    pendingP[id] = nil
-    local g
-    if p.got[1] ~= "-" then
-        g = {}
-        for i = 1, count do for n, k in (p.got[i] or ""):gmatch("([^:,]+):(%d+)") do g[n] = tonumber(k) end end
-    end
-    Presets()[key] = Presets()[key] or {}
-    Presets()[key][name] = { ts = ts, g = g, by = FT.Roster.Short(sender) }
-    FT.Fire("FT_ROSTER_SET")
-end)
+-- (Update 21) the comp planner (raid buffs, presets) went with the Roster page
 
 local pendingG = {}
 Comm.On("G", function(f, sender)
@@ -910,7 +733,7 @@ function Modes.Open()
     end
     if cacheOpen and not told and FT.Officers.IsMe() then
         told = true
-        FT.Print(L["players from outside the guild are in this raid: they're off the shortlist and the advice, and roll without a waiting bonus."])
+        FT.Print(L["players from outside the guild are in this raid: they're off the shortlist and the advice, and roll without a bonus."])
     end
     return cacheOpen
 end
@@ -1355,13 +1178,15 @@ FT.On("FT_LOOT_CHANGED", function() nightsCache = nil end)
 -- a night counts if they were there for half its boss kills, or on the bench
 local function Came(n, who) return n.bench[who] or (n.present[who] or 0) * 2 >= math.max(1, n.kills) end
 
--- attendance over the last 8 raid nights: attended, and the nights that count for them (since they first came)
+-- attendance over the last 8 raid nights: attended, and the nights that count for them (since they first came).
+-- (Update 21) shown to officers only: loot doesn't read it (Jay, Dec 24)
+local ATT_WINDOW = 8
 function F.Attendance(who)
     local nights = F.Nights()
     local first
     for i, n in ipairs(nights) do if n.present[who] or n.bench[who] then first = i break end end
     local att, k = 0, 0
-    for i = #nights, math.max(1, #nights - Score.ATT_WINDOW + 1), -1 do
+    for i = #nights, math.max(1, #nights - ATT_WINDOW + 1), -1 do
         if first and i >= first then
             k = k + 1
             if Came(nights[i], who) then att = att + 1 end
@@ -1382,51 +1207,60 @@ function F.PassCount(who, days)
     return n, small
 end
 
--- the wait: raid nights attended since their last purple (a small win halves it, a pass resets it), up to 10
-function F.Wait(who)
-    local events = {}
-    for _, n in ipairs(F.Nights()) do if Came(n, who) then events[#events + 1] = { t = n.t, night = true } end end
-    for _, d in ipairs(FT.Loot.Drops()) do
-        if d.winner == who and FT.InLine(d.itemID, d.link) and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then events[#events + 1] = { t = (d.time or 0) + 1, win = true, up = d.winUp } end
+-- (Update 21, Jay Dec 24) a healer against the other healers on the same kills, from our Warcraft Logs parses
+-- (FT.WCLData, Extra/Spare16.lua): { below, of, median } (their percentile under the others' median on how many of
+-- the kills they shared). Officers see it on the roll card, next to their call: it's never part of the roll.
+function F.HealerVs(who)
+    local W = FT.WCLData
+    local me = W and W.players and W.players[who]
+    if not me then return nil end
+    local by = {}
+    for name, p in pairs(W.players) do
+        for _, k in ipairs(p.kills or {}) do
+            if k[4] == "hps" then
+                local key = tostring(k[2]) .. "@" .. tostring(k[3])
+                by[key] = by[key] or {}
+                by[key][name] = k[6]
+            end
+        end
     end
-    for _, t in ipairs(FT.db and FT.db.passes and FT.db.passes[who] or {}) do
-        -- a pass on a small upgrade (v1.7) keeps the wait; older entries are plain times
-        if type(t) == "table" then
-            if not t.small then events[#events + 1] = { t = t.t or 0, pass = true } end
-        else events[#events + 1] = { t = t, pass = true } end
+    local below, of, mine = 0, 0, {}
+    for _, k in ipairs(me.kills or {}) do
+        if k[4] == "hps" then
+            local others = {}
+            for name, pct in pairs(by[tostring(k[2]) .. "@" .. tostring(k[3])] or {}) do if name ~= who then others[#others + 1] = pct end end
+            if #others > 0 then
+                table.sort(others)
+                local n = #others
+                local med = n % 2 == 1 and others[(n + 1) / 2] or (others[n / 2] + others[n / 2 + 1]) / 2
+                of = of + 1
+                if k[6] < med then below = below + 1 end
+                mine[#mine + 1] = k[6]
+            end
+        end
     end
-    -- runner-up credit (v1.7): second place on an epic, or the roll-off's loser, gets one more night. (v1.11) Anyone
-    -- in line who lost out gets it, at most one a raid night (a night runs 6am to 6am server time)
-    local nightOf = {}
-    for _, b in ipairs(FT.db and FT.db.bonus and FT.db.bonus[who] or {}) do
-        local n = math.floor(((b.t or 0) - 6 * 3600) / 86400)
-        if not nightOf[n] then nightOf[n] = true; events[#events + 1] = { t = b.t or 0, bonus = true } end
-    end
-    table.sort(events, function(x, y) return x.t < y.t end)
-    local wait = 0
-    for _, e in ipairs(events) do
-        if e.night then wait = wait + 1
-        elseif e.win then wait = Score.WaitAfterWin(wait, e.up)
-        elseif e.pass then wait = 0
-        elseif e.bonus then wait = wait + 1 end
-    end
-    return math.min(wait, Score.WAIT_CAP)
+    if of == 0 then return nil end
+    table.sort(mine)
+    local n = #mine
+    local med = n % 2 == 1 and mine[(n + 1) / 2] or (mine[n / 2] + mine[n / 2 + 1]) / 2
+    return { below = below, of = of, median = math.floor(med + 0.5) }
+end
+function F.HealerLine(who)
+    local h = F.HealerVs(who)
+    if not h then return nil end
+    return string.format(L["below the other healers on %d of %d kills (median %d)"], h.below, h.of, h.median)
 end
 
--- the dry spells (v1.7): regulars, longest waiting first (at least 3 raid nights)
-function F.DrySpells(n)
-    local out = {}
-    local w = Advisor.ScoreWeights()
-    local seen = {}
-    local names = {}
-    for _, list in pairs(D.lists or {}) do for _, x in ipairs(list) do if not seen[x] then seen[x] = true; names[#names + 1] = x end end end
-    for x in pairs(D.players or {}) do if not seen[x] then seen[x] = true; names[#names + 1] = x end end
-    for _, who in ipairs(names) do
-        local m = F.Mine(who)
-        local wait = m.c.wait or 0
-        if m.regular and wait >= 3 then out[#out + 1] = { who = who, wait = wait } end
+-- (Update 21) the raiders with the smallest gear bonus (enchants and pre-raid BiS to chase), for the officers' People page
+function F.LeastReady(n)
+    local out, seen = {}, {}
+    for _, list in pairs(D.lists or {}) do for _, x in ipairs(list) do seen[x] = true end end
+    for x in pairs(D.players or {}) do seen[x] = true end
+    for who in pairs(seen) do
+        local g = F.GearReady(who)
+        if g then out[#out + 1] = { who = who, gear = Score.GearBonus({ gear = g }) } end
     end
-    table.sort(out, function(a, b) if a.wait ~= b.wait then return a.wait > b.wait end return a.who < b.who end)
+    table.sort(out, function(a, b) if a.gear ~= b.gear then return a.gear < b.gear end return a.who < b.who end)
     while #out > (n or 5) do table.remove(out) end
     return out
 end
@@ -1446,6 +1280,24 @@ function F.Prep(who)
         else n = n + 1; if e.ok then ok = ok + 1 end end
     end
     return n > 0 and ok / n or nil
+end
+
+-- (Update 21) prepared tonight, the roll's gate: ready at tonight's first boss pull, or for half its pulls or more.
+-- true / false; nil when there's no check from tonight (no pull yet). Prepared: +20 on the roll.
+function F.PrepTonight(who)
+    local list
+    if D.live then list = FT.db and FT.db.prepLog and FT.db.prepLog[who]
+    else
+        -- the made-up raid: most come prepared (one in five doesn't)
+        local h = 5381
+        for i = 1, #(who or "") do h = (h * 33 + who:byte(i)) % 2147483647 end
+        return h % 5 ~= 0
+    end
+    local e = list and list[#list]
+    if not (e and e.t and FT.Time() - e.t < 10 * 3600) then return nil end
+    if e.ok then return true end
+    if (e.pulls or 0) > 0 then return (e.okPulls or 0) * 2 >= e.pulls end
+    return false
 end
 
 -- parses: where their average guild parse sits among the same role in similar gear (the middle = 50)
@@ -1501,7 +1353,7 @@ function F.Parse(who)
     if #mates >= 3 then peers = mates end
     if #peers == 0 then return 50, kills end
     local near = {}
-    local launch = dps and (Score.LAUNCH[F.LaunchWeek()] or 0) > 0
+    local launch = false
     if myLvl and not launch then for _, q in ipairs(peers) do if q.lvl and math.abs(q.lvl - myLvl) <= 5 then near[#near + 1] = q end end end
     local group = #near >= 3 and near or peers
     local below = 0
@@ -1835,9 +1687,9 @@ function F.For(who, id)
         for _, s in ipairs(inv or { 5 }) do c.wears = c.wears or (g and g.slots and g.slots[s]) end
         if h % 11 == 0 then c.worse = 6 + h % 15 end
         c.bis = (h % 7) / 6
-        c.wait = p.last and math.min(10, math.floor(p.last[2] / 3.5 + 0.5)) or (6 + h % 5)
-        c.attended, c.nights = math.floor((p.att or 0) * 8 / math.max(1, D.raids or 8) + 0.5), 8
+        c.gear, c.gearParts = F.GearReady(who)
         c.prep = F.Prep(who)
+        c.prepped = F.PrepTonight(who)
         c.parse, c.kills = 20 + SHash2(who .. "parse") % 75, 12
         c.geared = F.Geared(who)
         return c
@@ -1891,46 +1743,72 @@ function F.For(who, id)
     end
     -- MythicSim's pick for the slot counts as BiS too (either source)
     if F.SimPick(p.slug, slotName, id) then c.bis, c.simPick = 1, true end
-    c.wait = F.Wait(who)
-    c.attended, c.nights = F.Attendance(who)
+    c.gear, c.gearParts = F.GearReady(who)
     c.prep = F.Prep(who)
-    -- (Update 19, the performance pass) parses are out of the score (Update 16): working one out read every logged
-    -- kill for every candidate, half of a ranking's time. Only when a weight gives them points again.
-    if F.ParsesCount() then c.parse, c.kills, c.parseFrom = F.Parse(who) end
+    c.prepped = F.PrepTonight(who)
     return c
 end
-function F.ParsesCount()
-    return (Score.WEIGHTS.parse or 0) > 0 or (Score.CHASE.parse or 0) > 0
-end
+-- (Update 16) parses don't decide loot; nothing reads them for a ranking any more
+function F.ParsesCount() return false end
 
--- your standing: the four grades that are about you, not the item (waiting, parses, attendance, prep)
-F.MINE = { "wait", "att", "prep", "geared" }  -- (Update 16) parses out of the score
+-- (Update 21) your standing: what you bring to every roll, whatever the item. { c = { gear, gearParts, prep, prepped },
+-- bonus = the roll's bonus tonight, full = the bonus if prepared, prep = its prep part, gear = its gear part }
 function F.Mine(who)
     local p = D.players[who] or {}
     local c = { who = who, tank = p.role == "tank", healer = p.role == "healer" }
+    c.gear, c.gearParts = F.GearReady(who)
+    c.prep = F.Prep(who)
+    c.prepped = F.PrepTonight(who)
+    return { c = c, bonus = Score.Bonus(c), full = Score.Bonus({ gear = c.gear, prepped = true }),
+        prep = Score.PrepBonus(c), gear = Score.GearBonus(c) }
+end
+
+-- (Update 21, Jay Dec 24: "gear and prep should still matter") gear readiness for the roll, 0..1: half your
+-- recommended enchants on, half your gear slots at least at pre-BiS level (raid BiS counts too). It rewards the work
+-- anyone can do (dungeon and crafted pre-BiS, enchants), not raid luck. Returns the share and its parts
+-- { ench, enchOf, ready, slots } (nil: your gear hasn't been seen).
+function F.GearReady(who)
+    local p = D.players[who] or {}
     if not D.live then
-        local h = SHash2(who .. ":0")
-        c.wait = p.last and math.min(10, math.floor(p.last[2] / 3.5 + 0.5)) or (6 + h % 5)
-        c.attended, c.nights = math.floor((p.att or 0) * 8 / math.max(1, D.raids or 8) + 0.5), 8
-        c.prep = F.Prep(who)
-        c.parse, c.kills = 20 + SHash2(who .. "parse") % 75, 12
-    else
-        c.wait = F.Wait(who)
-        c.attended, c.nights = F.Attendance(who)
-        c.prep = F.Prep(who)
-        if F.ParsesCount() then c.parse, c.kills, c.parseFrom = F.Parse(who) end
+        local h = SHash2(who .. ":ready")
+        local slots, enchOf = 16, 10
+        local ready, ench = 8 + h % 9, math.floor(h / 17) % 11
+        return 0.5 * ench / enchOf + 0.5 * ready / slots, { ench = ench, enchOf = enchOf, ready = ready, slots = slots }
     end
-    c.geared, c.gearedHave, c.gearedOf, c.gearedDetail = F.Geared(who)
-    local g = Score.Grades(c)
-    local w = Advisor.ScoreWeights()
-    local pts, total, max = {}, 0, 0
-    for _, k in ipairs(F.MINE) do
-        pts[k] = (g[k] or 0) * (w[k] or 0) / 10
-        total, max = total + pts[k], max + (w[k] or 0)
+    local _, _, _, det = F.Geared(who)
+    local lists = F.GearLists(p.slug)
+    if not (det and lists) then return nil end
+    local slots, ready = 0, 0
+    for sl in pairs(lists) do
+        slots = slots + 1
+        if (det.slots[sl] or 0) >= 0.5 then ready = ready + 1 end
     end
-    local denom = math.max(Score.ATT_MIN, math.min(Score.ATT_WINDOW, c.nights or Score.ATT_WINDOW))
-    return { total = math.floor(total + 0.5), max = max, grades = g, points = pts, c = c,
-        regular = (c.attended or 0) / denom >= ((w.regular or 75) / 100) }
+    if slots == 0 then return nil end
+    local parts = { ready = ready, slots = slots, ench = det.ench, enchOf = det.enchOf }
+    if det.ench and det.enchOf and det.enchOf > 0 then
+        return 0.5 * math.min(1, det.ench / det.enchOf) + 0.5 * ready / slots, parts
+    end
+    return ready / slots, parts
+end
+
+-- (Update 21) who won an epic tonight or last raid night (Score.SIT_OUT): they sit out while someone else on the
+-- list hasn't won. Not the drop being ranked right now (its own win would sit its winner out of its own list).
+function F.RecentWins()
+    local out = {}
+    local now = FT.Time()
+    local today = date("%Y-%m-%d", now)
+    local days = { [today] = true }
+    local nights, k = F.Nights(), 1
+    for i = #nights, 1, -1 do
+        if k >= (Score.SIT_OUT or 2) then break end
+        if nights[i].day and nights[i].day ~= today then days[nights[i].day] = true; k = k + 1 end
+    end
+    for _, d in ipairs(FT.Loot.Drops()) do
+        local same = F.current and d.itemID == F.current and now - (d.time or 0) < 600
+        local recent = d.time and (now - d.time < 6 * 3600 or days[date("%Y-%m-%d", d.time)])
+        if not same and recent and d.winner and FT.InLine(d.itemID, d.link) then out[d.winner] = true end
+    end
+    return out
 end
 
 -- purples won tonight (the last 6 hours)
@@ -1939,7 +1817,7 @@ function F.WonTonight()
     for _, d in ipairs(FT.Loot.Drops()) do
         -- (v1.10) not the drop being ranked right now: its own win would knock its winner out of its own list
         local same = F.current and d.itemID == F.current and FT.Time() - (d.time or 0) < 600
-        if not same and FT.Time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) and not (FT.Bank.GuildItem and FT.Bank.GuildItem(d.itemID)) then out[d.winner] = true end
+        if not same and FT.Time() - (d.time or 0) < 6 * 3600 and d.winner and FT.InLine(d.itemID, d.link) then out[d.winner] = true end
     end
     return out
 end
@@ -1949,44 +1827,6 @@ local function Pool()
     for _, list in pairs(D.lists or {}) do for _, n in ipairs(list) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end end
     for n in pairs(D.players or {}) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
     table.sort(out)
-    return out
-end
-
--- the weights officers set (Settings, the advisor), else the spec's
--- (v1.8) in the first raid weeks, Came geared takes its points from Waiting (Score.Launch)
--- (Update 16) parses are out of the score: weights officers saved with Parses in them give those points to Waiting
-local function NoParse(w)
-    if type(w) ~= "table" or (w.parse or 0) == 0 then return w end
-    local c = {}
-    for k, v in pairs(w) do c[k] = v end
-    c.wait, c.parse = (c.wait or 0) + c.parse, 0
-    return c
-end
-local BaseWeights0
-local function BaseWeights() return NoParse(BaseWeights0()) end
-function BaseWeights0()
-    local w = FT.db and FT.db.shared and FT.db.shared.scoreWeights
-    local e = Advisor.EffectiveWeights and Advisor.EffectiveWeights(w)
-    -- (v1.11) weights officers set before Gear and enchants counted all season: its 5 come out of their Waiting
-    if e and e.geared == nil then
-        local c = {}
-        for k, v in pairs(e) do c[k] = v end
-        c.geared = math.min(Score.WEIGHTS.geared, c.wait or 0)
-        c.wait = (c.wait or 0) - c.geared
-        e = c
-    end
-    if e then return e end
-    if type(w) == "table" and w.upgrade and not Advisor.EffectiveWeights then return w end
-    return Score.WEIGHTS
-end
-function Advisor.ScoreWeights()
-    return Score.Launch(BaseWeights(), F.LaunchWeek())
-end
--- (v1.10) the chase recipe (Score.CHASE), with the officers' regulars line kept
-function Advisor.ChaseWeights()
-    local out = {}
-    for k, v in pairs(Score.CHASE) do out[k] = v end
-    out.regular = BaseWeights().regular
     return out
 end
 
@@ -2043,15 +1883,40 @@ function F.Geared(who, real)
     local g = Advisor.Gear(who)
     local slug = (D.players[who or ""] or {}).slug
     local k = gearedKeep[who or ""]
-    if k and k.g == g and k.gen == gen and k.slug == slug and k.week == F.LaunchWeek() then return k[1], k[2], k[3], k[4] end
+    if k and k.g == g and k.gen == gen and k.slug == slug then return k[1], k[2], k[3], k[4] end
     local a, b, c, d = geared0(who, real)
-    gearedKeep[who or ""] = { a, b, c, d, g = g, gen = gen, slug = slug, week = F.LaunchWeek() }
+    gearedKeep[who or ""] = { a, b, c, d, g = g, gen = gen, slug = slug }
     return a, b, c, d
 end
 
 -- every candidate, the pick first: { who, total, grades, points, up, wears, hit, cap, excluded = words or nil }
 -- the list also says .roll = { a, b }, .readable, .nobody, .tankRule
 local Rank0
+-- (Update 21, Jay Dec 24) an officer takes someone off one item's roll, with a reason everyone sees in the Why.
+-- Kept until the item is given (or 6 hours). The list is drawn again without them.
+Advisor.off = {}
+function Advisor.TakenOff(id, who)
+    local o = id and Advisor.off[id]
+    if not o or (FT.Time() - (o.t or 0)) > 6 * 3600 then return nil end
+    return o.who[who]
+end
+function Advisor.TakeOff(id, who, reason)
+    if not (id and who) then return end
+    reason = (type(reason) == "string" and reason:gsub("^%s+", ""):gsub("%s+$", "") or "")
+    if reason == "" then reason = L["officer's call"] end
+    reason = reason:gsub("[|,\t]", " "):sub(1, 60)
+    local o = Advisor.off[id]
+    if not o or (FT.Time() - (o.t or 0)) > 6 * 3600 then o = { t = FT.Time(), who = {} }; Advisor.off[id] = o end
+    o.who[who] = reason
+    Team.Dirty()
+end
+function Advisor.PutBack(id, who)
+    local o = id and Advisor.off[id]
+    if o then o.who[who] = nil end
+    Team.Dirty()
+end
+FT.On("FT_ML_GIVEN", function(id) if id then Advisor.off[id] = nil end end)
+
 function Advisor.Rank(id, skip)
     local m = Memo()
     if skip or not id or not m then return Rank0(id, skip) end
@@ -2068,6 +1933,7 @@ function Rank0(id, skip)
     local roles = Advisor.RolesFor(id)
     local kind = D.live and Advisor.ItemKind(id) or nil
     local tonight = F.WonTonight()
+    local recent = F.RecentWins()
     local cands = {}
     for _, who in ipairs(Pool()) do
         local p = D.players[who] or {}
@@ -2079,6 +1945,9 @@ function Rank0(id, skip)
         if not out and D.live and not (FT.Test and FT.Test.on) and FT.Officers.InGuild and not FT.Officers.InGuild(who) then out = L["not in the guild"] end
         -- (v1.10) the same item twice on one boss: whoever has the first copy is out of the second
         if not out and skip and skip[who] then out = L["gets the other one"] end
+        -- (Update 21, Jay Dec 24) an officer took them off this item's roll, with a reason (the roll card's X)
+        local off = Advisor.TakenOff(id, who)
+        if not out and off then out = string.format(L["taken off by an officer: %s"], off) end
         local c
         if out then c = { who = who, out = out }
         else
@@ -2093,17 +1962,30 @@ function Rank0(id, skip)
             -- (practice mode: everyday drops are rarely upgrades, so everyone who can use it stays in play)
             if c.up and c.up <= 0 and not c.unreadable and not (FT.Practice and FT.Practice.on) then
                 -- (Update 17) an epic whose worth is a proc, an on-use or a bonus only in the raid's zone: its stats
-                -- alone can't say (Forever's gear, Jay Dec 11). It stays in: Waiting and the rest decide; the
+                -- alone can't say (Forever's gear, Jay Dec 11). It stays in for the officer's call; the
                 -- upgrade part gives it nothing. (Fairness simulator: more epics used, loot more even.)
-                if Advisor.HasEffect(id) then c.effect = true else c.out = L["not an upgrade"] end
+                if Advisor.ItemEffect(id) then c.effect = true else c.out = L["not an upgrade"] end
             end
             c.wonTonight = tonight[who] or nil
+            c.recentWin = recent[who] or nil
+            -- (Update 21) core raiders first, when the officers tagged anyone (Team.IsCore)
+            if Team.AnyCore and Team.AnyCore() then c.core = Team.IsCore(who) end
         end
+        if off and c.out == string.format(L["taken off by an officer: %s"], off) then c.takenOff = off end
         cands[#cands + 1] = c
     end
     -- (Update 15) the fit engine (Extra/Spare14.lua): who the item is for, from the stats each spec's own BiS gear
     -- carries. Only its main users are scored; nobody here it's for: disenchant.
     local fit = D.live and Advisor.FitGate(id, cands) or nil
+    -- (Update 21, the officer's call) the fit engine finds nobody here it's for, but the item has an effect GHCLabs
+    -- can't measure: not a disenchant. Everyone who can use it stays in, and the officers pick.
+    local unsure
+    if fit and fit.none and Advisor.ItemEffect(id) then
+        for _, c in ipairs(cands) do
+            if c.fitOut then c.out, c.fitOut = nil, nil; if (c.up or 0) <= 0 then c.effect = true end end
+        end
+        fit.none, unsure = nil, "nomain"
+    end
     -- (Update 2) main users first: tanks on tank gear (main tanks, then off-tanks), casters and healers on spell
     -- items, physical specs on physical ones, melee before hunters on melee weapons. With the fit engine deciding
     -- who it's for, only the main-tank order is left of this.
@@ -2112,19 +1994,17 @@ function Rank0(id, skip)
     -- (Update 20, Jay Dec 17) off spec after main specs: when nobody's main spec gets a real upgrade, raiders with a
     -- second spec it is one for (5%+) come in for it, scored as that spec (Advisor.Flex)
     local flex = Advisor.Flex(id, cands, roles, skip, tonight)
-    local w = Advisor.ScoreWeights()
-    Score.REGULAR = (w.regular or 75) / 100
-    local r = Score.Decide(cands, w)
+    local r = Score.Decide(cands, { unsure = unsure })
     F.current = nil
     local rows = {}
     for _, c in ipairs(r.ranked) do
         c.excluded = c.out
-        c.score = c.total or -1
-        c.reasons = c.out and { FT.C("down", c.out) } or { string.format(L["score %s"], tostring(c.total)) }
+        c.score = c.out and -1 or (c.onList and 1000 or 0) + (c.bonus or 0)
+        c.reasons = c.out and { FT.C("down", c.out) } or { Advisor.Why(c) }
         rows[#rows + 1] = c
     end
-    if Advisor.testRoll and rows[1] and rows[2] and not rows[2].excluded then r.roll = { rows[1].who, rows[2].who } end
-    rows.roll, rows.readable, rows.nobody, rows.front = r.roll, roles ~= nil, r.nobody, r.pick
+    rows.readable, rows.nobody, rows.front = roles ~= nil, r.nobody, r.pick
+    rows.list, rows.sitting, rows.officer, rows.guess, rows.top = r.list, r.sitting, r.officer, r.guess, r.top
     rows.kind, rows.tier = kind, tier
     if fit then rows.fit, rows.forWhom, rows.disenchant = true, fit.forWhom, fit.none end
     if flex then rows.flex, rows.disenchant = true, nil end
@@ -2199,6 +2079,23 @@ function Advisor.HasEffect(id)
     local e = FT.FitData and FT.FitData.effects
     return (e and id and e[id]) and true or false
 end
+-- (Update 21) any effect at all: one the sims value (above), an on-use or equip spell the game names, or a trinket
+-- (a trinket's worth is nearly always its effect). The stat math can't measure these.
+function Advisor.ItemEffect(id)
+    if Advisor.HasEffect(id) then return true end
+    if not id then return false end
+    local f = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    if f then
+        local ok, name = pcall(f, id)
+        if ok and name and not (issecretvalue and issecretvalue(name)) then return true end
+    end
+    local inst = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if inst then
+        local ok, _, _, _, loc = pcall(inst, id)
+        if ok and loc == "INVTYPE_TRINKET" then return true end
+    end
+    return false
+end
 
 function Advisor.FitGate(id, cands)
     local Fit = FT.Fit
@@ -2219,6 +2116,7 @@ function Advisor.FitGate(id, cands)
             local x = of[c.slug]
             c.fit, c.waste = x[4], x[3]
             if not ok[c.slug] and not c.out then
+                c.fitOut = true
                 c.out = (x[4] or 0) <= 0 and L["can't use it"]
                     or (x[3] > Fit.WASTE * 100 and string.format(L["their spec uses only %d%% of it"], 100 - x[3]))
                     or string.format(L["not who it's for (fit %d)"], x[2] > 0 and x[2] or x[4])
@@ -2235,82 +2133,89 @@ function Advisor.FitGate(id, cands)
     return { none = #mains == 0, forWhom = #words > 0 and table.concat(words, L[" or "]) or nil }
 end
 
--- the two biggest reasons a score is what it is, in a few words
-local WHY = {
-    upgrade = L["biggest upgrade"], bis = L["finishes their BiS"], wait = L["waited %d nights"],
-    parse = L["plays well for their gear"], att = L["comes every raid"], prep = L["comes prepared"], geared = L["came geared"],
-}
-function Advisor.Because(c)
-    if not (c and c.points) then return "" end
-    local keys = {}
-    for _, k in ipairs(Score.FACTORS) do keys[#keys + 1] = k end
-    table.sort(keys, function(a, b) return (c.points[a] or 0) > (c.points[b] or 0) end)
-    local out = {}
-    for i = 1, 2 do
-        local k = keys[i]
-        out[i] = k == "wait" and string.format(WHY.wait, c.wait or 0) or WHY[k]
+-- (Update 21) one line on where someone stands on this item: "+12% upgrade · BiS · +34 on the roll (prepared +20, gear +14)"
+function Advisor.Why(c)
+    if not c then return "" end
+    local bits = {}
+    if c.effect and (c.up or 0) <= 0 then bits[#bits + 1] = L["in for its effect"]
+    elseif c.up then
+        local u = Score.Up(c)
+        bits[#bits + 1] = u >= 0 and string.format(L["+%d%% upgrade"], u) or string.format(L["%d%% worse by its stats"], -u)
     end
-    return table.concat(out, ", ")
+    if (c.bis or 0) >= 0.99 then bits[#bits + 1] = L["BiS"] end
+    if c.flex then bits[#bits + 1] = string.format(L["off spec: %s"], Team.SpecName(c.flex) or c.flex) end
+    if c.coreFirst then bits[#bits + 1] = L["core raiders first"] end
+    if c.bonus and not c.out then
+        local gp = c.gearBonus or Score.GearBonus(c)
+        local prep = Score.PrepBonus(c) > 0 and string.format(L["prepared +%d"], Score.PrepBonus(c))
+            or c.prepped == false and L["not prepared"] or L["prep not checked"]
+        bits[#bits + 1] = string.format(L["+%d on the roll (%s, gear +%d)"], c.bonus, prep, gp)
+    end
+    return table.concat(bits, " · ")
 end
+Advisor.Because = Advisor.Why
 
--- who it goes to, one line why, the ranking, and whether it's sure (not a roll-off)
+-- why it's the officers' call, in words
+local UNSURE = {
+    unreadable = L["the game won't describe the item yet"],
+    effect = L["its worth is an effect GHCLabs can't measure, and nobody gets a real upgrade from its stats"],
+    small = L["nobody gets a real upgrade (5%+) by its stats"],
+    nomain = L["it isn't clearly for any spec here, and it has an effect"],
+}
+function Advisor.UnsureWords(key) return UNSURE[key] or L["GHCLabs isn't sure who it's for"] end
+
+-- who it goes to, one line why, the ranking, and whether it's sure. Sure: one name on the list. A list of two or more
+-- rolls; the officer's call has a guess and isn't sure.
 function Advisor.Pick(id, skip)
     local r = Advisor.Rank(id, skip)
     local top = r[1]
     if not top or top.excluded then return nil, r.fit and L["disenchant: nobody here it's for"] or L["nobody can use it"], r, false end
-    if r.roll then
-        local b = r[2]
-        return top.who, string.format(L["%s %s and %s %s: neck and neck"], r.roll[1], tostring(top.total), r.roll[2], tostring(b and b.total or "")), r, false
+    if r.officer then
+        return r.guess, string.format(L["Officer's call: %s. Best guess: %s."], Advisor.UnsureWords(r.officer), r.guess or "?"), r, false
     end
-    return top.who, string.format(L["%s %s: %s"], top.who, tostring(top.total), Advisor.Because(top)), r, true
+    local list = r.list or {}
+    if #list >= 2 then
+        local bits = {}
+        for _, c in ipairs(r) do if c.onList then bits[#bits + 1] = string.format("%s +%d", c.who, c.bonus or 0) end end
+        return top.who, string.format(L["They roll: %s"], table.concat(bits, ", ")), r, false
+    end
+    return top.who, string.format(L["%s: %s"], top.who, Advisor.Why(top)), r, true
 end
 
--- the Why: one short line, then every candidate with their score and its six parts
+-- the Why: one short line, then every candidate: on the roll, sitting out, in line, or out, and why
 function Advisor.Explain(id, rank)
     rank = rank or Advisor.Rank(id)
     local top = rank[1]
     local summary
     if (not top or top.excluded) and rank.fit then summary = Advisor.DisenchantLine(rank)
     elseif not top or top.excluded then summary = L["Nobody can use it: main spec roll."]
-    elseif rank.roll and rank[2] then
-        summary = string.format(L["%s %s and %s %s: neck and neck, either is a fair pick."], rank[1].who, tostring(rank[1].total), rank[2].who, tostring(rank[2].total))
+    elseif rank.officer then
+        summary = FT.C("gold", L["Officer's call."]) .. " " .. string.format(L["GHCLabs isn't sure: %s. Best guess: %s. The officers pick who rolls."], Advisor.UnsureWords(rank.officer), rank.guess or "?")
+    elseif #(rank.list or {}) >= 2 then
+        summary = string.format(L["%d roll for it: everyone whose upgrade is at least half the biggest one. /roll, plus 20 if prepared tonight and up to 20 for gear."], #rank.list)
     else
-        summary = string.format(L["%s %s: %s."], top.who, tostring(top.total), Advisor.Because(top))
-    end
-    if rank.chase then summary = FT.C("orange", L["Chase item: waiting and attendance count for more."]) .. " " .. summary end
-    -- the pick wears worse than their best: scored against the best already, but worth a look
-    -- (Update 17) the item's worth is its effect
-    if top and not top.excluded and top.effect then
-        summary = summary .. " " .. FT.C("gold", L["Its worth is its effect (a proc or a bonus in the raid), so it counts even where its stats aren't an upgrade."])
+        summary = string.format(L["%s: the only one on the list (%s)."], top.who, Advisor.Why(top))
     end
     if top and not top.excluded and top.worse then
-        summary = summary .. " " .. FT.C("gold", string.format(L["%s wears worse than their best in this slot (%d%% under); scored against their best."], top.who, top.worse))
+        summary = summary .. " " .. FT.C("gold", string.format(L["%s wears worse than their best in this slot (%d%% under); measured against their best."], top.who, top.worse))
     end
     local rows = {}
     for i, r in ipairs(rank) do
         if i > 8 then break end
         local status, color
-        if rank.roll and (r.who == rank.roll[1] or r.who == rank.roll[2]) then status, color = L["Neck and neck"], "gold"
-        elseif i == 1 and not r.excluded then status, color = L["Gets it"], "up"
+        if r.onList then status, color = (#(rank.list or {}) >= 2) and L["On the roll"] or L["Gets it"], "up"
+        elseif rank.officer and r.who == rank.guess then status, color = L["Best guess"], "gold"
+        elseif r.sitting then status, color = L["Sits out: won recently"], "gold"
         elseif r.excluded then status, color = string.format(L["Out: %s"], r.excluded), "dim"
-        else status, color = "#" .. i, "muted" end
+        else status, color = L["In line"], "muted" end
         local d = {}
-        if r.grades then
-            local wts = Advisor.ScoreWeights()
-            for _, k in ipairs(Score.FACTORS) do
-                local g = r.grades[k]
-                -- a part worth nothing right now (Gear and enchants some weeks; Parses since Update 16): not listed
-                if (wts[k] or 0) == 0 then g = nil end
-                if g then d[#d + 1] = string.format("%s %s", L[Score.NAMES[k]], (g == math.floor(g)) and tostring(math.floor(g)) or string.format("%.1f", g)) end
-            end
-        end
+        if not r.excluded then d[#d + 1] = Advisor.Why(r) end
         if r.worse then table.insert(d, 1, FT.C("gold", string.format(L["wearing %d%% under their best"], r.worse))) end
-        if r.floored then table.insert(d, 1, FT.C("gold", string.format(L["gear %d%% under pre-raid BiS: scored from pre-raid BiS"], r.floored))) end
-        if r.effect and (r.up or 0) <= 0 then table.insert(d, 1, FT.C("gold", L["in for its effect"])) end
+        if r.floored then table.insert(d, 1, FT.C("gold", string.format(L["gear %d%% under pre-raid BiS: measured from pre-raid BiS"], r.floored))) end
         if r.noAddon then table.insert(d, 1, FT.C("orange", L["no addon"])) end
         if FT.RaidRoster.Trial(r.who) then table.insert(d, 1, FT.C("accent", L["Trial"])) end
-        rows[#rows + 1] = { who = r.who, total = r.total, points = r.points, status = status, color = color, worse = r.worse,
-            line = r.total and string.format(L["score %s"], tostring(r.total)) or "", detail = d }
+        rows[#rows + 1] = { who = r.who, total = r.total, bonus = r.bonus, onList = r.onList, status = status, color = color, worse = r.worse,
+            line = r.onList and string.format(L["+%d on the roll"], r.bonus or 0) or "", detail = d }
     end
     return { summary = summary, rows = rows }
 end

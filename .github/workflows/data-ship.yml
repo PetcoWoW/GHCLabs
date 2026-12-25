@@ -1,0 +1,51 @@
+# (Update 21, Jay Dec 24) The week's data release: Tuesday morning, before the first raid night, once. Sends out the
+# data Jay OK'd (the data-ok tag, from data-ok.yml) and nothing else; no OK, no release. The rest of the raid week the
+# numbers don't move. Run it by hand (Actions, Data ship) to send an OK'd batch early.
+name: Data ship
+
+on:
+  schedule:
+    # Tuesday 16:43 UTC = 8:43 AM Pacific (standard time; 9:43 in summer)
+    - cron: "43 16 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: bis
+  cancel-in-progress: false
+
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Send the OK'd data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DATA="Data/BiS.lua Data/Sims.lua tools/sims/mythicsim.json Extra/Spare11.lua tools/wowsims/wowsims.json Extra/Spare15.lua Extra/Spare16.lua Data/RaidLoot.lua tools/loot/raids.json"
+          git fetch -q --tags --force origin
+          if ! git rev-parse --verify --quiet refs/tags/data-ok >/dev/null; then echo "nothing OK'd: no release"; exit 0; fi
+          git checkout -q refs/tags/data-ok -- $DATA
+          if git diff --cached --quiet -- $DATA; then
+            echo "the OK'd data is already out"
+            git push -q origin :refs/tags/data-ok || true
+            exit 0
+          fi
+          git config user.name "GHCLabs BiS robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "The week's data, OK'd by Jay ($(date -u '+%Y-%m-%d'))"
+          git push -q origin HEAD:main
+          git push -q origin :refs/tags/data-ok || true
+          gh workflow run release.yml --ref main || echo "release start said: $?"
+          set +e
+          title="Data robot: what changed"
+          n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
+          note="$(date -u '+%b %d %H:%M') UTC: the OK'd data went out, release started (if its checks stop it, it says so below). Locked until next Tuesday."
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$note"; fi

@@ -1,0 +1,35 @@
+# (Update 21, Jay Dec 24) Jay OKs the data waiting on data-next: he comments /ship on the data robot's issue. The OK is
+# for exactly what's waiting at that moment (the data-ok tag points at it); anything newer waits for another OK.
+# Only the repo's owner can OK it. data-ship.yml sends it out Tuesday morning.
+name: Data OK
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  ok:
+    if: startsWith(github.event.comment.body, '/ship') && github.event.comment.user.login == github.repository_owner && !github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mark what's waiting as OK'd
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set +e
+          if ! git rev-parse --verify --quiet origin/data-next >/dev/null; then
+            gh issue comment "$ISSUE" --body "Nothing is waiting to ship."
+            exit 0
+          fi
+          sha=$(git rev-parse origin/data-next)
+          git tag -f data-ok "$sha"
+          git push -q --force origin refs/tags/data-ok
+          gh issue comment "$ISSUE" --body "OK'd ($(echo "$sha" | cut -c1-7)). It goes out Tuesday at 8:43 AM Pacific, before the first raid night, in one release. Anything the robot reads after this waits for another /ship."

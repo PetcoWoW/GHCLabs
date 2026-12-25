@@ -325,7 +325,7 @@ local function BuildSlotList(p)
                 local share = r.credit >= 1 and L["full"] or r.credit >= 0.75 and "3/4" or r.credit > 0 and "1/2" or L["none"]
                 UI.FitBits(row.sub, (SLOT_NAME[r.slot] or r.slot) .. "  ·  " .. share .. "  ·  " .. tostring(r.how))
                 local col = r.credit >= 1 and "up" or r.credit > 0 and "gold" or "down"
-                row.right:SetText(FT.C(col, string.format("+%.2f", r.points)))
+                row.right:SetText(FT.C(col, string.format("%d%%", math.floor(r.points * 100 + 0.5))))
                 return
             end
             if r.ench then
@@ -335,7 +335,7 @@ local function BuildSlotList(p)
                 if r.id then row.icon:SetItem(r.id) else row.icon:SetIcon("Interface\\PaperDoll\\UI-Backpack-EmptySlot") end
                 UI.FitBits(row.name, r.st.name)
                 local sub = SLOT_NAME[r.slot] or r.slot
-                if r.st.mine and r.per then sub = sub .. "  ·  " .. string.format(L["worth %s points in Gear and enchants"], string.format("%.1f", r.per)) end
+                if r.st.mine and r.per then sub = sub .. "  ·  " .. L["one slot on your gear meter"] end
                 UI.FitBits(row.sub, sub)
                 if not r.st.mine then row.right:SetText("")
                 elseif not r.st.known then row.right:SetText(FT.C("muted", L["not seen yet"]))
@@ -405,9 +405,9 @@ local function BuildSlotList(p)
             end
         end,
         onEnter = function(row, r)
-            if r.kind == "gear" and r.id then ItemTip(row, r.id, string.format(L["%s: +%.2f points (%s)"], SLOT_NAME[r.slot] or r.slot, r.points, tostring(r.how))) return end
-            if r.kind == "ench" then P.EnchantTip(row, r.name, string.format(L["%s: +%.2f points (%s)"], SLOT_NAME[r.slot] or r.slot, r.points, tostring(r.how))) return end
-            if r.kind then UI.TipText(row, SLOT_NAME[r.slot] or r.slot, string.format(L["+%.2f points (%s)"], r.points, tostring(r.how))) return end
+            if r.kind == "gear" and r.id then ItemTip(row, r.id, string.format(L["%s: counts %d%% (%s)"], SLOT_NAME[r.slot] or r.slot, math.floor(r.points * 100 + 0.5), tostring(r.how))) return end
+            if r.kind == "ench" then P.EnchantTip(row, r.name, string.format(L["%s: counts %d%% (%s)"], SLOT_NAME[r.slot] or r.slot, math.floor(r.points * 100 + 0.5), tostring(r.how))) return end
+            if r.kind then UI.TipText(row, SLOT_NAME[r.slot] or r.slot, string.format(L["counts %d%% (%s)"], math.floor(r.points * 100 + 0.5), tostring(r.how))) return end
             if r.ench then P.EnchantTip(row, r.st.name, string.format(L["%s: the recommended enchant (WoWSims first, then wowtbc.gg). Any raid enchant here counts in full; only leveling enchants (Minor, Lesser) count half. Click for the slot's items."], SLOT_NAME[r.slot] or r.slot)) return end
             ItemTip(row, r.id)
         end,
@@ -493,7 +493,7 @@ local function BuildSlotList(p)
     -- (Update 2) officers: Edit
     P.edit = UI.Button(box, L["Edit"], nil, 22, "default", function()
         editMode, editSel = not editMode, nil
-        if editMode and FT.TestLog then FT.TestLog.Use("bis edit") end
+       
         P.Show()
     end)
     P.edit:FitText(20)
@@ -688,16 +688,16 @@ function P.Build(p)
     P.ench = UI.Button(p, L["Enchants"], nil, 24, "default", function()
         enchView = not enchView
         gearView, howView = false, false
-        if enchView and FT.TestLog then FT.TestLog.Use("enchants view") end
+       
         P.query = nil
         if P.search then P.search:SetValue("") end
         P.Show()
     end)
     P.ench:FitText(28)
     P.ench:SetPoint("TOPRIGHT", -PAD, -PAD - 48)
-    P.points = UI.Button(p, L["Gear points"], nil, 24, "default", function()
+    P.points = UI.Button(p, L["Your gear"], nil, 24, "default", function()
         gearView = not gearView
-        if gearView and FT.TestLog then FT.TestLog.Use("gear points") end
+       
         enchView, howView = false, false
         P.query = nil
         if P.search then P.search:SetValue("") end
@@ -707,7 +707,7 @@ function P.Build(p)
     P.points:SetPoint("RIGHT", P.ench, "LEFT", -8, 0)
     P.how = UI.Button(p, L["How it counts"], nil, 24, "default", function()
         howView = not howView
-        if howView then gearView, enchView = false, false; if FT.TestLog then FT.TestLog.Use("bis how it counts") end end
+        if howView then gearView, enchView = false, false end
         P.query = nil
         if P.search then P.search:SetValue("") end
         P.Show()
@@ -737,7 +737,7 @@ function P.Build(p)
     -- (Update 11) your own spec: the character wears your gear (each slot's strip: how much it counts); tick to see BiS
     P.bisCheck = UI.Check(P.doll, L["Show BiS"], function(on)
         P.showBiS = on
-        if on and FT.TestLog then FT.TestLog.Use("show bis") end
+       
         P.Show()
         P.Dress(on)
     end)
@@ -782,16 +782,8 @@ function P.EnchState(sl)
     end
     return out
 end
--- what one enchant is worth to you in Gear and enchants (points), from your own count
-local function EnchPoints()
-    local ok, m = pcall(FT.Factors.Mine, FT.Data.me)
-    if not ok or not m then return nil end
-    local eh, eo = FT.Factors.EnchantCount(FT.Data.me)
-    local n = (m.c.gearedOf or 0) + (eo or 0)
-    local w = FT.Advisor.ScoreWeights().geared or 0
-    if n <= 0 or w <= 0 then return nil end
-    return w / n
-end
+-- (Update 21) gear and enchants don't decide loot any more: an enchant is one slot on your gear meter
+local function EnchPoints() return nil end
 local function EnchRows()
     local out, per = {}, EnchPoints()
     for _, sl in ipairs({ "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet", "finger 1", "finger 2", "weapon", "off hand", "ranged" }) do
@@ -811,10 +803,10 @@ local function Ago(t)
 end
 local HOW = {
     { L["The list"], L["Best first: the #1 is the best pre-raid piece for your spec (wowtbc.gg, or MythicSim's pick). The rest are good choices too."] },
-    { L["What counts"], L["Every gear slot and raid enchant is worth the same in Gear and enchants. The #1, #2 or #3 all count in full: no #1, no problem. So does anything within 3% of the #1; within 8% three quarters; further down the list half. A listed piece in your bags counts too, so swapping to an odd piece for its effect costs nothing. Leveling enchants count half."] },
+    { L["What counts"], L["Your gear meter: every gear slot and raid enchant the same. The #1, #2 or #3 all count in full: no #1, no problem. So does anything within 3% of the #1; within 8% three quarters; further down the list half. A listed piece in your bags counts too. Leveling enchants count half."] },
     { L["Your pick"], L["Use something that isn't on the list? Click it in the slot: it becomes your pick, and counts once an officer OKs it."] },
-    { L["The loot score"], L["Gear and enchants is one part of it (more in the first two weeks). The BiS part: how close an item gets you to your #1."] },
-    { L["See yours"], L["Gear points shows what every slot and enchant of yours adds, and why."] },
+    { L["Loot"], L["An item's upgrade over what you have decides who rolls. Your gear adds to your roll: up to +20, half for enchants, half for slots at pre-raid BiS or better."] },
+    { L["See yours"], L["Your gear shows every slot and enchant of yours against BiS, and why."] },
 }
 function P.ShowList()
     P.share:Hide()
@@ -841,10 +833,10 @@ function P.ShowList()
     if gearView and spec == FT.Team.MySpec() and not P.query then
         local gp = FT.Factors.GearPoints and FT.Factors.GearPoints(FT.Data.me)
         P.reset:Hide()
-        P.slotTitle:SetText(L["Gear points"] .. FT.C("muted", "  ·  " .. P.SpecLabel(spec)))
+        P.slotTitle:SetText(L["Your gear vs BiS"] .. FT.C("muted", "  ·  " .. P.SpecLabel(spec)))
         if gp then
-            UI.FitBits(P.slotNote, string.format(L["%s of %s points  ·  %s a slot  ·  sent %s"],
-                string.format("%.1f", gp.total), tostring(gp.weight), string.format("%.2f", gp.per), Ago(gp.sentAt)))
+            UI.FitBits(P.slotNote, string.format(L["%s of %s at BiS level  ·  sent %s"],
+                string.format("%.1f", gp.total), tostring(gp.weight), Ago(gp.sentAt)))
             P.share.tip = L["Each gear slot and each raid enchant is worth the same. A slot counts the best piece you've worn in it. Your own copy updates a few seconds after you change gear; the raid lead's copy gets it when your gear is sent (Share my gear now sends it)."]
             P.share:Show()
             P.list:SetItems(gp.rows)
@@ -895,7 +887,7 @@ function P.ShowList()
     local who = ed and string.format(L["Officers' list (%s, %s)"], ed.by or "?", date("%b %d", ed.ts or 0))
     if ed and FT.BiSEdit.RobotChanged(spec, phase, slot) then who = who .. FT.C("gold", "  ·  " .. L["wowtbc.gg changed this slot since: Back to the robot's list takes theirs"]) end
     local note
-    if editMode then note = L["Edit: click an item, then a button below. Everyone gets the change, and the loot score uses it."]
+    if editMode then note = L["Edit: click an item, then a button below. Everyone gets the change, and upgrades and BiS are measured with it."]
     elseif MineHere() then note = L["Click the piece you really use: it becomes your pick."]
     elseif Lab.Officer() then note = L["Officers: Edit changes this list for everyone. Click an item to make it the best."]
     else note = L["Best first. Hover for the tooltip and where it comes from."] end
@@ -931,7 +923,7 @@ function P.Show()
     P.ws:ClearAllPoints()
     P.ws:SetPoint("RIGHT", P.back:IsShown() and P.back or P.points, "LEFT", -8, 0)
     if P.ench.SetLabel then P.ench:SetLabel(enchView and L["Items"] or L["Enchants"]) end
-    if P.points.SetLabel then P.points:SetLabel(gearView and L["Items"] or L["Gear points"]) end
+    if P.points.SetLabel then P.points:SetLabel(gearView and L["Items"] or L["Your gear"]) end
     for _, b in ipairs(P.classBtns) do b:SetShown(has) end
     P.empty:SetShown(not has)
     if not has then for _, seg in pairs(P.specSegs) do seg:Hide() end return end
@@ -962,7 +954,7 @@ function P.Show()
     if P.gp and not P.showBiS then
         local per = P.gp.per or 0
         local function N(x) x = math.floor(x * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
-        legend = string.format(L["Each slot: Full %s, 3/4 %s, Half %s, None 0 points  ·  red X: no enchant (worth %s more)"], N(per), N(per * 0.75), N(per * 0.5), N(per)) .. "  ·  "
+        legend = L["Each slot: green at BiS level, gold part way, red not yet  ·  red X: no enchant"] .. "  ·  "
     end
     UI.FitBits(P.lead, legend .. string.format(L["BiS from WoWSims (%s), then wowtbc.gg (%s) and MythicSim"], FT.WowSimsData and FT.WowSimsData.updated or "?", d.updated ~= "" and d.updated or "?")
         .. "  ·  " .. string.format(L["you wear %d of %d"], wearing, #P.slots)
@@ -1013,7 +1005,6 @@ function P.OpenSlot(sl)
     local my = FT.Team.MySpec()
     if my and Data().lists[my] then spec = my; FT.S.bisSpec = my end
     slot = sl or slot
-    if FT.TestLog then FT.TestLog.Use("gear slot (from Me)") end
     FT.Show("bis")
 end
 -- (Update 11) your gear against the BiS piece, slot by slot (your own spec only): what you have now, what the #1 gives
@@ -1039,7 +1030,7 @@ function P.Compare(sl)
 end
 local function Pts(x) x = math.floor((x or 0) * 10 + 0.5) / 10; return x % 1 == 0 and string.format("%d", x) or string.format("%.1f", x) end
 function P.CompareLine(c, long)
-    local t = string.format(L["Now %s of %s points"], Pts(c.now), Pts(c.max))
+    local t = string.format(L["Now %s of %s at BiS level"], Pts(c.now), Pts(c.max))
     if c.gain >= 0.05 then t = t .. "  ·  " .. FT.C("up", string.format(L["+%s with the BiS piece and enchant"], Pts(c.gain)))
     else t = t .. "  ·  " .. FT.C("up", L["all of it"]) end
     if not long then return t end
@@ -1058,7 +1049,6 @@ FT.On("FT_MYPICKS", function() if P.box and P.box:IsVisible() then P.Show() end 
 -- (v1.11) to open straight on your gear points (from Me)
 function P.OpenGearPoints()
     gearView, enchView = true, false
-    if FT.TestLog then FT.TestLog.Use("gear points (from Me)") end
     P.query = nil
     local my = FT.Team.MySpec()
     if my and Data().lists[my] then spec = my; FT.S.bisSpec = my end

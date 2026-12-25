@@ -1,6 +1,7 @@
 -- GHCLabs: How loot works (the page key stays "rules"): five steps (Update 20: master loot through the mug), a card
--- per part of the score (what earns it and where you stand), the rules around it and one worked example. Then My loot
--- (v1.5): every epic handed out from the roll card you were in line for, and where you'd stand on our raids' purples.
+-- per rule (Update 21: one system, the roll; the 100-point score went) with where you stand, the rules around them and
+-- worked examples. Then My loot (v1.5): every epic handed out from the roll card you were in line for, and where
+-- you'd stand on our raids' purples.
 local ADDON, FT = ...
 local UI, L = FT.UI, FT.L
 local Lab, D = FT.Lab, FT.Data
@@ -16,41 +17,42 @@ local PIPE = {
     { L["An epic drops"], L["The officers' mug lights up. Nothing to click yet."] },
     { L["The shortlist"], L["Who it's a real upgrade for (half the biggest or more), or BiS."] },
     { L["Roll"], L["One raid warning names who rolls. Named: type /roll."] },
-    { L["Waiting bonus"], L["+5 on your roll per night waited, 10 nights at most."] },
+    { L["The bonus"], L["+20 prepared tonight, up to +20 for your gear."] },
     { L["Grats"], L["One raid line. Past nights: Why it went how it did."] },
 }
--- (v1.10) What decides it: one card per part, with exactly what earns its points and where you stand on it. The
--- Questions card is gone (Jay: the cards answer them).
--- (v1.11) exact numbers: each card's words are a format, filled with the part's points now (all, then half)
+-- (Update 21) What decides it: one card per rule, the words exactly what Data/Extra4.lua does, and where you stand
 local PARTS = {
-    { "upgrade", L["How much better than the best you've worn in that slot, by your spec's sim stat weights. 5%% better or more: all %s points; 2.5%%: %s. Not an upgrade: you're not in line."] },
-    { "bis", L["Your spec's best-in-slot (wowtbc.gg or MythicSim): all %s. Otherwise the share of the gap to it that it closes: halfway there is %s."] },
-    { "wait", L["Raid nights you came since your last epic: 10 nights is all %s, 5 is %s. A win resets it, a small win halves it. In line and someone else got it: one more night."] },
-    { "att", L["Nights you came of the last 8 (bench counts): 8 is all %s, 4 is %s. Come to 6 or more and you're a regular: regulars go first."] },
-    { "prep", L["Boss pulls with one of each (flask, elixir, food, Blasted Lands buff, stone or oil): every pull is all %s, half of them %s. Nothing recorded yet: the middle."] },
-    { "geared", L["Each gear slot and raid enchant. Your list's #1, #2 or #3: a full slot (no #1 needed). Within 8%% of the #1: three quarters, further down half. Pieces in your bags count. Leveling enchants half. All: %s."] },
+    { "line", L["Who's in line"], L["For your spec and an upgrade by your sim weights (from pre-raid BiS if you wear worse), or its worth is an effect. One epic a night while someone else can use it."] },
+    { "list", L["Who rolls"], L["Everyone in line whose upgrade is at least half the biggest one; BiS alone doesn't put you on. Won an epic tonight or last raid night: you sit out while someone else on the list hasn't won."] },
+    { "roll", L["The roll"], L["/roll 1-100, plus your prep and gear bonus: 40 at most. No nights of waiting and no attendance: travel, alts and roster swaps don't hold anyone back."] },
+    { "prep", L["Come prepared"], L["Ready at the first boss pull, or for half the pulls: a flask, an elixir, food, a Blasted Lands buff and a stone or oil. Prepared: +20 on your rolls that night."] },
+    { "call", L["Officer's call"], L["When GHCLabs can't tell who it's for (unreadable, an effect it can't measure, or nobody gets a real 5% upgrade by its stats, even a BiS piece), it names its best guess and the officers pick."] },
+    { "gear", L["Your gear"], L["Up to +20: half for your recommended enchants, half for your slots at pre-raid BiS or better. Dungeon and crafted pre-raid BiS gets you all of it."] },
+    { "core", L["Core raiders"], L["The officers tag who the raid is built around: core raiders roll first, the rest when no core raider is on the list. An officer can also take someone off a roll, with a reason everyone sees in the Why."] },
 }
 -- the same, in a few words, for big text on a small window
 local SHORT = {
-    upgrade = L["Better than your best in that slot. 5% or more: full points."],
-    bis = L["Your spec's best-in-slot, or how close it gets you."],
-    wait = L["Raid nights since your last epic. 10: full points."],
-    parse = L["Your Warcraft Logs percentile against your own spec. Healers: healing."],
-    att = L["Nights you came, of the last 8. 75% or more: a regular."],
-    prep = L["Pulls with one of each: flask, elixir, food, Blasted Lands buff, stone or oil."],
-    geared = L["Your gear: a #1, #2 or #3 BiS all count in full. Plus raid enchants."],
+    line = L["For your spec, an upgrade (or an effect)."],
+    list = L["Half the biggest upgrade or more. Recent winners sit out."],
+    roll = L["/roll + prep + gear. No waiting."],
+    prep = L["Prepared tonight: +20."],
+    call = L["Not sure who it's for: the officers pick."],
+    gear = L["Enchants and pre-raid BiS: up to +20."],
+    core = L["Core raiders roll first."],
 }
+-- the tag on each card's corner
+local TAGS = { roll = L["max 40"], prep = L["+20"], gear = L["max 20"], call = L["no list"], core = L["officers"] }
 -- the rules around the score, one line each
 local RULES = {
     -- (Update 15) the fit engine
     { L["Who it's for"], L["Specs whose BiS gear carries its stats. Nobody: disenchant."] },
     -- (Update 20) the mug's rules
-    { L["Sit out"], L["Won tonight or last raid? Others on the list roll first."] },
     { L["Group loot"], L["The game rolls; the mug just advises."] },
     { L["Off spec"], L["Set one on Me. It's in when no main spec gains 5%."] },
     { L["Officers"], L["Start every roll; can give it elsewhere."] },
     -- (Update 16) parses out of the score; (Update 15) no pug raids in GHCLabs (Onyxia runs its own loot)
     { L["Parses"], L["Don't count. Logs can't judge healers or see raid jobs."] },
+    { L["Why"], L["After every epic, Past nights shows who rolled, with what."] },
 }
 
 local function Card(p, title)
@@ -67,7 +69,7 @@ function P.Build(p)
     P.title:SetText(L["How loot works"])
     P.lead = UI.Text(p, 13, "muted")
     P.lead:SetPoint("LEFT", P.title, "RIGHT", 14, -1)
-    P.lead:SetText(L["Fixed math, not AI: the addon finds who an epic really helps; they roll, with a bonus for nights waited."])
+    P.lead:SetText(L["Fixed math, not AI: the addon finds who an epic really helps; they roll, plus prep and gear."])
     -- (v1.11) the rules with this week's numbers, ready for Discord
     P.discord = UI.Button(p, L["Copy for Discord"], nil, 24, "default", function()
         Lab.ShowCopy(L["How loot works, for Discord"], FT.RulesText.Discord(), L["Copy it, then paste it in Discord."])
@@ -96,14 +98,14 @@ function P.Build(p)
     for i, part in ipairs(PARTS) do
         local c = UI.Panel(P.score, "bg2", "line")
         c.name = UI.Title(c, 14, "text")
-        c.name:SetText(L[FT.Score.NAMES[part[1]]])
+        c.name:SetText(part[2])
         c.pts = UI.Title(c, 14, "accent", "RIGHT")
         c.text = UI.Text(c, 12, "muted")
         c.you = UI.Text(c, 12, "text")
-        P.partRows[i] = { key = part[1], card = c, name = c.name, pts = c.pts, text = c.text, you = c.you, words = part[2], short = SHORT[part[1]] }
+        P.partRows[i] = { key = part[1], card = c, name = c.name, pts = c.pts, text = c.text, you = c.you, words = part[3], short = SHORT[part[1]] }
     end
     -- the rules around it
-    P.rules = Card(p, L["Around the score"])
+    P.rules = Card(p, L["Around it"])
     P.ruleRows = {}
     for i, r in ipairs(RULES) do P.ruleRows[i] = { fs = UI.Text(P.rules, 13, "text"), ask = r[1], words = r[2] } end
     -- the example
@@ -117,9 +119,9 @@ function P.Build(p)
     P.exNext:SetPoint("TOPRIGHT", -12, -8)
     P.exHead = UI.Text(P.example, 14, "text")
     P.exRows = {}
-    for i = 1, 2 do
+    for i = 1, 3 do
         local who = UI.Title(P.example, 14, "text")
-        local tot = UI.Title(P.example, 18, "accent", "RIGHT")
+        local tot = UI.Title(P.example, 14, "accent", "RIGHT")
         local why = UI.Text(P.example, 13, "muted")
         P.exRows[i] = { who = who, tot = tot, why = why }
     end
@@ -131,25 +133,28 @@ end
 
 local function Num(x) return (x == math.floor(x)) and tostring(math.floor(x)) or string.format("%.1f", x) end
 
--- where you stand on one part, in words (nil: it depends on the item)
-function P.You(key, mine, w)
-    if key == "upgrade" or key == "bis" then return FT.C("dim", L["Depends on the item: Me > BiS shows yours."]) end
+-- where you stand on one rule, in words (nil: nothing to say)
+function P.You(key, mine)
+    if key == "list" then return FT.C("dim", L["Depends on the item: Raid > Loot table shows yours."]) end
     if not mine then return nil end
-    local c, pts = mine.c or {}, mine.points or {}
-    local of = string.format(L["%s of %d points"], Num(pts[key] or 0), w[key] or 0)
+    local c = mine.c or {}
     local what
-    if key == "wait" then what = string.format((c.wait or 0) == 1 and L["1 night"] or L["%d nights"], c.wait or 0)
-    elseif key == "att" then
-        what = string.format(L["%d of %d nights"], c.attended or 0, math.max(FT.Score.ATT_MIN, math.min(FT.Score.ATT_WINDOW, c.nights or 8)))
-        if mine.regular then what = what .. ", " .. L["a regular"] end
-    elseif key == "prep" then what = c.prep and string.format(L["%d%% of pulls"], math.floor(c.prep * 100 + 0.5)) or L["none recorded yet"]
-    elseif key == "parse" then what = (c.parse and (c.kills or 0) >= 3) and string.format(L["parse %d"], math.floor(c.parse + 0.5)) or L["under 3 kills yet"]
-    elseif key == "geared" then
-        what = c.gearedOf and c.gearedOf > 0 and string.format(L["%d of %d pieces"], c.gearedHave or 0, c.gearedOf) or L["gear not seen yet"]
-        local eh, eo = FT.Factors.EnchantCount and FT.Factors.EnchantCount(FT.Data.me)
-        if eh and eo and eo > 0 then what = what .. ", " .. string.format(L["%s of %d enchants"], Num(eh), eo) end
-    end
-    return FT.C("accent", L["You"]) .. "  " .. what .. FT.C("muted", "  ·  " .. of)
+    if key == "roll" then
+        what = FT.C("accent", "+" .. tostring(mine.bonus or 0)) .. " " .. string.format(L["tonight (prep +%d, gear +%d)"], mine.prep or 0, mine.gear or 0)
+    elseif key == "prep" then
+        if c.prepped == true then what = FT.C("up", L["prepared tonight"]) .. ": +" .. tostring(FT.Score.PREP)
+        elseif c.prepped == false then what = FT.C("down", L["not prepared tonight"]) .. ": +0"
+        else what = c.prep and string.format(L["no check tonight yet; ready for %d%% of pulls lately"], math.floor(c.prep * 100 + 0.5)) or L["no check tonight yet"] end
+    elseif key == "gear" then
+        local gp = c.gearParts
+        if not gp then return FT.C("accent", L["You"]) .. "  " .. FT.C("dim", L["gear not seen yet"]) end
+        what = FT.C("accent", "+" .. tostring(mine.gear or 0)) .. " " .. (gp.enchOf and string.format(L["(%d of %d slots, %s of %d enchants)"], gp.ready, gp.slots, Num(gp.ench or 0), gp.enchOf)
+            or string.format(L["(%d of %d slots)"], gp.ready, gp.slots))
+    elseif key == "core" then
+        if not (FT.Team.AnyCore and FT.Team.AnyCore()) then return nil end
+        what = FT.Team.IsCore(FT.Me()) and FT.C("up", L["you're core"]) or FT.C("muted", L["not tagged core"])
+    else return nil end
+    return FT.C("accent", L["You"]) .. "  " .. what
 end
 
 function P.Layout()
@@ -183,7 +188,6 @@ function P.Layout()
     local below = h - top - bottom - ph - GAP
 
     -- what decides it: the parts that count now (Came geared shows outside the first weeks too, marked)
-    local wts = FT.Advisor.ScoreWeights()
     local ok, mine = pcall(FT.Factors.Mine, FT.Data.me)
     if not ok then mine = nil end
     local gap = 10
@@ -195,8 +199,7 @@ function P.Layout()
         rowTop, rowH, col, placed = -UI.RowH(34), 0, 0, {}
         for _, r in ipairs(P.partRows) do
             local c = r.card
-            local wt = wts[r.key] or 0
-            r.pts:SetText(string.format(L["up to %d"], wt))
+            r.pts:SetText(TAGS[r.key] or "")
             c:ClearAllPoints()
             c:SetPoint("TOPLEFT", P.score, "TOPLEFT", 16 + col * (cardW + gap), rowTop)
             c:SetWidth(cardW)
@@ -205,8 +208,8 @@ function P.Layout()
             r.pts:SetWidth(UI.Size(14) * 5)
             local cy = 10 + UI.Size(14) + 8
             r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -cy)
-            cy = cy + UI.Wrap(r.text, short and r.short or string.format(r.words, Num(wt), Num(wt / 2)), cardW - 24) + 8
-            local you = P.You(r.key, mine, wts)
+            cy = cy + UI.Wrap(r.text, short and r.short or r.words, cardW - 24) + 8
+            local you = P.You(r.key, mine)
             r.you:ClearAllPoints(); r.you:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -cy)
             if you then cy = cy + UI.Wrap(r.you, you, cardW - 24) + 10 else r.you:SetText(""); cy = cy + 2 end
             placed[#placed + 1] = { c = c, h = cy, row = rowTop }
@@ -220,7 +223,8 @@ function P.Layout()
         -- how tall it comes out (with the last row, if it's not full)
         return -rowTop + (col > 0 and rowH + gap or 0) + 6
     end
-    -- 4 across, else 3 when the window is narrow; the short words when it would run off the bottom
+    -- 4 across, else 3 when the window is narrow (the rules fill a short last row); the short words when it would run
+    -- off the bottom
     local nc = w < 900 and 3 or 4
     if Grid(nc, false) > below then
         if nc == 3 and Grid(4, false) <= below then nc = 4 end
@@ -265,7 +269,7 @@ function P.Layout()
         P.rules:SetPoint("TOPLEFT", P.score, "BOTTOMLEFT", 0, -GAP)
         P.rules:SetSize(lw, math.max(need, room))
     end
-    -- (v1.11) the examples: real numbers through the real score (FT.RulesText.Example), one at a time
+    -- (v1.11) the examples: made-up raiders through the real rules (FT.RulesText.Example), one at a time
     local ex = FT.RulesText.Example(P.exIndex)
     local y = -UI.RowH(34)
     P.example.title:SetText(string.upper(L["Examples"]) .. "  " .. P.exIndex .. "/" .. #FT.RulesText.EXAMPLES .. "  ·  " .. string.upper(ex.title))
@@ -273,18 +277,24 @@ function P.Layout()
     y = y - UI.Wrap(P.exHead, ex.item, rw - 32) - 10
     for i, r in ipairs(P.exRows) do
         local e = ex.rows[i]
-        r.who:ClearAllPoints(); r.who:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y)
-        r.who:SetText(FT.Name and FT.Name(e.who) or e.who)
-        r.tot:ClearAllPoints(); r.tot:SetPoint("TOPRIGHT", P.example, "TOPRIGHT", -16, y + 2)
-        r.tot:SetText(Num(e.total))
-        r.why:ClearAllPoints(); r.why:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16 + UI.Size(14) * 6, y + 1)
-        r.why:SetPoint("RIGHT", r.tot, "LEFT", -10, 0)
-        UI.FitBits(r.why, e.note)
-        y = y - UI.Size(18) - 8
+        r.who:SetShown(e ~= nil); r.tot:SetShown(e ~= nil); r.why:SetShown(e ~= nil)
+        if e then
+            r.who:ClearAllPoints(); r.who:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y)
+            r.who:SetText(FT.Name and FT.Name(e.who) or e.who)
+            r.tot:ClearAllPoints(); r.tot:SetPoint("TOPRIGHT", P.example, "TOPRIGHT", -16, y)
+            r.tot:SetText(e.onList and FT.C("up", e.line) or e.guess and FT.C("gold", e.line) or FT.C("dim", e.line))
+            r.tot:SetWidth(UI.Size(14) * 7)
+            r.why:ClearAllPoints(); r.why:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16 + UI.Size(14) * 6, y + 1)
+            r.why:SetPoint("RIGHT", r.tot, "LEFT", -10, 0)
+            UI.FitBits(r.why, e.note)
+            y = y - UI.Size(14) - 10
+        end
     end
-    local d = ex.decider
-    local call = ex.close and FT.C("gold", string.format(L["%s and %s are within 3 points: neck and neck on the advice."], ex.rows[1].who, ex.rows[2].who))
-        or FT.C("up", string.format(L["%s is the advice, %s ahead%s."], ex.rows[1].who, Num(ex.rows[1].total - ex.rows[2].total), d and string.format(L[": the biggest difference is %s"], d.text) or ""))
+    local rolling = {}
+    for _, e in ipairs(ex.rows) do if e.onList then rolling[#rolling + 1] = e.who end end
+    local call = ex.officer and FT.C("gold", string.format(L["Officer's call: best guess %s."], ex.guess or "?"))
+        or #rolling == 1 and FT.C("up", string.format(L["%s takes it."], rolling[1]))
+        or FT.C("up", string.format(L["%s roll."], table.concat(rolling, L[" and "])))
     P.exFoot:ClearAllPoints(); P.exFoot:SetPoint("TOPLEFT", P.example, "TOPLEFT", 16, y - 2)
     y = y - 2 - UI.Wrap(P.exFoot, call .. " " .. ex.foot, rw - 32)
     local eh = -y + 14
@@ -297,7 +307,7 @@ end
 
 function P.Show()
     P.shown = true
-    if FT.TestLog then FT.TestLog.Use("how it works") end
+   
     P.Layout()
 end
 
@@ -354,24 +364,25 @@ function M.Build(p)
     M.empty2 = UI.Text(M.chances, 13, "dim")
     M.empty2:SetPoint("TOPLEFT", 16, -UI.RowH(36))
     M.empty2:SetPoint("RIGHT", -16, 0)
-    -- what you bring to every purple: the four parts about you, each out of 10
-    M.stand = Card(p, L["What you bring to every epic"])
+    -- (Update 21) what you bring to every roll: your bonus tonight, and the three things it comes from
+    M.stand = Card(p, L["What you bring to every roll"])
     M.points = UI.Title(M.stand, 26, "accent")
     M.points:SetPoint("TOPLEFT", 16, -UI.RowH(32))
     M.pointsOf = UI.Text(M.stand, 13, "text")
     M.pointsOf:SetPoint("BOTTOMLEFT", M.points, "BOTTOMRIGHT", 8, 4)
     M.pointsOf:SetPoint("RIGHT", -16, 0)
     M.factors = {}
-    for i, k in ipairs({ "wait", "att", "prep" }) do
+    local NAMES = { prep = L["Prep"], pre = L["Pre-BiS"], ench = L["Enchants"] }
+    for i, k in ipairs({ "prep", "pre", "ench" }) do
         local r = CreateFrame("Frame", nil, M.stand)
         r:SetHeight(UI.RowH(20))
         r.name = UI.Text(r, 13, "text")
         r.name:SetPoint("LEFT")
         r.name:SetWidth(UI.Size(13) * 6.5)
-        r.name:SetText(L[FT.Score.NAMES[k]])
+        r.name:SetText(NAMES[k])
         r.val = UI.Text(r, 13, "accent", "RIGHT")
         r.val:SetPoint("LEFT", r.name, "RIGHT")
-        r.val:SetWidth(UI.Size(13) * 2.4)
+        r.val:SetWidth(UI.Size(13) * 3.2)
         r.bar = CreateFrame("Frame", nil, r)
         r.bar.ink = true
         r.bar:SetHeight(8)
@@ -413,15 +424,15 @@ function M.Calls()
                 if r.who == e.who then win = r end
             end
             if mine and not NOT_MINE[mine.excluded or ""] then
-                out[#out + 1] = { id = e.id, t = e.t, winner = e.who, roll = e.roll, out = mine.excluded,
-                    myTotal = mine.total, myPoints = mine.points, winTotal = win and win.total, winPoints = win and win.points }
+                out[#out + 1] = { id = e.id, t = e.t, winner = e.who, roll = e.roll, out = mine.excluded, mine = mine, win = win,
+                    officer = rank.officer, onList = mine.onList, sitting = mine.sitting, bonus = mine.bonus, legacy = rank.legacy }
             end
         end
     end
     table.sort(out, function(a, b) return (a.t or 0) > (b.t or 0) end)
     return out
 end
--- the purples our raids dropped that you could use: your score on each, and your place among the raid
+-- the purples our raids dropped that you could use: would you roll on it, and with what
 function M.Chances()
     local seen, out = {}, {}
     -- the purples seen dropping in our raids (and, with made-up raiders, the made-up raids' loot)
@@ -450,12 +461,16 @@ function M.Chances()
                     if r.who == D.me then mine = r; if not r.excluded then place = inPlay end end
                 end
                 if mine and not (mine.excluded and (mine.excluded == L["can't use it"] or mine.excluded == L["not for their spec"] or mine.excluded == L["not an upgrade"])) then
-                    out[#out + 1] = { id = d.itemID, link = d.link, mine = mine, place = place, of = inPlay, top = rank[1] }
+                    out[#out + 1] = { id = d.itemID, link = d.link, mine = mine, place = place, of = inPlay, top = rank[1], rank = rank }
                 end
             end
         end
     end
-    table.sort(out, function(a, b) return (a.mine.total or -1) > (b.mine.total or -1) end)
+    table.sort(out, function(a, b)
+        local x, y = a.mine.onList and 1 or 0, b.mine.onList and 1 or 0
+        if x ~= y then return x > y end
+        return (a.mine.up or -99) > (b.mine.up or -99)
+    end)
     return out
 end
 
@@ -501,37 +516,23 @@ function M.Show()
             r.link, r.id = x.link, x.id
             r.icon:SetItem(x.id)
             UI.FitBits(r.name, x.link and FT.LinkText(x.link) or FT.ItemText(x.id))
-            -- how it went, short: the detail line under it has the parts
+            -- how it went, short: the detail line under it has the numbers
             local line
-            if x.out then line = FT.C("dim", string.format(L["You were out: %s."], x.out))
-            elseif x.winner == D.me then line = FT.C("up", string.format(L["You got it, %s."], tostring(x.myTotal)))
-            else line = string.format(L["%s got it on the roll%s; points %s to your %s."], x.winner or "?", x.roll and (" (" .. x.roll .. ")") or "", tostring(x.winTotal or "-"), tostring(x.myTotal or "-")) end
-            UI.FitBits(r.sub, line .. "  ·  " .. FT.C("dim", date("%a %d %b", x.t or FT.Time())))
             local won = x.winner == D.me
-            r.right:SetText(x.out and FT.C("dim", "-") or FT.C(won and "up" or "accent", tostring(x.myTotal or "-")))
-            -- your six parts (and the winner's, when it wasn't you)
-            local bits = {}
-            for _, k in ipairs(FT.Score.FACTORS) do
-                local mine = x.myPoints and x.myPoints[k]
-                local theirs = (not won) and x.winPoints and x.winPoints[k]
-                if k == "geared" and (mine or 0) == 0 and (theirs or 0) == 0 then mine = nil end
-                if mine then
-                    local t = string.format("%s %s", L[FT.Score.NAMES[k]], string.format("%g", math.floor(mine * 10 + 0.5) / 10))
-                    if theirs then t = t .. FT.C("dim", "/" .. string.format("%g", math.floor(theirs * 10 + 0.5) / 10)) end
-                    bits[#bits + 1] = t
-                end
-            end
-            -- (v1.11) what decided it: the part where they were furthest ahead of you
-            local lead = ""
-            if not won and not x.out and x.winPoints and x.myPoints then
-                local k, gap = FT.Score.BiggestGap({ points = x.myPoints }, { points = x.winPoints })
-                if k and gap and gap > 0 then lead = FT.C("gold", string.format(L["Decided by %s (+%s)"], L[FT.Score.NAMES[k]], string.format("%g", math.floor(gap * 10 + 0.5) / 10))) .. "  ·  " end
-            end
-            UI.FitBits(r.detail, lead .. (#bits > 0 and ((won and "" or (FT.C("muted", L["you/them:"]) .. " ")) .. table.concat(bits, "  ·  ")) or ""))
+            if x.out then line = FT.C("dim", string.format(L["You were out: %s."], x.out))
+            elseif x.mine.legacy and not won then line = string.format(L["You were in line; %s got it (before Update 21)."], x.winner or "?")
+            elseif won then line = FT.C("up", x.roll and string.format(L["You won it (%s)."], x.roll) or L["You got it."])
+            elseif x.officer then line = string.format(L["Officer's call; the officers gave it to %s."], x.winner or "?")
+            elseif x.onList then line = string.format(L["You rolled; %s won%s."], x.winner or "?", x.roll and (" (" .. x.roll .. ")") or "")
+            elseif x.sitting then line = FT.C("gold", L["You sat out: you'd won an epic tonight or last raid night."])
+            else line = string.format(L["Not on the roll: a smaller upgrade than the list's. %s got it."], x.winner or "?") end
+            UI.FitBits(r.sub, line .. "  ·  " .. FT.C("dim", date("%a %d %b", x.t or FT.Time())))
+            r.right:SetText(x.onList and FT.C(won and "up" or "accent", "+" .. tostring(x.bonus or 0)) or FT.C("dim", "-"))
+            UI.FitBits(r.detail, x.out and "" or FT.Advisor.Why(x.mine))
         end
     end
     M.empty:SetShown(#calls == 0)
-    M.empty:SetText(L["After your first epic roll: who got it, their points and yours."])
+    M.empty:SetText(L["After your first epic roll: who got it, and where you stood."])
     -- if these drop again
     local ch = M.Chances()
     Place(M.chances, M.chanceRows, #ch, UI.RowH(48))
@@ -543,33 +544,42 @@ function M.Show()
             r.icon:SetItem(c.id)
             UI.FitBits(r.name, c.link and FT.LinkText(c.link) or FT.ItemText(c.id))
             local sub
-            if c.mine.excluded then sub = FT.C("dim", string.format(L["Out: %s"], c.mine.excluded))
-            elseif showPlace and c.place then
-                sub = FT.C(c.place == 1 and "up" or "muted", string.format(L["You'd be #%d of %d"], c.place, c.of))
-                if c.top and c.top.who ~= D.me and c.top.total then sub = sub .. FT.C("dim", "  ·  " .. string.format(L["top score %s"], tostring(c.top.total))) end
-            else sub = FT.C("muted", L["Your score if it dropped now"]) end
+            local m = c.mine
+            if m.excluded then sub = FT.C("dim", string.format(L["Out: %s"], m.excluded))
+            elseif c.rank and c.rank.officer then sub = FT.C("gold", L["Officer's call"]) .. FT.C("dim", "  ·  " .. FT.Advisor.Why(m))
+            elseif m.onList then sub = FT.C("up", showPlace and c.rank and #(c.rank.list or {}) > 1 and string.format(L["You'd roll, with %d others"], #c.rank.list - 1) or L["You'd roll"]) .. FT.C("dim", "  ·  " .. FT.Advisor.Why(m))
+            elseif m.sitting then sub = FT.C("gold", L["You'd sit out: a recent win"])
+            else sub = FT.C("muted", L["Not on the roll: others gain more"]) .. FT.C("dim", "  ·  " .. FT.Advisor.Why(m)) end
             UI.FitBits(r.sub, sub)
-            r.right:SetText(c.mine.total and tostring(c.mine.total) or FT.C("dim", "-"))
+            r.right:SetText(m.onList and ("+" .. tostring(m.bonus or 0)) or FT.C("dim", "-"))
         end
     end
     M.empty2:SetShown(#ch == 0)
-    M.empty2:SetText(L["The epics our raids drop show up here once they've dropped, with your score on each."])
+    M.empty2:SetText(L["The epics our raids drop show up here once they've dropped: whether you'd roll, and with what."])
     local m = FT.Factors.Mine(D.me)
-    M.points:SetText(tostring(m.total))
-    UI.FitBits(M.pointsOf, string.format(L["of %d. The other %d come from how much the item helps you."], m.max, 100 - m.max))
+    local c = m.c or {}
+    M.points:SetText("+" .. tostring(m.bonus or 0))
+    UI.FitBits(M.pointsOf, c.prepped == false and string.format(L["tonight, not prepared (+%d prepared)"], m.full or 0)
+        or L["on your rolls tonight"])
     local y = -(UI.RowH(32) + UI.Size(26) + 14)
     for _, r in ipairs(M.factors) do
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", M.stand, "TOPLEFT", 16, y)
         r:SetPoint("RIGHT", M.stand, "RIGHT", -16, 0)
         y = y - UI.RowH(20) - 4
-        local g = m.grades[r.key] or 0
-        r.val:SetText((g % 1 == 0) and string.format("%d", g) or string.format("%.1f", g))
-        r.bar.fill:SetWidth(math.max(1, (r.bar:GetWidth() or 100) * math.min(1, g / 10)))
+        local share, txt
+        local gp = c.gearParts
+        if r.key == "pre" then share, txt = gp and gp.ready / math.max(1, gp.slots) or 0, gp and string.format("%d/%d", gp.ready, gp.slots) or "-"
+        elseif r.key == "ench" then
+            share = gp and gp.enchOf and gp.enchOf > 0 and math.min(1, (gp.ench or 0) / gp.enchOf) or 0
+            txt = gp and gp.enchOf and string.format("%s/%d", Num(gp.ench or 0), gp.enchOf) or "-"
+        else share = c.prepped == true and 1 or 0; txt = c.prepped == true and ("+" .. FT.Score.PREP) or c.prepped == false and "+0" or "-" end
+        r.val:SetText(txt)
+        r.bar.fill:SetWidth(math.max(1, (r.bar:GetWidth() or 100) * share))
     end
     M.tip:ClearAllPoints()
     M.tip:SetPoint("TOPLEFT", M.stand, "TOPLEFT", 16, y - 6)
-    UI.Wrap(M.tip, L["Come to raids, come ready, and wait your turn: those are the parts you control. Me shows what each is made of."], rw - 32)
+    UI.Wrap(M.tip, L["Come prepared (+20), chase your pre-raid BiS and enchant it (up to +20): the parts you control."], rw - 32)
 end
 for _, ev in ipairs({ "FT_EXPLAIN", "FT_LOOT_CHANGED", "FT_SPEC_LOCK", "FT_ITEMS_LOADED" }) do
     FT.On(ev, function() if M.calls and M.calls:IsVisible() then M.Show() end end)

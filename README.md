@@ -2,32 +2,33 @@
 
 **Get Some Help**'s raid loot addon for WoW Forever, while its look is decided. Everyone in the guild installs it.
 
-Built around one idea: **the advisor decides, officers can change it, raiders see the result.** Five tabs for
-everyone, one more for officers. Everything that can be cut or brought back is one line in the switchboard
+Built around one idea (Update 21): **one set of rules, the same for everyone: GHCLabs names who rolls, officers start
+the roll, raiders see why.** Everything that can be cut or brought back is one line in the switchboard
 (`Data/Extra3.lua`: `FT.FEATURES` for the features, `FT.LAYOUT` for the tabs and the pages in them).
 
-- **The rule:** every epic is scored out of 100 for everyone in the raid who can use it; the highest score gets
-  it. Two within 3 points roll Need, everyone else passes. Everything else: main spec roll. Regulars (75% of the last
-  8 raid nights) come first; one epic a night per person unless nobody else can use it.
-- **The score** (`Data/Extra4.lua`, `FT.Score`, the same code the simulator runs): Upgrade 30, BiS 15, Waiting 25,
-  Parses 10, Attendance 10, Prep 10, each graded 0-10. Upgrade reads the item against the best piece you own for
-  the slot (worn or carried, ever seen, up to 10 a slot; or an epic you won here, worn or not), with your spec's
-  stat weights, so wearing worse doesn't pay; (v1.8) 5% better or more counts in full, so the size of an upgrade no
-  longer hands the launch weeks to whoever came in the worst gear; officers' Why flags anyone wearing 5% or more under their best; BiS counts full when wowtbc.gg or MythicSim has it as the pick;
-  Waiting is raid nights since your last epic (a small win under 10% halves it; passing on a real upgrade resets it, passing on a small one doesn't; second place, or losing a roll-off, adds a night); Parses are
-  damage against your own class once 3 of it have parses, else your role (v1.8), in similar gear (not in the launch
-  weeks, for damage dealers), tanks by a tank grade (v1.10, below) against tanks and counting half, and for healers a duty grade instead (healing
-  parses reward sniping heals): time spent casting, mana spent on the fight, dispels and decurses (only on fights
-  where some healer dispelled) and the raid's deaths on the kill, each healer's own copy measuring it during the
-  pull; Prep is the boss pulls you came ready for. Officers change the weights
-  in Settings (shared); a change made after the week's first boss kill starts at the next weekly reset, and guild
-  chat says so. Epics score your locked spec (no lock: your class's main spec).
+- **The rules** (`Data/Extra4.lua`, `FT.Score`, the same code the fairness simulator runs):
+  1. **Who's in line:** the item is for your spec (the fit engine) and an upgrade for you by your sim weights, from
+     pre-raid BiS when you wear worse; or its worth is an effect (a proc, an on-use, a trinket). One epic a night
+     while someone else can use it. No attendance rule (Jay, Dec 24).
+  2. **Who rolls:** everyone in line whose upgrade is at least half the biggest one on offer (a BiS piece alone
+     doesn't put you on). A winner from tonight or last raid night sits out while someone else on the list hasn't
+     won. Guild members before pugs. Core raiders first: officers tick "Core raider" on People, and someone not
+     core rolls only when no core raider is on the list. An officer can take someone off a roll with a reason
+     everyone sees in the Why. One name: theirs.
+  3. **The roll:** `/roll` + 20 if you came prepared tonight (ready at the first boss pull, or for half the pulls) +
+     up to 20 for your gear (half your recommended enchants, half your slots at pre-raid BiS or better). No nights
+     of waiting.
+  4. **The officer's call:** when GHCLabs can't tell who it's for (the game won't describe it; its worth is an effect
+     it can't measure and nobody gets a real 5% upgrade; nobody gets 5% by its stats, even a BiS piece; or it isn't clearly
+     any spec's), it makes no list: it names its best guess and the officers tap who rolls.
+  Group loot gets the same list as advice ("Should Need: ..."). Parses don't decide loot (Update 21: the old
+  100-point score is gone; it only ordered lists and said something different from what the roll did).
 - **Stat weights:** MythicSim's sim weights for every DPS spec (`Data/Sims.lua`); tanks half the sims' threat
   weights, half survival (the sims don't score staying alive); healers the guide weights. Hit is worth nothing
   past the cap.
 - **Me:** your spec at the top (pick it, then **Lock in**; locked, it stays until an officer unlocks it), the
-  "your next epic" meter (what you bring to every epic, before the item: waiting, attendance, prep and parses, each
-  with a bar and what it's made of, and what changed since last raid), what to bring (every consumable with what you have), your last calls, the next raid and your group, your talents against MythicSim's build
+  "your next epic" meter (your roll's bonus: prep, pre-raid BiS slots and enchants, each with a bar and what it's
+  made of, and what changed since last raid), what to bring (every consumable with what you have), your last calls, the next raid and your group, your talents against MythicSim's build
   (split, key talents, what the spec wants), and the last raid. **BiS** (wowtbc.gg's lists with MythicSim's pick
   marked) and **Talents** sit beside it: every spec of your class with a sim build, drawn as the game's own talent
   trees (read from Forever's talent system and matched by name to MythicSim's tree lists: each tree's art behind,
@@ -212,8 +213,12 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 
 - **Release** (`.github/workflows/release.yml`): every push to main is checked, then published for WowUp and
   uploaded to CurseForge (the `CF_API_TOKEN` secret and the `CF_PROJECT_ID` variable; skipped without them).
-- **BiS lists** (`.github/workflows/bis.yml`): every day, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
-  (`tools/bis/build.py`); when they change, a commit and a release. Items in `tools/bis/extra.json` (ones 2+ other
+- **BiS lists** (`.github/workflows/bis.yml`): every 4 hours, wowtbc.gg's Forever BiS lists into `Data/BiS.lua`
+  (`tools/bis/build.py`), with MythicSim, WoWSims, the fit profiles, the raid loot tables and our parses. (Update 21)
+  It no longer releases: what changed waits on the `data-next` branch and the note on issue #1 lists it. Jay
+  comments **/ship** to OK it (`data-ok.yml`, the repo owner only); **Data ship** (`data-ship.yml`) sends the OK'd
+  data out Tuesday at 8:43 AM Pacific, before the week's first raid night, in one release. The numbers don't move
+  the rest of the raid week, and parses alone never start one. A release its checks stop says so on issue #1. Items in `tools/bis/extra.json` (ones 2+ other
   BiS lists agree on that wowtbc.gg doesn't list) go on the end of their slot's list: a good option, never the #1.
 - **PvP gear and the rank ceiling** (Update 4.1): Forever raises the highest reachable PvP rank week by week (rank
   14 from about week 10). The robot leaves titled PvP gear above this week's ceiling off the lists (`tools/bis/
@@ -232,8 +237,11 @@ everyone, one more for officers. Everything that can be cut or brought back is o
 ## The simulator
 
 `python3 tools/sim/run.py . --runs 1000`: plays a season of raids (25 raiders, Barrow Deeps and Hyjal every week)
-through the real scoring code and checks it against its fairness targets. `--weights upgrade=35,wait=20` tries other
-weights; `--set WAIT_CAP=8` other constants.
+through the real rules and checks it against its fairness targets. `--set SHORT=0.4,BONUS=4,REAL=4` tries other
+numbers. (Update 21) It runs exactly what ships: the shortlist, sit-outs, the bonus with the prep gate, named-and-passed
+halving, lost rolls adding a night, and the officer's call (officers roll it among everyone it really helps). The
+roll-off and enchant targets went with the score; new ones: a roll has 2-4 names, the officer's call stays under a
+quarter of epics (watch), and in the launch weeks grinders win their fair share of the epics both want.
 
 (v1.11) **The audit.** What drops now follows Classic's 603 boss epics (36% wanted by nobody, the rest by their line
 of work and as often shared between lines as Classic's items were); late joiners' nights before they joined no
@@ -300,6 +308,15 @@ mix and are re-based with the reason in `run.py`: efficiency 75% to 70%, and the
 - **Robots:** Warcraft Logs checks weekly for Forever and opens an issue when it's there; the raw-pages robot
   (tools/meta/snapshot.py) saves wowtbc.gg's and MythicSim's pages on the meta-raw branch for the data readers.
 - Fix: opening the window mid-fight no longer raises ADDON_ACTION_BLOCKED (the stars' click pass-through).
+
+## Update 21 (Dec 24): one system, the officer's call, less to keep up
+
+The full list is `docs/UPDATE21.md`. In short: the 100-point score went and the roll is the whole system (above); no
+nights of waiting and no attendance rule, and the roll's bonus is prep (+20) and gear (up to +20);
+the officer's call for items GHCLabs can't place; data goes out once a week, Tuesday morning, after Jay's OK; the
+guild bank, Raid mats, Raid-Helper, the Roster page and comp planner, and the guild test's leftovers went; the
+recorder is by hand only and slimmer. Some sections below describe features that have since gone: the update notes
+say when.
 
 ## Update 18 (Dec 12): the master-loot roll, the PvP roll, and Call the raid
 

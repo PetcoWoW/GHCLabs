@@ -4,13 +4,16 @@
 -- to stop. The file is WTF\Account\<account>\SavedVariables\GHCLabs.lua; tools/test/replay.py plays it back
 -- through the addon in the test harness, so the tests run on what Forever really does.
 --   Nothing is sent or shown while recording, besides the one chat line that says it's on.
+--   (Update 21, slimmer) by hand only (the guild test's automatic recording went), the last 3000, it stops by itself
+--   after 4 hours, and a recording stopped a week ago leaves the saved file (it was most of it).
 local ADDON, FT = ...
 local L = FT.L
 
 local Rec = {}
 FT.Rec = Rec
 
-local MAX = 6000
+local MAX = 3000
+local MAX_HOURS = 4
 -- loud events the addon hears but a recording doesn't need every one of: at most one every n seconds
 local THROTTLE = { GUILD_ROSTER_UPDATE = 30, GUILDBANKBAGSLOTS_CHANGED = 5, PLAYER_EQUIPMENT_CHANGED = 1 }
 -- (v1.9) and ones it doesn't need at all: the first real recordings were mostly these, full in 35 minutes
@@ -242,29 +245,21 @@ function Rec.Start(auto)
     lastGroup = nil
     SnapGroup(true)
     SnapGuild()
-    if auto then
-        FT.Print(L["recording this group for the guild's test (until Dec 17). Nothing to do."])
-    else
-        FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. Done? Right-click the minimap button (or /ghc record)."])
-    end
+    FT.Print(RED .. L["RECORDING."] .. "|r " .. L["Play as usual. A red REC shows on the minimap button while it's on. Done? Right-click the minimap button (or /ghc record)."])
     Indicate()
+    C_Timer.After(MAX_HOURS * 3600, function() if Rec.On() and r.started and FT.Time() - r.started >= MAX_HOURS * 3600 - 60 then Rec.Stop() end end)
 end
 function Rec.Stop(auto)
     local r = DB()
     if not r then return end
     if not r.on then if not auto then FT.Print(L["not recording. /ghc record starts it."]) end return end
     Add({ e = "STOP", a = { n = 0 } })
-    -- stopped by hand during an automatic one: not again until this group or dungeon is over
-    if r.auto and not auto then Rec.skipAuto = true end
     r.on = false
     r.auto = nil
-    -- the "send this file" line at the next login: for ones started by hand (the automatic ones: Jay asks)
-    r.toSend = (not auto) and #r.list or r.toSend
+    r.stopped = FT.Time()
+    -- the "send this file" line at the next login
+    r.toSend = #r.list
     Indicate()
-    if auto then
-        FT.Print(L["recording paused until your next group. It saves when you log out or /reload."])
-        return
-    end
     -- the game writes it to the file on a reload or logout: say so (no reload forced on anyone mid-dungeon)
     FT.Print(RED .. L["RECORDING STOPPED."] .. "|r " .. string.format(L["%d events. Type /reload (or log out) to save it, then send the file."], #r.list))
 end
@@ -277,21 +272,8 @@ end
 local slash = SlashCmdList["GHCLABS"]
 SlashCmdList["GHCLABS"] = function(msg)
     local m = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-    -- (v1.11, the guild test) raiders can't switch the test's recording off or wipe it by accident; officers can
-    if m:find("^rec") and Rec.Locked(m:find("clear") or m:find("never")) then
-        FT.Print(L["this records the guild test on its own until Dec 17 and stops by itself. Nothing to do."])
-        return
-    end
     -- (v1.9) /ghc record (or rec, recording) switches it; "record on" / "record off" say which
     if m == "record clear" or m == "rec clear" then Rec.Clear() return end
-    -- (v1.10) no automatic recording on this character (a manual one still works)
-    if m == "record never" or m == "rec never" then
-        local r = DB()
-        if r then r.autoNever = true end
-        if Rec.On() then Rec.Stop() end
-        FT.Print(L["automatic recording is off for you. /ghc record still records by hand."])
-        return
-    end
     local w, arg = m:match("^(rec%a*)%s*(%a*)$")
     if w and (w == "rec" or w == "record" or w == "recording") then
         if arg == "on" or arg == "start" then Rec.Start()
@@ -305,8 +287,9 @@ end
 FT.On("PLAYER_LOGIN", function()
     local r = DB()
     C_Timer.After(1, Indicate)
-    if Rec.On() and r.auto then
-        -- an automatic one: it carries on or pauses by itself in a moment
+    if Rec.On() and (r.auto or (r.started and FT.Time() - r.started > MAX_HOURS * 3600)) then
+        -- the guild test's automatic one, or one past its hours: it ends here
+        Rec.Stop(true)
     elseif Rec.On() then
         FT.Print(RED .. L["STILL RECORDING"] .. "|r " .. string.format(L["(%d events). Right-click the minimap button to stop."], Rec.Count()))
     elseif r and r.toSend then
@@ -327,58 +310,14 @@ FT.On("PLAYER_ENTERING_WORLD", function()
 end)
 
 ---------------------------------------------------------------------------
--- (v1.10) Automatic recording for the launch: no time left for test sessions, so the first raids are the test.
--- Until Dec 17 (through the first raid week), it records by itself whenever you're in a raid group, or in a group
--- inside a dungeon or raid, and pauses when that's over. Solo play is never recorded. /ghc record never: off.
+-- (Update 21) a recording stopped more than a week ago leaves the saved file (read and written at every login,
+-- /reload and logout). The guild test's automatic recording went.
 ---------------------------------------------------------------------------
-Rec.AUTO_UNTIL = 1797465600   -- 2026-12-17 00:00 UTC
--- (v1.11) the guild test: a raider can't stop the automatic recording (or wipe or turn it off for good) by accident.
--- wipe = true: clearing or "never", which are blocked for raiders the whole test, recording or not.
-function Rec.Locked(wipe)
-    if FT.Time() >= Rec.AUTO_UNTIL then return false end
-    if FT.Officers and FT.Officers.IsMe and FT.Officers.IsMe() then return false end
-    if wipe then return true end
-    local r = DB()
-    return Rec.On() and r and r.auto and true or false
-end
--- (Update 19, the performance pass) only inside a dungeon or raid, in a group: a raid group standing in town after
--- the raid kept it recording until the group broke up
-function Rec.Wanted()
-    if FT.Time() >= Rec.AUTO_UNTIL then return false end
-    if not ((IsInRaid and IsInRaid()) or (IsInGroup and IsInGroup())) then return false end
-    local _, kind = GetInstanceInfo()
-    return kind == "party" or kind == "raid"
-end
--- (Update 19) the guild test is over: three days after it, an automatic recording is cleared from the saved file
--- (it was most of it, read and written at every login, /reload and logout). One made by hand stays until it's sent.
-Rec.CLEAR_AFTER = Rec.AUTO_UNTIL + 3 * 86400   -- 2026-12-20 00:00 UTC
 function Rec.ClearOld()
     local r = DB()
-    if not r or FT.Time() < Rec.CLEAR_AFTER then return end
-    if r.on and r.auto then r.on, r.auto = false, nil end
-    if r.on or r.toSend then return end
-    local manual = false
-    for _, e in ipairs(r.list) do if e.e == "START" and not (e.x and e.x.auto) then manual = true break end end
-    if manual and #r.list > 0 then return end
-    if #r.list > 0 or r.start then r.list, r.start = {}, nil end
+    if not r or r.on then return end
+    local stopped = r.stopped or (r.start and r.start.w) or 0
+    if (#r.list > 0 or r.start) and FT.Time() - stopped > 7 * 86400 then r.list, r.start, r.toSend = {}, nil, nil end
+    r.autoNever = nil
 end
 FT.On("PLAYER_LOGIN", function() pcall(Rec.ClearOld) end)
-local function AutoCheck()
-    local r = DB()
-    if not r or r.autoNever then return end
-    local want = Rec.Wanted()
-    if not want then
-        Rec.skipAuto = nil
-        if r.on and r.auto then Rec.Stop(true) end
-        return
-    end
-    if not r.on and not Rec.skipAuto then Rec.Start(true) end
-end
-Rec.AutoCheck = AutoCheck
-local autoSoon
-local function AutoSoon()
-    if autoSoon then return end
-    autoSoon = true
-    C_Timer.After(3, function() autoSoon = false; AutoCheck() end)
-end
-for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "ZONE_CHANGED_NEW_AREA" }) do FT.On(ev, AutoSoon) end

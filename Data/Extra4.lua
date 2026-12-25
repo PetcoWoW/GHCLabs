@@ -1,164 +1,177 @@
--- GHCLabs: the loot score (v1.4). The one place the decision is made: plain numbers in, the ranking out. It
--- reads nothing from the game, so the addon and the simulator (tools/sim) run exactly this code.
+-- GHCLabs: the loot rules (Update 21). The one place a decision is made: plain numbers in, the shortlist out. It
+-- reads nothing from the game, so the addon and the fairness simulator (tools/sim) run exactly this code.
 --
---   Each purple: everyone in the raid who can use it gets six grades (seven in the first raid weeks) from 0 to 10, each times its weight, a
---   score out of 100. The highest wins; two within 3 points roll off. Winning resets the wait (halves it for a
---   small win); one purple per person per night unless nobody else can use it.
+-- Jay, Dec 24: "I don't want any complications with the actual grading system... beneficial for everyone and not
+-- contradictory." So there is one system, and it is the roll (Update 18's master loot through the mug):
+--   1. Who's in line: the item is for your spec (the fit engine) and an upgrade for you, or its worth is an effect.
+--      One epic a night while someone else can use it.
+--   2. The shortlist: everyone in line whose upgrade is at least half the biggest one on offer. Guild members first:
+--      a pug rolls only when no guild member is on the list. Core raiders first (the officers tag them): someone not
+--      core rolls only when no core raider is on the list. A winner from tonight or last raid night sits out while
+--      someone else on the list hasn't won.
+--   3. The roll: /roll 1-100, plus 20 if you came prepared tonight (flask, elixir, food), plus up to 20 for your gear
+--      (your recommended enchants on, and your slots at least at pre-BiS).
+--   4. GHCLabs isn't sure (the officer's call, Jay, Dec 24): the game can't describe the item, or nobody gets a real
+--      upgrade (5%+): an effect piece, small stats nobody needs, or a BiS piece its stats don't show as better. Or the
+--      fit engine finds nobody here it's clearly for. No shortlist then: its best guess, and the officers pick.
+-- Jay, Dec 24: no nights of waiting and no attendance. "The nights of waiting only works if we're doing like a list
+-- system and a BIS list... We're not doing any of that." Raiders who travel or swap in alts aren't held back, and
+-- what you bring (prep and gear) is what tilts the roll. A BiS piece no longer puts you on the list by itself: the
+-- upgrade decides.
 local ADDON, FT = ...
 FT = FT or {}
 
 local S = {}
 FT.Score = S
 
--- (v1.11) geared: "Gear and enchants" (was "Came geared", launch weeks only): 5 points all season, more in the
--- first raid weeks (S.Launch). Every gear slot and every raid enchant counts the same (Logic8 F.Geared).
-S.FACTORS = { "upgrade", "bis", "wait", "parse", "att", "prep", "geared" }
-S.NAMES = { upgrade = "Upgrade", bis = "BiS", wait = "Waiting", parse = "Parses", att = "Attendance", prep = "Prep", geared = "Gear and enchants" }
--- (Update 16) Jay, Dec 11: parses are out of the score. Logs can't judge healers, can't see who was told to kick or
--- CC, and one bad week drags for a month; loot follows what raiders control. Its 10 went to Waiting (the fairness
--- simulator: every target met, the best-looted regular 1.41x the least instead of 1.50x, longest dry spell 3 nights
--- instead of 4). "parse" stays in the list at 0 so older copies still read the calls this one shares.
-S.WEIGHTS = { upgrade = 30, bis = 15, wait = 30, parse = 0, att = 10, prep = 10, geared = 5 }
--- an upgrade this many % or more is a full grade (v1.8: was 25, which handed the launch weeks to whoever came in
--- the worst gear; now any real upgrade counts about the same)
-S.UP_FULL = 5
--- extra Gear and enchants points in each of the first raid weeks, taken from Waiting (nobody has waited yet then):
--- 20, 20, 15 in all (as before v1.11), then 5 for the rest of the season
-S.LAUNCH = { 15, 15, 5 }
--- (v1.10) chase items (officers mark them: a legendary's parts, the best trinkets): the raiders who've put in the
--- most nights get them, so Waiting and Attendance count for more and the upgrade size for less. Same 100.
--- (Update 16: was parses 30, attendance 15; parses are out of the score)
-S.CHASE = { upgrade = 20, bis = 10, wait = 30, parse = 0, att = 30, prep = 10, geared = 0 }
-S.CLOSE = 3        -- two scores this close roll off
-S.SMALL = 10       -- a win under this % upgrade is small: the wait halves instead of resetting
-S.WAIT_CAP = 10    -- raid nights of waiting that count (10 = a full grade)
-S.ATT_WINDOW = 8   -- raid nights attendance looks back over
-S.ATT_MIN = 4      -- a new raider is divided by at least this many nights
-S.REGULAR = 0.75   -- raiders who came to this share of the window get first claim (0 = off)
+S.SHORT = 0.5      -- on the shortlist at this share of the biggest upgrade
+S.REAL = 5         -- a real upgrade, in %: below it nobody needs the item (the officer's call)
+S.UP_FULL = S.REAL -- (older name, the off-spec rule reads it)
+S.PREP = 20        -- added to the roll when you came prepared tonight
+S.GEAR = 20        -- added to the roll for your gear, at most (half enchants, half slots at pre-BiS or better)
+S.SIT_OUT = 2      -- raid nights a winner sits out (tonight counts as one)
 
 local function Clamp(x, lo, hi) if x < lo then return lo elseif x > hi then return hi end return x end
-local function Round1(x) return math.floor(x * 10 + 0.5) / 10 end
 
--- the six grades for one candidate, from what was measured; every missing number has a fixed fallback
+-- a candidate's inputs (every missing number has a fixed fallback):
 --   c.up        upgrade in % (nil: their gear isn't known)      c.unreadable  the game won't describe the item
---   c.upScore   (Update 19) the upgrade over a pre-raid #1 when they wear worse than one (graded instead of c.up)
---   c.bis       share of the gap to their BiS piece closed, 0..1 (1 = as good or better; nil: no BiS piece)
---   c.wait      raid nights attended since their last purple
---   c.parse     0..100, against the same role in similar gear: damage for damage dealers, tanks against tanks,
---               a healer's duty grade (v1.6) for healers (nil or c.kills < 3: neutral; tanks and healers: half the
---               spread, v1.8)
---   c.attended  raid nights attended in the window      c.nights  raid nights in the window so far
---   c.prep      0..1 share of boss pulls with flask or elixirs plus food (nil: none recorded yet)
---   c.geared    0..1 share of their gear slots and raid enchants that count (Logic8 F.Geared; nil: gear unknown)
-function S.Grades(c)
-    local g = {}
-    if c.unreadable then g.upgrade = 5
-    elseif c.up == nil then g.upgrade = 2
-    -- (Update 19) c.upScore: the upgrade over the spec's pre-raid #1 when they wear worse (the floor, Logic8)
-    else g.upgrade = Clamp((c.upScore or c.up) * 10 / S.UP_FULL, 0, 10) end
-    g.geared = c.geared == nil and 5 or Clamp(c.geared * 10, 0, 10)
-    g.bis = c.bis == nil and 5 or Clamp(c.bis * 10, 0, 10)
-    g.wait = Clamp(c.wait or 0, 0, S.WAIT_CAP) * 10 / S.WAIT_CAP
-    if c.parse == nil or (c.kills or 0) < 3 then g.parse = 5 else g.parse = Clamp(c.parse / 10, 0, 10) end
-    -- (v1.8) a tank's or healer's number says less about them than a damage dealer's: half the spread
-    if (c.tank or c.healer) and g.parse ~= 5 then g.parse = 5 + (g.parse - 5) / 2 end
-    local denom = math.max(S.ATT_MIN, math.min(S.ATT_WINDOW, c.nights or S.ATT_WINDOW))
-    g.att = Clamp(10 * (c.attended or 0) / denom, 0, 10)
-    g.prep = c.prep == nil and 5 or Clamp(c.prep * 10, 0, 10)
-    for k, v in pairs(g) do g[k] = Round1(v) end
-    return g
+--   c.upScore   the upgrade over the spec's pre-raid #1 when they wear worse than one (Update 19: used instead of up)
+--   c.bis       share of the gap to their BiS piece closed, 0..1 (1 = it's their BiS)
+--   c.effect    its worth is an effect (a proc, an on-use, a bonus in the raid) and its stats aren't an upgrade
+--   c.prepped   prepared tonight (true; false: not; nil: not checked)
+--   c.gear      gear readiness 0..1: half the recommended enchants on, half the slots at pre-BiS or better (nil: unseen)
+--   c.wonTonight  won an epic tonight          c.recentWin  won one tonight or last raid night (S.SIT_OUT)
+--   c.pug       not in the guild: rolls only when no guild member is on the list, with no bonus
+--   c.core      the officers tagged them core (true), tagged others but not them (false), tag nobody (nil)
+
+-- the upgrade the shortlist reads
+function S.Up(c) return c.upScore or c.up or 0 end
+
+-- the two parts of the roll's bonus
+function S.PrepBonus(c) return (c and not c.pug and c.prepped == true) and S.PREP or 0 end
+function S.GearBonus(c)
+    if not c or c.pug or not c.gear then return 0 end
+    return math.floor(S.GEAR * Clamp(c.gear, 0, 1) + 0.5)
+end
+-- the roll's bonus: prep plus gear (a pug: none)
+function S.Bonus(c)
+    if not c or c.pug then return 0 end
+    return S.PrepBonus(c) + S.GearBonus(c)
 end
 
--- the weights for raid week n since launch (1 = the first): Gear and enchants takes extra points from Waiting
-function S.Launch(w, week)
-    local take = week and S.LAUNCH[week]
-    if not take then return w end
-    local out = {}
-    for k, v in pairs(w) do out[k] = v end
-    take = math.min(take, out.wait or 0)
-    out.wait = (out.wait or 0) - take
-    out.geared = (out.geared or 0) + take
-    return out
+-- the officer's call: why GHCLabs can't name who it's for (nil: it can). inPlay: the candidates in line; top: the
+-- biggest upgrade among them; unsure: what the fit engine said ("nomain": nobody here it's clearly for)
+function S.Unsure(inPlay, top, unsure)
+    if #inPlay == 0 then return nil end
+    for _, c in ipairs(inPlay) do if c.unreadable then return "unreadable" end end
+    if top < S.REAL then
+        for _, c in ipairs(inPlay) do if c.effect then return "effect" end end
+        return "small"
+    end
+    if unsure then
+        for _, c in ipairs(inPlay) do if (c.bis or 0) >= 0.99 then return nil end end
+        return unsure
+    end
+    return nil
 end
 
--- points per factor (grade x weight / 10) and the total out of 100
-function S.Points(g, w)
-    w = w or S.WEIGHTS
-    local pts, total = {}, 0
-    for _, k in ipairs(S.FACTORS) do
-        pts[k] = (g[k] or 0) * (w[k] or 0) / 10
-        total = total + pts[k]
-    end
-    return pts, Round1(total)
-end
-
--- the decision. cands: { { who = "Name", out = "reason" or nil, wonTonight = bool, <the inputs above> } }
--- returns { ranked = { the candidates in play, best first, then the rest }, pick = name or nil,
---   roll = { a, b } or nil, nobody = true when nobody can use it }
-function S.Decide(cands, w)
-    w = w or S.WEIGHTS
-    -- regulars first: under the attendance share, you're in play only when no regular can use it
-    local function Share(c)
-        local denom = math.max(S.ATT_MIN, math.min(S.ATT_WINDOW, c.nights or S.ATT_WINDOW))
-        return (c.attended or 0) / denom
-    end
-    if (S.REGULAR or 0) > 0 then
-        local regular = false
-        for _, c in ipairs(cands) do if not c.out and Share(c) >= S.REGULAR then regular = true end end
-        if regular then
-            for _, c in ipairs(cands) do
-                if not c.out and Share(c) < S.REGULAR then c.out = string.format("under %d%% attendance", S.REGULAR * 100) end
-            end
-        end
-    end
-    -- one purple a night: those who won tonight sit out, unless nobody else can use it
+-- the decision. cands: { { who = "Name", out = "reason" or nil, <the inputs above> } }; opts.unsure from the fit
+-- engine. Returns { ranked = { the shortlist (biggest bonus first), the rest in line (biggest upgrade first), then
+-- those out }, list = { names on the roll }, sitting = { names sitting out }, pick = the likeliest (biggest bonus,
+-- then upgrade), officer = why it's the officers' call or nil, guess = its best guess then, nobody = true when
+-- nobody can use it, top = the biggest upgrade }
+function S.Decide(cands, opts)
+    opts = opts or {}
+    -- one epic a night: those who won tonight are out, unless nobody else can use it
     local others = false
     for _, c in ipairs(cands) do if not c.out and not c.wonTonight then others = true end end
     local inPlay, out = {}, {}
+    local top = 0
     for _, c in ipairs(cands) do
         if not c.out and c.wonTonight and others then c.out = "won an epic tonight" end
-        if c.out then out[#out + 1] = c
+        c.onList, c.sitting, c.guildFirst, c.coreFirst = nil, nil, nil, nil
+        if c.out then c.bonus, c.total = nil, nil; out[#out + 1] = c
         else
-            c.grades = S.Grades(c)
-            c.points, c.total = S.Points(c.grades, w)
+            c.bonus = S.Bonus(c)
+            c.total = c.bonus
             inPlay[#inPlay + 1] = c
+            if S.Up(c) > top then top = S.Up(c) end
         end
     end
-    table.sort(inPlay, function(a, b)
-        if a.total ~= b.total then return a.total > b.total end
-        if (a.wait or 0) ~= (b.wait or 0) then return (a.wait or 0) > (b.wait or 0) end
+    local r = { ranked = {}, list = {}, sitting = {}, top = top }
+    if #inPlay == 0 then
+        r.nobody = true
+        for _, c in ipairs(out) do r.ranked[#r.ranked + 1] = c end
+        return r
+    end
+    r.officer = S.Unsure(inPlay, top, opts.unsure)
+    local list, rest = {}, {}
+    for _, c in ipairs(inPlay) do
+        local on = not r.officer and S.Up(c) >= S.SHORT * top and S.Up(c) > 0
+        if on then list[#list + 1] = c else rest[#rest + 1] = c end
+    end
+    -- guild members first: a pug rolls only when no guild member is on the list
+    local guild = false
+    for _, c in ipairs(list) do if not c.pug then guild = true end end
+    if guild then
+        local keep = {}
+        for _, c in ipairs(list) do
+            if c.pug then c.guildFirst = true; rest[#rest + 1] = c else keep[#keep + 1] = c end
+        end
+        list = keep
+    end
+    -- (Jay, Dec 24) core raiders first: when the officers tagged anyone core and a core raider is on the list,
+    -- the rest wait (c.core false: tagged lists exist and they're not on it; nil: nobody's tagged)
+    local core = false
+    for _, c in ipairs(list) do if c.core then core = true end end
+    if core then
+        local keep = {}
+        for _, c in ipairs(list) do
+            if c.core == false then c.coreFirst = true; rest[#rest + 1] = c else keep[#keep + 1] = c end
+        end
+        list = keep
+    end
+    -- a recent winner sits out while someone else on the list hasn't won
+    local fresh = false
+    for _, c in ipairs(list) do if not c.recentWin then fresh = true end end
+    if fresh then
+        local keep = {}
+        for _, c in ipairs(list) do
+            if c.recentWin then c.sitting = true; r.sitting[#r.sitting + 1] = c.who; rest[#rest + 1] = c else keep[#keep + 1] = c end
+        end
+        list = keep
+    end
+    table.sort(list, function(a, b)
+        if a.bonus ~= b.bonus then return a.bonus > b.bonus end
+        if S.Up(a) ~= S.Up(b) then return S.Up(a) > S.Up(b) end
         return tostring(a.who) < tostring(b.who)
     end)
-    local r = { ranked = {} }
-    for _, c in ipairs(inPlay) do r.ranked[#r.ranked + 1] = c end
+    table.sort(rest, function(a, b)
+        local ab, bb = (a.bis or 0) >= 0.99, (b.bis or 0) >= 0.99
+        if ab ~= bb then return ab end
+        if S.Up(a) ~= S.Up(b) then return S.Up(a) > S.Up(b) end
+        if a.bonus ~= b.bonus then return a.bonus > b.bonus end
+        return tostring(a.who) < tostring(b.who)
+    end)
+    for _, c in ipairs(list) do c.onList = true; r.list[#r.list + 1] = c.who; r.ranked[#r.ranked + 1] = c end
+    for _, c in ipairs(rest) do r.ranked[#r.ranked + 1] = c end
     for _, c in ipairs(out) do r.ranked[#r.ranked + 1] = c end
-    local a, b = inPlay[1], inPlay[2]
-    if not a then r.nobody = true return r end
-    r.pick = a.who
-    if b and a.total - b.total <= S.CLOSE then r.roll = { a.who, b.who } end
-    -- (Dec 12, testing Jay's idea in the simulator) S.ROLL_BAND: everyone within S.CLOSE of the top rolls, not just two
-    if S.ROLL_BAND and r.roll then
-        for i = 3, #inPlay do
-            if a.total - inPlay[i].total <= S.CLOSE then r.roll[#r.roll + 1] = inPlay[i].who end
+    if r.officer then
+        -- its best guess: someone it's a BiS for, else the biggest upgrade, else the biggest bonus (a guild member
+        -- before a pug; a winner from tonight or last raid night only when nobody else is in line)
+        local g
+        for _, c in ipairs(rest) do if not c.recentWin and not c.pug then g = c break end end
+        for _, c in ipairs(rest) do if not g and not c.recentWin then g = c end end
+        g = g or rest[1]
+        for _, c in ipairs(rest) do
+            if not c.recentWin and not c.pug and S.Up(g) <= 0 and S.Up(c) <= 0 and c.bonus > g.bonus then g = c end
         end
+        r.guess = g and g.who
+        r.pick = r.guess
+    else
+        r.pick = list[1] and list[1].who
     end
     return r
-end
-
--- the wait after a win: back to 0, or halved for a small win
-function S.WaitAfterWin(wait, up)
-    if up and up > 0 and up < S.SMALL then return math.floor((wait or 0) / 2) end
-    return 0
-end
-
--- the factor that cost someone the most against the winner (for "why not me"): its key and the points lost
-function S.BiggestGap(mine, winner)
-    local best, gap
-    for _, k in ipairs(S.FACTORS) do
-        local d = (winner.points[k] or 0) - (mine.points[k] or 0)
-        if not gap or d > gap then best, gap = k, d end
-    end
-    return best, gap
 end
 
 return S

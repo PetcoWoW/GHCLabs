@@ -65,7 +65,6 @@ end
 
 -- (v1.11, the guild test) how long our own handlers take: a game event that keeps us busy past one frame goes into
 -- the test summary (Extra/UI9.lua), so lag shows up in the files instead of in raiders' complaints
-local clock = debugprofilestop
 local depth = 0
 -- (Update 2) the last few events, kept by name only: an error report carries them, so officers see what led up to it
 local recent, rpos = {}, 0
@@ -85,7 +84,6 @@ function FT.Fire(event, ...)
     rpos = rpos % 12 + 1
     recent[rpos] = event
     depth = depth + 1
-    local t0 = depth == 1 and clock and clock()
     for i = 1, #list do
         local ok, err = pcall(list[i], ...)
         if not ok then
@@ -94,10 +92,6 @@ function FT.Fire(event, ...)
         end
     end
     depth = depth - 1
-    if t0 and FT.TestLog then
-        local ms = clock() - t0
-        if ms >= 16 then pcall(FT.TestLog.Time, event, ms) end
-    end
 end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...) FT.Fire(event, ...) end)
@@ -283,6 +277,13 @@ FT.On("ADDON_LOADED", function(name)
     -- and scorecard, trades owed, soft reserves, the night pause, gold moves, the advisor's on/off, the leaderboard)
     db.wants, db.explain, db.owes, db.fair, db.softres, db.advStats, db.ups, db.pause = nil, nil, nil, nil, nil, nil, nil, nil
     db.shared.stars, db.shared.ops, db.shared.advisor, db.shared.softres = nil, nil, nil, nil
+    -- (Update 21, Jay, Dec 24: delete what nobody uses) the guild bank, Raid mats, Raid-Helper's links, the comp
+    -- planner's rosters and presets, the guild test's summary, feedback and error copies, the launch reset's notes
+    db.bank, db.mats, db.feedback, db.rhSaid, db.testFrom = nil, nil, nil, nil, nil
+    db.shared.bank, db.shared.matsTo, db.shared.presets, db.shared.rosters, db.shared.dlinks, db.shared.event = nil, nil, nil, nil, nil, nil
+    -- (Update 21) and the loot score's weights, with the score
+    db.shared.scoreWeights = nil
+    GHCLabsDB.testlog = nil
     FT.db, FT.S = db, db.settings
     FT.Fire("FT_DB_READY")
 end)

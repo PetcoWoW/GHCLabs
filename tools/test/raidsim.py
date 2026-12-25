@@ -3,8 +3,8 @@
 
 Sixteen copies of the addon (two officers, Jay and Sarge, and fourteen raiders across every armour type) plus four
 raiders without it, each copy its own Lua world with its own fake game. Every addon message is carried to whoever
-would get it, late: most within a second, some after a few. Each night: log in, lock specs, Jay pastes the
-Raid-Helper sign-ups, then boss after boss with an epic or two each. (Update 20) Most drops go out by master loot
+would get it, late: most within a second, some after a few. Each night: log in, lock specs, form
+the raid, then boss after boss with an epic or two each. (Update 20) Most drops go out by master loot
 through the mug: an officer's shortlist, one raid warning, the listed raiders /roll (now and then one forgets), Give.
 One in five is on group loot: the mug only advises and the game's roll decides. A raider drops for a boss now and then.
 
@@ -292,15 +292,7 @@ def main():
             r.check(opened, 'night %d: pugs in the raid put GHCLabs in Open mode by itself' % night)
             for c in r.copies:
                 c.ev('FT.S.raidMode = "core"')
-        # the roster from Raid-Helper's sign-ups
-        ups = ','.join('{"className":"%s","specName":"%s","roleName":"x","name":"%s","userId":"%d","position":%d}'
-                       % (CLASSES[n][0], (SPEC.get(n, 'x').split('-')[0].capitalize()), n.lower(), 7000 + i, i)
-                       for i, n in enumerate(everyone))
-        jay.lua.globals().RHJSON = '{"signUps":[%s],"id":"55%d","startTime":%d}' % (ups, night, 99999999999)
-        jay.ev('FT.RHWin.Show("%s"); FT.RHWin.Paste(RHJSON); if FT.RHWin.ev then FT.RHWin.Build() end' % RKEY)
-        r.settle(30)
-        placed = r.by['Kragg'].ev('return tostring(FT.RaidRoster.Where("Kragg", "%s"))' % RKEY)
-        r.check(placed not in ('nil', 'false'), 'night %d: the Raid-Helper roster reaches the raiders (Kragg: %s)' % (night, placed))
+        # (Update 21) Raid-Helper's roster went with the comp planner: the raid group is who's in line
         won_tonight = {}
         wins = {}
         for boss in range(1, 7):
@@ -371,6 +363,7 @@ def main():
                                'if #t > 0 then FT.ML.Start(%d, nil, t, false) end return table.concat(w, ",")' % (it, it)) or ''
                 max_ms = max(max_ms, (wall.perf_counter() - s) * 1000)
                 names = [n for n in listed.split(',') if n]
+                sid = ml.ev('return FT.ML.session and FT.ML.session.sid or ""')
                 if not names:
                     stats['nobody listed'] += 1
                     ml.ev('for _, e in ipairs(FT.ML.queue) do e.done = true end')
@@ -384,13 +377,13 @@ def main():
                 while waited < 12:
                     r.tick(0.5)
                     waited += 0.5
-                    if all(c.ev('return FT.ML.watch ~= nil') for c in there if c.online and c.lua.eval('mock.inRaid') and c is not ml):
+                    if all(c.ev('return FT.ML.watch ~= nil and FT.ML.watch.sid == "%s"' % sid) for c in there if c.online and c.lua.eval('mock.inRaid') and c is not ml):
                         break
                 reach.append(waited)
                 for n in names:
                     t = duo.tok_of(n)
                     if t in r.by and r.by[t].online and r.by[t].lua.eval('mock.inRaid'):
-                        r.check(r.by[t].ev('return FT.ML.watch ~= nil and FT.ML.watch.mine == true') is True, "drop %d: %s's mug knows they're on the roll" % (it, n))
+                        r.check(r.by[t].ev('return FT.ML.watch ~= nil and FT.ML.watch.sid == "%s" and FT.ML.watch.mine == true' % sid) is True, "drop %d: %s's mug knows they're on the roll" % (it, n))
                 # the rolls: most roll, now and then someone forgets (or passes)
                 rolled = []
                 for n in names:
