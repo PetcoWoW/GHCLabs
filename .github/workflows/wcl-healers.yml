@@ -1,0 +1,40 @@
+# Healers, kill by kill (Jay, Dec 24): for every boss kill in the given reports, each healer's effective healing,
+# HPS, overheal, active time, share of the raid's healing, dispels, deaths and Warcraft Logs' HPS percentile
+# (tools/wcl/healers.py). Public logs only; private run download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (healers)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reports:
+        description: "Report codes, separated by commas"
+        required: true
+      players:
+        description: "Player names, separated by | (empty: every healer)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          REPORTS: ${{ inputs.reports }}
+          PLAYERS: ${{ inputs.players }}
+        run: python3 -u tools/wcl/healers.py "$RUNNER_TEMP/healers.json" "$REPORTS" "$PLAYERS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: healers
+          path: ${{ runner.temp }}/healers.json
+          retention-days: 7
+          if-no-files-found: ignore
