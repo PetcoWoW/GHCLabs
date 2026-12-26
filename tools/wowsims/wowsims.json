@@ -1,6 +1,6 @@
 {
- "commit": "f93a49063371fca6ffd103c916e86085a5de4e9d",
- "fetched": "2026-12-25",
+ "commit": "a1e3125c121fe3d5fddd543d14f9ceec33ee354f",
+ "fetched": "2026-12-26",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -253,8 +253,8 @@
      "Enchant Bracer - Greater Agility"
     ],
     "hands": [
-     8207,
-     "Enchant Gloves - Greater Strength"
+     2563,
+     "Enchant Gloves - Superior Strength"
     ],
     "head": [
      2543,
@@ -298,9 +298,9 @@
    "link": "https://www.wowsims.com/forever/warrior/dps/",
    "preset": "prebis_arms",
    "raid": {
-    "back": 278412,
-    "chest": 278509,
-    "feet": 280900,
+    "back": 18204,
+    "chest": 278452,
+    "feet": 278459,
     "finger 1": 278311,
     "finger 2": 280212,
     "hands": 278239,
@@ -308,12 +308,12 @@
     "legs": 278486,
     "neck": 279498,
     "ranged": 278666,
-    "shoulder": 280903,
+    "shoulder": 278915,
     "trinket 1": 11815,
     "trinket 2": 22321,
     "waist": 278308,
     "weapon": 272604,
-    "wrist": 278977
+    "wrist": 278948
    },
    "raidPreset": "bis_arms",
    "talents": "30303213132215201-05050005012-1",
@@ -1804,8 +1804,8 @@
      "Enchant Bracer - Greater Agility"
     ],
     "hands": [
-     8207,
-     "Enchant Gloves - Greater Strength"
+     2563,
+     "Enchant Gloves - Superior Strength"
     ],
     "head": [
      2543,
@@ -1854,23 +1854,23 @@
    "link": "https://www.wowsims.com/forever/warrior/dps/",
    "preset": "prebis_fury",
    "raid": {
-    "back": 278412,
+    "back": 18204,
     "chest": 278452,
-    "feet": 280900,
-    "finger 1": 278311,
-    "finger 2": 280212,
+    "feet": 278459,
+    "finger 1": 280212,
+    "finger 2": 278311,
     "hands": 278537,
     "head": 278488,
     "legs": 278486,
     "neck": 279498,
-    "off hand": 278218,
+    "off hand": 276786,
     "ranged": 278666,
-    "shoulder": 280903,
-    "trinket 1": 11815,
+    "shoulder": 278915,
+    "trinket 1": 19289,
     "trinket 2": 22321,
     "waist": 278308,
     "weapon": 17068,
-    "wrist": 278977
+    "wrist": 278948
    },
    "raidPreset": "bis_fury",
    "talents": "30303213102-050530035122100231",
