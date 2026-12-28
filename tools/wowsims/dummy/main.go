@@ -40,6 +40,9 @@ type Break struct {
 	Len  float64 `json:"len"`
 	Kind string  `json:"kind"` // "move", "add", or "boss2" (a second boss frame, e.g. Kathris)
 	Name string  `json:"name"` // the target's name in "add"/"boss2" stretches
+	// boss2 only: the first target's health when it arrives, and its own health when its stretch ends (Kathris: 0, 40)
+	AtHp  float64 `json:"atHp"`
+	EndHp float64 `json:"endHp"`
 }
 
 type Run struct {
@@ -310,9 +313,15 @@ func (d *driver) cast(sim *core.Simulation, r *rogue.Rogue, spell *core.Spell, t
 func (d *driver) finisher(sim *core.Simulation, r *rogue.Rogue, target *core.Unit, pick string, t float64) string {
 	cp := r.ComboPoints(target)
 	kathris := d.kind == "boss2"
+	var second *Break
+	for i := range d.breaks {
+		if d.breaks[i].Kind == "boss2" && (second == nil || d.breaks[i].At < second.At) {
+			second = &d.breaks[i]
+		}
+	}
 	base := 0.0
-	if kathris {
-		base = 40
+	if kathris && second != nil {
+		base = second.EndHp
 	}
 	thr := -1.0
 	switch {
@@ -332,10 +341,10 @@ func (d *driver) finisher(sim *core.Simulation, r *rogue.Rogue, target *core.Uni
 	if kathris {
 		for _, b := range d.breaks {
 			if b.Kind == "boss2" && t >= b.At && t < b.At+b.Len {
-				from, to, endHp = b.At, b.At+b.Len, 40
+				from, to, endHp = b.At, min(b.At+b.Len, sim.Duration.Seconds()), b.EndHp
 			}
 		}
-	} else if d.run.Encounter == "Gharalis the Abyssal" {
+	} else if second != nil {
 		first := -1.0
 		for _, b := range d.breaks {
 			if first < 0 || b.At < first {
@@ -343,8 +352,9 @@ func (d *driver) finisher(sim *core.Simulation, r *rogue.Rogue, target *core.Uni
 			}
 		}
 		if first > 0 && t < first {
-			to = first
-			spell, thr = "Slice and Dice", 6
+			// the first target falls from 100 to atHp by the time the second arrives
+			to, endHp = first, second.AtHp
+			spell, thr = "Slice and Dice", second.AtHp+6
 		} else {
 			for _, b := range d.breaks {
 				if b.At+b.Len <= t && b.At+b.Len > from {
