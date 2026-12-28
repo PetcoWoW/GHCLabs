@@ -92,14 +92,14 @@ type driver struct {
 	reg      bool
 
 	// totals over all pulls
-	fightTime float64
-	casts     map[string]float64
+	fightTime                                 float64
+	casts                                     map[string]float64
 	waitEnergy, waitCD, waitOther, idleNoPick float64
-	usedNext  float64
-	unknown   map[string]float64
-	timeline  []string
-	dmCp      [6]float64
-	finCp     map[string][6]float64
+	usedNext                                  float64
+	unknown                                   map[string]float64
+	timeline                                  []string
+	dmCp                                      [6]float64
+	finCp                                     map[string][6]float64
 }
 
 var drv *driver
