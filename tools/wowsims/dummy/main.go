@@ -90,6 +90,7 @@ type driver struct {
 	pressAt  time.Duration
 	stuckFor map[string]time.Duration
 	reg      bool
+	started  time.Time
 
 	// totals over all pulls
 	fightTime                                 float64
@@ -129,6 +130,9 @@ func (d *driver) newPull(sim *core.Simulation, r *rogue.Rogue) {
 	}
 	d.begun = true
 	d.iter++
+	if d.iter%10 == 1 {
+		fmt.Fprintf(os.Stderr, "  %s: pull %d, %.0fs so far\n", d.run.Name, d.iter, time.Since(d.started).Seconds())
+	}
 	d.lua("SIM_RESET")
 	d.bags = map[string]int{}
 	for k, v := range d.cfg.Bags {
@@ -143,6 +147,7 @@ func (d *driver) newPull(sim *core.Simulation, r *rogue.Rogue) {
 		d.breaks = append(d.breaks, nb)
 	}
 	d.kind = ""
+	d.reg = false
 	d.pressAt = 0
 	d.stuckFor = map[string]time.Duration{}
 	d.simv.RawSetString("onBoss", lua.LTrue)
@@ -430,7 +435,7 @@ func main() {
 			must(L.DoString(string(prelude)))
 			must(L.DoString("BRAIN = " + string(brain)))
 			drv = &driver{run: run, cfg: &cfg, L: L, simv: L.GetGlobal("SIMV").(*lua.LTable), casts: map[string]float64{},
-				unknown: map[string]float64{}, finCp: map[string][6]float64{}}
+				unknown: map[string]float64{}, finCp: map[string][6]float64{}, started: time.Now()}
 			res = core.RunRaidSim(req)
 			drv.fightTime += drv.last.Seconds()
 			L.Close()
