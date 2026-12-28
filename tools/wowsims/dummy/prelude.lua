@@ -1,7 +1,8 @@
 -- Virtual target dummy (Jay, Dec 28): the WoW API the Rogue Next Button reads, answered from the sim.
 -- Go fills SIMV before every update. Like the live game in combat, cooldowns, auras, target IDs and health are not
 -- offered at all, so the button runs on its own notes, exactly as it does in a raid.
-SIMV = { now = 100, energy = 100, cp = 0, stealth = false, combat = false, onBoss = true, bags = {} }
+SIMV = { now = 100, energy = 100, cp = 0, stealth = false, combat = false, onBoss = true, bags = {},
+         unit = "boss1", tname = "Training Boss", bossName = "Training Boss", boss2 = false }
 pcall = function() end
 GetTime = function() return SIMV.now end
 UnitClass = function() return "Rogue", "ROGUE" end
@@ -9,14 +10,19 @@ UnitRace = function() return "Gnome", "Gnome" end
 UnitPower = function(u, t) if t == 3 then return SIMV.energy end if t == 4 then return SIMV.cp end return 0 end
 GetComboPoints = function() return SIMV.cp end
 UnitIsUnit = function(a, b)
-  if a == "target" and b == "boss1" then return SIMV.onBoss end
+  if a == "target" and (b == "boss1" or b == "boss2") then return SIMV.unit == b end
   return false
 end
-UnitExists = function(u) return u == "target" or u == "boss1" or u == "player" end
+UnitExists = function(u) return u == "target" or u == "boss1" or u == "player" or (u == "boss2" and SIMV.boss2) end
 UnitIsPlayer = function() return false end
 UnitCanAttack = function() return true end
 UnitIsDead = function() return false end
-UnitName = function(u) if u == "target" then return SIMV.onBoss and "Training Boss" or "Add" end return "Aggrend" end
+UnitName = function(u)
+  if u == "target" then return SIMV.tname end
+  if u == "boss1" then return SIMV.bossName end
+  if u == "boss2" and SIMV.boss2 then return "Kathris" end
+  return "Aggrend"
+end
 UnitClassification = function() return SIMV.onBoss and "worldboss" or "elite" end
 UnitAffectingCombat = function() return SIMV.combat end
 InCombatLockdown = function() return SIMV.combat end
@@ -40,6 +46,7 @@ aura_env = { id = "Rogue Next - Raid", config = { mode = 1, trash = 1, report = 
 ALLSTATES = {}
 
 function SIM_RESET() ALLSTATES = {}; aura_env.s = nil; aura_env.makeReport = nil end
+function SIM_CONFIG(k, v) aura_env.config[k] = v end
 function SIM_EVENT(ev, a, b, c)
   -- the driver already spaces updates 0.1s apart; this keeps float rounding from skipping one
   if ev == "FRAME_UPDATE" and aura_env.s then aura_env.s.last = (aura_env.s.last or 0) - 0.01 end
@@ -65,5 +72,7 @@ function SIM_READ()
   end
   -- the button is showing a cooldown it's waiting on (swipe on the main icon): a player waits rather than skipping
   local waiting = (m and m.show and m.progressType == "timed" and (m.expirationTime or 0) > SIMV.now and main == "DEATH MARK") and "1" or ""
-  return main .. "|" .. nxt .. "|" .. table.concat(b, ",") .. "|" .. waiting
+  local tag = (m and m.show and m.tag) or ""
+  tag = string.gsub(string.gsub(tag, "|c%x%x%x%x%x%x%x%x", ""), "|r", "")
+  return main .. "|" .. nxt .. "|" .. table.concat(b, ",") .. "|" .. waiting .. "|" .. tag
 end

@@ -38,19 +38,23 @@ type Item struct {
 type Break struct {
 	At   float64 `json:"at"`
 	Len  float64 `json:"len"`
-	Kind string  `json:"kind"`
+	Kind string  `json:"kind"` // "move", "add", or "boss2" (a second boss frame, e.g. Kathris)
+	Name string  `json:"name"` // the target's name in "add"/"boss2" stretches
 }
 
 type Run struct {
-	Name       string  `json:"name"`
-	Driver     string  `json:"driver"` // "apl" (WoWSims' own rotation) or "wa" (the WeakAura)
-	Breaks     []Break `json:"breaks"`
-	Jitter     float64 `json:"jitter"`     // each break moves by up to this many seconds per pull
-	ReactionMs float64 `json:"reactionMs"` // average delay from "the global cooldown is up" to the press
-	Iterations int32   `json:"iterations"`
-	Adds       bool    `json:"adds"`  // put a second target in the encounter (needed for "add" breaks)
-	Brain      string  `json:"brain"` // button version: brains/<this>.lua (default A)
-	Workers    int     `json:"workers"`
+	Name       string             `json:"name"`
+	Driver     string             `json:"driver"` // "apl" (WoWSims' own rotation) or "wa" (the WeakAura)
+	Breaks     []Break            `json:"breaks"`
+	Jitter     float64            `json:"jitter"`     // each break moves by up to this many seconds per pull
+	ReactionMs float64            `json:"reactionMs"` // average delay from "the global cooldown is up" to the press
+	Iterations int32              `json:"iterations"`
+	Adds       bool               `json:"adds"`  // put a second target in the encounter (needed for "add" breaks)
+	Brain      string             `json:"brain"` // button version: brains/<this>.lua (default A)
+	Workers    int                `json:"workers"`
+	Encounter  string             `json:"encounter"` // the encounter-start name the aura sees (boss scripts)
+	Duration   float64            `json:"duration"`  // this run's fight length (default: the config's)
+	Config     map[string]float64 `json:"config"`    // Custom Options for the aura, e.g. {"practice": 5}
 }
 
 type Config struct {
@@ -94,6 +98,8 @@ type driver struct {
 	pressAt  time.Duration
 	stuckFor map[string]time.Duration
 	reg      bool
+	lastTag  string
+	burstAt  map[string][]float64
 	started  time.Time
 	lookAt   time.Duration
 	screen   []string
@@ -122,13 +128,16 @@ func newDriver() *driver {
 	L := lua.NewState()
 	must(L.DoString(preludeSrc))
 	must(L.DoString("BRAIN = " + brainSrc))
+	for k, v := range curRun.Config {
+		must(L.CallByParam(lua.P{Fn: L.GetGlobal("SIM_CONFIG"), NRet: 0, Protect: true}, lua.LString(k), lua.LNumber(v)))
+	}
 	return &driver{run: curRun, cfg: curCfg, L: L, simv: L.GetGlobal("SIMV").(*lua.LTable), casts: map[string]float64{},
 		unknown: map[string]float64{}, finCp: map[string][6]float64{}, started: time.Now()}
 }
 
 func (d *driver) look() {
-	d.screen = strings.SplitN(d.lua("SIM_READ"), "|", 4)
-	for len(d.screen) < 4 {
+	d.screen = strings.SplitN(d.lua("SIM_READ"), "|", 5)
+	for len(d.screen) < 5 {
 		d.screen = append(d.screen, "")
 	}
 }
@@ -181,6 +190,15 @@ func (d *driver) newPull(sim *core.Simulation, r *rogue.Rogue) {
 	d.stuckFor = map[string]time.Duration{}
 	d.simv.RawSetString("onBoss", lua.LTrue)
 	d.simv.RawSetString("combat", lua.LTrue)
+	d.simv.RawSetString("unit", lua.LString("boss1"))
+	d.simv.RawSetString("boss2", lua.LFalse)
+	name := d.run.Encounter
+	if name == "" {
+		name = "Training Boss"
+	}
+	d.simv.RawSetString("tname", lua.LString(name))
+	d.simv.RawSetString("bossName", lua.LString(name))
+	d.lastTag = ""
 }
 
 func (d *driver) spellFor(r *rogue.Rogue, name string) *core.Spell {
@@ -266,6 +284,13 @@ func (d *driver) cast(sim *core.Simulation, r *rogue.Rogue, spell *core.Spell, t
 		return false
 	}
 	d.casts[name]++
+	switch name {
+	case "Major Frenzy Potion", "Goblin Sapper Charge", "Restore Energy", "Vanish", "Preparation", "Eureka!":
+		if d.burstAt == nil {
+			d.burstAt = map[string][]float64{}
+		}
+		d.burstAt[name] = append(d.burstAt[name], t)
+	}
 	if name == "Death Mark" || name == "Rupture" || name == "Eviscerate" {
 		c := d.finCp[name]
 		c[min(5, cpBefore)]++
@@ -274,6 +299,15 @@ func (d *driver) cast(sim *core.Simulation, r *rogue.Rogue, spell *core.Spell, t
 	d.note(t, "%-20s cp %d->%d  energy %3.0f->%3.0f", name, cpBefore, r.ComboPoints(target), eBefore, r.CurrentEnergy())
 	d.lua("SIM_CAST", lua.LString(name))
 	return true
+}
+
+func (d *driver) breakName(t float64) string {
+	for _, b := range d.breaks {
+		if t >= b.At && t < b.At+b.Len && b.Name != "" {
+			return b.Name
+		}
+	}
+	return "Add"
 }
 
 func (d *driver) breakNow(t float64) string {
@@ -314,12 +348,26 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 			r.AutoAttacks.EnableAutoSwing(sim)
 		}
 		want := boss
-		if kind == "add" && len(targets) > 1 {
+		if (kind == "add" || kind == "boss2") && len(targets) > 1 {
 			want = targets[1]
 		}
+		bname := d.run.Encounter
+		if bname == "" {
+			bname = "Training Boss"
+		}
+		unit, tname := "boss1", bname
+		if want != boss {
+			unit, tname = "add", d.breakName(t)
+			if kind == "boss2" {
+				unit = "boss2"
+			}
+		}
+		d.simv.RawSetString("boss2", lua.LBool(kind == "boss2"))
 		if r.CurrentTarget != want {
 			r.CurrentTarget = want
 			d.simv.RawSetString("onBoss", lua.LBool(want == boss))
+			d.simv.RawSetString("unit", lua.LString(unit))
+			d.simv.RawSetString("tname", lua.LString(tname))
 			d.lua("SIM_EVENT", lua.LString("PLAYER_TARGET_CHANGED"))
 		}
 		d.note(t, "--- %s", map[string]string{"": "back on the boss", "move": "moving (no attacks)", "add": "on the add"}[kind])
@@ -335,6 +383,9 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 		d.reg = true
 		d.setBags()
 		d.lua("SIM_EVENT", lua.LString("PLAYER_REGEN_DISABLED"))
+		if d.run.Encounter != "" {
+			d.lua("SIM_EVENT", lua.LString("ENCOUNTER_START"), lua.LNumber(1), lua.LString(d.run.Encounter))
+		}
 	}
 	if now-d.lookAt >= 100*time.Millisecond || d.screen == nil {
 		d.lookAt = now
@@ -342,6 +393,12 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 		d.look()
 	}
 	main, next, bursts, waiting := d.screen[0], d.screen[1], d.screen[2], d.screen[3] == "1"
+	if d.screen[4] != d.lastTag {
+		d.lastTag = d.screen[4]
+		if d.lastTag != "" {
+			d.note(t, "cue: %s", d.lastTag)
+		}
+	}
 
 	defer func() { r.WaitUntil(sim, now+50*time.Millisecond) }()
 	if kind == "move" || now < d.pressAt {
@@ -479,6 +536,9 @@ func main() {
 		}
 		enc := core.MakeSingleTargetEncounter(10)
 		enc.Duration = cfg.Duration
+		if run.Duration > 0 {
+			enc.Duration = run.Duration
+		}
 		if run.Adds {
 			enc.Targets = append(enc.Targets, core.FreshDefaultTargetConfig())
 		}
@@ -563,6 +623,15 @@ func main() {
 				}
 			}
 		}
+		byTarget := map[int32]float64{}
+		for _, p := range parts {
+			for _, a := range p.RaidMetrics.Parties[0].Players[0].Actions {
+				for _, tg := range a.Targets {
+					byTarget[tg.UnitIndex] += tg.Damage / n
+				}
+			}
+		}
+		r["damageByTarget"] = byTarget
 		acts := []map[string]any{}
 		for _, key := range order {
 			a := byKey[key]
@@ -604,6 +673,12 @@ func main() {
 				d.waitPool += x.waitPool
 				d.idleNoPick += x.idleNoPick
 				d.usedNext += x.usedNext
+				for k, v := range x.burstAt {
+					if d.burstAt == nil {
+						d.burstAt = map[string][]float64{}
+					}
+					d.burstAt[k] = append(d.burstAt[k], v...)
+				}
 				if len(x.timeline) > len(d.timeline) {
 					d.timeline = x.timeline
 				}
@@ -622,6 +697,14 @@ func main() {
 			r["unknownPicks"] = d.unknown
 			r["finisherPoints"] = d.finCp
 			r["timeline"] = d.timeline
+			hist := map[string]map[int]float64{}
+			for k, v := range d.burstAt {
+				hist[k] = map[int]float64{}
+				for _, x := range v {
+					hist[k][int(x/5)*5] += 1 / n
+				}
+			}
+			r["burstBy5s"] = hist
 		}
 		fmt.Fprintf(os.Stderr, "%-40s %8.1f dps (%.0fs)\n", run.Name, res.RaidMetrics.Dps.Avg, time.Since(start).Seconds())
 		results = append(results, r)
