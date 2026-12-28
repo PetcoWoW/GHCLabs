@@ -15,6 +15,11 @@ for m in re.finditer(r'wowsims\.com/forever/[a-z_]+/[a-z_]+/#([A-Za-z0-9+/=_-]+)
     links.append({"name": heads[-1] if heads else f"link {len(links) + 1}", "hash": h})
 print(f"{len(links)} links", file=sys.stderr)
 ov = []
+custom = len(sys.argv) > 4 and sys.argv[4].strip()
+if custom:  # a ready-made list of overrides (JSON), run instead of the page's own builds
+    ov = json.loads(custom)
+    json.dump({"iterations": iters, "links": links, "overrides": ov, "skipBase": True}, sys.stdout)
+    sys.exit(0)
 if alliance:  # Alliance raid: no Horde totems, a race with no damage racial
     ov.append({"name": "Alliance", "race": "RaceNightElf",
                "raidBuffsOff": ["windfury_totem", "strength_of_earth_totem", "grace_of_air_totem"]})

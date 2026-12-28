@@ -13,6 +13,10 @@ on:
         description: "Also run each link as an Alliance hunter: Night Elf, no Windfury/Strength of Earth/Grace of Air (yes = on)"
         required: false
         default: ""
+      overrides:
+        description: "Optional: JSON list of copies to run instead (race, raidBuffsOff, gear by slot, only = link name)"
+        required: false
+        default: ""
       iterations:
         description: "Iterations per link"
         required: false
@@ -47,7 +51,8 @@ jobs:
           URL: ${{ inputs.url }}
           ITERS: ${{ inputs.iterations }}
           ALLIANCE: ${{ inputs.alliance }}
-        run: python3 tools/wowsims/simlink/links.py "$URL" "$ITERS" "$ALLIANCE" > "$RUNNER_TEMP/links.json"
+          OVERRIDES: ${{ inputs.overrides }}
+        run: python3 tools/wowsims/simlink/links.py "$URL" "$ITERS" "$ALLIANCE" "$OVERRIDES" > "$RUNNER_TEMP/links.json"
       - name: Sim
         run: |
           mkdir -p wsf/cmd/simlink

@@ -31,13 +31,24 @@ type Link struct {
 type Override struct {
 	Name         string   `json:"name"`
 	Race         string   `json:"race"`         // e.g. RaceNightElf
-	RaidBuffsOff []string `json:"raidBuffsOff"` // RaidBuffs fields to switch off, e.g. windfury_totem
+	RaidBuffsOff []string        `json:"raidBuffsOff"` // RaidBuffs fields to switch off, e.g. windfury_totem
+	Gear         map[string]Item `json:"gear"`         // slot name (head ... ranged) -> item, replacing that slot
+	Only         string          `json:"only"`         // apply to this link name only (empty = every link)
 }
+
+type Item struct {
+	ID      int32 `json:"id"`
+	Enchant int32 `json:"enchant"`
+}
+
+var slotIndex = map[string]int{"head": 0, "neck": 1, "shoulder": 2, "back": 3, "chest": 4, "wrist": 5, "hands": 6, "waist": 7,
+	"legs": 8, "feet": 9, "finger1": 10, "finger2": 11, "trinket1": 12, "trinket2": 13, "main_hand": 14, "off_hand": 15, "ranged": 16}
 
 type Input struct {
 	Iterations int32      `json:"iterations"`
 	Links      []Link     `json:"links"`
 	Overrides  []Override `json:"overrides"`
+	SkipBase   bool       `json:"skipBase"` // run only the override copies
 }
 
 func decode(hash string) (*proto.IndividualSimSettings, error) {
@@ -102,11 +113,16 @@ func main() {
 		ov *Override
 	}
 	jobs := []job{}
-	for _, l := range in.Links {
-		jobs = append(jobs, job{l, nil})
+	if !in.SkipBase {
+		for _, l := range in.Links {
+			jobs = append(jobs, job{l, nil})
+		}
 	}
 	for i := range in.Overrides {
 		for _, l := range in.Links {
+			if in.Overrides[i].Only != "" && !strings.Contains(l.Name, in.Overrides[i].Only) {
+				continue
+			}
 			jobs = append(jobs, job{l, &in.Overrides[i]})
 		}
 	}
@@ -121,6 +137,16 @@ func main() {
 		if err == nil && j.ov != nil {
 			if j.ov.Race != "" {
 				s.Player.Race = proto.Race(proto.Race_value[j.ov.Race])
+			}
+			if len(j.ov.Gear) > 0 && s.Player.Equipment != nil {
+				for len(s.Player.Equipment.Items) < 17 {
+					s.Player.Equipment.Items = append(s.Player.Equipment.Items, &proto.ItemSpec{})
+				}
+				for slot, it := range j.ov.Gear {
+					if k, ok := slotIndex[slot]; ok {
+						s.Player.Equipment.Items[k] = &proto.ItemSpec{Id: it.ID, Enchant: it.Enchant}
+					}
+				}
 			}
 			if len(j.ov.RaidBuffsOff) > 0 && s.RaidBuffs != nil {
 				jb, _ := protojson.MarshalOptions{UseProtoNames: true}.Marshal(s.RaidBuffs)
