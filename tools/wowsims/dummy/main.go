@@ -55,6 +55,10 @@ type Run struct {
 	Encounter  string             `json:"encounter"` // the encounter-start name the aura sees (boss scripts)
 	Duration   float64            `json:"duration"`  // this run's fight length (default: the config's)
 	Config     map[string]float64 `json:"config"`    // Custom Options for the aura, e.g. {"practice": 5}
+	// Follow the FINISH overlay the game draws from the target's hidden health (Eviscerate / Slice and Dice in place of
+	// the shown press near a target's end). The dummy has no boss health, so it uses time: health falls in a straight
+	// line over each stretch the target is hit, to 0 at the fight's end (or to 40 at the end of a Kathris stretch).
+	Follow bool `json:"follow"`
 }
 
 type Config struct {
@@ -110,6 +114,7 @@ type driver struct {
 	waitEnergy, waitCD, waitOther, idleNoPick float64
 	usedNext                                  float64
 	waitPool                                  float64
+	followed                                  float64
 	unknown                                   map[string]float64
 	timeline                                  []string
 	dmCp                                      [6]float64
@@ -301,6 +306,63 @@ func (d *driver) cast(sim *core.Simulation, r *rogue.Rogue, spell *core.Spell, t
 	return true
 }
 
+// What the FINISH overlay would show now ("" for nothing), by the brain's rules and the dummy's time-based health.
+func (d *driver) finisher(sim *core.Simulation, r *rogue.Rogue, target *core.Unit, pick string, t float64) string {
+	cp := r.ComboPoints(target)
+	kathris := d.kind == "boss2"
+	base := 0.0
+	if kathris {
+		base = 40
+	}
+	thr := -1.0
+	switch {
+	case pick == "Rupture" && cp >= 3:
+		thr = base + 15
+	case pick == "Death Mark" && cp >= 3:
+		thr = base + 7
+	case cp >= 4:
+		thr = base + 5
+	}
+	if thr < 0 {
+		return ""
+	}
+	spell := "Eviscerate"
+	// before Kathris, Gharalis gets Slice and Dice
+	from, to, endHp := 0.0, sim.Duration.Seconds(), 0.0
+	if kathris {
+		for _, b := range d.breaks {
+			if b.Kind == "boss2" && t >= b.At && t < b.At+b.Len {
+				from, to, endHp = b.At, b.At+b.Len, 40
+			}
+		}
+	} else if d.run.Encounter == "Gharalis the Abyssal" {
+		first := -1.0
+		for _, b := range d.breaks {
+			if first < 0 || b.At < first {
+				first = b.At
+			}
+		}
+		if first > 0 && t < first {
+			to = first
+			spell, thr = "Slice and Dice", 6
+		} else {
+			for _, b := range d.breaks {
+				if b.At+b.Len <= t && b.At+b.Len > from {
+					from = b.At + b.Len
+				}
+			}
+		}
+	}
+	if to <= from {
+		return ""
+	}
+	hp := 100 - (100-endHp)*(t-from)/(to-from)
+	if hp <= thr {
+		return spell
+	}
+	return ""
+}
+
 func (d *driver) breakName(t float64) string {
 	for _, b := range d.breaks {
 		if t >= b.At && t < b.At+b.Len && b.Name != "" {
@@ -442,6 +504,19 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 		return
 	}
 	name := pretty(main)
+	if d.run.Follow {
+		if fin := d.finisher(sim, r, target, name, t); fin != "" {
+			if fs := d.spellFor(r, fin); fs != nil && fs.CanCast(sim, target) && r.GCD.IsReady(sim) {
+				if d.cast(sim, r, fs, target, fin, t) {
+					d.look()
+					d.followed++
+					react := time.Duration(d.run.ReactionMs*(0.5+sim.RandomFloat("Dummy Reaction"))) * time.Millisecond
+					d.pressAt = r.GCD.ReadyAt() + react
+				}
+				return
+			}
+		}
+	}
 	spell := d.spellFor(r, name)
 	if spell == nil {
 		d.unknown[name]++
@@ -673,6 +748,7 @@ func main() {
 				d.waitPool += x.waitPool
 				d.idleNoPick += x.idleNoPick
 				d.usedNext += x.usedNext
+				d.followed += x.followed
 				for k, v := range x.burstAt {
 					if d.burstAt == nil {
 						d.burstAt = map[string][]float64{}
@@ -694,6 +770,7 @@ func main() {
 			r["secondsPerPull"] = map[string]float64{"waitingEnergy": d.waitEnergy / n, "buttonOnCooldownSpell": d.waitCD / n, "poolingForDeathMark": d.waitPool / n,
 				"buttonUnpressableOther": d.waitOther / n, "noPickShown": d.idleNoPick / n}
 			r["pressedNextIcon"] = d.usedNext / n
+			r["finishSwaps"] = d.followed / n
 			r["unknownPicks"] = d.unknown
 			r["finisherPoints"] = d.finCp
 			r["timeline"] = d.timeline
