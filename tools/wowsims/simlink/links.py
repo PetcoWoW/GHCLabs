@@ -1,0 +1,16 @@
+"""Pull every WoWSims Forever share link from a guide page, named by the heading or card it sits under."""
+import json, re, sys, urllib.request
+
+url, iters = sys.argv[1], int(sys.argv[2] or 10000)
+html = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read().decode("utf-8", "replace")
+links, seen = [], set()
+for m in re.finditer(r'wowsims\.com/forever/[a-z_]+/[a-z_]+/#([A-Za-z0-9+/=_-]+)', html):
+    h = m.group(1)
+    if h in seen:
+        continue
+    seen.add(h)
+    before = re.sub(r"<[^>]+>", "\n", html[max(0, m.start() - 6000):m.start()])
+    heads = [x.strip() for x in before.split("\n") if 3 < len(x.strip()) < 60 and re.search(r"(Weave|Turret|Melee|Hawk|BM|MM|SV|pet|Wolf)", x)]
+    links.append({"name": heads[-1] if heads else f"link {len(links) + 1}", "hash": h})
+print(f"{len(links)} links", file=sys.stderr)
+json.dump({"iterations": iters, "links": links}, sys.stdout)

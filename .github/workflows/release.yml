@@ -24,6 +24,7 @@ on:
       - ".github/workflows/wcl-healers.yml"
       - ".github/workflows/wowsims-levers.yml"
       - ".github/workflows/wowsims-siml.yml"
+      - ".github/workflows/wowsims-simlink.yml"
       # the raw-pages robot and what it reads: not part of the addon either
       - "tools/meta/**"
       - ".github/workflows/meta-raw.yml"
