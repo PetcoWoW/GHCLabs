@@ -37,6 +37,10 @@ on:
         description: "Zones to search (comma words; empty = the two raids, dungeon = dungeons)"
         required: false
         default: ""
+      ranks:
+        description: "Rankings only: just DPS and fight length, no fight reads (yes = cheap)"
+        required: false
+        default: ""
       bosses:
         description: "Bosses (separated by |; empty = all)"
         required: false
@@ -64,6 +68,7 @@ jobs:
           FIRST: ${{ inputs.first }}
           SINCE: ${{ inputs.since }}
           ZONES: ${{ inputs.zones }}
+          RANKS_ONLY: ${{ inputs.ranks }}
         run: python3 -u tools/wcl/classkit.py "$RUNNER_TEMP/classkit.json" "$CLASS" "$TOP" "$BOSSES"
       - uses: actions/upload-artifact@v4
         if: always()

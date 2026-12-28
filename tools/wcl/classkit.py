@@ -21,6 +21,8 @@ SINCE = int(_dt.datetime.strptime(os.environ["SINCE"].strip(), "%Y-%m-%d").repla
 ZONES = [w.strip().lower() for w in (os.environ.get("ZONES", "") or "barrow,hyjal").split(",") if w.strip()]
 SPREAD = [int(x) for x in os.environ.get("SPREAD", "").split("-")] if os.environ.get("SPREAD", "").strip() else None
 FIRST = int(os.environ.get("FIRST", "0") or 0)
+# rankings-only mode (Jay, Dec 27): just each ranked parse's DPS and fight length, no per-fight reads (a few points a boss)
+RANKS_ONLY = os.environ.get("RANKS_ONLY", "").strip().lower() in ("1", "yes", "true")
 if SPREAD:
     EVENTS_N = 2
 HOST = "forever"
@@ -212,6 +214,10 @@ def main():
                     "code": (r.get("report") or {}).get("code"), "fightID": (r.get("report") or {}).get("fightID"),
                     "server": (r.get("server") or {}).get("name"), "region": (r.get("server") or {}).get("region"),
                     "rank": r.get("_rank"), "count": r.get("_count"), "parse": r.get("_parse")}
+            if RANKS_ONLY:
+                base["startTime"] = r.get("startTime")
+                out["top"].append(base)
+                continue
             try:
                 base.update(read(r["report"]["code"], r["report"]["fightID"], r["name"], i <= EVENTS_N))
                 base["sourceID"] = SID[0]
