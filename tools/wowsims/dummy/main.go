@@ -226,12 +226,19 @@ func (d *driver) spellFor(r *rogue.Rogue, name string) *core.Spell {
 }
 
 func (d *driver) itemSpell(r *rogue.Rogue, id int32) *core.Spell {
+	// the item's own use (tag 0), not one of the spells it sets off
+	var any *core.Spell
 	for _, s := range r.Spellbook {
 		if s.ActionID.ItemID == id {
-			return s
+			if s.ActionID.Tag == 0 {
+				return s
+			}
+			if any == nil {
+				any = s
+			}
 		}
 	}
-	return nil
+	return any
 }
 
 // "DEATH MARK" -> "Death Mark", "EUREKA!" -> "Eureka!"
