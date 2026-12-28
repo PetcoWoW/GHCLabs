@@ -15,10 +15,12 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	lua "github.com/yuin/gopher-lua"
 	"google.golang.org/protobuf/encoding/protojson"
+	googleProto "google.golang.org/protobuf/proto"
 
 	"github.com/wowsims/forever/sim"
 	"github.com/wowsims/forever/sim/core"
@@ -46,7 +48,9 @@ type Run struct {
 	Jitter     float64 `json:"jitter"`     // each break moves by up to this many seconds per pull
 	ReactionMs float64 `json:"reactionMs"` // average delay from "the global cooldown is up" to the press
 	Iterations int32   `json:"iterations"`
-	Adds       bool    `json:"adds"` // put a second target in the encounter (needed for "add" breaks)
+	Adds       bool    `json:"adds"`  // put a second target in the encounter (needed for "add" breaks)
+	Brain      string  `json:"brain"` // button version: brains/<this>.lua (default A)
+	Workers    int     `json:"workers"`
 }
 
 type Config struct {
@@ -91,19 +95,43 @@ type driver struct {
 	stuckFor map[string]time.Duration
 	reg      bool
 	started  time.Time
+	lookAt   time.Duration
+	screen   []string
 
 	// totals over all pulls
 	fightTime                                 float64
 	casts                                     map[string]float64
 	waitEnergy, waitCD, waitOther, idleNoPick float64
 	usedNext                                  float64
+	waitPool                                  float64
 	unknown                                   map[string]float64
 	timeline                                  []string
 	dmCp                                      [6]float64
 	finCp                                     map[string][6]float64
 }
 
-var drv *driver
+var (
+	drvMu                sync.Mutex
+	drivers              = map[*rogue.Rogue]*driver{}
+	curRun               *Run
+	curCfg               *Config
+	brainSrc, preludeSrc string
+)
+
+func newDriver() *driver {
+	L := lua.NewState()
+	must(L.DoString(preludeSrc))
+	must(L.DoString("BRAIN = " + brainSrc))
+	return &driver{run: curRun, cfg: curCfg, L: L, simv: L.GetGlobal("SIMV").(*lua.LTable), casts: map[string]float64{},
+		unknown: map[string]float64{}, finCp: map[string][6]float64{}, started: time.Now()}
+}
+
+func (d *driver) look() {
+	d.screen = strings.SplitN(d.lua("SIM_READ"), "|", 4)
+	for len(d.screen) < 4 {
+		d.screen = append(d.screen, "")
+	}
+}
 
 func (d *driver) lua(fn string, args ...lua.LValue) string {
 	must(d.L.CallByParam(lua.P{Fn: d.L.GetGlobal(fn), NRet: 1, Protect: true}, args...))
@@ -148,6 +176,7 @@ func (d *driver) newPull(sim *core.Simulation, r *rogue.Rogue) {
 	}
 	d.kind = ""
 	d.reg = false
+	d.lookAt = -time.Hour
 	d.pressAt = 0
 	d.stuckFor = map[string]time.Duration{}
 	d.simv.RawSetString("onBoss", lua.LTrue)
@@ -175,7 +204,17 @@ func (d *driver) spellFor(r *rogue.Rogue, name string) *core.Spell {
 	case "Vanish":
 		return r.Vanish
 	case "Eviscerate":
-		return r.DummyEviscerate()
+		all := r.DummyEviscerates()
+		if len(all) == 0 {
+			return nil
+		}
+		best := all[0]
+		for _, e := range all {
+			if e.ActionID.SpellID > best.ActionID.SpellID {
+				best = e
+			}
+		}
+		return best
 	case "Slice and Dice":
 		return r.SliceAndDice
 	case "Expose Armor":
@@ -240,7 +279,13 @@ func (d *driver) breakNow(t float64) string {
 }
 
 func drive(sim *core.Simulation, r *rogue.Rogue) {
-	d := drv
+	drvMu.Lock()
+	d := drivers[r]
+	if d == nil {
+		d = newDriver()
+		drivers[r] = d
+	}
+	drvMu.Unlock()
 	now := sim.CurrentTime
 	if !d.begun || now < d.last {
 		d.newPull(sim, r)
@@ -274,22 +319,22 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 	}
 	target := r.CurrentTarget
 
-	// what the game shows the aura
+	// what the game shows the aura, refreshed 10 times a second like the aura's own update
 	d.simv.RawSetString("now", lua.LNumber(100+t))
 	d.simv.RawSetString("energy", lua.LNumber(float64(int(r.CurrentEnergy()))))
 	d.simv.RawSetString("cp", lua.LNumber(r.ComboPoints(target)))
 	d.simv.RawSetString("stealth", lua.LBool(r.IsStealthed()))
-	d.setBags()
 	if !d.reg {
 		d.reg = true
+		d.setBags()
 		d.lua("SIM_EVENT", lua.LString("PLAYER_REGEN_DISABLED"))
 	}
-	d.lua("SIM_EVENT", lua.LString("FRAME_UPDATE"))
-	screen := strings.SplitN(d.lua("SIM_READ"), "|", 3)
-	for len(screen) < 3 {
-		screen = append(screen, "")
+	if now-d.lookAt >= 100*time.Millisecond || d.screen == nil {
+		d.lookAt = now
+		d.lua("SIM_EVENT", lua.LString("FRAME_UPDATE"))
+		d.look()
 	}
-	main, next, bursts := screen[0], screen[1], screen[2]
+	main, next, bursts, waiting := d.screen[0], d.screen[1], d.screen[2], d.screen[3] == "1"
 
 	defer func() { r.WaitUntil(sim, now+50*time.Millisecond) }()
 	if kind == "move" || now < d.pressAt {
@@ -318,7 +363,9 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 						d.bags[b]--
 						d.setBags()
 					}
-					d.lua("SIM_EVENT", lua.LString("FRAME_UPDATE"))
+					// the cast event already updated the button: look again before the next press
+					d.look()
+					return
 				}
 			}
 		}
@@ -341,6 +388,7 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 	}
 	if spell.CanCast(sim, target) {
 		if d.cast(sim, r, spell, target, name, t) {
+			d.look()
 			d.stuckFor = map[string]time.Duration{}
 			if spell.DefaultCast.GCD > 0 {
 				react := time.Duration(d.run.ReactionMs*(0.5+sim.RandomFloat("Dummy Reaction"))) * time.Millisecond
@@ -350,6 +398,10 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 		return
 	}
 	// can't press what it shows: why?
+	if waiting {
+		d.waitPool += 0.05
+		return
+	}
 	if !spell.IsReady(sim) {
 		d.waitCD += 0.05
 	} else if r.CurrentEnergy() < spell.DefaultCast.Cost {
@@ -367,6 +419,7 @@ func drive(sim *core.Simulation, r *rogue.Rogue) {
 		if ns := d.spellFor(r, next); ns != nil && ns.CanCast(sim, target) {
 			if d.cast(sim, r, ns, target, next, t) {
 				d.usedNext++
+				d.look()
 			}
 		}
 	}
@@ -379,10 +432,9 @@ func main() {
 	must(err)
 	var cfg Config
 	must(json.Unmarshal(raw, &cfg))
-	brain, err := os.ReadFile("cmd/dummy/brain.lua")
-	must(err)
 	prelude, err := os.ReadFile("cmd/dummy/prelude.lua")
 	must(err)
+	preludeSrc = string(prelude)
 	aplJSON, err := os.ReadFile("ui/specs/rogue/dps/apls/default.apl.json")
 	must(err)
 	waAPL := `{"type":"TypeAPL","prepullActions":[{"action":{"castSpell":{"spellId":{"spellId":1787,"rank":4}}},"doAtValue":{"const":{"val":"-1s"}}}],"priorityList":[{"action":{"customRotation":{}}}]}`
@@ -429,46 +481,90 @@ func main() {
 			SimOptions: &proto.SimOptions{Iterations: run.Iterations, RandomSeed: 1234},
 		}
 		var res *proto.RaidSimResult
+		var parts []*proto.RaidSimResult
 		start := time.Now()
 		if run.Driver == "wa" {
-			L := lua.NewState()
-			must(L.DoString(string(prelude)))
-			must(L.DoString("BRAIN = " + string(brain)))
-			drv = &driver{run: run, cfg: &cfg, L: L, simv: L.GetGlobal("SIMV").(*lua.LTable), casts: map[string]float64{},
-				unknown: map[string]float64{}, finCp: map[string][6]float64{}, started: time.Now()}
-			res = core.RunRaidSim(req)
-			drv.fightTime += drv.last.Seconds()
-			L.Close()
+			bn := run.Brain
+			if bn == "" {
+				bn = "A"
+			}
+			b, err := os.ReadFile("cmd/dummy/brains/" + bn + ".lua")
+			must(err)
+			brainSrc = string(b)
+			curRun, curCfg = run, &cfg
+			drivers = map[*rogue.Rogue]*driver{}
+			w := max(1, run.Workers)
+			per := run.Iterations / int32(w)
+			run.Iterations = per * int32(w)
+			parts = make([]*proto.RaidSimResult, w)
+			var wg sync.WaitGroup
+			for k := 0; k < w; k++ {
+				wg.Add(1)
+				go func(k int) {
+					defer wg.Done()
+					rq := googleProto.Clone(req).(*proto.RaidSimRequest)
+					rq.SimOptions.Iterations = per
+					rq.SimOptions.RandomSeed = int64(1234 + 7919*k)
+					parts[k] = core.RunRaidSim(rq)
+				}(k)
+			}
+			wg.Wait()
+			res = parts[0]
 		} else {
 			res = core.RunRaidSimConcurrent(req)
+			parts = []*proto.RaidSimResult{res}
 		}
-		r := map[string]any{"name": run.Name, "driver": run.Driver, "seconds": time.Since(start).Seconds()}
+		for _, p := range parts {
+			if p.Error != nil {
+				res = p
+			}
+		}
+		r := map[string]any{"name": run.Name, "driver": run.Driver, "brain": run.Brain, "seconds": time.Since(start).Seconds()}
 		if res.Error != nil {
 			r["error"] = res.Error.Message
 			results = append(results, r)
 			fmt.Fprintln(os.Stderr, run.Name, "error:", res.Error.Message)
 			continue
 		}
-		r["dps"] = res.RaidMetrics.Dps.Avg
+		dps, dur := 0.0, 0.0
+		for _, p := range parts {
+			dps += p.RaidMetrics.Dps.Avg / float64(len(parts))
+			dur += p.AvgIterationDuration / float64(len(parts))
+		}
+		r["dps"] = dps
 		r["stdev"] = res.RaidMetrics.Dps.Stdev
-		r["avgDuration"] = res.AvgIterationDuration
+		r["avgDuration"] = dur
 		n := float64(run.Iterations)
-		pm := res.RaidMetrics.Parties[0].Players[0]
-		acts := []map[string]any{}
-		for _, a := range pm.Actions {
-			casts, dmg, misses, crits, hits := 0.0, 0.0, 0.0, 0.0, 0.0
-			for _, tg := range a.Targets {
-				casts += float64(tg.Casts)
-				dmg += tg.Damage
-				misses += float64(tg.Misses)
-				crits += float64(tg.Crits)
-				hits += float64(tg.Hits)
+		type acc struct{ casts, dmg, misses, crits, hits float64 }
+		byKey := map[string]*acc{}
+		keyInfo := map[string]map[string]any{}
+		order := []string{}
+		for _, p := range parts {
+			for _, a := range p.RaidMetrics.Parties[0].Players[0].Actions {
+				key := fmt.Sprintf("%d/%d/%s/%d", a.Id.GetSpellId(), a.Id.GetItemId(), a.Id.GetOtherId().String(), a.Id.Tag)
+				if byKey[key] == nil {
+					byKey[key] = &acc{}
+					keyInfo[key] = map[string]any{"spell": a.Id.GetSpellId(), "item": a.Id.GetItemId(), "other": a.Id.GetOtherId().String(), "tag": a.Id.Tag}
+					order = append(order, key)
+				}
+				for _, tg := range a.Targets {
+					byKey[key].casts += float64(tg.Casts)
+					byKey[key].dmg += tg.Damage
+					byKey[key].misses += float64(tg.Misses)
+					byKey[key].crits += float64(tg.Crits)
+					byKey[key].hits += float64(tg.Hits)
+				}
 			}
-			if casts == 0 && dmg == 0 {
+		}
+		acts := []map[string]any{}
+		for _, key := range order {
+			a := byKey[key]
+			if a.casts == 0 && a.dmg == 0 {
 				continue
 			}
-			acts = append(acts, map[string]any{"spell": a.Id.GetSpellId(), "item": a.Id.GetItemId(), "other": a.Id.GetOtherId().String(),
-				"tag": a.Id.Tag, "casts": casts / n, "damage": dmg / n, "misses": misses / n, "crits": crits / n, "hits": hits / n})
+			m := keyInfo[key]
+			m["casts"], m["damage"], m["misses"], m["crits"], m["hits"] = a.casts/n, a.dmg/n, a.misses/n, a.crits/n, a.hits/n
+			acts = append(acts, m)
 		}
 		sort.Slice(acts, func(i, j int) bool { return acts[i]["damage"].(float64) > acts[j]["damage"].(float64) })
 		r["actions"] = acts
@@ -478,7 +574,34 @@ func main() {
 		}
 		r["bossAuras"] = tauras
 		if run.Driver == "wa" {
-			d := drv
+			d := &driver{casts: map[string]float64{}, unknown: map[string]float64{}, finCp: map[string][6]float64{}}
+			for _, x := range drivers {
+				x.fightTime += x.last.Seconds()
+				d.fightTime += x.fightTime
+				for k, v := range x.casts {
+					d.casts[k] += v
+				}
+				for k, v := range x.unknown {
+					d.unknown[k] += v
+				}
+				for k, v := range x.finCp {
+					c := d.finCp[k]
+					for i := range v {
+						c[i] += v[i]
+					}
+					d.finCp[k] = c
+				}
+				d.waitEnergy += x.waitEnergy
+				d.waitCD += x.waitCD
+				d.waitOther += x.waitOther
+				d.waitPool += x.waitPool
+				d.idleNoPick += x.idleNoPick
+				d.usedNext += x.usedNext
+				if len(x.timeline) > len(d.timeline) {
+					d.timeline = x.timeline
+				}
+				x.L.Close()
+			}
 			m := d.fightTime / 60
 			cpm := map[string]float64{}
 			for k, v := range d.casts {
@@ -486,7 +609,7 @@ func main() {
 			}
 			r["castsPerMin"] = cpm
 			r["fightMinutes"] = m
-			r["secondsPerPull"] = map[string]float64{"waitingEnergy": d.waitEnergy / n, "buttonOnCooldownSpell": d.waitCD / n,
+			r["secondsPerPull"] = map[string]float64{"waitingEnergy": d.waitEnergy / n, "buttonOnCooldownSpell": d.waitCD / n, "poolingForDeathMark": d.waitPool / n,
 				"buttonUnpressableOther": d.waitOther / n, "noPickShown": d.idleNoPick / n}
 			r["pressedNextIcon"] = d.usedNext / n
 			r["unknownPicks"] = d.unknown

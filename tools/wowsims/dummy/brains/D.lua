@@ -390,7 +390,8 @@ function(allstates, event, ...)
         local ik = ITEMCAST[name]
         if ik then s.cd["item:" .. ik] = now + ((ik == "frenzy") and 120 or 300) end
         if name == "Preparation" then
-          for k in pairs(CD) do if k ~= "Preparation" and k ~= "Eureka!" and k ~= "Premeditation" then s.cd[k] = 0 end end
+          -- resets Vanish, Ghostly Strike, Shank and Premeditation; not Death Mark (WoWSims Forever's Preparation)
+          for _, k in ipairs({ "Vanish", "Ghostly Strike", "Shank", "Premeditation" }) do s.cd[k] = 0 end
           if s.gsMiss > now then s.redoGS = now + 5 end
           s.gsMiss = 0
         end
@@ -661,7 +662,7 @@ function(allstates, event, ...)
     cp = cp, dm = cd("Death Mark"), shank = cd("Shank"), gs = cd("Ghostly Strike"), prep = cd("Preparation"),
     rup = left("Rupture"), ea = left("Expose Armor"), gar = left("Garrote"),
     stealth = ok(stealth) and stealth or false, gWin = math.max(0, s.gWin - now), trash = trash,
-    premed = cd("Premeditation"), van = cd("Vanish"), energy = energy or 100,
+    premed = cd("Premeditation"), van = math.min(cd("Vanish"), cd("Preparation")), energy = energy or 100,
   }
   local function decide(v)
     local garroteOk = v.stealth or v.gWin > 0
@@ -673,12 +674,14 @@ function(allstates, event, ...)
     if v.dm == 0 and (v.cp >= 5 or (v.cp >= 4 and v.energy < 60)) then return "Death Mark" end
     if v.shank == 0 and v.cp <= 3 and v.energy <= 85 then return "Shank" end
     if garroteNow and v.gar <= (v.gWin > 0 and 2 or 0) then return "Garrote" end
-    if not v.trash and ((v.rup <= 2 and v.cp >= 4) or (v.rup <= 0 and v.cp >= 3)) and v.dm > 2 then return "Rupture" end
+    if not v.trash and v.rup <= 0 and v.cp >= 4 then return "Rupture" end
     -- 5 points, Death Mark not close, Rupture healthy: spend them (top rogues ~0.6 Eviscerates a minute)
     if v.cp >= 5 and v.dm > 3 and (v.trash or v.rup > 6) then return "Eviscerate" end
     -- Ghostly Strike only to set up the Garrote reapply (Garrote in its last 7s); otherwise Hemorrhage is better per energy
     if v.gs == 0 and v.cp <= 4 and v.gWin == 0 and v.gar <= 2.5 and v.van > v.gar + 3 and not v.trash then return "Ghostly Strike" end
     if v.shank == 0 and v.cp <= 3 then return "Shank" end
+    -- 5 points and Death Mark on cooldown: pool energy for it instead of wasting a point (WoWSims' rotation does this)
+    if v.cp >= 5 and v.energy < 75 then return "Death Mark" end
     return "Hemorrhage"
   end
   local function after(v, pick)
@@ -764,7 +767,8 @@ function(allstates, event, ...)
   if not trash and cd("Vanish") == 0 and t >= 15 and not v.stealth and v.gar <= 1.5 and v.gWin == 0 then
     add("vanish", "VANISH", tex("Vanish"))
   end
-  if not trash and cd("Vanish") > 30 and cd("Preparation") == 0 and t >= 20 and v.dm >= 4 then  -- resets Vanish and Death Mark
+  if not trash and cd("Vanish") > 1.5 and cd("Preparation") == 0 and t >= 20 and not v.stealth and v.gar <= 1.5 and v.gWin == 0
+     and (not s.vanishAt or now - s.vanishAt > 10) then  -- gets Vanish back for the Garrote
     add("prep", "PREP", tex("Preparation"))
   end
   if have("dynamite") and t >= 10 and dmWindow and not (have("sapper") and itemReady("sapper")) then

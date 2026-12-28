@@ -40,7 +40,11 @@ aura_env = { id = "Rogue Next - Raid", config = { mode = 1, trash = 1, report = 
 ALLSTATES = {}
 
 function SIM_RESET() ALLSTATES = {}; aura_env.s = nil; aura_env.makeReport = nil end
-function SIM_EVENT(ev, a, b, c) BRAIN(ALLSTATES, ev, a, b, c) end
+function SIM_EVENT(ev, a, b, c)
+  -- the driver already spaces updates 0.1s apart; this keeps float rounding from skipping one
+  if ev == "FRAME_UPDATE" and aura_env.s then aura_env.s.last = (aura_env.s.last or 0) - 0.01 end
+  BRAIN(ALLSTATES, ev, a, b, c)
+end
 function SIM_CAST(name)
   local id = NAMEID[name]
   if not id then NAMES[#NAMES + 1] = name; id = #NAMES; NAMEID[name] = id end
@@ -59,5 +63,7 @@ function SIM_READ()
     local st = ALLSTATES["b" .. i]
     if st and st.show then b[#b + 1] = st.name end
   end
-  return main .. "|" .. nxt .. "|" .. table.concat(b, ",")
+  -- the button is showing a cooldown it's waiting on (swipe on the main icon): a player waits rather than skipping
+  local waiting = (m and m.show and m.progressType == "timed" and (m.expirationTime or 0) > SIMV.now and main == "DEATH MARK") and "1" or ""
+  return main .. "|" .. nxt .. "|" .. table.concat(b, ",") .. "|" .. waiting
 end

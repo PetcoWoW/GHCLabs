@@ -39,7 +39,8 @@ jobs:
           CHARACTER: ${{ inputs.character }}
         run: |
           mkdir -p wsf/cmd/dummy
-          cp tools/wowsims/dummy/main.go tools/wowsims/dummy/brain.lua tools/wowsims/dummy/prelude.lua wsf/cmd/dummy/
+          cp tools/wowsims/dummy/main.go tools/wowsims/dummy/prelude.lua wsf/cmd/dummy/
+          cp -r tools/wowsims/dummy/brains wsf/cmd/dummy/brains
           cp tools/wowsims/dummy/zz_dummy.go wsf/sim/rogue/zz_dummy.go
           cd wsf
           go get github.com/yuin/gopher-lua@v1.1.1

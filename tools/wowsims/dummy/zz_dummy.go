@@ -12,12 +12,13 @@ func (rogue *Rogue) ExecuteCustomRotation(sim *core.Simulation) {
 	}
 }
 
-// The Eviscerate rank the character has: the book rank if learned, else the trainer's.
-func (rogue *Rogue) DummyEviscerate() *core.Spell {
-	if eviscerateBookRank != nil {
-		if s := rogue.GetSpell(core.ActionID{SpellID: eviscerateBookRank.ID}); s != nil {
-			return s
+// Every Eviscerate rank the character has (trainer and book).
+func (rogue *Rogue) DummyEviscerates() []*core.Spell {
+	var out []*core.Spell
+	for _, s := range rogue.Spellbook {
+		if (eviscerateBookRank != nil && s.ActionID.SpellID == eviscerateBookRank.ID) || s.ActionID.SpellID == eviscerateTrainerRank.ID {
+			out = append(out, s)
 		}
 	}
-	return rogue.GetSpell(core.ActionID{SpellID: eviscerateTrainerRank.ID})
+	return out
 }
