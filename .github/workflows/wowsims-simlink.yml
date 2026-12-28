@@ -9,6 +9,10 @@ on:
         description: "Guide page with WoWSims share links"
         required: true
         default: "https://toxickevinferm.github.io/hunter-guide/raid/"
+      alliance:
+        description: "Also run each link as an Alliance hunter: Night Elf, no Windfury/Strength of Earth/Grace of Air (yes = on)"
+        required: false
+        default: ""
       iterations:
         description: "Iterations per link"
         required: false
@@ -42,7 +46,8 @@ jobs:
         env:
           URL: ${{ inputs.url }}
           ITERS: ${{ inputs.iterations }}
-        run: python3 tools/wowsims/simlink/links.py "$URL" "$ITERS" > "$RUNNER_TEMP/links.json"
+          ALLIANCE: ${{ inputs.alliance }}
+        run: python3 tools/wowsims/simlink/links.py "$URL" "$ITERS" "$ALLIANCE" > "$RUNNER_TEMP/links.json"
       - name: Sim
         run: |
           mkdir -p wsf/cmd/simlink

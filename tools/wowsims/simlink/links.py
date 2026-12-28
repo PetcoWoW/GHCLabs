@@ -2,6 +2,7 @@
 import json, re, sys, urllib.request
 
 url, iters = sys.argv[1], int(sys.argv[2] or 10000)
+alliance = len(sys.argv) > 3 and sys.argv[3].strip().lower() in ("1", "yes", "true")
 html = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read().decode("utf-8", "replace")
 links, seen = [], set()
 for m in re.finditer(r'wowsims\.com/forever/[a-z_]+/[a-z_]+/#([A-Za-z0-9+/=_-]+)', html):
@@ -13,4 +14,8 @@ for m in re.finditer(r'wowsims\.com/forever/[a-z_]+/[a-z_]+/#([A-Za-z0-9+/=_-]+)
     heads = [x.strip() for x in before.split("\n") if 3 < len(x.strip()) < 60 and re.search(r"(Weave|Turret|Melee|Hawk|BM|MM|SV|pet|Wolf)", x)]
     links.append({"name": heads[-1] if heads else f"link {len(links) + 1}", "hash": h})
 print(f"{len(links)} links", file=sys.stderr)
-json.dump({"iterations": iters, "links": links}, sys.stdout)
+ov = []
+if alliance:  # Alliance raid: no Horde totems, a race with no damage racial
+    ov.append({"name": "Alliance", "race": "RaceNightElf",
+               "raidBuffsOff": ["windfury_totem", "strength_of_earth_totem", "grace_of_air_totem"]})
+json.dump({"iterations": iters, "links": links, "overrides": ov}, sys.stdout)

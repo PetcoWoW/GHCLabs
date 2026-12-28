@@ -27,9 +27,17 @@ type Link struct {
 	Hash string `json:"hash"`
 }
 
+// Override runs a second copy of every link with these changes (e.g. an Alliance version of a Horde setup).
+type Override struct {
+	Name         string   `json:"name"`
+	Race         string   `json:"race"`         // e.g. RaceNightElf
+	RaidBuffsOff []string `json:"raidBuffsOff"` // RaidBuffs fields to switch off, e.g. windfury_totem
+}
+
 type Input struct {
-	Iterations int32  `json:"iterations"`
-	Links      []Link `json:"links"`
+	Iterations int32      `json:"iterations"`
+	Links      []Link     `json:"links"`
+	Overrides  []Override `json:"overrides"`
 }
 
 func decode(hash string) (*proto.IndividualSimSettings, error) {
@@ -89,9 +97,45 @@ func main() {
 	}
 	pj := protojson.MarshalOptions{UseProtoNames: true}
 	results := []map[string]any{}
+	type job struct {
+		l  Link
+		ov *Override
+	}
+	jobs := []job{}
 	for _, l := range in.Links {
+		jobs = append(jobs, job{l, nil})
+	}
+	for i := range in.Overrides {
+		for _, l := range in.Links {
+			jobs = append(jobs, job{l, &in.Overrides[i]})
+		}
+	}
+	for _, j := range jobs {
+		l := j.l
 		r := map[string]any{"name": l.Name}
+		if j.ov != nil {
+			r["name"] = l.Name + " [" + j.ov.Name + "]"
+			r["variant"] = j.ov.Name
+		}
 		s, err := decode(l.Hash)
+		if err == nil && j.ov != nil {
+			if j.ov.Race != "" {
+				s.Player.Race = proto.Race(proto.Race_value[j.ov.Race])
+			}
+			if len(j.ov.RaidBuffsOff) > 0 && s.RaidBuffs != nil {
+				jb, _ := protojson.MarshalOptions{UseProtoNames: true}.Marshal(s.RaidBuffs)
+				m := map[string]any{}
+				_ = json.Unmarshal(jb, &m)
+				for _, k := range j.ov.RaidBuffsOff {
+					delete(m, k)
+				}
+				jb, _ = json.Marshal(m)
+				rb := &proto.RaidBuffs{}
+				if e2 := protojson.Unmarshal(jb, rb); e2 == nil {
+					s.RaidBuffs = rb
+				}
+			}
+		}
 		if err != nil {
 			r["error"] = "decode: " + err.Error()
 			results = append(results, r)
@@ -137,7 +181,7 @@ func main() {
 			pets = append(pets, map[string]any{"name": pt.Name, "dps": pt.Dps.Avg, "actions": actions(pt.Actions, n)})
 		}
 		r["pets"] = pets
-		fmt.Fprintf(os.Stderr, "%-34s %8.1f DPS (+-%.1f)\n", l.Name, res.RaidMetrics.Dps.Avg, res.RaidMetrics.Dps.Stdev)
+		fmt.Fprintf(os.Stderr, "%-50s %8.1f DPS (+-%.1f)\n", r["name"], res.RaidMetrics.Dps.Avg, res.RaidMetrics.Dps.Stdev)
 		results = append(results, r)
 	}
 	out, _ := json.MarshalIndent(map[string]any{"iterations": in.Iterations, "results": results}, "", " ")
