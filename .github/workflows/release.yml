@@ -20,6 +20,7 @@ on:
       - ".github/workflows/wcl-roster.yml"
       - ".github/workflows/wcl-consumes.yml"
       - ".github/workflows/wcl-fightview.yml"
+      - ".github/workflows/wcl-bossplan.yml"
       - ".github/workflows/wcl-gear.yml"
       - ".github/workflows/wcl-healers.yml"
       - ".github/workflows/wowsims-levers.yml"

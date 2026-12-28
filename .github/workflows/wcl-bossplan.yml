@@ -1,0 +1,34 @@
+# Boss scripts (Jay, Dec 28): boss timelines, positions and target swaps from top kills (tools/wcl/bossplan.py).
+# Private run download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (boss plan)
+
+on:
+  workflow_dispatch:
+    inputs:
+      kills:
+        description: "JSON list of kills: boss, code, fight, name"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          KILLS: ${{ inputs.kills }}
+        run: python3 -u tools/wcl/bossplan.py "$RUNNER_TEMP/bossplan.json" "$KILLS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bossplan
+          path: ${{ runner.temp }}/bossplan.json
+          retention-days: 7
+          if-no-files-found: ignore
