@@ -62,6 +62,8 @@ type Run struct {
 	// the shown press near a target's end). The dummy has no boss health, so it uses time: health falls in a straight
 	// line over each stretch the target is hit, to 0 at the fight's end (or to 40 at the end of a Kathris stretch).
 	Follow bool `json:"follow"`
+	// FINISH thresholds (Rupture, Death Mark, any 4+ points), default 15/7/5
+	FinThr []float64 `json:"finThr"`
 }
 
 type Config struct {
@@ -324,13 +326,17 @@ func (d *driver) finisher(sim *core.Simulation, r *rogue.Rogue, target *core.Uni
 		base = second.EndHp
 	}
 	thr := -1.0
+	ft := []float64{15, 7, 5}
+	if len(d.run.FinThr) == 3 {
+		ft = d.run.FinThr
+	}
 	switch {
 	case pick == "Rupture" && cp >= 3:
-		thr = base + 15
+		thr = base + ft[0]
 	case pick == "Death Mark" && cp >= 3:
-		thr = base + 7
+		thr = base + ft[1]
 	case cp >= 4:
-		thr = base + 5
+		thr = base + ft[2]
 	}
 	if thr < 0 {
 		return ""
