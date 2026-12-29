@@ -1,12 +1,13 @@
 {
- "when": "2026-12-23 17:00 UTC",
- "found": 1,
+ "when": "2026-12-29 22:14 UTC",
+ "found": 2,
  "notes": {
   "raid": [],
   "new": [],
   "cons": [],
   "presets": [
-   "paladin retribution: new gear preset **p1_holy_shock**"
+   "paladin retribution: new gear preset **p1_realistic_holy_shock**",
+   "paladin retribution: new gear preset **p1_realistic_unsealed_wrath**"
   ],
   "news": []
  },
