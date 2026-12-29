@@ -9,7 +9,8 @@ HOST = "forever"
 CID, SECRET = os.environ.get("WCL_CLIENT_ID", ""), os.environ.get("WCL_CLIENT_SECRET", "")
 TOK = None
 KEEP = ("timestamp", "type", "sourceID", "sourceInstance", "targetID", "targetInstance", "abilityGameID", "amount",
-        "hitType", "x", "y", "facing", "hitPoints", "maxHitPoints", "classResources", "stack", "absorbed", "overkill")
+        "hitType", "x", "y", "facing", "hitPoints", "maxHitPoints", "classResources", "stack", "absorbed", "overkill",
+        "killerID", "killingAbilityGameID", "sourceIsFriendly", "unmitigatedAmount", "mitigated")
 
 
 def post(url, data, headers):
