@@ -77,7 +77,7 @@ def main():
             # fight "all" = every boss pull in the report (kills and wipes), e.g. a raid night in progress
             if str(k["fight"]) == "all":
                 for x in rep["fights"]:
-                    if x.get("encounterID"):
+                    if x.get("encounterID") and x["id"] > int(k.get("after", 0)):   # after = skip pulls already read
                         KILLS.append({**k, "fight": x["id"], "boss": x["name"]})
                 continue
             f = next(x for x in rep["fights"] if x["id"] == int(k["fight"]))
