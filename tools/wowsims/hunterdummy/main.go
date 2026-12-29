@@ -53,6 +53,7 @@ type Run struct {
 	Encounter  string             `json:"encounter"`
 	Config     map[string]float64 `json:"config"`
 	Prepull    bool               `json:"prepull"` // keep the link's pre-pull Hunter's Mark and Sniper Shot (and tell the button)
+	Log        float64            `json:"log"`     // apl runs: the first pull's casts up to this many seconds
 }
 
 type Input struct {
@@ -579,6 +580,24 @@ func main() {
 			parts = []*proto.RaidSimResult{core.RunRaidSimConcurrent(req)}
 		}
 		r := map[string]any{"name": run.Name, "driver": run.Driver, "brain": run.Brain, "seconds": time.Since(start).Seconds()}
+		if run.Log > 0 && run.Driver != "wa" {
+			rq := googleProto.Clone(req).(*proto.RaidSimRequest)
+			rq.SimOptions.Iterations = 1
+			rq.SimOptions.Debug = true
+			lr := core.RunRaidSim(rq)
+			lines := []string{}
+			for _, ln := range strings.Split(lr.Logs, "\n") {
+				if !(strings.Contains(ln, "Casting ") || strings.Contains(ln, "Completed cast")) || strings.Contains(ln, "Target") {
+					continue
+				}
+				var ts float64
+				if _, err := fmt.Sscanf(strings.TrimLeft(ln, "[ "), "%f", &ts); err == nil && ts > run.Log {
+					break
+				}
+				lines = append(lines, ln)
+			}
+			r["castLog"] = lines
+		}
 		failed := false
 		for _, pr := range parts {
 			if pr.Error != nil {
