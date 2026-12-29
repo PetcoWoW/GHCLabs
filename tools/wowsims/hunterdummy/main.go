@@ -295,6 +295,7 @@ func drive(sim *core.Simulation, h *hunter.Hunter) {
 	d.simv.RawSetString("now", lua.LNumber(100+t))
 	d.simv.RawSetString("mana", lua.LNumber(float64(int(h.CurrentMana()))))
 	d.simv.RawSetString("manaMax", lua.LNumber(float64(int(h.MaxMana()))))
+	d.simv.RawSetString("moving", lua.LBool(h.Moving))
 
 	if !d.reg {
 		d.reg = true

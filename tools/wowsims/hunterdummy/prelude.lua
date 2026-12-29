@@ -28,6 +28,7 @@ UnitAffectingCombat = function() return SIMV.combat end
 InCombatLockdown = function() return SIMV.combat end
 UnitCastingInfo = function(u) if u == "player" then return SIMV.casting end end
 UnitRangedDamage = function() return SIMV.rspeed end
+GetUnitSpeed = function() return SIMV.moving and 7 or 0 end
 IsInInstance = function() return true, "raid" end
 IsEncounterInProgress = function() return SIMV.combat end
 IsPlayerSpell = function() return false end
