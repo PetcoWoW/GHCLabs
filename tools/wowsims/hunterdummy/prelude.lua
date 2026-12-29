@@ -33,6 +33,10 @@ IsEncounterInProgress = function() return SIMV.combat end
 IsPlayerSpell = function() return false end
 GetItemCount = function(x) return SIMV.bags[x] or 0 end
 GetItemIcon = function(id) return id end
+-- trinkets: the driver puts the on-use ones in SIMV.trinkets[13/14]; their use is cast as "Trinket <id>"
+SIMV.trinkets = {}
+GetInventoryItemID = function(u, slot) return SIMV.trinkets[slot] end
+GetItemSpell = function(id) for _, v in pairs(SIMV.trinkets) do if v == id then return "Trinket " .. id end end end
 C_ClassTalents = { GetActiveConfigID = function() return 77 end }
 C_Traits = { GetNodeInfo = function(c, n)
   if n == 105007 then return { ID = n, activeRank = 1 } end            -- Lone Wolf

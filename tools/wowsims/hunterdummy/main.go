@@ -132,13 +132,13 @@ type driver struct {
 	shotAt  time.Duration
 	started time.Time
 
-	fightTime                                      float64
-	casts                                          map[string]float64
-	waitMana, waitCD, waitMove, waitOther, idleNo  float64
-	usedNext                                       float64
-	unknown                                        map[string]float64
-	timeline                                       []string
-	burstAt                                        map[string][]float64
+	fightTime                                     float64
+	casts                                         map[string]float64
+	waitMana, waitCD, waitMove, waitOther, idleNo float64
+	usedNext                                      float64
+	unknown                                       map[string]float64
+	timeline                                      []string
+	burstAt                                       map[string][]float64
 }
 
 var (
@@ -259,7 +259,10 @@ func (d *driver) press(sim *core.Simulation, h *hunter.Hunter, spell *core.Spell
 	}
 	d.casts[name]++
 	switch name {
-	case "Rapid Fire", "Major Frenzy Potion", "Restore Mana", "Demonic Rune", "Dark Rune", "Goblin Sapper Charge":
+	case "Rapid Fire", "Major Frenzy Potion", "Restore Mana", "Demonic Rune", "Dark Rune", "Goblin Sapper Charge", "Elune's Light":
+		d.burstAt[name] = append(d.burstAt[name], t)
+	}
+	if strings.HasPrefix(name, "Trinket") {
 		d.burstAt[name] = append(d.burstAt[name], t)
 	}
 	if h.Hardcast.Expires > sim.CurrentTime {
@@ -296,6 +299,13 @@ func drive(sim *core.Simulation, h *hunter.Hunter) {
 	if !d.reg {
 		d.reg = true
 		d.simv.RawSetString("ias", lua.LNumber(h.DummyImprovedArcaneShot()))
+		tr := d.L.NewTable()
+		for k, slot := range []int{12, 13} {
+			if id := h.Equipment[slot].ID; id != 0 && d.itemSpell(h, id) != nil {
+				tr.RawSetInt(13+k, lua.LNumber(id))
+			}
+		}
+		d.simv.RawSetString("trinkets", tr)
 		d.setBags()
 		// what was pressed before the pull (the link's pre-pull): the button saw those casts out of combat
 		if d.run.Prepull {
@@ -392,11 +402,23 @@ func drive(sim *core.Simulation, h *hunter.Hunter) {
 	if bursts != "" {
 		for _, b := range strings.Split(bursts, ",") {
 			var spell *core.Spell
+			cn := castName[b]
 			if id, ok := burstItem[b]; ok {
 				if d.bags[b] <= 0 {
 					continue
 				}
 				spell = d.itemSpell(h, id)
+			} else if b == "TRINKET 1" || b == "TRINKET 2" {
+				id := h.Equipment[11+int(b[len(b)-1]-'0')].ID
+				spell, cn = d.itemSpell(h, id), fmt.Sprintf("Trinket %d", id)
+			} else if b == "ELUNE'S LIGHT" || b == "BLOOD FURY" || b == "BERSERKING" {
+				ids := map[string]int32{"ELUNE'S LIGHT": 1259799, "BLOOD FURY": 20572, "BERSERKING": 26296}
+				for _, sp := range h.Spellbook {
+					if sp.ActionID.SpellID == ids[b] && sp.ActionID.Tag == 0 {
+						spell = sp
+					}
+				}
+				cn = map[string]string{"ELUNE'S LIGHT": "Elune's Light", "BLOOD FURY": "Blood Fury", "BERSERKING": "Berserking"}[b]
 			} else if n, ok := castName[b]; ok {
 				spell = h.DummySpell(n)
 			}
@@ -404,7 +426,7 @@ func drive(sim *core.Simulation, h *hunter.Hunter) {
 				d.unknown["burst "+b]++
 				continue
 			}
-			if spell.CanCast(sim, target) && d.press(sim, h, spell, target, castName[b], t) {
+			if spell.CanCast(sim, target) && d.press(sim, h, spell, target, cn, t) {
 				if _, ok := burstItem[b]; ok {
 					d.bags[b]--
 					d.setBags()
