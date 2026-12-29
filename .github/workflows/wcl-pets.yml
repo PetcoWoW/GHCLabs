@@ -1,0 +1,40 @@
+# Hunter pets study (Jay, Dec 28): how the top hunters' pets and Summon Hawks hold up - Lone Wolf or not, pet
+# damage and active time, pet deaths, Mend Pet / Revive Pet / Summon Hawk casts (tools/wcl/pets.py). Private download (7 days).
+# Keys: the WCL_CLIENT_ID and WCL_CLIENT_SECRET repository secrets Jay added.
+name: Warcraft Logs (hunter pets)
+
+on:
+  workflow_dispatch:
+    inputs:
+      top:
+        description: "Top hunter parses per boss"
+        required: false
+        default: "12"
+      bosses:
+        description: "Bosses (separated by |)"
+        required: false
+        default: "Chillhowl|Amethrax|Bandalar, Summit Guardian|Gharalis the Abyssal|Anara Chillwind|Tracker Stillwind|The Wild King|Nythus the Dreambound"
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+          TOP: ${{ inputs.top }}
+          BOSSES: ${{ inputs.bosses }}
+        run: python3 -u tools/wcl/pets.py "$RUNNER_TEMP/pets.json" "$TOP" "$BOSSES"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pets
+          path: ${{ runner.temp }}/pets.json
+          retention-days: 7
+          if-no-files-found: ignore

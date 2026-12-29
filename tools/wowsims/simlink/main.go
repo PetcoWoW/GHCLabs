@@ -29,11 +29,13 @@ type Link struct {
 
 // Override runs a second copy of every link with these changes (e.g. an Alliance version of a Horde setup).
 type Override struct {
-	Name         string   `json:"name"`
-	Race         string   `json:"race"`         // e.g. RaceNightElf
+	Name         string          `json:"name"`
+	Race         string          `json:"race"`         // e.g. RaceNightElf
 	RaidBuffsOff []string        `json:"raidBuffsOff"` // RaidBuffs fields to switch off, e.g. windfury_totem
 	Gear         map[string]Item `json:"gear"`         // slot name (head ... ranged) -> item, replacing that slot
 	Only         string          `json:"only"`         // apply to this link name only (empty = every link)
+	PetUptime    *float64        `json:"petUptime"`    // hunters: share of the fight the pet lives (WoWSims' Pet Uptime; 0 = no pet)
+	Duration     float64         `json:"duration"`     // fight length in seconds (no variation)
 }
 
 type Item struct {
@@ -147,6 +149,15 @@ func main() {
 						s.Player.Equipment.Items[k] = &proto.ItemSpec{Id: it.ID, Enchant: it.Enchant}
 					}
 				}
+			}
+			if j.ov.PetUptime != nil {
+				if h := s.Player.GetHunter(); h != nil && h.Options != nil && h.Options.ClassOptions != nil {
+					h.Options.ClassOptions.PetUptime = *j.ov.PetUptime
+				}
+			}
+			if j.ov.Duration > 0 && s.Encounter != nil {
+				s.Encounter.Duration = j.ov.Duration
+				s.Encounter.DurationVariation = 0
 			}
 			if len(j.ov.RaidBuffsOff) > 0 && s.RaidBuffs != nil {
 				jb, _ := protojson.MarshalOptions{UseProtoNames: true}.Marshal(s.RaidBuffs)
