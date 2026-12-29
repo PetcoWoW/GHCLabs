@@ -41,6 +41,8 @@ NAMEID = {}
 for k, v in ipairs(NAMES) do NAMEID[v] = k end
 GetSpellInfo = function(id) return NAMES[id] end
 GetSpellTexture = function(n) return "tex:" .. tostring(n) end
+-- spells are always usable on the dummy (energy is checked by the press itself)
+IsUsableSpell = function() return true, false end
 print = function() end
 aura_env = { id = "Rogue Next - Raid", config = { mode = 1, trash = 1, report = false, pvp = 1, slot = 1, execOn = false } }
 ALLSTATES = {}
