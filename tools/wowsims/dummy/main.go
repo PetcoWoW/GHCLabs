@@ -86,7 +86,7 @@ func must(err error) {
 
 // burst labels the button shows -> item ids (0 = a spell) and the name the game's cast event carries
 var burstItem = map[string]int32{"FRENZY": 250943, "TEA": 7676, "SAPPER": 10646}
-var castName = map[string]string{"FRENZY": "Major Frenzy Potion", "TEA": "Restore Energy", "SAPPER": "Goblin Sapper Charge",
+var castName = map[string]string{"FRENZY": "Major Frenzy Potion", "TEA": "Restore Energy", "SAPPER": "Goblin Sapper Charge", "PREMED": "Premeditation",
 	"EUREKA!": "Eureka!", "VANISH": "Vanish", "PREP": "Preparation"}
 var bagName = map[string]string{"FRENZY": "Major Frenzy Potion", "TEA": "Thistle Tea", "SAPPER": "Goblin Sapper Charge"}
 
