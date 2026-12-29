@@ -1,0 +1,58 @@
+# Virtual target dummy, hunter (Jay, Dec 28): a WoWSims Forever boss where the Hunter Next Button WeakAura's own Lua
+# calls every press (tools/wowsims/hunterdummy), next to a WoWSims share link's own rotation on the same character.
+# The character comes in as the input below and is never committed. Private run download (7 days).
+name: WoWSims (hunter target dummy)
+
+on:
+  workflow_dispatch:
+    inputs:
+      character:
+        description: "The share link and the runs, as JSON (see tools/wowsims/hunterdummy/main.go)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: wowsims/forever
+          path: wsf
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: wsf/go.mod
+          cache-dependency-path: wsf/go.sum
+      - name: Generate WoWSims' protocol code
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq protobuf-compiler
+          cd wsf
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          make sim/core/proto/api.pb.go
+      - name: Sim
+        env:
+          CHARACTER: ${{ inputs.character }}
+        run: |
+          mkdir -p wsf/cmd/hunterdummy
+          cp tools/wowsims/hunterdummy/main.go tools/wowsims/hunterdummy/prelude.lua wsf/cmd/hunterdummy/
+          cp -r tools/wowsims/hunterdummy/brains wsf/cmd/hunterdummy/brains
+          cp tools/wowsims/hunterdummy/zz_dummy.go wsf/sim/hunter/zz_dummy.go
+          cd wsf
+          go get github.com/yuin/gopher-lua@v1.1.1
+          git log -1 --format='WoWSims %h %cd' | tee "$RUNNER_TEMP/wsf.txt"
+          printf '%s' "$CHARACTER" > "$RUNNER_TEMP/in.json"
+          go run --tags=with_db ./cmd/hunterdummy < "$RUNNER_TEMP/in.json" > "$RUNNER_TEMP/dummy.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dummy
+          path: |
+            ${{ runner.temp }}/dummy.json
+            ${{ runner.temp }}/wsf.txt
+          retention-days: 7
+          if-no-files-found: ignore
