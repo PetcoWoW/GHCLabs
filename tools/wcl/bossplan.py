@@ -69,16 +69,23 @@ def main():
         try:
             if code not in reports:
                 reports[code] = gql("""query($c:String){ reportData { report(code:$c) { title startTime
-                    fights { id name kill startTime endTime enemyNPCs { id gameID instanceCount } }
+                    fights { id name kill encounterID startTime endTime fightPercentage enemyNPCs { id gameID instanceCount } }
                     masterData { actors { id name type subType petOwner gameID } abilities { gameID name type } } } } }""",
                                     {"c": code})["reportData"]["report"]
             rep = reports[code]
-            f = next(x for x in rep["fights"] if x["id"] == int(k["fight"]))
             actors = rep["masterData"]["actors"]
-            me = next(a for a in actors if a["name"] == k["name"])
+            # fight "all" = every boss pull in the report (kills and wipes), e.g. a raid night in progress
+            if str(k["fight"]) == "all":
+                for x in rep["fights"]:
+                    if x.get("encounterID"):
+                        KILLS.append({**k, "fight": x["id"], "boss": x["name"]})
+                continue
+            f = next(x for x in rep["fights"] if x["id"] == int(k["fight"]))
+            me = next((a for a in actors if a["name"] == k["name"]), None) or next(
+                a for a in actors if a["type"] == "Player" and a["name"].lower().startswith(k["name"].lower()))
             enemies = {n["id"] for n in f.get("enemyNPCs") or []}
-            r = {"boss": k["boss"], "code": code, "fightID": f["id"], "name": k["name"], "duration": (f["endTime"] - f["startTime"]) / 1000,
-                 "kill": f.get("kill"), "enemyNPCs": f.get("enemyNPCs"),
+            r = {"boss": k["boss"], "code": code, "fightID": f["id"], "name": me["name"], "duration": (f["endTime"] - f["startTime"]) / 1000,
+                 "kill": f.get("kill"), "fightPercentage": f.get("fightPercentage"), "enemyNPCs": f.get("enemyNPCs"),
                  "actors": [a for a in actors if a["id"] in enemies or a["id"] == me["id"] or a["type"] == "Player"],
                  "abilities": None}
             jobs = {
