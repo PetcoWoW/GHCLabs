@@ -2,6 +2,12 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-30 16:07 UTC
+
+**New WoWSims gear presets (BiS lists)**
+- paladin protection: new gear preset **balanced_prebis**
+- paladin protection: new gear preset **offensive_prebis**
+
 ## 2026-12-29 22:14 UTC
 
 **New WoWSims gear presets (BiS lists)**
