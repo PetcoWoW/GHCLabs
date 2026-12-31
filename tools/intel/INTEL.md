@@ -2,6 +2,12 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2026-12-31 16:26 UTC
+
+**Consumables**
+- **Scroll of Imbue Striking** added to WoWSims
+- **Scroll of Imbue Quickening** added to WoWSims
+
 ## 2026-12-31 06:23 UTC
 
 **New WoWSims gear presets (BiS lists)**

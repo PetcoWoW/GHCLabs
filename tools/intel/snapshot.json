@@ -2160,6 +2160,13 @@
 "type": 13,
 "zoneStats": null
 },
+"277486": {
+"buffs": null,
+"name": "Scroll of Imbue Striking",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
 "277487": {
 "buffs": null,
 "name": "Scroll of Imbue Baleflame",
@@ -2184,6 +2191,13 @@
 "277494": {
 "buffs": null,
 "name": "Scroll of Imbue Accuracy",
+"stats": {},
+"type": 13,
+"zoneStats": null
+},
+"277495": {
+"buffs": null,
+"name": "Scroll of Imbue Quickening",
 "stats": {},
 "type": 13,
 "zoneStats": null
