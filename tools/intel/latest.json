@@ -1,13 +1,12 @@
 {
- "when": "2026-12-30 16:07 UTC",
- "found": 2,
+ "when": "2026-12-31 06:23 UTC",
+ "found": 1,
  "notes": {
   "raid": [],
   "new": [],
   "cons": [],
   "presets": [
-   "paladin protection: new gear preset **balanced_prebis**",
-   "paladin protection: new gear preset **offensive_prebis**"
+   "druid feralcat: new gear preset **phase_1**"
   ],
   "news": []
  },
