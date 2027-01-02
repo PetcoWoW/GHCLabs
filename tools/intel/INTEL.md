@@ -2,6 +2,11 @@
 
 Written by the intel robot (tools/intel/scan.py) whenever it finds a change. Newest first.
 
+## 2027-01-02 06:17 UTC
+
+**New WoWSims gear presets (BiS lists)**
+- druid feralbear: new gear preset **phase_1**
+
 ## 2026-12-31 16:26 UTC
 
 **Consumables**

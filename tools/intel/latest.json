@@ -1,14 +1,13 @@
 {
- "when": "2026-12-31 16:26 UTC",
- "found": 2,
+ "when": "2027-01-02 06:17 UTC",
+ "found": 1,
  "notes": {
   "raid": [],
   "new": [],
-  "cons": [
-   "**Scroll of Imbue Striking** added to WoWSims",
-   "**Scroll of Imbue Quickening** added to WoWSims"
+  "cons": [],
+  "presets": [
+   "druid feralbear: new gear preset **phase_1**"
   ],
-  "presets": [],
   "news": []
  },
  "problems": []

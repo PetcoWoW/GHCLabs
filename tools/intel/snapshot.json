@@ -8780,7 +8780,7 @@
 "presets": [
 "ui/specs/druid/balance/gear_sets/pre_raid.gear.siml",
 "ui/specs/druid/feralbear/gear_sets/bear.gear.siml",
-"ui/specs/druid/feralbear/gear_sets/hybrid.gear.siml",
+"ui/specs/druid/feralbear/gear_sets/phase_1.gear.siml",
 "ui/specs/druid/feralcat/gear_sets/cat.gear.siml",
 "ui/specs/druid/feralcat/gear_sets/phase_1.gear.siml",
 "ui/specs/hunter/dps/gear_sets/bis_melee.gear.siml",
