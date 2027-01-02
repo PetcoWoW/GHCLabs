@@ -1,6 +1,6 @@
 {
- "commit": "f93a49063371fca6ffd103c916e86085a5de4e9d",
- "fetched": "2026-12-25",
+ "commit": "fe5ba983c090cd0ee63529ea5711ddea4f87a50b",
+ "fetched": "2027-01-02",
  "source": "https://github.com/wowsims/forever",
  "specs": {
   "affliction-warlock": {
@@ -209,8 +209,7 @@
     "weapon": 278229,
     "wrist": 280208
    },
-   "raidPreset": "raidArcane",
-   "talents": "050205223101311531-5500003-003"
+   "raidPreset": "raidArcane"
   },
   "arms-warrior": {
    "consumes": {
@@ -253,8 +252,8 @@
      "Enchant Bracer - Greater Agility"
     ],
     "hands": [
-     8207,
-     "Enchant Gloves - Greater Strength"
+     2563,
+     "Enchant Gloves - Superior Strength"
     ],
     "head": [
      2543,
@@ -298,9 +297,9 @@
    "link": "https://www.wowsims.com/forever/warrior/dps/",
    "preset": "prebis_arms",
    "raid": {
-    "back": 278412,
-    "chest": 278509,
-    "feet": 280900,
+    "back": 18204,
+    "chest": 278452,
+    "feet": 278459,
     "finger 1": 278311,
     "finger 2": 280212,
     "hands": 278239,
@@ -308,15 +307,14 @@
     "legs": 278486,
     "neck": 279498,
     "ranged": 278666,
-    "shoulder": 280903,
+    "shoulder": 278915,
     "trinket 1": 11815,
     "trinket 2": 22321,
     "waist": 278308,
     "weapon": 272604,
-    "wrist": 278977
+    "wrist": 278948
    },
    "raidPreset": "bis_arms",
-   "talents": "30303213132215201-05050005012-1",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.76,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.46,
@@ -448,7 +446,6 @@
     "wrist": 278977
    },
    "raidPreset": "muti/muti",
-   "talents": "00530311231251031-32030302020103-001",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 2.06,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.4,
@@ -817,7 +814,6 @@
     "wrist": 278977
    },
    "raidPreset": "sinister/sinister_ar",
-   "talents": "00530320201-3200132202012321551",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.96,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.41,
@@ -1080,7 +1076,6 @@
    },
    "link": "https://www.wowsims.com/forever/priest/healer/",
    "preset": "preraid",
-   "talents": "005005031330011531-335020030301",
    "weights": {
     "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 0.48,
     "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 0.48,
@@ -1269,8 +1264,8 @@
      "Enchant Necklace - Strength"
     ],
     "weapon": [
-     7662,
-     "Enchant 2H Weapon - Spellblasting"
+     1900,
+     "Enchant Weapon - Crusader"
     ],
     "wrist": [
      7665,
@@ -1282,15 +1277,15 @@
     "chest": 280955,
     "feet": 280953,
     "finger 1": 278921,
-    "finger 2": 278311,
-    "hands": 278941,
-    "head": 280957,
+    "finger 2": 280212,
+    "hands": 280952,
+    "head": 278488,
     "legs": 280954,
     "neck": 279498,
-    "ranged": 272432,
+    "ranged": 23199,
     "shoulder": 280956,
     "trinket 1": 22321,
-    "trinket 2": 19289,
+    "trinket 2": 278304,
     "waist": 278308,
     "weapon": 278217,
     "wrist": 278948
@@ -1414,14 +1409,32 @@
     "ranged": 220606,
     "shoulder": 226790,
     "trinket 1": 13965,
-    "trinket 2": 280065,
+    "trinket 2": 270275,
     "waist": 272396,
     "weapon": 19323,
     "wrist": 226788
    },
    "link": "https://www.wowsims.com/forever/druid/feralcat/",
    "preset": "cat",
-   "talents": "050021-53200032123012125001-055",
+   "raid": {
+    "back": 18204,
+    "chest": 252484,
+    "feet": 278930,
+    "finger 1": 278433,
+    "finger 2": 280212,
+    "hands": 280209,
+    "head": 226792,
+    "legs": 278294,
+    "neck": 18205,
+    "ranged": 278969,
+    "shoulder": 278660,
+    "trinket 1": 270275,
+    "trinket 2": 13965,
+    "waist": 278308,
+    "weapon": 278477,
+    "wrist": 278948
+   },
+   "raidPreset": "phase_1",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 0.6773983732451883,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.08256948379380487,
@@ -1533,27 +1546,25 @@
    },
    "link": "https://www.wowsims.com/forever/druid/feralbear/",
    "preset": "bear",
-   "talents": "-50230332123110125511-055",
-   "weights": {
-    "ITEM_MOD_AGILITY_SHORT": 0.439837,
-    "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.073036,
-    "ITEM_MOD_ATTACK_POWER_SHORT": 0.208794,
-    "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 0.345006,
-    "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 0.345006,
-    "ITEM_MOD_CRIT_RATING_SHORT": 0.345006,
-    "ITEM_MOD_DAMAGE_PER_SECOND_SHORT": 7.6,
-    "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT": 1.870627,
-    "ITEM_MOD_DODGE_RATING_SHORT": 0.222519,
-    "ITEM_MOD_EXPERTISE_RATING_SHORT": 2.149009,
-    "ITEM_MOD_HASTE_MELEE_RATING_SHORT": 0.14917,
-    "ITEM_MOD_HASTE_RATING_SHORT": 0.14917,
-    "ITEM_MOD_HIT_MELEE_RATING_SHORT": 0.733454,
-    "ITEM_MOD_HIT_RANGED_RATING_SHORT": 0.733454,
-    "ITEM_MOD_HIT_RATING_SHORT": 0.733454,
-    "ITEM_MOD_INTELLECT_SHORT": 0.000966,
-    "ITEM_MOD_STAMINA_SHORT": 1.110559,
-    "ITEM_MOD_STRENGTH_SHORT": 0.459347
-   }
+   "raid": {
+    "back": 278446,
+    "chest": 280988,
+    "feet": 280990,
+    "finger 1": 278426,
+    "finger 2": 278945,
+    "hands": 280991,
+    "head": 278273,
+    "legs": 280989,
+    "neck": 278475,
+    "ranged": 22397,
+    "shoulder": 280987,
+    "trinket 1": 278208,
+    "trinket 2": 278939,
+    "waist": 278965,
+    "weapon": 278228,
+    "wrist": 278300
+   },
+   "raidPreset": "phase_1"
   },
   "fire-mage": {
    "consumes": {
@@ -1655,8 +1666,7 @@
     "weapon": 278229,
     "wrist": 279047
    },
-   "raidPreset": "raidFire",
-   "talents": "0502052001001-55500001230133031-003"
+   "raidPreset": "raidFire"
   },
   "frost-mage": {
    "consumes": {
@@ -1758,8 +1768,7 @@
     "weapon": 228166,
     "wrist": 280208
    },
-   "raidPreset": "raidFrost",
-   "talents": "2032250100003--053500001121331251"
+   "raidPreset": "raidFrost"
   },
   "fury-warrior": {
    "consumes": {
@@ -1804,8 +1813,8 @@
      "Enchant Bracer - Greater Agility"
     ],
     "hands": [
-     8207,
-     "Enchant Gloves - Greater Strength"
+     2563,
+     "Enchant Gloves - Superior Strength"
     ],
     "head": [
      2543,
@@ -1854,26 +1863,25 @@
    "link": "https://www.wowsims.com/forever/warrior/dps/",
    "preset": "prebis_fury",
    "raid": {
-    "back": 278412,
+    "back": 18204,
     "chest": 278452,
-    "feet": 280900,
-    "finger 1": 278311,
-    "finger 2": 280212,
+    "feet": 278459,
+    "finger 1": 280212,
+    "finger 2": 278311,
     "hands": 278537,
     "head": 278488,
     "legs": 278486,
     "neck": 279498,
-    "off hand": 278218,
+    "off hand": 276786,
     "ranged": 278666,
-    "shoulder": 280903,
-    "trinket 1": 11815,
+    "shoulder": 278915,
+    "trinket 1": 19289,
     "trinket 2": 22321,
     "waist": 278308,
     "weapon": 17068,
-    "wrist": 278977
+    "wrist": 278948
    },
    "raidPreset": "bis_fury",
-   "talents": "30303213102-050530035122100231",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.7,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.39,
@@ -1963,7 +1971,6 @@
    },
    "link": "https://www.wowsims.com/forever/priest/healer/",
    "preset": "preraid",
-   "talents": "00500502103-33505003030121531",
    "weights": {
     "ITEM_MOD_CRIT_MELEE_RATING_SHORT": 0.23,
     "ITEM_MOD_CRIT_RANGED_RATING_SHORT": 0.23,
@@ -2149,28 +2156,28 @@
      "Enchant Cloak - Agility"
     ],
     "chest": [
-     1892,
-     "Enchant Chest - Major Stamina"
+     8719,
+     "Wild Leather Armor Kit"
     ],
     "feet": [
-     929,
-     "Enchant Bracer - Greater Stamina"
+     8719,
+     "Wild Leather Armor Kit"
     ],
     "hands": [
-     8206,
-     "Enchant Gloves - Greater Agility"
+     7646,
+     "Enchant Gloves - Holy Power"
     ],
     "head": [
      1503,
      "Lesser Arcane Amalgamation"
     ],
     "legs": [
-     1503,
-     "Lesser Arcane Amalgamation"
+     8719,
+     "Wild Leather Armor Kit"
     ],
     "neck": [
-     8218,
-     "Enchant Necklace - Spell Power"
+     925,
+     "Enchant Necklace - Deflection"
     ],
     "off hand": [
      863,
@@ -2181,8 +2188,8 @@
      "Chromatic Mantle of the Dawn"
     ],
     "weapon": [
-     2564,
-     "Enchant Gloves - Superior Agility"
+     803,
+     "Enchant Weapon - Fiery Weapon"
     ],
     "wrist": [
      8214,
@@ -2190,26 +2197,46 @@
     ]
    },
    "gear": {
-    "back": 272411,
-    "chest": 226992,
-    "feet": 287033,
-    "finger 1": 272409,
-    "finger 2": 22339,
-    "hands": 226990,
-    "head": 250599,
-    "legs": 226988,
-    "neck": 19426,
-    "off hand": 19321,
+    "back": 278446,
+    "chest": 280941,
+    "feet": 280939,
+    "finger 1": 275984,
+    "finger 2": 278426,
+    "hands": 278418,
+    "head": 280937,
+    "legs": 280940,
+    "neck": 278475,
+    "off hand": 278216,
     "ranged": 23203,
-    "shoulder": 226969,
-    "trinket 1": 14557,
-    "trinket 2": 272437,
-    "waist": 226986,
-    "weapon": 22383,
-    "wrist": 226985
+    "shoulder": 278297,
+    "trinket 1": 272438,
+    "trinket 2": 278208,
+    "waist": 278240,
+    "weapon": 280207,
+    "wrist": 278507
    },
    "link": "https://www.wowsims.com/forever/paladin/protection/",
    "preset": "balanced_bis",
+   "raid": {
+    "back": 278446,
+    "chest": 280941,
+    "feet": 280939,
+    "finger 1": 275984,
+    "finger 2": 278426,
+    "hands": 278418,
+    "head": 280937,
+    "legs": 280940,
+    "neck": 278475,
+    "off hand": 278216,
+    "ranged": 23203,
+    "shoulder": 278297,
+    "trinket 1": 272438,
+    "trinket 2": 278208,
+    "waist": 278240,
+    "weapon": 280207,
+    "wrist": 278507
+   },
+   "raidPreset": "balanced_bis",
    "talents": "-05302102313501531-50233000201"
   },
   "protection-warrior": {
@@ -2331,7 +2358,6 @@
     "wrist": 278948
    },
    "raidPreset": "bis_offensive",
-   "talents": "04-05050005-050530120301021351",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 0.56,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.11,
@@ -2748,7 +2774,7 @@
     "wrist": 278948
    },
    "raidPreset": "p1_holy_shock",
-   "talents": "05025210221021--0523300121130133",
+   "talents": "05025210220121--0523300121130133",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.64,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.24,
@@ -2885,7 +2911,6 @@
     "wrist": 278977
    },
    "raidPreset": "hemo/hemo",
-   "talents": "005320012-320002-025210231321101151",
    "weights": {
     "ITEM_MOD_AGILITY_SHORT": 1.93,
     "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT": 0.33,
